@@ -1,4 +1,6 @@
 export type CustomerStage = "new" | "deep_following" | "risk_or_stalled";
+export type ReplyMode = "short" | "standard" | "detailed";
+export type Channel = "web" | "wecom";
 
 export type Customer = {
   id: string;
@@ -25,8 +27,11 @@ export type ArsenalItem = {
   stage: CustomerStage;
 };
 
+export type BusinessPackSummary = { id: string; name: string; enabled: boolean };
+
 export type AdvisorAnalysis = {
   summary: string;
+  customerState: string;
   realNeed: string;
   relationshipRead: string;
   cooperationStage: string;
@@ -34,6 +39,7 @@ export type AdvisorAnalysis = {
   risks: string[];
   strategy: string;
   recommendedReply: string;
+  replies: Record<ReplyMode, string>;
   recommendedAction: string;
   recommendedArsenalIds: string[];
 };
@@ -53,6 +59,9 @@ export type BattleRecord = {
 };
 
 export type BattleState = {
+  enterprise: { id: string; name: string };
+  businessPacks: BusinessPackSummary[];
+  currentBusinessPack: BusinessPackSummary;
   customers: Customer[];
   arsenal: ArsenalItem[];
   records: BattleRecord[];
