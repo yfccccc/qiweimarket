@@ -86,6 +86,7 @@ export function BattleConsole({ initialState }: { initialState: BattleState }) {
             <button>参谋部</button>
             <button>武器库</button>
             <button>作战记录</button>
+            <a className="secondary" href="/admin">简单后台</a>
           </div>
         </aside>
 

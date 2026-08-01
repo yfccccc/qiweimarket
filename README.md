@@ -5,11 +5,19 @@ MarketClaw 清爽重构版。第一阶段只做企业内部客户作战闭环：
 ## 本地命令
 
 ```bash
+npm install
+npm run db:generate
+npm run db:migrate
+npm run db:seed
 npm run lint
 npx tsc --noEmit
 npm run build
 npm run test:local-loop
+npm run test:http-loop
+npm run dev
 ```
+
+本地运行前需提供 `DATABASE_URL` 并启动 PostgreSQL。真实 HTTP 验收使用 `127.0.0.1:3214`，覆盖三个客户的数据写入、刷新读取、应用重启持久化和简单后台维护。
 
 ## 范围边界
 

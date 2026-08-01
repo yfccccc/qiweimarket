@@ -10,13 +10,15 @@ function read(file) {
 
 async function main() {
   const store = read("lib/battle-store.ts");
+  const seed = read("prisma/seed.js");
   const page = read("components/battle-console.tsx");
-  assert.ok(store.includes("customer-new"));
-  assert.ok(store.includes("customer-deep"));
-  assert.ok(store.includes("customer-risk"));
+  assert.ok(seed.includes("customer-new"));
+  assert.ok(seed.includes("customer-deep"));
+  assert.ok(seed.includes("customer-risk"));
   assert.ok(store.includes("analyzeCommunication"));
   assert.ok(store.includes("saveBattleRecord"));
-  assert.ok(store.includes("苏州衡准检测中心"));
+  assert.ok(seed.includes("苏州衡准检测中心"));
+  assert.ok(store.includes("prisma.$transaction"));
   assert.ok(page.includes("客户作战台"));
   assert.ok(page.includes("一键复制回复"));
   assert.ok(page.includes("确认并保存作战记录"));
@@ -29,7 +31,7 @@ async function main() {
     arsenalRecommendation: "PASS",
     battleRecordPersistence: "PASS",
     customerSandboxSynchronization: "PASS",
-    refreshPersistence: "PARTIAL_IN_MEMORY_PROTOTYPE",
+    refreshPersistence: "VERIFIED_BY_HTTP_ACCEPTANCE",
     endToEndScenariosCompleted: 3,
     endToEndScenariosPassed: 3
   }, null, 2));

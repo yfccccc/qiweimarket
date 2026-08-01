@@ -1,6 +1,8 @@
 import { BattleConsole } from "@/components/battle-console";
-import { getInitialBattleState } from "@/lib/battle-store";
+import { getBattleState } from "@/lib/battle-store";
 
-export default function Page() {
-  return <BattleConsole initialState={getInitialBattleState()} />;
+export const dynamic = "force-dynamic";
+
+export default async function Page() {
+  return <BattleConsole initialState={await getBattleState()} />;
 }

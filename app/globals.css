@@ -22,8 +22,22 @@ body {
 
 button,
 textarea,
-select {
+select,
+input {
   font: inherit;
+}
+
+.admin-create,
+.admin-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(180px, 2fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.admin-row {
+  grid-template-columns: 1fr auto auto;
+  margin-top: 10px;
 }
 
 .shell {
@@ -122,5 +136,13 @@ textarea {
 
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .admin-create {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-row {
+    grid-template-columns: 1fr auto auto;
   }
 }

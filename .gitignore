@@ -1,4 +1,6 @@
 node_modules/
+.npm-cache/
+.local-postgres/
 .next/
 out/
 .env
@@ -8,3 +10,4 @@ storage/
 backups/
 *.log
 *.tsbuildinfo
+acceptance-artifacts/

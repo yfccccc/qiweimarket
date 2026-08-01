@@ -4,7 +4,7 @@ import { saveBattleRecord } from "@/lib/battle-store";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const record = saveBattleRecord({
+    const record = await saveBattleRecord({
       customerId: String(body.customerId || ""),
       operator: "本地销售",
       originalCommunication: String(body.originalCommunication || ""),

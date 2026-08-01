@@ -6,7 +6,15 @@
     "lint": "node scripts/scope-guard.js",
     "build": "next build",
     "start": "next start",
-    "test:local-loop": "node scripts/local-loop-acceptance.js"
+    "dev": "next dev -H 127.0.0.1 -p 3214",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "test:local-loop": "node scripts/local-loop-acceptance.js",
+    "test:http-loop": "node scripts/http-loop-acceptance.js"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

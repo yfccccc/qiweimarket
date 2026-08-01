@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { analyzeCommunication, getInitialBattleState } from "@/lib/battle-store";
+import { analyzeCustomer } from "@/lib/battle-store";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const customer = getInitialBattleState().customers.find(item => item.id === body?.customerId);
-  if (!customer) return NextResponse.json({ error: "客户不存在" }, { status: 404 });
-  return NextResponse.json({ analysis: analyzeCommunication(customer, String(body.communication || "")) });
+  try {
+    return NextResponse.json({ analysis: await analyzeCustomer(String(body?.customerId || ""), String(body?.communication || "")) });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "分析失败" }, { status: 404 });
+  }
 }
