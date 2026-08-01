@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light;
+  --ink: #10201a;
+  --muted: #5d6b64;
+  --paper: #f3f8f2;
+  --panel: #ffffff;
+  --green: #143d32;
+  --green-soft: #ddf4e8;
+  --orange: #c86d2c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top left, #dff5e7, transparent 28rem), var(--paper);
+  color: var(--ink);
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+button,
+textarea,
+select {
+  font: inherit;
+}
+
+.shell {
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.hero,
+.panel,
+.side {
+  border: 1px solid #cfe7d9;
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgba(20, 61, 50, 0.08);
+}
+
+.hero {
+  background: var(--green);
+  color: white;
+  padding: 28px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.side,
+.panel {
+  padding: 18px;
+}
+
+.nav,
+.cards,
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  border-radius: 20px;
+  background: #f7faf8;
+  padding: 16px;
+}
+
+.nav button,
+.primary,
+.secondary {
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.nav button.active,
+.primary {
+  background: var(--green);
+  color: white;
+}
+
+.secondary {
+  border: 1px solid #d7e5dd;
+  background: white;
+}
+
+.badge {
+  display: inline-flex;
+  margin: 4px 6px 0 0;
+  border-radius: 999px;
+  background: var(--green-soft);
+  padding: 5px 10px;
+  color: #075737;
+  font-size: 12px;
+}
+
+textarea,
+select {
+  width: 100%;
+  border: 1px solid #d7e5dd;
+  border-radius: 16px;
+  background: white;
+  padding: 12px;
+}
+
+textarea {
+  min-height: 130px;
+}
+
+@media (max-width: 780px) {
+  .shell {
+    padding: 14px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
