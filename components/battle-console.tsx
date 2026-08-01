@@ -51,7 +51,11 @@ export function BattleConsole({ initialState }: { initialState: BattleState }) {
     setState(previous => ({
       ...previous,
       records: [payload.record, ...previous.records],
-      customers: previous.customers.map(item => item.id === customer.id ? { ...item, lastCommunication: communication, nextAction: payload.record.nextAction } : item)
+      customers: previous.customers.map(item =>
+        item.id === customer.id
+          ? { ...item, lastCommunication: communication, nextAction: payload.record.nextAction }
+          : item
+      )
     }));
     setMessage("作战记录已保存，客户沙盘已同步。");
   }
@@ -59,7 +63,7 @@ export function BattleConsole({ initialState }: { initialState: BattleState }) {
   return (
     <main className="shell">
       <section className="hero">
-        <p>MarketClaw Core · 清爽重构</p>
+        <p>MarketClaw Core / 清爽重构</p>
         <h1>客户作战台</h1>
         <p>识别客户、生成判断、复制回复、推荐资料、保存记录、同步沙盘。</p>
       </section>
@@ -88,7 +92,7 @@ export function BattleConsole({ initialState }: { initialState: BattleState }) {
         <section className="panel stack">
           {message ? <div className="card">{message}</div> : null}
           <div className="cards">
-            <div className="card"><strong>客户</strong><p>{customer.name} · {customer.contact}</p></div>
+            <div className="card"><strong>客户</strong><p>{customer.name} / {customer.contact}</p></div>
             <div className="card"><strong>核心需求</strong><p>{customer.coreNeed}</p></div>
             <div className="card"><strong>主要障碍</strong><p>{customer.obstacle}</p></div>
             <div className="card"><strong>下一步</strong><p>{customer.nextAction}</p></div>
@@ -128,7 +132,7 @@ export function BattleConsole({ initialState }: { initialState: BattleState }) {
 
           <div className="card">
             <strong>已保存作战记录</strong>
-            {state.records.length ? state.records.map(item => <p key={item.id}>{item.createdAt} · {item.finalReply}</p>) : <p>暂无记录</p>}
+            {state.records.length ? state.records.map(item => <p key={item.id}>{item.createdAt} / {item.finalReply}</p>) : <p>暂无记录</p>}
           </div>
         </section>
       </div>

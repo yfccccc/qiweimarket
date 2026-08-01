@@ -8,6 +8,9 @@ const forbidden = [
   "kubernetes",
   "redis",
   "messagequeue",
+  "message queue",
+  "消息队列",
+  "微服务",
   "remote helper",
   "command bundle",
   "plan/apply"
@@ -16,7 +19,7 @@ const forbidden = [
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
-  if (entry.name === ".git" || entry.name === ".next" || entry.name === "node_modules") return [];
+    if (entry.name === ".git" || entry.name === ".next" || entry.name === "node_modules") return [];
     if (entry.isDirectory()) return walk(full);
     return [full];
   });
@@ -34,7 +37,7 @@ for (const file of walk(root)) {
   ) continue;
   const text = fs.readFileSync(file, "utf8").toLowerCase();
   for (const word of forbidden) {
-    if (text.includes(word.toLowerCase()) && !file.endsWith("MARKETCLAW-CLEAN-REBUILD-CHARTER.md")) {
+    if (text.includes(word.toLowerCase())) {
       console.error(`SCOPE_CONFLICT ${relative} contains ${word}`);
       failed = true;
     }

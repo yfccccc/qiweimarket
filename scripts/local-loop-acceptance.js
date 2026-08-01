@@ -16,6 +16,8 @@ async function main() {
   assert.ok(store.includes("customer-risk"));
   assert.ok(store.includes("analyzeCommunication"));
   assert.ok(store.includes("saveBattleRecord"));
+  assert.ok(store.includes("苏州衡准检测中心"));
+  assert.ok(page.includes("客户作战台"));
   assert.ok(page.includes("一键复制回复"));
   assert.ok(page.includes("确认并保存作战记录"));
   assert.ok(page.includes("/api/battle/analyze"));

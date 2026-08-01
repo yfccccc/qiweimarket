@@ -10,7 +10,7 @@ const customers: Customer[] = [
     coreNeed: "判断已有 CMA 基础时是否适合启动 CNAS。",
     obstacle: "人员授权、设备校准和体系运行记录还没有核清。",
     stakeholderRead: "质量负责人先收集信息，老板需要看到风险和投入判断。",
-    lastCommunication: "刚进入企微，询问 CNAS 与 CMA 的区别以及启动条件。",
+    lastCommunication: "刚进入企业微信，询问 CNAS 与 CMA 的区别以及启动条件。",
     risk: "容易过早承诺周期或通过结果。",
     opportunity: "客户已有基础资质，适合先做轻量自查。",
     nextAction: "发送申请条件自查表，约一次基础信息确认。",
