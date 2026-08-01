@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireApplicationIdentity } from "@/lib/auth-mode";
 
 const enterpriseId = "enterprise-local";
 
 export async function GET() {
+  await requireApplicationIdentity();
   const [arsenal, phrases, stages, actions] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
@@ -14,6 +16,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  await requireApplicationIdentity();
   const body = await request.json();
   const title = String(body.title || "新条目");
   if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.create({ data: { enterpriseId, title, category: String(body.category || "new"), description: String(body.description || ""), script: String(body.script || ""), status: "published" } }));
@@ -24,6 +27,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  await requireApplicationIdentity();
   const body = await request.json();
   const enabled = Boolean(body.enabled);
   if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.update({ where: { id: String(body.id) }, data: { title: String(body.title), status: enabled ? "published" : "disabled" } }));

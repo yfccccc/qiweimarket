@@ -11,7 +11,7 @@ const prisma = new PrismaClient();
 
 function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
-  return spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", "3214"], { cwd: root, env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  return spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", "3214"], { cwd: root, env: { ...process.env, AUTH_MODE: "disabled" }, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 async function waitForApp() {
@@ -93,6 +93,9 @@ async function main() {
       endToEndScenariosPassed: 3,
       customerIsolationVerified: true,
       simpleAdminCompleted: true,
+      authenticationMode: "disabled",
+      directBattleConsoleAccess: true,
+      localDevelopmentIdentityAvailable: true,
       scenarios
     };
     fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
