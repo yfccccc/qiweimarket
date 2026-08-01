@@ -14,6 +14,11 @@ async function main() {
     update: { name: "本地验收企业" },
     create: { id: "enterprise-local", name: "本地验收企业" }
   });
+  const businessPack = await prisma.businessPack.upsert({
+    where: { id: "bp-local-default" },
+    update: { name: "默认业务包", enabled: true },
+    create: { id: "bp-local-default", enterpriseId: enterprise.id, name: "默认业务包" }
+  });
   await prisma.user.upsert({
     where: { email: "sales@marketclaw.local" },
     update: { name: "本地销售", enabled: true },
@@ -23,7 +28,7 @@ async function main() {
     await prisma.customer.upsert({
       where: { id },
       update: { name, contact, stage, coreNeed, obstacle, stakeholderRead, lastCommunication, risk, opportunity, nextAction },
-      create: { id, enterpriseId: enterprise.id, name, contact, stage, coreNeed, obstacle, stakeholderRead, lastCommunication, risk, opportunity, nextAction }
+      create: { id, enterpriseId: enterprise.id, businessPackId: businessPack.id, name, contact, stage, coreNeed, obstacle, stakeholderRead, lastCommunication, risk, opportunity, nextAction }
     });
   }
   const arsenal = [
@@ -32,9 +37,9 @@ async function main() {
     ["arsenal-risk", "CNAS 常见风险点说明", "risk_or_stalled", "梳理人员能力、校准记录、方法验证和内审管理评审卡点。", "这份资料用于提前排查风险，不是制造焦虑。"]
   ];
   for (const [id, title, category, description, script] of arsenal) {
-    await prisma.arsenalItem.upsert({ where: { id }, update: { title, category, description, script, status: "published" }, create: { id, enterpriseId: enterprise.id, title, category, description, script } });
+    await prisma.arsenalItem.upsert({ where: { id }, update: { title, category, description, script, status: "published" }, create: { id, enterpriseId: enterprise.id, businessPackId: businessPack.id, title, category, description, script } });
   }
-  await prisma.replyPhrase.upsert({ where: { id: "phrase-first-contact" }, update: { title: "首次沟通", content: "先确认基础条件，再给出适合当前阶段的建议。", enabled: true }, create: { id: "phrase-first-contact", enterpriseId: enterprise.id, title: "首次沟通", content: "先确认基础条件，再给出适合当前阶段的建议。" } });
+  await prisma.replyPhrase.upsert({ where: { id: "phrase-first-contact" }, update: { title: "首次沟通", content: "先确认基础条件，再给出适合当前阶段的建议。", enabled: true }, create: { id: "phrase-first-contact", enterpriseId: enterprise.id, businessPackId: businessPack.id, title: "首次沟通", content: "先确认基础条件，再给出适合当前阶段的建议。" } });
   for (const [value, label] of [["new", "新客户"], ["deep_following", "持续推进"], ["risk_or_stalled", "风险或停滞"]]) {
     await prisma.stageOption.upsert({ where: { enterpriseId_value: { enterpriseId: enterprise.id, value } }, update: { label, enabled: true }, create: { enterpriseId: enterprise.id, value, label } });
   }

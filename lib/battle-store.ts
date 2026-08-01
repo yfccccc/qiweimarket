@@ -21,9 +21,9 @@ function toCustomer(item: Awaited<ReturnType<typeof prisma.customer.findFirstOrT
 
 export async function getBattleState(): Promise<BattleState> {
   const [customers, arsenal, records] = await Promise.all([
-    prisma.customer.findMany({ orderBy: { name: "asc" } }),
-    prisma.arsenalItem.findMany({ where: { status: "published" }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ orderBy: { createdAt: "desc" } })
+    prisma.customer.findMany({ where: { businessPackId: "bp-local-default" }, orderBy: { name: "asc" } }),
+    prisma.arsenalItem.findMany({ where: { businessPackId: "bp-local-default", status: "published" }, orderBy: { title: "asc" } }),
+    prisma.battleRecord.findMany({ where: { businessPackId: "bp-local-default" }, orderBy: { createdAt: "desc" } })
   ]);
   return {
     customers: customers.map(toCustomer),
@@ -67,10 +67,10 @@ export function analyzeCommunication(customer: Customer, communication: string, 
 }
 
 export async function analyzeCustomer(customerId: string, communication: string) {
-  const customerRow = await prisma.customer.findUnique({ where: { id: customerId } });
+  const customerRow = await prisma.customer.findFirst({ where: { id: customerId, businessPackId: "bp-local-default" } });
   if (!customerRow) throw new Error("客户不存在");
   const customer = toCustomer(customerRow);
-  const arsenal = await prisma.arsenalItem.findMany({ where: { category: customer.stage, status: "published" } });
+  const arsenal = await prisma.arsenalItem.findMany({ where: { businessPackId: customerRow.businessPackId, category: customer.stage, status: "published" } });
   return analyzeCommunication(customer, communication, arsenal.map(item => item.id));
 }
 
@@ -87,8 +87,10 @@ export async function saveBattleRecord(input: {
   const analysis = await analyzeCustomer(input.customerId, input.originalCommunication);
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {
+    const customerRow = await tx.customer.findFirstOrThrow({ where: { id: input.customerId, businessPackId: "bp-local-default" } });
     const record = await tx.battleRecord.create({ data: {
       customerId: input.customerId,
+      businessPackId: customerRow.businessPackId,
       operator: input.operator,
       originalCommunication: input.originalCommunication,
       analysisJson: JSON.stringify(analysis),

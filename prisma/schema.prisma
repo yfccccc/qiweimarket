@@ -8,16 +8,29 @@ datasource db {
 }
 
 model Enterprise {
-  id        String     @id @default(cuid())
-  name      String
-  users     User[]
-  customers Customer[]
-  arsenal   ArsenalItem[]
-  prompts   SystemPrompt[]
-  phrases   ReplyPhrase[]
-  stages    StageOption[]
-  actions   ActionOption[]
-  createdAt DateTime   @default(now())
+  id            String         @id @default(cuid())
+  name          String
+  users         User[]
+  customers     Customer[]
+  arsenal       ArsenalItem[]
+  prompts       SystemPrompt[]
+  phrases       ReplyPhrase[]
+  stages        StageOption[]
+  actions       ActionOption[]
+  businessPacks BusinessPack[]
+  createdAt     DateTime       @default(now())
+}
+
+model BusinessPack {
+  id           String         @id
+  enterpriseId String
+  name         String
+  enabled      Boolean        @default(true)
+  enterprise   Enterprise     @relation(fields: [enterpriseId], references: [id])
+  customers    Customer[]
+  arsenal      ArsenalItem[]
+  phrases      ReplyPhrase[]
+  records      BattleRecord[]
 }
 
 model User {
@@ -31,26 +44,29 @@ model User {
 }
 
 model Customer {
-  id              String @id @default(cuid())
-  enterpriseId    String
-  name            String
-  contact         String
-  stage           String
-  coreNeed        String
-  obstacle        String
-  stakeholderRead String
+  id                String         @id @default(cuid())
+  enterpriseId      String
+  businessPackId    String
+  name              String
+  contact           String
+  stage             String
+  coreNeed          String
+  obstacle          String
+  stakeholderRead   String
   lastCommunication String
-  risk            String
-  opportunity     String
-  nextAction      String
-  nextFollowUpAt  DateTime?
-  enterprise      Enterprise @relation(fields: [enterpriseId], references: [id])
-  records         BattleRecord[]
+  risk              String
+  opportunity       String
+  nextAction        String
+  nextFollowUpAt    DateTime?
+  enterprise        Enterprise     @relation(fields: [enterpriseId], references: [id])
+  records           BattleRecord[]
+  businessPack      BusinessPack   @relation(fields: [businessPackId], references: [id])
 }
 
 model BattleRecord {
-  id                    String   @id @default(cuid())
+  id                    String       @id @default(cuid())
   customerId            String
+  businessPackId        String
   operator              String
   originalCommunication String
   analysisJson          String
@@ -59,19 +75,23 @@ model BattleRecord {
   actionTaken           String
   nextAction            String
   followUpAt            DateTime?
-  createdAt             DateTime @default(now())
-  customer              Customer @relation(fields: [customerId], references: [id])
+  createdAt             DateTime     @default(now())
+  customer              Customer     @relation(fields: [customerId], references: [id])
+  businessPack          BusinessPack @relation(fields: [businessPackId], references: [id])
 }
 
 model ArsenalItem {
-  id           String     @id @default(cuid())
-  enterpriseId String
-  title        String
-  category     String
-  description  String
-  script       String
-  status       String     @default("published")
-  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+  id             String       @id @default(cuid())
+  enterpriseId   String
+  businessPackId String
+  title          String
+  category       String
+  description    String
+  script         String
+  contentJson    String       @default("{}")
+  status         String       @default("published")
+  enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
+  businessPack   BusinessPack @relation(fields: [businessPackId], references: [id])
 }
 
 model SystemPrompt {
@@ -83,12 +103,14 @@ model SystemPrompt {
 }
 
 model ReplyPhrase {
-  id           String     @id @default(cuid())
-  enterpriseId String
-  title        String
-  content      String
-  enabled      Boolean    @default(true)
-  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+  id             String       @id @default(cuid())
+  enterpriseId   String
+  businessPackId String
+  title          String
+  content        String
+  enabled        Boolean      @default(true)
+  enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
+  businessPack   BusinessPack @relation(fields: [businessPackId], references: [id])
 }
 
 model StageOption {
@@ -98,6 +120,7 @@ model StageOption {
   label        String
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+
   @@unique([enterpriseId, value])
 }
 
@@ -108,5 +131,6 @@ model ActionOption {
   label        String
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+
   @@unique([enterpriseId, value])
 }

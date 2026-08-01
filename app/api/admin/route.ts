@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   await requireApplicationIdentity();
   const body = await request.json();
   const title = String(body.title || "新条目");
-  if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.create({ data: { enterpriseId, title, category: String(body.category || "new"), description: String(body.description || ""), script: String(body.script || ""), status: "published" } }));
-  if (body.kind === "phrase") return NextResponse.json(await prisma.replyPhrase.create({ data: { enterpriseId, title, content: String(body.content || "") } }));
+  if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.create({ data: { enterpriseId, businessPackId: "bp-local-default", title, category: String(body.category || "new"), description: String(body.description || ""), script: String(body.script || ""), status: "published" } }));
+  if (body.kind === "phrase") return NextResponse.json(await prisma.replyPhrase.create({ data: { enterpriseId, businessPackId: "bp-local-default", title, content: String(body.content || "") } }));
   if (body.kind === "stage") return NextResponse.json(await prisma.stageOption.create({ data: { enterpriseId, value: String(body.value || `stage-${Date.now()}`), label: title } }));
   if (body.kind === "action") return NextResponse.json(await prisma.actionOption.create({ data: { enterpriseId, value: String(body.value || `action-${Date.now()}`), label: title } }));
   return NextResponse.json({ error: "不支持的维护类型" }, { status: 400 });
