@@ -3,7 +3,8 @@ const path = require("node:path");
 const { spawn } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
 const root = path.resolve(__dirname, "..");
-const baseUrl = "http://127.0.0.1:3214";
+const port = process.env.HTTP_ACCEPTANCE_PORT || "3214";
+const baseUrl = `http://127.0.0.1:${port}`;
 const businessPackId = "bp-cnas-sample";
 const artifactDir = path.join(root, "acceptance-artifacts");
 const reportPath = path.join(artifactDir, "local-http-acceptance.json");
@@ -11,15 +12,49 @@ const prisma = new PrismaClient();
 
 function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
-  return spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", "3214"], { cwd: root, env: { ...process.env, AUTH_MODE: "disabled" }, stdio: ["ignore", "pipe", "pipe"] });
+  const mode = process.env.HTTP_ACCEPTANCE_USE_START === "1" ? "start" : "dev";
+  const args = [next, mode, "-H", "127.0.0.1", "-p", port];
+  if (mode === "dev" && process.env.HTTP_ACCEPTANCE_TURBO === "1") args.splice(2, 0, "--turbo");
+  const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, AUTH_MODE: "disabled" }, stdio: ["ignore", "pipe", "pipe"] });
+  child._output = "";
+  child.stdout?.on("data", chunk => { child._output += chunk.toString(); });
+  child.stderr?.on("data", chunk => { child._output += chunk.toString(); });
+  return child;
 }
-async function waitForApp() { for (let attempt=0; attempt<80; attempt+=1) { try { const response=await fetch(baseUrl); if (response.ok) return; } catch {} await new Promise(resolve=>setTimeout(resolve,500)); } throw new Error("本地应用未在预期时间内启动"); }
+async function waitForApp(child) {
+  let last = "NO_RESPONSE";
+  for (let attempt=0; attempt<80; attempt+=1) {
+    if (child?.exitCode !== null) throw new Error(`本地应用进程提前退出: ${child.exitCode}\n${child._output || ""}`);
+    try {
+      const response=await fetch(baseUrl);
+      last = `${response.status} ${response.statusText}`;
+      if (response.ok) return;
+      last += ` ${String(await response.text()).slice(0, 240)}`;
+    } catch (error) {
+      last = error instanceof Error ? error.message : "FETCH_FAILED";
+    }
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  throw new Error(`本地应用未在预期时间内启动: ${last}\n${child?._output || ""}`);
+}
 async function stopApp(child) { if (!child || child.exitCode !== null) return; child.kill("SIGTERM"); await Promise.race([new Promise(resolve=>child.once("exit",resolve)),new Promise(resolve=>setTimeout(resolve,3000))]); child.stdout?.destroy(); child.stderr?.destroy(); }
-async function json(url, options) { const response=await fetch(`${baseUrl}${url}`,options); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`); return payload; }
+async function fetchWithRetry(url, options) {
+  let lastError;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      return await fetch(url, options);
+    } catch (error) {
+      lastError = error;
+      await new Promise(resolve => setTimeout(resolve, 600));
+    }
+  }
+  throw lastError;
+}
+async function json(url, options) { const response=await fetchWithRetry(`${baseUrl}${url}`,options); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`); return payload; }
 
 async function verifyRoutes() {
   const routes=["/","/wecom-sidebar/advisor","/wecom-sidebar/arsenal","/wecom-sidebar/customer-sandbox","/wecom-sidebar/action-log","/wecom-sidebar/cnas","/wecom-sidebar/cnas-sales?t=v0111"];
-  for (const route of routes) { const response=await fetch(`${baseUrl}${route}`,{redirect:"manual"}); const html=await response.text(); if(response.status!==200 || !html.includes("MarketClaw")) throw new Error(`${route} 不是可用产品页面: ${response.status}`); if(route.startsWith("/wecom-sidebar") && !html.includes("客户会话作战助手")) throw new Error(`${route} 未渲染企业微信侧边栏工作台`); }
+  for (const route of routes) { const response=await fetchWithRetry(`${baseUrl}${route}`,{redirect:"manual"}); const html=await response.text(); if(response.status!==200 || !html.includes("MarketClaw")) throw new Error(`${route} 不是可用产品页面: ${response.status}`); if(route.startsWith("/wecom-sidebar") && !html.includes("企业微信侧边栏作战台")) throw new Error(`${route} 未渲染企业微信侧边栏工作台`); }
 }
 
 async function runScenario() {
@@ -41,7 +76,7 @@ async function runScenario() {
 async function main() {
   fs.mkdirSync(artifactDir,{recursive:true}); let app=startApp(); let scenario;
   try {
-    await waitForApp(); await verifyRoutes(); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp();
+    await waitForApp(app); await verifyRoutes(); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp(app);
     const restarted=await json(`/api/state?businessPackId=${businessPackId}`);
     if(!restarted.records.some(record=>record.id===scenario.recordId) || !restarted.customers.some(customer=>customer.id===scenario.customerId && customer.lastCommunication===scenario.communication)) throw new Error("刷新或重启持久化失败");
     const foreignLeak=await prisma.arsenalItem.count({where:{businessPackId:{not:businessPackId},title:{contains:"CNAS"}}}); if(foreignLeak!==0) throw new Error(`CNAS 跨业务包泄漏: ${foreignLeak}`);

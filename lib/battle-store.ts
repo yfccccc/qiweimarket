@@ -76,10 +76,13 @@ export async function getBattleState(requested?: string): Promise<BattleState> {
 
 function buildReply(mode: ReplyMode, customer: Customer, communication: string) {
   const topic = communication || customer.lastCommunication;
-  const base = `关于“${customer.coreNeed}”，建议先基于现有沟通事实确认关键条件、主要风险和下一步动作。`;
-  if (mode === "short") return `${customer.contact}，${base}我先发您匹配资料，发送前由您人工确认。`;
-  if (mode === "detailed") return `${customer.contact}，${base}目前问题是“${topic}”。判断是：${customer.stakeholderRead}。需要避免：${customer.risk}。下一步：${customer.nextAction}。这只是销售草稿，不能自动发送。`;
-  return `${customer.contact}，${base}建议先补齐“${customer.obstacle}”相关信息，再结合资料和作战记录推进：${customer.nextAction}`;
+  if (mode === "short") {
+    return `${customer.contact}，我先按您现在关心的“${customer.coreNeed}”帮您判断：这一步建议先确认${customer.obstacle}，再决定推进节奏。我可以先发您一份匹配资料，您看完后我们再把下一步排清楚。`;
+  }
+  if (mode === "detailed") {
+    return `${customer.contact}，我理解您这次主要在确认“${topic}”。结合目前信息，我的判断是：您现在处在${customer.stage === "new" ? "初步了解和条件判断阶段" : customer.stage === "deep_following" ? "持续推进阶段" : "风险确认和决策停滞阶段"}，核心关注点是“${customer.coreNeed}”，当前阻碍是“${customer.obstacle}”。\n\n建议先不要直接承诺周期、费用或结果，而是先把${customer.obstacle}对应的事实补齐，再用资料和清单做一次基础判断。需要特别注意：${customer.risk}。\n\n下一步我建议：${customer.nextAction}。我会把相关资料和跟进建议整理好，您确认后再人工发送给客户。`;
+  }
+  return `${customer.contact}，您这个问题我建议先分两步看：第一，确认当前基础和客户真实关注点，也就是“${customer.coreNeed}”；第二，针对“${customer.obstacle}”补齐关键信息后，再判断周期、费用或方案。\n\n目前比较稳妥的沟通策略是：${customer.stakeholderRead}。需要避免的是：${customer.risk}。我建议下一步先做“${customer.nextAction}”，同时发一份匹配资料给客户做参考。`;
 }
 
 export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[]): AdvisorAnalysis {
@@ -94,9 +97,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     realNeed: customer.coreNeed,
     relationshipRead: customer.stakeholderRead,
     cooperationStage: customer.stage,
-    possibility: customer.stage === "new" ? "需要先补齐信息" : customer.stage === "deep_following" ? "有明确推进机会" : "需要先降低决策风险",
-    risks: [customer.risk, "所有回复必须人工确认后再使用，系统不得自动发送。"],
-    strategy: customer.nextAction,
+    possibility: customer.stage === "new" ? "客户仍在判断是否启动，需要降低理解成本并收集基础信息。" : customer.stage === "deep_following" ? "客户已有推进意愿，适合把资料、预算和时间表组织成下一步动作。" : "客户存在顾虑或停滞，需要先拆解风险，避免强推承诺。",
+    risks: [customer.risk, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"],
+    strategy: `先复述客户关注点，再确认${customer.obstacle}，随后用匹配资料支撑判断，最后落到下一步：${customer.nextAction}`,
     recommendedReply: replies.standard,
     replies,
     recommendedAction: customer.nextAction,
