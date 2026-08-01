@@ -82,10 +82,11 @@ export function BattleConsole({ initialState }: { initialState: BattleState }) {
             {state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
           <div className="nav" style={{ marginTop: 16 }}>
-            <button className="active">客户沙盘</button>
-            <button>参谋部</button>
-            <button>武器库</button>
-            <button>作战记录</button>
+            <a className="active" href="/wecom-sidebar/customer-sandbox">客户沙盘</a>
+            <a href="/wecom-sidebar/advisor">参谋部</a>
+            <a href="/wecom-sidebar/arsenal">武器库</a>
+            <a href="/wecom-sidebar/action-log">作战记录</a>
+            <a href="/wecom-sidebar/cnas-sales">CNAS业务包</a>
             <a className="secondary" href="/admin">简单后台</a>
           </div>
         </aside>
