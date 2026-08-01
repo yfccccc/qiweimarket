@@ -4,7 +4,7 @@ import { requireApplicationIdentity } from "@/lib/auth-mode";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
+export default async function Home({ searchParams }: { searchParams?: { businessPackId?: string; module?: string } }) {
   await requireApplicationIdentity();
-  return <BattleConsole initialState={await getBattleState()} />;
+  return <BattleConsole initialModule={searchParams?.module} initialState={await getBattleState(searchParams?.businessPackId)} />;
 }
