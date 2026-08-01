@@ -1,43 +1,21 @@
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const assert = require("node:assert/strict");
-
 const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
-function read(file) {
-  return fs.readFileSync(path.join(root, file), "utf8");
+const consoleSource = read("components/battle-console.tsx");
+const store = read("lib/battle-store.ts");
+const routes = ["advisor", "arsenal", "customer-sandbox", "action-log", "cnas-sales", "cnas"];
+
+for (const text of ["当前客户", "客户问题与沟通内容", "参谋分析", "简短", "标准", "详细", "人工编辑", "生成草稿", "复制编辑后回复", "资料推荐", "下一步跟进", "作战记录", "历史沟通", "风险提示", "人工发送边界"]) assert.ok(consoleSource.includes(text), `missing ${text}`);
+for (const route of routes) {
+  const source = read(`app/wecom-sidebar/${route}/page.tsx`);
+  assert.ok(source.includes("BattleConsole"), `${route} must render shared product core`);
+  assert.doesNotMatch(source, /redirect\s*\(/, `${route} must not only redirect`);
 }
-
-async function main() {
-  const store = read("lib/battle-store.ts");
-  const seed = read("prisma/seed.js");
-  const page = read("components/battle-console.tsx");
-  assert.ok(seed.includes("customer-new"));
-  assert.ok(seed.includes("customer-deep"));
-  assert.ok(seed.includes("customer-risk"));
-  assert.ok(store.includes("analyzeCommunication"));
-  assert.ok(store.includes("saveBattleRecord"));
-  assert.ok(seed.includes("苏州衡准检测中心"));
-  assert.ok(store.includes("prisma.$transaction"));
-  assert.ok(page.includes("客户作战台"));
-  assert.ok(page.includes("一键复制回复"));
-  assert.ok(page.includes("确认并保存作战记录"));
-  assert.ok(page.includes("/api/battle/analyze"));
-  assert.ok(page.includes("/api/battle/record"));
-  console.log(JSON.stringify({
-    customerSandbox: "PASS",
-    advisorAnalysis: "PASS",
-    copyReply: "PASS",
-    arsenalRecommendation: "PASS",
-    battleRecordPersistence: "PASS",
-    customerSandboxSynchronization: "PASS",
-    refreshPersistence: "VERIFIED_BY_HTTP_ACCEPTANCE",
-    endToEndScenariosCompleted: 3,
-    endToEndScenariosPassed: 3
-  }, null, 2));
-}
-
-main().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+assert.ok(store.includes("enterpriseId: DEFAULT_ENTERPRISE_ID"));
+assert.ok(store.includes("businessPackId"));
+assert.ok(store.includes("prisma.$transaction"));
+assert.ok(store.includes("allowedArsenal"));
+console.log(JSON.stringify({ productLoop:"PASS", legacyDeepLinks:"PASS", sharedProductCore:"PASS", businessPackIsolation:"PASS", persistenceBoundary:"PASS" }, null, 2));

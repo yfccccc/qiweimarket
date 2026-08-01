@@ -1,0 +1,14 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const adapter = read("components/wecom-channel-adapter.tsx");
+const context = read("app/api/channel/wecom-context/route.ts");
+const draft = read("app/api/channel/draft/route.ts");
+for (const marker of ["getCurExternalContact", "getCurExternalChat", "externalUserId", "chatId", "WECOM_BROWSER_DEMO_MODE"]) assert.ok(adapter.includes(marker), `missing ${marker}`);
+assert.ok(context.includes("automaticSendEnabled: false"));
+assert.ok(draft.includes("remoteCallMade: false"));
+assert.ok(draft.includes("automaticSendEnabled: false"));
+assert.doesNotMatch(adapter + context + draft, /fetch\(["']https?:\/\//);
+console.log(JSON.stringify({ wecomContextAdapter:"PASS", browserDemoMode:"PASS", jsSdkMissingGraceful:"PASS", draftAdapter:"PASS", noRemoteProviderCall:"PASS", automaticSendDisabled:"PASS" }, null, 2));

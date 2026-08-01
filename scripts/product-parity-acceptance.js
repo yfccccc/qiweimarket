@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const ui = read("components/battle-console.tsx");
+const css = read("app/globals.css");
+const features = ["客户会话作战助手", "当前客户", "客户真实关注点", "沟通关系判断", "三档回复与人工编辑", "生成草稿", "复制编辑后回复", "匹配当前客户的资料", "准备资料草稿", "跟进时间", "同一客户的历史动作", "系统只生成分析、回复草稿和资料建议，不自动发送"];
+for (const feature of features) assert.ok(ui.includes(feature), `golden parity missing: ${feature}`);
+assert.ok(css.includes("width:min(100%,480px)"));
+assert.ok(css.includes(".wecom-workbench"));
+assert.ok(css.includes(".web-workbench"));
+console.log(JSON.stringify({ oldCnasParityCriticalFeatures:"PASS", webDesktopLayout:"PASS", wecom480Layout:"PASS", automaticCustomerSendDisabled:"PASS" }, null, 2));

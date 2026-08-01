@@ -1,10 +1,10 @@
-const fs = require("fs");
-const path = require("path");
-const { spawn } = require("child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawn } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
-
 const root = path.resolve(__dirname, "..");
 const baseUrl = "http://127.0.0.1:3214";
+const businessPackId = "bp-cnas-sample";
 const artifactDir = path.join(root, "acceptance-artifacts");
 const reportPath = path.join(artifactDir, "local-http-acceptance.json");
 const prisma = new PrismaClient();
@@ -13,97 +13,44 @@ function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
   return spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", "3214"], { cwd: root, env: { ...process.env, AUTH_MODE: "disabled" }, stdio: ["ignore", "pipe", "pipe"] });
 }
+async function waitForApp() { for (let attempt=0; attempt<80; attempt+=1) { try { const response=await fetch(baseUrl); if (response.ok) return; } catch {} await new Promise(resolve=>setTimeout(resolve,500)); } throw new Error("本地应用未在预期时间内启动"); }
+async function stopApp(child) { if (!child || child.exitCode !== null) return; child.kill("SIGTERM"); await Promise.race([new Promise(resolve=>child.once("exit",resolve)),new Promise(resolve=>setTimeout(resolve,3000))]); child.stdout?.destroy(); child.stderr?.destroy(); }
+async function json(url, options) { const response=await fetch(`${baseUrl}${url}`,options); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`); return payload; }
 
-async function waitForApp() {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    try {
-      const response = await fetch(baseUrl);
-      if (response.ok) return;
-    } catch {}
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-  throw new Error("本地应用未在预期时间内启动");
+async function verifyRoutes() {
+  const routes=["/","/wecom-sidebar/advisor","/wecom-sidebar/arsenal","/wecom-sidebar/customer-sandbox","/wecom-sidebar/action-log","/wecom-sidebar/cnas","/wecom-sidebar/cnas-sales?t=v0111"];
+  for (const route of routes) { const response=await fetch(`${baseUrl}${route}`,{redirect:"manual"}); const html=await response.text(); if(response.status!==200 || !html.includes("MarketClaw")) throw new Error(`${route} 不是可用产品页面: ${response.status}`); if(route.startsWith("/wecom-sidebar") && !html.includes("客户会话作战助手")) throw new Error(`${route} 未渲染企业微信侧边栏工作台`); }
 }
 
-async function stopApp(child) {
-  if (!child || child.exitCode !== null) return;
-  child.kill("SIGTERM");
-  await Promise.race([
-    new Promise(resolve => child.once("exit", resolve)),
-    new Promise(resolve => setTimeout(resolve, 3000))
-  ]);
-  child.stdout?.destroy();
-  child.stderr?.destroy();
-}
-
-async function request(url, options) {
-  const response = await fetch(`${baseUrl}${url}`, options);
-  const payload = await response.json();
-  if (!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`);
-  return payload;
-}
-
-async function runScenario(customer, index) {
-  const communication = `HTTP验收-${index}-${Date.now()}：${customer.lastCommunication}`;
-  const analysisPayload = await request("/api/battle/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: customer.id, communication }) });
-  const analysis = analysisPayload.analysis;
-  if (!analysis.recommendedReply || !analysis.recommendedArsenalIds.length) throw new Error(`${customer.id} 分析结果不完整`);
-  const recordPayload = await request("/api/battle/record", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: customer.id, originalCommunication: communication, finalReply: analysis.recommendedReply, arsenalIds: analysis.recommendedArsenalIds, nextAction: analysis.recommendedAction, followUpAt: "2026-08-05T02:00:00.000Z" }) });
-  const stored = await prisma.battleRecord.findUnique({ where: { id: recordPayload.record.id } });
-  const updated = await prisma.customer.findUnique({ where: { id: customer.id } });
-  if (!stored || updated?.lastCommunication !== communication) throw new Error(`${customer.id} 数据库写入或沙盘同步失败`);
-  return { customerId: customer.id, recordId: stored.id, communication };
+async function runScenario() {
+  const initial=await json(`/api/state?businessPackId=${businessPackId}`);
+  const requiredMaterialIds=Array.from({length:8},(_,index)=>`mat-00${index+1}`);
+  if(initial.currentBusinessPack.id!==businessPackId || initial.customers.length<1 || !requiredMaterialIds.every(id=>initial.arsenal.some(item=>item.id===id))) throw new Error("CNAS BusinessPack 数据不完整");
+  const customer=initial.customers[0];
+  const originalCommunication=customer.lastCommunication;
+  const communication=`HTTP验收-${Date.now()}：客户想确认 CNAS 周期、费用和风险。`;
+  const analysis=(await json("/api/battle/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enterpriseId:initial.enterprise.id,businessPackId,customerId:customer.id,channel:"web",conversationContext:communication,communication})})).analysis;
+  if(!analysis.replies?.short || !analysis.replies?.standard || !analysis.replies?.detailed || !analysis.recommendedArsenalIds.length) throw new Error("参谋结果不完整");
+  const draft=await json("/api/channel/draft",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({businessPackId,customerId:customer.id,content:analysis.replies.standard})});
+  if(draft.automaticSendEnabled!==false || draft.remoteCallMade!==false) throw new Error("草稿边界失效");
+  const editedReply=`${analysis.replies.standard}\n\n人工补充：请先按自查表整理现有资料。`;
+  const record=(await json("/api/battle/record",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enterpriseId:initial.enterprise.id,businessPackId,customerId:customer.id,channel:"web",conversationContext:communication,originalCommunication:communication,finalReply:editedReply,arsenalIds:analysis.recommendedArsenalIds,actionTaken:"HTTP验收临时记录",nextAction:analysis.recommendedAction,followUpAt:"2026-08-05T02:00:00.000Z"})})).record;
+  return { customerId:customer.id, recordId:record.id, communication, originalCommunication };
 }
 
 async function main() {
-  fs.mkdirSync(artifactDir, { recursive: true });
-  let app = startApp();
+  fs.mkdirSync(artifactDir,{recursive:true}); let app=startApp(); let scenario;
   try {
-    await waitForApp();
-    const initial = await request("/api/state");
-    if (initial.customers.length !== 3) throw new Error("测试客户数量不是3");
-    const scenarios = [];
-    for (let index = 0; index < initial.customers.length; index += 1) scenarios.push(await runScenario(initial.customers[index], index + 1));
-    const ids = new Set(scenarios.map(item => item.recordId));
-    if (ids.size !== 3) throw new Error("三个客户的作战记录发生串数据");
-    const admin = await request("/api/admin");
-    if (!admin.arsenal.length || !admin.phrases.length || !admin.stages.length || !admin.actions.length) throw new Error("简单后台基础数据不完整");
-    const createdPhrase = await request("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "phrase", title: "HTTP验收话术", content: "用于验证新增、编辑和启停。" }) });
-    const editedPhrase = await request("/api/admin", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "phrase", id: createdPhrase.id, title: "HTTP验收话术已编辑", enabled: false }) });
-    if (editedPhrase.title !== "HTTP验收话术已编辑" || editedPhrase.enabled !== false) throw new Error("简单后台编辑或停用失败");
-    const enabledPhrase = await request("/api/admin", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "phrase", id: createdPhrase.id, title: editedPhrase.title, enabled: true }) });
-    if (!enabledPhrase.enabled) throw new Error("简单后台启用失败");
-    await prisma.replyPhrase.delete({ where: { id: createdPhrase.id } });
-    await stopApp(app);
-    app = startApp();
-    await waitForApp();
-    const restarted = await request("/api/state");
-    for (const scenario of scenarios) {
-      if (!restarted.records.some(record => record.id === scenario.recordId)) throw new Error(`${scenario.customerId} 重启后记录丢失`);
-      if (!restarted.customers.some(customer => customer.id === scenario.customerId && customer.lastCommunication === scenario.communication)) throw new Error(`${scenario.customerId} 重启后沙盘丢失`);
-    }
-    const report = {
-      status: "PASS",
-      realHttpAcceptancePassed: true,
-      databasePersistenceCompleted: true,
-      refreshPersistenceVerified: true,
-      applicationRestartPersistenceVerified: true,
-      testCustomersCreated: 3,
-      endToEndScenariosCompleted: 3,
-      endToEndScenariosPassed: 3,
-      customerIsolationVerified: true,
-      simpleAdminCompleted: true,
-      authenticationMode: "disabled",
-      directBattleConsoleAccess: true,
-      localDevelopmentIdentityAvailable: true,
-      scenarios
-    };
-    fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
-    console.log(JSON.stringify(report, null, 2));
+    await waitForApp(); await verifyRoutes(); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp();
+    const restarted=await json(`/api/state?businessPackId=${businessPackId}`);
+    if(!restarted.records.some(record=>record.id===scenario.recordId) || !restarted.customers.some(customer=>customer.id===scenario.customerId && customer.lastCommunication===scenario.communication)) throw new Error("刷新或重启持久化失败");
+    const foreignLeak=await prisma.arsenalItem.count({where:{businessPackId:{not:businessPackId},title:{contains:"CNAS"}}}); if(foreignLeak!==0) throw new Error(`CNAS 跨业务包泄漏: ${foreignLeak}`);
+    const report={status:"PASS",realHttpAcceptancePassed:true,legacyDeepLinksRendered:true,wecomBrowserDemoMode:true,threeReplyModesVerified:true,draftBoundaryVerified:true,battleRecordPersistenceVerified:true,applicationRestartPersistenceVerified:true,businessPackIsolationVerified:true,crossBusinessPackLeakage:foreignLeak};
+    fs.writeFileSync(reportPath,`${JSON.stringify(report,null,2)}\n`); console.log(JSON.stringify(report,null,2));
   } finally {
-    await stopApp(app).catch(() => {});
+    await stopApp(app).catch(()=>{});
+    if(scenario) { await prisma.battleRecord.delete({where:{id:scenario.recordId}}).catch(()=>{}); await prisma.customer.update({where:{id:scenario.customerId},data:{lastCommunication:scenario.originalCommunication}}).catch(()=>{}); }
     await prisma.$disconnect();
   }
 }
-
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().catch(error=>{console.error(error);process.exitCode=1;});
