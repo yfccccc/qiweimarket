@@ -1,3 +1,5 @@
+import type { AdvisorAnalysis, Customer } from "@/lib/types";
+
 export const DIFY_ADAPTER_ENABLED = false as const;
 export const DIFY_OUTPUT_SCHEMA_VERSION = "marketclaw.dify.phase1.v1" as const;
 
@@ -91,6 +93,34 @@ export type DifyAdapterResponse = {
 export type ValidationResult<T> =
   | { ok: true; value: T }
   | { ok: false; status: DifyFallbackStatus; errors: string[] };
+
+export type DifyAdapterRunner = (request: DifyAdapterRequest) => Promise<DifyAdapterResponse>;
+
+export type DifyEntrypointConfig = {
+  enabled?: boolean;
+  runner?: DifyAdapterRunner;
+};
+
+export type DifyAdvisorEntrypointInput = {
+  traceId: string;
+  enterpriseId: string;
+  businessPackId: string;
+  operatorId: string;
+  customer: Customer;
+  communication: string;
+  allowedDatasetIds: string[];
+  allowedMaterialExternalIds: string[];
+  localAnalysis: AdvisorAnalysis;
+  config?: DifyEntrypointConfig;
+};
+
+export type DifyAdvisorEntrypointResult = {
+  analysis: AdvisorAnalysis;
+  adapterStatus: DifyAdapterStatus;
+  adapterResponseAccepted: boolean;
+  fallbackUsed: boolean;
+  warnings: string[];
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -238,6 +268,71 @@ export async function runDisabledDifyAdapter(request: DifyAdapterRequest): Promi
   }
 
   return emptyDifyResponse("disabled", ["Dify adapter is disabled by default in Phase 1. MarketClaw must use existing local/AI fallback paths."]);
+}
+
+export async function runDifyAdvisorEntrypoint(input: DifyAdvisorEntrypointInput): Promise<DifyAdvisorEntrypointResult> {
+  const request: DifyAdapterRequest = {
+    traceId: input.traceId,
+    enterpriseId: input.enterpriseId,
+    businessPackId: input.businessPackId,
+    operatorId: input.operatorId,
+    task: "advisor_analysis",
+    locale: "zh-CN",
+    allowedDatasetIds: input.allowedDatasetIds,
+    conversationSummary: input.communication.trim().slice(0, 500),
+    recentMessagesRedacted: input.communication.trim() ? [{ role: "customer", content: input.communication.trim().slice(0, 500) }] : [],
+    customerSnapshotRedacted: {
+      stage: input.customer.stage,
+      need: input.customer.coreNeed,
+      blockers: input.customer.obstacle ? [input.customer.obstacle] : []
+    },
+    customerId: input.customer.id,
+    outputSchemaVersion: DIFY_OUTPUT_SCHEMA_VERSION
+  };
+
+  const requestValidation = validateDifyAdapterRequest(request);
+  if (!requestValidation.ok) {
+    return preserveLocalAnalysis(input.localAnalysis, "schema_invalid", requestValidation.errors);
+  }
+
+  const runner = input.config?.runner ?? (input.config?.enabled ? runUnavailableDifyAdapter : runDisabledDifyAdapter);
+  try {
+    const response = await runner(requestValidation.value);
+    if (response.status !== "success") {
+      return preserveLocalAnalysis(input.localAnalysis, response.status, response.warnings);
+    }
+
+    const responseValidation = validateDifyAdapterResponse(response, input.allowedDatasetIds, input.allowedMaterialExternalIds);
+    if (!responseValidation.ok) {
+      return preserveLocalAnalysis(input.localAnalysis, responseValidation.status, responseValidation.errors);
+    }
+
+    return {
+      analysis: input.localAnalysis,
+      adapterStatus: "success",
+      adapterResponseAccepted: true,
+      fallbackUsed: false,
+      warnings: responseValidation.value.warnings
+    };
+  } catch {
+    return preserveLocalAnalysis(input.localAnalysis, "fallback_provider", ["Dify adapter runner failed; preserved local analysis."]);
+  }
+}
+
+async function runUnavailableDifyAdapter(request: DifyAdapterRequest): Promise<DifyAdapterResponse> {
+  const validation = validateDifyAdapterRequest(request);
+  if (!validation.ok) return emptyDifyResponse("schema_invalid", validation.errors);
+  return emptyDifyResponse("provider_unavailable", ["Dify adapter was explicitly enabled but no real provider implementation is configured in Phase 2."]);
+}
+
+function preserveLocalAnalysis(analysis: AdvisorAnalysis, status: DifyAdapterStatus, warnings: string[]): DifyAdvisorEntrypointResult {
+  return {
+    analysis,
+    adapterStatus: status,
+    adapterResponseAccepted: false,
+    fallbackUsed: true,
+    warnings
+  };
 }
 
 export function emptyDifyResponse(status: DifyFallbackStatus, warnings: string[] = []): DifyAdapterResponse {

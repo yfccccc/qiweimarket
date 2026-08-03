@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
 import type { AdvisorAnalysis, BattleState, Customer, ReplyMode } from "@/lib/types";
 
 export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
@@ -117,7 +118,19 @@ export async function analyzeCustomer(input: { customerId: string; communication
     take: 4,
     orderBy: { title: "asc" }
   });
-  return analyzeCommunication(customer, input.communication, arsenal.map(item => item.id));
+  const localAnalysis = analyzeCommunication(customer, input.communication, arsenal.map(item => item.id));
+  const entrypoint = await runDifyAdvisorEntrypoint({
+    traceId: `advisor:${businessPackId}:${customer.id}`,
+    enterpriseId: DEFAULT_ENTERPRISE_ID,
+    businessPackId,
+    operatorId: "marketclaw-core",
+    customer,
+    communication: input.communication,
+    allowedDatasetIds: [`business-pack:${businessPackId}`],
+    allowedMaterialExternalIds: arsenal.map(item => item.id),
+    localAnalysis
+  });
+  return entrypoint.analysis;
 }
 
 export async function saveBattleRecord(input: {
