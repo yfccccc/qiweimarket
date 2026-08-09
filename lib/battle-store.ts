@@ -7,6 +7,22 @@ export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
 
 type CustomerRow = Awaited<ReturnType<typeof prisma.customer.findFirstOrThrow>>;
+type SalesScenario = "first_inquiry" | "objection" | "next_step" | "general";
+type ScopedReplyPhrase = { id: string; title: string; content: string };
+
+const SCENARIO_ASSET_PRIORITY: Record<SalesScenario, string[]> = {
+  first_inquiry: ["mat-004", "mat-008", "mat-001", "mat-003"],
+  objection: ["mat-004", "mat-006", "mat-005", "mat-007"],
+  next_step: ["mat-003", "mat-005", "mat-007", "mat-002"],
+  general: ["mat-006", "mat-002", "mat-001", "mat-008"]
+};
+
+const SCENARIO_REPLY_PRIORITY: Record<SalesScenario, string[]> = {
+  first_inquiry: ["reply-005", "reply-009", "reply-001"],
+  objection: ["reply-004", "reply-009", "reply-006"],
+  next_step: ["reply-007", "reply-002", "reply-008"],
+  general: ["reply-001", "reply-002", "reply-006"]
+};
 
 function normalizeStage(stage: string): Customer["stage"] {
   if (stage === "deep_following" || stage === "risk_or_stalled") return stage;
@@ -75,8 +91,59 @@ export async function getBattleState(requested?: string): Promise<BattleState> {
   };
 }
 
-function buildReply(mode: ReplyMode, customer: Customer, communication: string) {
+function identifySalesScenario(communication: string): SalesScenario {
+  if (/价格|报价|太贵|费用|没有必要|没必要|不值得|保证|投入/.test(communication)) return "objection";
+  if (/决定推进|下一步|双方.*配合|需要准备|准备哪些|正式评估|开始推进/.test(communication)) return "next_step";
+  if (/第一次|初次|了解\s*CNAS|能解决什么|适合哪些|服务内容|什么能力/.test(communication)) return "first_inquiry";
+  return "general";
+}
+
+function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[]) {
+  const phrase = (id: string) => phrases.find(item => item.id === id)?.content ?? "";
+  if (scenario === "first_inquiry") return {
+    realNeed: "理解 CNAS 与 CMA 的差异、适用价值和启动前置条件",
+    possibility: "客户处于首次认知阶段，需要先讲清能力认可价值，再用范围和基础条件判断是否启动。",
+    strategy: `先回答 CNAS 能解决什么，再确认拟申请检测项目和使用目标；用区别说明、首次沟通清单和自查表降低理解成本。${phrase("reply-005")}`,
+    action: "发送《CNAS与CMA区别说明》和首次沟通问题清单，确认拟申请项目、使用目标及现有能力证据"
+  };
+  if (scenario === "objection") return {
+    realNeed: "判断 CNAS 投入是否必要、报价依据是否合理，以及如何降低投入风险",
+    possibility: "客户不是单纯拒绝，而是在比较投入与必要性；应先拆清申请范围、目标和现状差距，再讨论费用。",
+    strategy: `先认可成本顾虑，不争辩、不承诺结果；把费用拆到申请范围、项目数量、体系成熟度和整改工作量，并先做轻量评估。${phrase("reply-004")}`,
+    action: "用基础条件评估表确认申请范围和现状差距，再给出分阶段投入建议与费用依据"
+  };
+  if (scenario === "next_step") return {
+    realNeed: "明确首批申请范围、双方分工、资料清单和首次正式评估安排",
+    possibility: "客户已明确推进，应立即把意向转成范围、责任人、资料和时间节点。",
+    strategy: `围绕首批项目建立清单：客户准备人员授权、设备校准、方法验证、质量控制和体系运行记录；双方确认范围后预约正式评估。${phrase("reply-007")}`,
+    action: "发送前期资料清单和基础条件评估表，确认首批项目、双方负责人，并预约第一次正式评估"
+  };
+  return {
+    realNeed: customer.coreNeed,
+    possibility: customer.stage === "new" ? "客户仍在判断是否启动，需要降低理解成本并收集基础信息。" : customer.stage === "deep_following" ? "客户已有推进意愿，适合把资料、预算和时间表组织成下一步动作。" : "客户存在顾虑或停滞，需要先拆解风险，避免强推承诺。",
+    strategy: `先复述客户关注点，再确认${customer.obstacle}，随后用匹配资料支撑判断。${phrase("reply-001")}`,
+    action: customer.nextAction
+  };
+}
+
+function buildReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[]) {
   const topic = communication || customer.lastCommunication;
+  const guidance = scenarioGuidance(scenario, customer, phrases);
+  if (scenario === "first_inquiry") {
+    if (mode === "short") return `${customer.contact}，CMA 更偏资质认定，CNAS 更强调实验室能力认可。您已有 CMA 是基础，但还要结合拟申请项目核对人员、设备、方法和体系运行证据。我先发区别说明和首次沟通清单，确认范围后再判断是否适合启动。`;
+    if (mode === "detailed") return `${customer.contact}，针对“${topic}”，建议先把三个问题讲清：一是 CNAS 证明的是实验室在特定范围内持续提供有效结果的能力，不等同于已有 CMA；二是是否适合要落到具体检测项目，不能笼统判断；三是启动前要核对人员授权、设备校准、方法验证、质量控制、原始记录和体系运行。\n\n下一步先用《CNAS与CMA区别说明》统一认知，再用首次沟通问题清单确认申请目标、首批项目、现有资料和决策人，最后用自查表判断差距。您确认后由销售人工发送资料并预约基础评估。`;
+    return `${customer.contact}，您已有 CMA 是很好的基础，但 CNAS 关注的是具体检测范围内的人员能力、设备环境、方法验证、质量控制和持续运行证据。它能帮助您把“哪些项目具备被认可的能力”讲清楚，但不能只凭 CMA 直接判断已准备充分。\n\n建议先确认拟申请的检测项目和使用目标，再用区别说明、首次沟通清单和申请条件自查表做一次基础判断；确认适合后再排正式推进计划。`;
+  }
+  if (scenario === "objection") {
+    if (mode === "short") return `${customer.contact}，您对投入的顾虑很合理。CNAS 是否现在做、费用是否值得，不能靠承诺结果判断，要先看申请范围、项目数量、现有体系成熟度和整改工作量。我建议先做一次轻量评估，把必要性、差距和分阶段投入算清楚后再决定。`;
+    if (mode === "detailed") return `${customer.contact}，您关心的其实是两件事：现在做 CNAS 是否必要，以及报价对应了哪些工作。已有 CMA 不代表 CNAS 所需的人员授权、设备校准、方法验证、质量控制和体系运行证据已经完整；但如果申请目标和范围不清，也不应该直接投入。\n\n建议先确认 CNAS 对当前业务目标的作用，再把费用拆到申请范围、项目数量、体系成熟度、支持深度和整改工作量。我们可以先用基础条件评估表做轻量诊断，形成“已有基础、必须补齐、可后置”三类事项，再给出分阶段投入建议。不能承诺固定周期或结果，但可以把每一项投入的依据和风险讲清楚。`;
+    return `${customer.contact}，您觉得报价高、又不能承诺周期和结果，这个顾虑是合理的。是否值得现在投入，建议先看申请范围和业务目标，再核对现有 CMA 体系中哪些人员、设备、方法和运行证据可以复用，哪些确实需要补齐。\n\n费用通常受项目数量、体系成熟度、支持深度和整改工作量影响。下一步不建议直接谈“做或不做”，而是先用基础条件评估表做一次轻量判断，把必要性、差距和分阶段投入列清楚，再决定是否启动。`;
+  }
+  if (scenario === "next_step") {
+    if (mode === "short") return `${customer.contact}，可以马上进入准备：先确认微生物和理化的首批项目清单及双方负责人；贵方整理人员授权、设备校准、方法验证、质量控制和体系运行资料；我们收到清单后做预审，并共同确定第一次正式评估时间。`;
+    if (mode === "detailed") return `${customer.contact}，既然已决定先推进微生物和理化项目，下一步建议按四步走：\n1. 确认首批项目、方法标准、场地设备和内部负责人；\n2. 贵方按前期资料清单整理人员授权、设备校准、方法验证、质量控制、原始记录及体系运行证据；\n3. 我们依据基础条件评估表做预审，标出可复用资料、缺口和优先级；\n4. 双方确认范围和资料完成度后，预约第一次正式评估并形成推进计划。\n\n我先把前期资料清单、基础条件评估表和服务推进计划整理给您，销售人工确认后发送；收到首批项目清单即可协调评估时间。`;
+    return `${customer.contact}，既然已经确定从微生物和理化项目开始，建议先把意向转成一份可执行清单：第一，确认首批项目、方法标准和双方负责人；第二，贵方准备人员授权、设备校准、方法验证、质量控制、原始记录和体系运行资料；第三，我们按基础条件评估表预审资料并标出缺口。\n\n完成首批项目和资料清单确认后，就可以预约第一次正式评估。我们先发送前期资料清单、基础条件评估表和推进计划，您确认负责人和可配合时间即可。`;
+  }
   if (mode === "short") {
     return `${customer.contact}，我先按您现在关心的“${customer.coreNeed}”帮您判断：这一步建议先确认${customer.obstacle}，再决定推进节奏。我可以先发您一份匹配资料，您看完后我们再把下一步排清楚。`;
   }
@@ -86,24 +153,26 @@ function buildReply(mode: ReplyMode, customer: Customer, communication: string) 
   return `${customer.contact}，您这个问题我建议先分两步看：第一，确认当前基础和客户真实关注点，也就是“${customer.coreNeed}”；第二，针对“${customer.obstacle}”补齐关键信息后，再判断周期、费用或方案。\n\n目前比较稳妥的沟通策略是：${customer.stakeholderRead}。需要避免的是：${customer.risk}。我建议下一步先做“${customer.nextAction}”，同时发一份匹配资料给客户做参考。`;
 }
 
-export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[]): AdvisorAnalysis {
+export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = []): AdvisorAnalysis {
+  const scenario = identifySalesScenario(communication);
+  const guidance = scenarioGuidance(scenario, customer, phrases);
   const replies = {
-    short: buildReply("short", customer, communication),
-    standard: buildReply("standard", customer, communication),
-    detailed: buildReply("detailed", customer, communication)
+    short: buildReply("short", customer, communication, scenario, phrases),
+    standard: buildReply("standard", customer, communication, scenario, phrases),
+    detailed: buildReply("detailed", customer, communication, scenario, phrases)
   } satisfies Record<ReplyMode, string>;
   return {
     summary: communication || customer.lastCommunication,
     customerState: `${customer.stage}：${customer.coreNeed}`,
-    realNeed: customer.coreNeed,
+    realNeed: guidance.realNeed,
     relationshipRead: customer.stakeholderRead,
     cooperationStage: customer.stage,
-    possibility: customer.stage === "new" ? "客户仍在判断是否启动，需要降低理解成本并收集基础信息。" : customer.stage === "deep_following" ? "客户已有推进意愿，适合把资料、预算和时间表组织成下一步动作。" : "客户存在顾虑或停滞，需要先拆解风险，避免强推承诺。",
+    possibility: guidance.possibility,
     risks: [customer.risk, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"],
-    strategy: `先复述客户关注点，再确认${customer.obstacle}，随后用匹配资料支撑判断，最后落到下一步：${customer.nextAction}`,
+    strategy: guidance.strategy,
     recommendedReply: replies.standard,
     replies,
-    recommendedAction: customer.nextAction,
+    recommendedAction: guidance.action,
     recommendedArsenalIds: arsenalIds
   };
 }
@@ -113,12 +182,15 @@ export async function analyzeCustomer(input: { customerId: string; communication
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
-  const arsenal = await prisma.arsenalItem.findMany({
-    where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" },
-    take: 4,
-    orderBy: { title: "asc" }
-  });
-  const localAnalysis = analyzeCommunication(customer, input.communication, arsenal.map(item => item.id));
+  const scenario = identifySalesScenario(input.communication);
+  const [arsenal, phrases] = await Promise.all([
+    prisma.arsenalItem.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" } }),
+    prisma.replyPhrase.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
+  ]);
+  const availableArsenalIds = new Set(arsenal.map(item => item.id));
+  const recommendedArsenalIds = SCENARIO_ASSET_PRIORITY[scenario].filter(id => availableArsenalIds.has(id));
+  const scopedPhrases = SCENARIO_REPLY_PRIORITY[scenario].map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
+  const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases);
   const entrypoint = await runDifyAdvisorEntrypoint({
     traceId: `advisor:${businessPackId}:${customer.id}`,
     enterpriseId: DEFAULT_ENTERPRISE_ID,
