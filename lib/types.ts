@@ -1,6 +1,7 @@
 export type CustomerStage = "new" | "deep_following" | "risk_or_stalled";
 export type ReplyMode = "short" | "standard" | "detailed";
 export type Channel = "web" | "wecom";
+export type CnasSalesIntent = "investment_concern" | "delay_impact" | "pilot_start";
 
 export type Customer = {
   id: string;
@@ -30,6 +31,7 @@ export type ArsenalItem = {
 export type BusinessPackSummary = { id: string; name: string; enabled: boolean };
 
 export type AdvisorAnalysis = {
+  detectedIntents?: CnasSalesIntent[];
   summary: string;
   customerState: string;
   realNeed: string;

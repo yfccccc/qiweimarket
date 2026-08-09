@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
-import type { AdvisorAnalysis, BattleState, Customer, ReplyMode } from "@/lib/types";
+import type { AdvisorAnalysis, BattleState, CnasSalesIntent, Customer, ReplyMode } from "@/lib/types";
 
 export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
@@ -92,14 +92,30 @@ export async function getBattleState(requested?: string): Promise<BattleState> {
 }
 
 function identifySalesScenario(communication: string): SalesScenario {
-  if (/价格|报价|太贵|费用|没有必要|没必要|不值得|保证|投入/.test(communication)) return "objection";
+  const intents = detectCnasSalesIntents(communication);
+  if (intents.includes("investment_concern")) return "objection";
+  if (intents.includes("pilot_start")) return "next_step";
   if (/决定推进|下一步|双方.*配合|需要准备|准备哪些|正式评估|开始推进/.test(communication)) return "next_step";
   if (/第一次|初次|了解\s*CNAS|能解决什么|适合哪些|服务内容|什么能力/.test(communication)) return "first_inquiry";
   return "general";
 }
 
-function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[]) {
+export function detectCnasSalesIntents(communication: string): CnasSalesIntent[] {
+  const intents: CnasSalesIntent[] = [];
+  if (/价格|报价|太贵|费用|预算(?:又|也)?不低|成本(?:又|也)?不低|投入(?:有点|比较|这么)?大|老板觉得贵|又要花钱|有没有必要投入/.test(communication)) intents.push("investment_concern");
+  if (/今年不做|明年再做|先等等|现在不启动|暂时不启动|不做会有什么影响|不做有什么影响|延后.*影响/.test(communication)) intents.push("delay_impact");
+  if (/先做一部分|先从.+开始|小范围|暂时不想全做|先挑几个项目|试点|不要一上来铺|不想全范围/.test(communication)) intents.push("pilot_start");
+  return intents;
+}
+
+function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[], intents: CnasSalesIntent[]) {
   const phrase = (id: string) => phrases.find(item => item.id === id)?.content ?? "";
+  if (intents.includes("investment_concern") && intents.includes("delay_impact") && intents.includes("pilot_start")) return {
+    realNeed: "同时判断投入必要性、延后启动的影响，以及是否可从微生物等小范围试点",
+    possibility: "客户并非拒绝 CNAS，而是希望控制投入、看清延后影响，并用小范围启动降低决策风险。",
+    strategy: `先认可预算顾虑；说明今年不启动不会影响现有 CMA 的继续使用，但依赖 CNAS 能力证明的客户机会和项目准备会相应延后，具体影响需结合业务目标确认；支持先评估微生物范围，再决定是否投入。${phrase("reply-004")}`,
+    action: "收集微生物项目清单和人员设备台账，做轻量基础条件评估，30分钟确认试点范围后再决定是否正式启动"
+  };
   if (scenario === "first_inquiry") return {
     realNeed: "理解 CNAS 与 CMA 的差异、适用价值和启动前置条件",
     possibility: "客户处于首次认知阶段，需要先讲清能力认可价值，再用范围和基础条件判断是否启动。",
@@ -126,9 +142,14 @@ function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: 
   };
 }
 
-function buildReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[]) {
+function buildReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[], intents: CnasSalesIntent[]) {
   const topic = communication || customer.lastCommunication;
-  const guidance = scenarioGuidance(scenario, customer, phrases);
+  const guidance = scenarioGuidance(scenario, customer, phrases, intents);
+  if (intents.includes("investment_concern") && intents.includes("delay_impact") && intents.includes("pilot_start")) {
+    if (mode === "short") return `${customer.contact}，理解您对预算和必要性的顾虑。今年不启动不会影响现有 CMA 的继续使用，但需要 CNAS 能力证明的客户机会和准备进度会相应延后，具体影响还要结合业务目标判断。可以先从微生物范围做轻量评估，确认差距和投入后再决定。`;
+    if (mode === "detailed") return `${customer.contact}，刚完成 CMA 后再投入 CNAS，先看必要性很合理。若今年不启动，现有 CMA 的使用本身不受影响；但如果目标客户、项目合作或能力证明需要 CNAS，相应机会和准备进度可能延后。由于目前没有完整业务目标和项目清单，我不建议把影响说成确定损失。\n\n也不需要一开始铺全范围。可以先把微生物作为候选试点，用现有 CMA 资料核对人员授权、设备校准、方法验证、质量控制和运行记录，分清可复用项、必须补齐项和可后置项。\n\n您先给我微生物项目清单和现有人员设备台账，我们用基础条件评估表做一次轻量判断，再用30分钟确认试点范围、小范围启动成本和后续扩项路径，然后决定今年是否正式投入。`;
+    return `${customer.contact}，理解，刚做完 CMA 又考虑投入 CNAS，老板肯定会关注预算和投入必要性。今年不启动不会影响现有 CMA 的继续使用；但如果目标客户、合作项目或能力证明需要 CNAS，相关机会和准备进度可能会延后，具体影响要结合您的业务目标和项目清单判断，不能先下确定结论。\n\n我的建议不是马上全范围启动，可以先把微生物作为候选范围，用现有 CMA 资料做一次轻量评估，核对人员授权、设备校准、方法验证和运行记录，看哪些可复用、哪些必须补。您先发我微生物项目清单和人员设备台账，我们约30分钟把范围过一遍，再决定今年是否启动。`;
+  }
   if (scenario === "first_inquiry") {
     if (mode === "short") return `${customer.contact}，CMA 更偏资质认定，CNAS 更强调实验室能力认可。您已有 CMA 是基础，但还要结合拟申请项目核对人员、设备、方法和体系运行证据。我先发区别说明和首次沟通清单，确认范围后再判断是否适合启动。`;
     if (mode === "detailed") return `${customer.contact}，针对“${topic}”，建议先把三个问题讲清：一是 CNAS 证明的是实验室在特定范围内持续提供有效结果的能力，不等同于已有 CMA；二是是否适合要落到具体检测项目，不能笼统判断；三是启动前要核对人员授权、设备校准、方法验证、质量控制、原始记录和体系运行。\n\n下一步先用《CNAS与CMA区别说明》统一认知，再用首次沟通问题清单确认申请目标、首批项目、现有资料和决策人，最后用自查表判断差距。您确认后由销售人工发送资料并预约基础评估。`;
@@ -154,14 +175,16 @@ function buildReply(mode: ReplyMode, customer: Customer, communication: string, 
 }
 
 export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = []): AdvisorAnalysis {
+  const detectedIntents = detectCnasSalesIntents(communication);
   const scenario = identifySalesScenario(communication);
-  const guidance = scenarioGuidance(scenario, customer, phrases);
+  const guidance = scenarioGuidance(scenario, customer, phrases, detectedIntents);
   const replies = {
-    short: buildReply("short", customer, communication, scenario, phrases),
-    standard: buildReply("standard", customer, communication, scenario, phrases),
-    detailed: buildReply("detailed", customer, communication, scenario, phrases)
+    short: buildReply("short", customer, communication, scenario, phrases, detectedIntents),
+    standard: buildReply("standard", customer, communication, scenario, phrases, detectedIntents),
+    detailed: buildReply("detailed", customer, communication, scenario, phrases, detectedIntents)
   } satisfies Record<ReplyMode, string>;
   return {
+    detectedIntents,
     summary: communication || customer.lastCommunication,
     customerState: `${customer.stage}：${customer.coreNeed}`,
     realNeed: guidance.realNeed,
@@ -183,12 +206,16 @@ export async function analyzeCustomer(input: { customerId: string; communication
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
   const scenario = identifySalesScenario(input.communication);
+  const detectedIntents = detectCnasSalesIntents(input.communication);
   const [arsenal, phrases] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
   const availableArsenalIds = new Set(arsenal.map(item => item.id));
-  const recommendedArsenalIds = SCENARIO_ASSET_PRIORITY[scenario].filter(id => availableArsenalIds.has(id));
+  const compoundPriority = detectedIntents.includes("investment_concern") && detectedIntents.includes("delay_impact") && detectedIntents.includes("pilot_start")
+    ? ["mat-005", "mat-004", "mat-003", "mat-007"]
+    : SCENARIO_ASSET_PRIORITY[scenario];
+  const recommendedArsenalIds = compoundPriority.filter(id => availableArsenalIds.has(id));
   const scopedPhrases = SCENARIO_REPLY_PRIORITY[scenario].map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
   const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases);
   const entrypoint = await runDifyAdvisorEntrypoint({

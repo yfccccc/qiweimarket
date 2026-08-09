@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { AdvisorAnalysis, ArsenalItem, BattleRecord, BattleState, Customer, ReplyMode } from "@/lib/types";
 import { WeComChannelAdapter } from "@/components/wecom-channel-adapter";
 
@@ -23,6 +23,12 @@ const modules = [
   { id: "followup", label: "跟进" },
   { id: "record", label: "记录" }
 ];
+
+const intentLabels = {
+  investment_concern: "投入与预算顾虑",
+  delay_impact: "延后启动影响",
+  pilot_start: "小范围试点启动"
+} as const;
 
 function customerStageText(customer: Customer) {
   return `${stageLabels[customer.stage]} / ${customer.coreNeed}`;
@@ -57,12 +63,17 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const followUpInputRef = useRef<HTMLInputElement>(null);
 
   const customer = state.customers.find(item => item.id === customerId) ?? state.customers[0];
   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
   const recommendedMaterials = useMemo(() => {
     const ids = analysis?.recommendedArsenalIds ?? [];
-    return [...state.arsenal].sort((left, right) => Number(ids.includes(right.id)) - Number(ids.includes(left.id))).slice(0, 8);
+    const rank = (id: string) => {
+      const index = ids.indexOf(id);
+      return index < 0 ? Number.MAX_SAFE_INTEGER : index;
+    };
+    return [...state.arsenal].sort((left, right) => rank(left.id) - rank(right.id)).slice(0, 8);
   }, [analysis, state.arsenal]);
 
   function resetForCustomer(next: Customer) {
@@ -172,6 +183,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     try {
       const selected = selectedMaterialIds.length ? selectedMaterialIds : recommendedMaterials.slice(0, 2).map(item => item.id);
       const nextAction = analysis?.recommendedAction || customer.nextAction;
+      const confirmedFollowUpAt = followUpInputRef.current?.value || followUpAt;
       const response = await fetch("/api/battle/record", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -186,7 +198,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           arsenalIds: selected,
           actionTaken: `人工编辑${modes.find(item => item.id === replyMode)?.label || "标准"}回复，资料${selected.length}项，状态：${followUpStatus}`,
           nextAction,
-          followUpAt: followUpAt ? `${followUpAt}T09:00:00.000Z` : customer.nextFollowUpAt
+          followUpAt: confirmedFollowUpAt ? `${confirmedFollowUpAt}T09:00:00.000Z` : customer.nextFollowUpAt
         })
       });
       const payload = await response.json();
@@ -198,6 +210,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       }));
       setModule("record");
       setFollowUpStatus("已记录");
+      setFollowUpAt(payload.record.followUpAt?.slice(0, 10) ?? "");
       setNotice("作战记录、跟进状态和客户沙盘已同步保存。");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "作战记录保存失败");
@@ -266,6 +279,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <section className="work-section analysis-section" data-module="analysis">
           <div className="section-heading"><small>02 / 参谋分析</small><h2>意图、风险、策略、下一步</h2></div>
           {analysis ? <div className="analysis-grid">
+            <article><small>识别到的客户信号</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => intentLabels[item]).join(" / ") : "常规跟进"}</p></article>
             <article><small>当前客户状态</small><p>{analysis.customerState}</p></article>
             <article><small>客户真实关注点</small><p>{analysis.realNeed}</p></article>
             <article><small>客户可能顾虑</small><p>{analysis.possibility}</p></article>
@@ -279,10 +293,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           <div className="section-heading"><small>03 / 三档回复</small><h2>切换、编辑、复制和草稿承接</h2></div>
           <div className="reply-switcher">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} disabled={!analysis} onClick={() => chooseReplyMode(item.id)}>{item.label}<small>{item.hint}</small></button>)}</div>
           <textarea className="reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="分析完成后在这里人工编辑回复。切换三档不会丢失当前编辑。" aria-label="人工编辑回复" />
+          <p className="operation-order"><strong>推荐顺序：</strong>1. 确认回复并复制或承接草稿 → 2. 回到企业微信人工发送 → 3. 确认已发送后保存作战记录。</p>
           <div className="action-row">
-            <button className="secondary-action" disabled={!manualReply.trim()} onClick={() => void prepareDraft()} type="button">企业微信草稿承接</button>
-            <button className="secondary-action" disabled={!manualReply.trim()} onClick={() => void copyReply()} type="button">一键复制</button>
-            <button className="primary-action" disabled={!manualReply.trim()} onClick={() => void saveRecord()} type="button">保存作战记录</button>
+            <button className="secondary-action" disabled={!manualReply.trim()} onClick={() => void prepareDraft()} type="button">1. 企业微信草稿承接</button>
+            <button className="secondary-action" disabled={!manualReply.trim()} onClick={() => void copyReply()} type="button">1. 一键复制回复</button>
+            <button className="primary-action" disabled={!manualReply.trim()} onClick={() => void saveRecord()} type="button">3. 确认人工发送后保存作战记录</button>
           </div>
         </section>
 
@@ -304,7 +319,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <article><small>建议动作</small><p>{analysis?.recommendedAction || customer.nextAction}</p></article>
             <article><small>跟进目标</small><p>确认{customer.obstacle}，推进{customer.coreNeed}。</p></article>
             <article><small>风险提醒</small><p>{customer.risk}</p></article>
-            <label>跟进时间<input type="date" value={followUpAt} onChange={event => setFollowUpAt(event.target.value)} /></label>
+            <label>跟进时间<input key={`${packId}:${customer.id}`} ref={followUpInputRef} type="date" defaultValue={followUpAt} onInput={event => setFollowUpAt(event.currentTarget.value)} onChange={event => setFollowUpAt(event.target.value)} /></label>
             <label>当前状态<select value={followUpStatus} onChange={event => setFollowUpStatus(event.target.value)}><option>待记录</option><option>已记录</option><option>需补资料</option><option>需人工复核</option></select></label>
           </div>
         </section>
