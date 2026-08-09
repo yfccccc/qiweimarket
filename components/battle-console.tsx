@@ -25,9 +25,12 @@ const modules = [
 ];
 
 const intentLabels = {
-  investment_concern: "投入与预算顾虑",
-  delay_impact: "延后启动影响",
-  pilot_start: "小范围试点启动"
+  investment_concern: "投入时机与必要性",
+  delay_impact: "当前是否必须启动",
+  pilot_start: "小范围启动方案",
+  timeline_question: "整体推进周期与节点",
+  blocker_question: "主要实施卡点",
+  ownership_question: "双方责任分工"
 } as const;
 
 function customerStageText(customer: Customer) {
@@ -279,7 +282,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <section className="work-section analysis-section" data-module="analysis">
           <div className="section-heading"><small>02 / 参谋分析</small><h2>意图、风险、策略、下一步</h2></div>
           {analysis ? <div className="analysis-grid">
-            <article><small>识别到的客户信号</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => intentLabels[item]).join(" / ") : "常规跟进"}</p></article>
+            <article><small>客户当前关注</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope === "microbiology" ? "是否可以从微生物小范围开始" : intentLabels[item]).join(" / ") : "常规跟进"}</p></article>
             <article><small>当前客户状态</small><p>{analysis.customerState}</p></article>
             <article><small>客户真实关注点</small><p>{analysis.realNeed}</p></article>
             <article><small>客户可能顾虑</small><p>{analysis.possibility}</p></article>

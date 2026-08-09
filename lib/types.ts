@@ -1,7 +1,22 @@
 export type CustomerStage = "new" | "deep_following" | "risk_or_stalled";
 export type ReplyMode = "short" | "standard" | "detailed";
 export type Channel = "web" | "wecom";
-export type CnasSalesIntent = "investment_concern" | "delay_impact" | "pilot_start";
+export type CnasSalesIntent = "investment_concern" | "delay_impact" | "pilot_start" | "timeline_question" | "blocker_question" | "ownership_question";
+
+export type CnasSalesSignals = {
+  investmentResistance: boolean;
+  investmentResistanceType?: "cost" | "timing" | "necessity" | "roi";
+  delayIntent: boolean;
+  urgencyLevel?: "low" | "medium" | "high";
+  pilotIntent: boolean;
+  pilotScope?: "microbiology";
+  timelineIntent: boolean;
+  timelineQuestionType?: "overall_duration" | "milestone" | "deadline_feasibility" | "speed";
+  blockerIntent: boolean;
+  blockerFocus?: "people" | "equipment" | "method" | "system" | "documentation" | "unknown";
+  ownershipIntent: boolean;
+  genericFallbackTriggered: boolean;
+};
 
 export type Customer = {
   id: string;
@@ -32,6 +47,7 @@ export type BusinessPackSummary = { id: string; name: string; enabled: boolean }
 
 export type AdvisorAnalysis = {
   detectedIntents?: CnasSalesIntent[];
+  semanticSignals?: CnasSalesSignals;
   summary: string;
   customerState: string;
   realNeed: string;
