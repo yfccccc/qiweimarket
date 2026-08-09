@@ -212,7 +212,7 @@ export type DifyAdvisorEntrypointResult = {
 };
 
 export const DEFAULT_DIFY_PROVIDER_TIMEOUT_MS = 6000;
-export const DEFAULT_DIFY_PROVIDER_CONFIGURATION_VERSION = "phase4-disabled";
+export const DEFAULT_DIFY_PROVIDER_CONFIGURATION_VERSION = "phase6-disabled";
 
 export class DisabledProviderRunner implements ProviderRunner {
   readonly providerName = "disabled";
@@ -741,7 +741,7 @@ export async function runDifyAdvisorEntrypoint(input: DifyAdvisorEntrypointInput
   }
 
   if (input.config?.enabled && !input.config.providerRunner) {
-    return preserveLocalAnalysis(input.localAnalysis, "provider_unavailable", ["Dify adapter was explicitly enabled but no real provider implementation is configured in Phase 4."]);
+    return preserveLocalAnalysis(input.localAnalysis, "provider_unavailable", ["Dify adapter was explicitly enabled but no provider runner was supplied; preserved local analysis."]);
   }
 
   const providerRunner = input.config?.providerRunner ?? disabledProviderRunner;

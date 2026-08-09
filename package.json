@@ -12,6 +12,7 @@
     "db:seed": "prisma db seed",
     "db:load-cnas": "node scripts/load-cnas-business-pack.js",
     "test:cnas": "node scripts/cnas-acceptance.js",
+    "test:dify-phase6": "node scripts/check-dify-adapter-phase6.js",
     "test:local-loop": "node scripts/local-loop-acceptance.js",
     "test:http-loop": "node scripts/http-loop-acceptance.js",
     "test:product-parity": "node scripts/product-parity-acceptance.js",
