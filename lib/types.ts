@@ -1,21 +1,28 @@
 export type CustomerStage = "new" | "deep_following" | "risk_or_stalled";
 export type ReplyMode = "short" | "standard" | "detailed";
 export type Channel = "web" | "wecom";
-export type CnasSalesIntent = "investment_concern" | "delay_impact" | "pilot_start" | "timeline_question" | "blocker_question" | "ownership_question";
+export type SalesIntent = "investment_concern" | "delay_impact" | "pilot_start" | "timeline_question" | "blocker_question" | "ownership_question";
 
-export type CnasSalesSignals = {
+export type SalesSignals = {
   investmentResistance: boolean;
   investmentResistanceType?: "cost" | "timing" | "necessity" | "roi";
   delayIntent: boolean;
   urgencyLevel?: "low" | "medium" | "high";
   pilotIntent: boolean;
-  pilotScope?: "microbiology";
+  pilotScope?: string;
   timelineIntent: boolean;
   timelineQuestionType?: "overall_duration" | "milestone" | "deadline_feasibility" | "speed";
   blockerIntent: boolean;
   blockerFocus?: "people" | "equipment" | "method" | "system" | "documentation" | "unknown";
   ownershipIntent: boolean;
   genericFallbackTriggered: boolean;
+};
+
+export type SalesSignalAnalysis = {
+  signals: SalesSignals;
+  intents: SalesIntent[];
+  evidence: Partial<Record<SalesIntent, string[]>>;
+  confidenceHint: "none" | "single" | "combined";
 };
 
 export type Customer = {
@@ -46,8 +53,10 @@ export type ArsenalItem = {
 export type BusinessPackSummary = { id: string; name: string; enabled: boolean };
 
 export type AdvisorAnalysis = {
-  detectedIntents?: CnasSalesIntent[];
-  semanticSignals?: CnasSalesSignals;
+  detectedIntents?: SalesIntent[];
+  semanticSignals?: SalesSignals;
+  signalEvidence?: SalesSignalAnalysis["evidence"];
+  signalConfidenceHint?: SalesSignalAnalysis["confidenceHint"];
   summary: string;
   customerState: string;
   realNeed: string;

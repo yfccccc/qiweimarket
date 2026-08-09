@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
-import type { AdvisorAnalysis, BattleState, CnasSalesIntent, CnasSalesSignals, Customer, ReplyMode } from "@/lib/types";
+import type { AdvisorAnalysis, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
 export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
@@ -10,18 +10,27 @@ type CustomerRow = Awaited<ReturnType<typeof prisma.customer.findFirstOrThrow>>;
 type SalesScenario = "first_inquiry" | "objection" | "next_step" | "general";
 type ScopedReplyPhrase = { id: string; title: string; content: string };
 
-const SCENARIO_ASSET_PRIORITY: Record<SalesScenario, string[]> = {
-  first_inquiry: ["mat-004", "mat-008", "mat-001", "mat-003"],
-  objection: ["mat-004", "mat-006", "mat-005", "mat-007"],
-  next_step: ["mat-003", "mat-005", "mat-007", "mat-002"],
-  general: ["mat-006", "mat-002", "mat-001", "mat-008"]
-};
-
 const SCENARIO_REPLY_PRIORITY: Record<SalesScenario, string[]> = {
   first_inquiry: ["reply-005", "reply-009", "reply-001"],
   objection: ["reply-004", "reply-009", "reply-006"],
   next_step: ["reply-007", "reply-002", "reply-008"],
   general: ["reply-001", "reply-002", "reply-006"]
+};
+
+const SIGNAL_ASSET_RELEVANCE: Array<{ enabled: (signals: SalesSignals) => boolean; weight: number; terms: string[] }> = [
+  { enabled: signals => signals.pilotIntent, weight: 5, terms: ["基础条件", "评估", "项目", "范围", "清单"] },
+  { enabled: signals => signals.investmentResistance, weight: 4, terms: ["区别", "费用", "投入", "价值", "评估"] },
+  { enabled: signals => signals.delayIntent, weight: 3, terms: ["区别", "周期", "时间", "影响"] },
+  { enabled: signals => signals.timelineIntent, weight: 5, terms: ["周期", "流程", "排期", "阶段"] },
+  { enabled: signals => signals.blockerIntent, weight: 6, terms: ["风险", "难点", "短板"] },
+  { enabled: signals => signals.ownershipIntent, weight: 5, terms: ["推进计划", "服务方案", "协作", "分工", "责任"] }
+];
+
+const SCENARIO_ASSET_TERMS: Record<SalesScenario, string[]> = {
+  first_inquiry: ["介绍", "区别", "首次", "条件"],
+  objection: ["费用", "风险", "评估", "条件"],
+  next_step: ["清单", "计划", "评估", "准备"],
+  general: ["流程", "风险", "条件", "清单"]
 };
 
 function normalizeStage(stage: string): Customer["stage"] {
@@ -91,7 +100,7 @@ export async function getBattleState(requested?: string): Promise<BattleState> {
   };
 }
 
-function identifySalesScenario(communication: string, intents = detectCnasSalesIntents(communication)): SalesScenario {
+function identifySalesScenario(communication: string, intents: SalesIntent[]): SalesScenario {
   if (intents.includes("investment_concern")) return "objection";
   if (intents.includes("pilot_start")) return "next_step";
   if (/决定推进|下一步|双方.*配合|需要准备|准备哪些|正式评估|开始推进/.test(communication)) return "next_step";
@@ -99,30 +108,19 @@ function identifySalesScenario(communication: string, intents = detectCnasSalesI
   return "general";
 }
 
-export function detectCnasSalesIntents(communication: string): CnasSalesIntent[] {
-  const signals = detectCnasSalesSignals(communication);
-  const intents: CnasSalesIntent[] = [];
-  if (signals.investmentResistance) intents.push("investment_concern");
-  if (signals.delayIntent) intents.push("delay_impact");
-  if (signals.pilotIntent) intents.push("pilot_start");
-  if (signals.timelineIntent) intents.push("timeline_question");
-  if (signals.blockerIntent) intents.push("blocker_question");
-  if (signals.ownershipIntent) intents.push("ownership_question");
-  return intents;
-}
-
 function hasAny(text: string, patterns: RegExp[]) {
   return patterns.some(pattern => pattern.test(text));
 }
 
-export function detectCnasSalesSignals(communication: string): CnasSalesSignals {
+export function analyzeSalesSignals(communication: string): SalesSignalAnalysis {
   const text = communication.replace(/\s+/g, "");
   const investmentSubject = hasAny(text, [/预算|成本|费用|报价|投入|花(?:这|一)?笔?钱|资金|开支|账上|现金流/]);
   const costResistance = investmentSubject && hasAny(text, [/高|贵|大|多|紧|不低|超|压力|承担|追加|又(?:做|搞|投|花)/]);
   const timingResistance = investmentSubject && hasAny(text, [/早|现在|目前|今年|暂时|以后|晚些|过段时间|明年/]);
   const necessityResistance = hasAny(text, [/有没有必要|是否有必要|值(?:不值|得)?吗|值不值|值得吗|划算吗|非.{0,3}不可|硬性要求|必须(?:现在|马上|今年)?(?:做|办|拿|启动)/]);
   const roiResistance = investmentSubject && hasAny(text, [/回报|收益|值不值|值得|划算|效果/]);
-  const investmentResistance = costResistance || timingResistance || necessityResistance || roiResistance;
+  const investmentNegated = hasAny(text, [/预算.{0,6}不是问题|费用.{0,6}不是问题|成本.{0,6}(?:可接受|没问题)|投入.{0,6}没问题|(?:只是|只想).{0,6}(?:了解|确认).{0,6}(?:预算|费用)|问.{0,6}(?:预算数字|预算金额|费用数字)/]);
+  const investmentResistance = !investmentNegated && (costResistance || timingResistance || necessityResistance || roiResistance);
 
   const futureTiming = hasAny(text, [/明年|以后|晚(?:几个月|些|点)|过段时间|延后|推迟|往后|缓一缓|等等再说|先等等/]);
   const deferAction = hasAny(text, [/(?:不|先不|暂不|暂时不)(?:做|办|拿|启动|推进)|再(?:做|办|拿|启动|推进)|今年.{0,8}(?:不做|不启动|不拿)/]);
@@ -131,9 +129,10 @@ export function detectCnasSalesSignals(communication: string): CnasSalesSignals 
   const delayIntent = futureTiming || deferAction || lowUrgency || delayImpactQuestion;
 
   const reducedScope = hasAny(text, [/小范围|一小部分|部分(?:项目|范围)?|几个项目|几项|一批|一个领域|一个方向|一个检测方向|最急的.{0,4}项目|全范围|微生物/]);
-  const stagedStart = hasAny(text, [/(?:先|只|从).{0,10}(?:做|跑|试|选|开始|启动|验证)|试(?:一)?试|试点|看看效果|不(?:想|要).{0,10}(?:全做|全范围|铺开|一次做完)/]);
+  const stagedStart = hasAny(text, [/(?:先|只|从).{0,10}(?:做|跑|试|选|开始|启动|验证)|先(?:拿|选)?几个项目(?:呢|吗|吧|？)?|试(?:一)?试|试点|看看效果|不(?:想|要).{0,10}(?:全做|全范围|铺开|一次做完)/]);
   const pilotIntent = reducedScope && stagedStart;
-  const pilotScope = pilotIntent && /微生物/.test(text) ? "microbiology" as const : undefined;
+  const pilotScopeMatch = pilotIntent ? text.match(/先从([^，。？！]{1,12}?)(?:做|开始|启动)|先拿([^，。？！]{1,12}?)(?:几个项目|项目)/) : null;
+  const pilotScope = pilotScopeMatch?.[1] || pilotScopeMatch?.[2] || undefined;
 
   const durationConcept = hasAny(text, [/周期|工期|排期|多长时间|几个月|多少天|多久|什么时候|何时|年底|年内|月底|节点|阶段|进度/]);
   const completionConcept = hasAny(text, [/下来|拿到|完成|做完|推进完|结束|来得及|怎么排|耗时|赶上|交付/]);
@@ -160,7 +159,7 @@ export function detectCnasSalesSignals(communication: string): CnasSalesSignals 
   const responsibilityConcept = hasAny(text, [/负责|牵头|配合|对接|分工|参与|准备|盯进度|跟进|安排|职责|责任|边界/]);
   const ownershipIntent = actorConcept && responsibilityConcept;
 
-  return {
+  const signals: SalesSignals = {
     investmentResistance,
     investmentResistanceType: roiResistance ? "roi" : costResistance ? "cost" : timingResistance ? "timing" : necessityResistance ? "necessity" : undefined,
     delayIntent,
@@ -174,15 +173,32 @@ export function detectCnasSalesSignals(communication: string): CnasSalesSignals 
     ownershipIntent,
     genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent)
   };
+  const intents: SalesIntent[] = [];
+  const evidence: SalesSignalAnalysis["evidence"] = {};
+  const add = (enabled: boolean, intent: SalesIntent, features: string[]) => {
+    if (!enabled) return;
+    intents.push(intent);
+    evidence[intent] = features;
+  };
+  add(signals.investmentResistance, "investment_concern", [signals.investmentResistanceType ?? "general_resistance"]);
+  add(signals.delayIntent, "delay_impact", [signals.urgencyLevel === "low" ? "low_urgency_or_deferral" : "deferral"]);
+  add(signals.pilotIntent, "pilot_start", [signals.pilotScope ? "explicit_scope_reduction" : "scope_reduction"]);
+  add(signals.timelineIntent, "timeline_question", [signals.timelineQuestionType ?? "timeline"]);
+  add(signals.blockerIntent, "blocker_question", [signals.blockerFocus ?? "unknown"]);
+  add(signals.ownershipIntent, "ownership_question", ["actor_and_responsibility"]);
+  return { signals, intents, evidence, confidenceHint: intents.length === 0 ? "none" : intents.length === 1 ? "single" : "combined" };
 }
 
-function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[], intents: CnasSalesIntent[], signals?: CnasSalesSignals) {
+export function detectSalesSignals(communication: string) { return analyzeSalesSignals(communication).signals; }
+export function detectSalesIntents(communication: string) { return analyzeSalesSignals(communication).intents; }
+
+function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals?: SalesSignals) {
   const phrase = (id: string) => phrases.find(item => item.id === id)?.content ?? "";
   if (intents.length) return {
     realNeed: [
       signals?.investmentResistance ? "判断当前投入时机、必要性和投入边界" : "",
       signals?.delayIntent ? "确认暂缓启动对业务机会的实际影响" : "",
-      signals?.pilotIntent ? `评估是否可从${signals.pilotScope === "microbiology" ? "微生物项目" : "小范围项目"}低风险启动` : "",
+      signals?.pilotIntent ? `评估是否可从${signals.pilotScope ? `${signals.pilotScope}项目` : "小范围项目"}低风险启动` : "",
       signals?.timelineIntent ? "确认整体推进周期、关键节点和时间确定性" : "",
       signals?.blockerIntent ? "识别实施过程中最可能影响进度的卡点" : "",
       signals?.ownershipIntent ? "明确客户侧、服务侧的牵头人与责任分工" : ""
@@ -195,11 +211,11 @@ function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: 
       signals?.blockerIntent ? "客户正在提前评估实施风险，应把障碍拆成可核对的问题清单。" : "",
       signals?.ownershipIntent ? "客户希望确认协作方式，需要说清参与人和双方边界。" : ""
     ].filter(Boolean).join(""),
-    strategy: `${signals?.investmentResistance ? "先回应投入时机和必要性，不急于推动全范围投入。" : ""}${signals?.delayIntent ? "说明暂缓未必影响现有 CMA 使用，但未来依赖 CNAS 的机会可能顺延，具体影响按业务目标核对。" : ""}${signals?.pilotIntent ? `承接客户的小范围方案，先评估${signals.pilotScope === "microbiology" ? "微生物项目" : "候选项目"}。` : ""}${signals?.timelineIntent ? "周期按范围、基础和整改差距评估后形成阶段安排，不承诺固定时间。" : ""}${signals?.blockerIntent ? "把人员、设备、方法、体系运行和资料完整度核对为问题清单。" : ""}${signals?.ownershipIntent ? "说明客户侧牵头人与服务侧支持边界，形成双方责任清单。" : ""}${phrase("reply-004")}`,
+    strategy: `${signals?.investmentResistance ? "先回应投入时机和必要性，不急于推动全范围投入。" : ""}${signals?.delayIntent ? "说明暂缓未必影响现有业务，但未来依赖相应能力证明的机会可能顺延，具体影响按业务目标核对。" : ""}${signals?.pilotIntent ? `承接客户的小范围方案，先评估${signals.pilotScope ? `${signals.pilotScope}项目` : "候选项目"}。` : ""}${signals?.timelineIntent ? "周期按范围、基础和整改差距评估后形成阶段安排，不承诺固定时间。" : ""}${signals?.blockerIntent ? `把${customer.obstacle.replace(/待核对$/, "")}核对为问题清单。` : ""}${signals?.ownershipIntent ? "说明客户侧牵头人与服务侧支持边界，形成双方责任清单。" : ""}${phrase("reply-004")}`,
     action: signals?.timelineIntent || signals?.blockerIntent || signals?.ownershipIntent
       ? "客户提供拟申请项目清单和现有资料目录，双方用30分钟确认范围，随后输出阶段安排、问题清单和责任清单"
       : signals?.pilotIntent
-      ? `收集${signals.pilotScope === "microbiology" ? "微生物" : "候选"}项目清单、人员情况和设备台账，用基础条件评估表做轻量评估，30分钟确认范围后再决定启动时间`
+      ? `收集${signals.pilotScope || "候选"}项目清单、人员情况和设备台账，用基础条件评估表做轻量评估，30分钟确认范围后再决定启动时间`
       : "确认业务目标、当前基础和投入边界，再形成是否启动及分阶段投入建议"
   };
   if (scenario === "first_inquiry") return {
@@ -228,22 +244,21 @@ function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: 
   };
 }
 
-function buildReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[], intents: CnasSalesIntent[]) {
+function buildReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals: SalesSignals) {
   const topic = communication || customer.lastCommunication;
-  const signals = detectCnasSalesSignals(communication);
   const guidance = scenarioGuidance(scenario, customer, phrases, intents, signals);
   if (intents.length) {
-    const scope = signals.pilotScope === "microbiology" ? "微生物几个项目" : "一小部分候选项目";
+    const scope = signals.pilotScope ? `${signals.pilotScope}几个项目` : "一小部分候选项目";
     const investment = signals.investmentResistance ? "现在不必直接做全范围投入，可以先把必要性和投入边界判断清楚。" : "";
-    const delay = signals.delayIntent ? "如果今年没有客户准入、招投标或具体项目的硬性要求，暂缓本身未必影响现有 CMA 使用；但未来涉及 CNAS 要求的机会和准备时间可能顺延，具体影响需要结合业务计划确认。" : "";
+    const delay = signals.delayIntent ? "如果当前没有客户准入、招投标或具体项目的硬性要求，暂缓本身未必影响现有业务；但未来涉及相应能力要求的机会和准备时间可能顺延，具体影响需要结合业务计划确认。" : "";
     const pilot = signals.pilotIntent ? `${scope}可以作为候选范围先评估，不需要一开始全部铺开。` : "";
     const timeline = signals.timelineIntent ? "周期取决于申请范围、当前基础和需要补齐的差距，现在不能直接承诺固定时间；完成基础评估后，可以给出阶段安排和关键节点。" : "";
-    const blockers = signals.blockerIntent ? "主要要先看人员授权、设备校准、方法验证、体系运行记录和资料完整度，确认哪些已经具备、哪些需要补齐，再按影响程度排计划。" : "";
-    const ownership = signals.ownershipIntent ? "您这边建议由质量负责人牵头，实验室主任参与，必要时由管理层确认资源和范围；我们负责范围梳理、资料预审、问题清单和推进计划。" : "";
+    const blockers = signals.blockerIntent ? `主要要先看${customer.obstacle.replace(/待核对$/, "")}，确认哪些已经具备、哪些需要补齐，再按影响程度排计划。` : "";
+    const ownership = signals.ownershipIntent ? "您这边建议明确一位业务负责人牵头，并邀请相关技术负责人参与，必要时由管理层确认资源和范围；我们负责范围梳理、资料预审、问题清单和推进计划。" : "";
     const action = signals.timelineIntent || signals.blockerIntent || signals.ownershipIntent
       ? "您先提供拟申请项目清单和现有资料目录，我们约30分钟确认范围，随后给出阶段安排、问题清单和双方责任清单。"
       : signals.pilotIntent
-      ? `您先提供${signals.pilotScope === "microbiology" ? "微生物" : "候选"}项目清单、人员情况和设备台账，我们用基础条件评估表做一次轻量判断，约30分钟确认范围，再决定今年启动还是以后准备。`
+      ? `您先提供${signals.pilotScope || "候选"}项目清单、人员情况和设备台账，我们用基础条件评估表做一次轻量判断，约30分钟确认范围，再决定今年启动还是以后准备。`
       : "我们可以先核对业务目标和现有基础，再给出是否启动及分阶段投入建议。";
     if (mode === "short") return `${customer.contact}，${investment}${delay}${pilot}${timeline}${blockers}${ownership}${action}`;
     if (mode === "detailed") return `${customer.contact}，${investment}${delay}${pilot}\n\n${timeline}${blockers}\n\n${ownership}${action}`;
@@ -273,19 +288,22 @@ function buildReply(mode: ReplyMode, customer: Customer, communication: string, 
   return `${customer.contact}，您这个问题我建议先分两步看：第一，确认当前基础和客户真实关注点，也就是“${customer.coreNeed}”；第二，针对“${customer.obstacle}”补齐关键信息后，再判断周期、费用或方案。\n\n目前比较稳妥的沟通策略是：${customer.stakeholderRead}。需要避免的是：${customer.risk}。我建议下一步先做“${customer.nextAction}”，同时发一份匹配资料给客户做参考。`;
 }
 
-export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = []): AdvisorAnalysis {
-  const semanticSignals = detectCnasSalesSignals(communication);
-  const detectedIntents = detectCnasSalesIntents(communication);
+export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = [], providedSignalAnalysis?: SalesSignalAnalysis): AdvisorAnalysis {
+  const signalAnalysis = providedSignalAnalysis ?? analyzeSalesSignals(communication);
+  const semanticSignals = signalAnalysis.signals;
+  const detectedIntents = signalAnalysis.intents;
   const scenario = identifySalesScenario(communication, detectedIntents);
   const guidance = scenarioGuidance(scenario, customer, phrases, detectedIntents, semanticSignals);
   const replies = {
-    short: buildReply("short", customer, communication, scenario, phrases, detectedIntents),
-    standard: buildReply("standard", customer, communication, scenario, phrases, detectedIntents),
-    detailed: buildReply("detailed", customer, communication, scenario, phrases, detectedIntents)
+    short: buildReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals),
+    standard: buildReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals),
+    detailed: buildReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals)
   } satisfies Record<ReplyMode, string>;
   return {
     detectedIntents,
     semanticSignals,
+    signalEvidence: signalAnalysis.evidence,
+    signalConfidenceHint: signalAnalysis.confidenceHint,
     summary: communication || customer.lastCommunication,
     customerState: `${customer.stage}：${customer.coreNeed}`,
     realNeed: guidance.realNeed,
@@ -301,33 +319,38 @@ export function analyzeCommunication(customer: Customer, communication: string, 
   };
 }
 
+type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
+
+export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
+  const scenarioTerms = SCENARIO_ASSET_TERMS[scenario];
+  return arsenal.map((item, index) => {
+    const source = `${item.title} ${item.category} ${item.description} ${item.script}`.toLowerCase();
+    let score = 0;
+    for (const rule of SIGNAL_ASSET_RELEVANCE) {
+      if (!rule.enabled(signals)) continue;
+      score += rule.terms.reduce((total, term) => total + (source.includes(term.toLowerCase()) ? rule.weight : 0), 0);
+    }
+    if (signals.genericFallbackTriggered) score += scenarioTerms.reduce((total, term) => total + (source.includes(term) ? 1 : 0), 0);
+    return { id: item.id, index, score };
+  }).sort((left, right) => right.score - left.score || left.index - right.index).map(item => item.id);
+}
+
 export async function analyzeCustomer(input: { customerId: string; communication: string; businessPackId?: string }) {
   const businessPackId = await resolveBusinessPackId(input.businessPackId);
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
-  const semanticSignals = detectCnasSalesSignals(input.communication);
-  const detectedIntents = detectCnasSalesIntents(input.communication);
+  const signalAnalysis = analyzeSalesSignals(input.communication);
+  const semanticSignals = signalAnalysis.signals;
+  const detectedIntents = signalAnalysis.intents;
   const scenario = identifySalesScenario(input.communication, detectedIntents);
   const [arsenal, phrases] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
-  const availableArsenalIds = new Set(arsenal.map(item => item.id));
-  const signalScores = new Map<string, number>();
-  const addScore = (ids: string[], points: number) => ids.forEach((id, index) => signalScores.set(id, (signalScores.get(id) ?? 0) + points - index));
-  if (semanticSignals.pilotIntent) addScore(["mat-005", "mat-003", "mat-007"], 12);
-  if (semanticSignals.investmentResistance) addScore(["mat-004", "mat-005", "mat-007"], 10);
-  if (semanticSignals.delayIntent) addScore(["mat-004", "mat-002", "mat-005"], 9);
-  if (semanticSignals.timelineIntent) addScore(["mat-002"], 30);
-  if (semanticSignals.blockerIntent) addScore(["mat-006"], 28);
-  if (semanticSignals.ownershipIntent) addScore(["mat-007", "mat-003"], 26);
-  const compoundPriority = signalScores.size
-    ? [...signalScores.entries()].sort((left, right) => right[1] - left[1]).map(([id]) => id)
-    : SCENARIO_ASSET_PRIORITY[scenario];
-  const recommendedArsenalIds = compoundPriority.filter(id => availableArsenalIds.has(id));
+  const recommendedArsenalIds = rankArsenalForSignals(arsenal, semanticSignals, scenario);
   const scopedPhrases = SCENARIO_REPLY_PRIORITY[scenario].map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
-  const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases);
+  const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis);
   const entrypoint = await runDifyAdvisorEntrypoint({
     traceId: `advisor:${businessPackId}:${customer.id}`,
     enterpriseId: DEFAULT_ENTERPRISE_ID,

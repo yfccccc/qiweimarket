@@ -60,6 +60,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [replyMode, setReplyMode] = useState<ReplyMode>("standard");
   const [replyDrafts, setReplyDrafts] = useState<Record<ReplyMode, string>>({ short: "", standard: "", detailed: "" });
   const [manualReply, setManualReply] = useState("");
+  const [replyDirty, setReplyDirty] = useState(false);
+  const [regenerateConfirmed, setRegenerateConfirmed] = useState(false);
   const [selectedMaterialIds, setSelectedMaterialIds] = useState<string[]>([]);
   const [followUpAt, setFollowUpAt] = useState(initialState.customers[0]?.nextFollowUpAt?.slice(0, 10) ?? "");
   const [followUpStatus, setFollowUpStatus] = useState("待记录");
@@ -86,6 +88,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setReplyMode("standard");
     setReplyDrafts({ short: "", standard: "", detailed: "" });
     setManualReply("");
+    setReplyDirty(false);
+    setRegenerateConfirmed(false);
     setSelectedMaterialIds([]);
     setFollowUpAt(next.nextFollowUpAt?.slice(0, 10) ?? "");
     setFollowUpStatus("待记录");
@@ -117,6 +121,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
   async function analyze() {
     if (!customer || !communication.trim()) return;
+    if (analysis && replyDirty && !regenerateConfirmed) {
+      setRegenerateConfirmed(true);
+      setNotice("当前回复含人工修改。再次点击“重新生成并覆盖人工修改”才会覆盖；跟进日期不会改变。");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -133,6 +142,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setReplyDrafts(nextAnalysis.replies);
       setReplyMode("standard");
       setManualReply(nextAnalysis.replies.standard);
+      setReplyDirty(false);
+      setRegenerateConfirmed(false);
       setSelectedMaterialIds(nextAnalysis.recommendedArsenalIds);
       setModule("reply");
       setNotice("参谋分析完成，三档回复、资料和跟进建议已绑定当前客户。");
@@ -152,6 +163,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   function updateManualReply(value: string) {
     setManualReply(value);
     setReplyDrafts(previous => ({ ...previous, [replyMode]: value }));
+    setReplyDirty(true);
+    setRegenerateConfirmed(false);
   }
 
   async function copyReply() {
@@ -276,13 +289,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <article><small>决策关系</small><p>{customer.stakeholderRead}</p></article>
           </div>
           <textarea className="question-input" value={communication} onChange={event => setCommunication(event.target.value)} aria-label="客户问题或沟通内容" />
-          <button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">生成参谋分析与三档回复</button>
+          <button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成参谋分析与三档回复"}</button>
         </section>
 
         <section className="work-section analysis-section" data-module="analysis">
           <div className="section-heading"><small>02 / 参谋分析</small><h2>意图、风险、策略、下一步</h2></div>
           {analysis ? <div className="analysis-grid">
-            <article><small>客户当前关注</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope === "microbiology" ? "是否可以从微生物小范围开始" : intentLabels[item]).join(" / ") : "常规跟进"}</p></article>
+            <article><small>客户当前关注</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope ? `是否可以从${analysis.semanticSignals.pilotScope}小范围开始` : intentLabels[item]).join(" / ") : "当前没有识别到明确推进信号，建议结合最近沟通人工确认"}</p></article>
             <article><small>当前客户状态</small><p>{analysis.customerState}</p></article>
             <article><small>客户真实关注点</small><p>{analysis.realNeed}</p></article>
             <article><small>客户可能顾虑</small><p>{analysis.possibility}</p></article>
