@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "node scripts/start.js",
     "dev": "next dev -H 127.0.0.1 -p 3214",
+    "preflight": "node scripts/preflight.js",
+    "verify:marketclaw": "node scripts/verify-marketclaw.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
@@ -16,6 +18,8 @@
     "test:dify-phase6": "node scripts/check-dify-adapter-phase6.js",
     "test:local-loop": "node scripts/local-loop-acceptance.js",
     "test:http-loop": "node scripts/http-loop-acceptance.js",
+    "test:fixture-isolation": "node scripts/test-fixture-isolation.js",
+    "test:browser-smoke": "node scripts/deep-product-browser-acceptance.js",
     "test:product-parity": "node scripts/product-parity-acceptance.js",
     "test:wecom-sidebar": "node scripts/wecom-sidebar-acceptance.js",
     "test:auth-mode": "node scripts/auth-mode-acceptance.js"
@@ -34,6 +38,7 @@
     "@types/node": "^20.14.10",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
+    "playwright": "^1.54.2",
     "typescript": "^5.5.3"
   }
 }

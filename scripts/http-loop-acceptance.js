@@ -6,9 +6,34 @@ const root = path.resolve(__dirname, "..");
 const port = process.env.HTTP_ACCEPTANCE_PORT || "3214";
 const baseUrl = `http://127.0.0.1:${port}`;
 const businessPackId = "bp-cnas-sample";
+const fixtureCustomerId = "test-cnas-sales-http-loop";
+const fixtureFollowUpAt = "2026-08-05T02:00:00.000Z";
 const artifactDir = path.join(root, "acceptance-artifacts");
 const reportPath = path.join(artifactDir, "local-http-acceptance.json");
 const prisma = new PrismaClient();
+
+async function snapshotRealSalesCustomer() {
+  const customer = await prisma.customer.findUniqueOrThrow({ where: { id: "lead-001" } });
+  const recordCount = await prisma.battleRecord.count({ where: { customerId: "lead-001" } });
+  return { customer: { lastCommunication: customer.lastCommunication, nextAction: customer.nextAction, nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? null }, recordCount };
+}
+
+async function cleanupFixture() {
+  await prisma.battleRecord.deleteMany({ where: { customerId: fixtureCustomerId } });
+  await prisma.customer.deleteMany({ where: { id: fixtureCustomerId } });
+}
+
+async function setupFixture() {
+  await cleanupFixture();
+  const source = await prisma.customer.findFirstOrThrow({ where: { enterpriseId: "enterprise-local", businessPackId } });
+  await prisma.customer.create({ data: {
+    id: fixtureCustomerId, enterpriseId: source.enterpriseId, businessPackId,
+    name: "TEST ONLY - CNAS Sales HTTP Fixture", contact: "测试联系人",
+    stage: source.stage, coreNeed: source.coreNeed, obstacle: source.obstacle,
+    stakeholderRead: source.stakeholderRead, lastCommunication: "测试夹具初始沟通",
+    risk: source.risk, opportunity: "仅用于自动验收", nextAction: "等待自动验收", nextFollowUpAt: null
+  } });
+}
 
 function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
@@ -60,31 +85,36 @@ async function verifyRoutes() {
 async function runScenario() {
   const initial=await json(`/api/state?businessPackId=${businessPackId}`);
   const requiredMaterialIds=Array.from({length:8},(_,index)=>`mat-00${index+1}`);
-  if(initial.currentBusinessPack.id!==businessPackId || initial.customers.length<1 || !requiredMaterialIds.every(id=>initial.arsenal.some(item=>item.id===id))) throw new Error("CNAS BusinessPack 数据不完整");
-  const customer=initial.customers[0];
-  const originalCommunication=customer.lastCommunication;
+  if(initial.currentBusinessPack.id!==businessPackId || !requiredMaterialIds.every(id=>initial.arsenal.some(item=>item.id===id))) throw new Error("CNAS BusinessPack 数据不完整");
+  const customer=initial.customers.find(item=>item.id===fixtureCustomerId);
+  if(!customer) throw new Error("专用 HTTP 测试客户不存在");
   const communication=`HTTP验收-${Date.now()}：客户想确认 CNAS 周期、费用和风险。`;
   const analysis=(await json("/api/battle/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enterpriseId:initial.enterprise.id,businessPackId,customerId:customer.id,channel:"web",conversationContext:communication,communication})})).analysis;
   if(!analysis.replies?.short || !analysis.replies?.standard || !analysis.replies?.detailed || !analysis.recommendedArsenalIds.length) throw new Error("参谋结果不完整");
   const draft=await json("/api/channel/draft",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({businessPackId,customerId:customer.id,content:analysis.replies.standard})});
   if(draft.automaticSendEnabled!==false || draft.remoteCallMade!==false) throw new Error("草稿边界失效");
   const editedReply=`${analysis.replies.standard}\n\n人工补充：请先按自查表整理现有资料。`;
-  const record=(await json("/api/battle/record",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enterpriseId:initial.enterprise.id,businessPackId,customerId:customer.id,channel:"web",conversationContext:communication,originalCommunication:communication,finalReply:editedReply,arsenalIds:analysis.recommendedArsenalIds,actionTaken:"HTTP验收临时记录",nextAction:analysis.recommendedAction,followUpAt:"2026-08-05T02:00:00.000Z"})})).record;
-  return { customerId:customer.id, recordId:record.id, communication, originalCommunication };
+  const record=(await json("/api/battle/record",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enterpriseId:initial.enterprise.id,businessPackId,customerId:customer.id,channel:"web",conversationContext:communication,originalCommunication:communication,finalReply:editedReply,arsenalIds:analysis.recommendedArsenalIds,actionTaken:"HTTP验收临时记录",nextAction:analysis.recommendedAction,followUpAt:fixtureFollowUpAt})})).record;
+  return { customerId:customer.id, recordId:record.id, communication };
 }
 
 async function main() {
-  fs.mkdirSync(artifactDir,{recursive:true}); let app=startApp(); let scenario;
+  fs.mkdirSync(artifactDir,{recursive:true}); let app; let scenario; const leadBaseline=await snapshotRealSalesCustomer();
   try {
+    await setupFixture(); app=startApp();
     await waitForApp(app); await verifyRoutes(); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp(app);
     const restarted=await json(`/api/state?businessPackId=${businessPackId}`);
-    if(!restarted.records.some(record=>record.id===scenario.recordId) || !restarted.customers.some(customer=>customer.id===scenario.customerId && customer.lastCommunication===scenario.communication)) throw new Error("刷新或重启持久化失败");
+    const persistedRecord = restarted.records.find(record=>record.id===scenario.recordId);
+    if(!persistedRecord || new Date(persistedRecord.followUpAt).toISOString()!==fixtureFollowUpAt || !restarted.customers.some(customer=>customer.id===scenario.customerId && customer.lastCommunication===scenario.communication)) throw new Error("刷新或重启持久化失败");
     const foreignLeak=await prisma.arsenalItem.count({where:{businessPackId:{not:businessPackId},title:{contains:"CNAS"}}}); if(foreignLeak!==0) throw new Error(`CNAS 跨业务包泄漏: ${foreignLeak}`);
-    const report={status:"PASS",realHttpAcceptancePassed:true,legacyDeepLinksRendered:true,wecomBrowserDemoMode:true,threeReplyModesVerified:true,draftBoundaryVerified:true,battleRecordPersistenceVerified:true,applicationRestartPersistenceVerified:true,businessPackIsolationVerified:true,crossBusinessPackLeakage:foreignLeak};
+    await cleanupFixture();
+    const leadAfter=await snapshotRealSalesCustomer();
+    if(JSON.stringify(leadAfter)!==JSON.stringify(leadBaseline)) throw new Error("HTTP 验收修改了真人销售客户 lead-001");
+    const report={status:"PASS",realHttpAcceptancePassed:true,legacyDeepLinksRendered:true,wecomBrowserDemoMode:true,threeReplyModesVerified:true,draftBoundaryVerified:true,battleRecordPersistenceVerified:true,followUpDateReadbackVerified:true,applicationRestartPersistenceVerified:true,businessPackIsolationVerified:true,crossBusinessPackLeakage:foreignLeak,dedicatedFixtureId:fixtureCustomerId,fixtureCleanupVerified:true,lead001Unchanged:true};
     fs.writeFileSync(reportPath,`${JSON.stringify(report,null,2)}\n`); console.log(JSON.stringify(report,null,2));
   } finally {
     await stopApp(app).catch(()=>{});
-    if(scenario) { await prisma.battleRecord.delete({where:{id:scenario.recordId}}).catch(()=>{}); await prisma.customer.update({where:{id:scenario.customerId},data:{lastCommunication:scenario.originalCommunication}}).catch(()=>{}); }
+    await cleanupFixture().catch(()=>{});
     await prisma.$disconnect();
   }
 }

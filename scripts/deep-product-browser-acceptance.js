@@ -84,11 +84,28 @@ async function main() {
     await page.getByRole("button", { name: /简短/ }).click();
     const value = await page.getByLabel("人工编辑回复").inputValue();
     if (value !== "人工编辑保留验证：这条回复必须在切换后保留。") throw new Error("reply edit state was not preserved");
+    await page.getByRole("button", { name: "生成参谋分析与三档回复" }).click();
+    await expectVisible(page, "当前回复含人工修改");
+    const guardedValue = await page.getByLabel("人工编辑回复").inputValue();
+    if (guardedValue !== value) throw new Error("regenerate overwrote a dirty reply without confirmation");
+    await expectVisible(page, "重新生成并覆盖人工修改");
     await page.screenshot({ path: path.join(artifactDir, "cnas-deep-reply-edit.png"), fullPage: true });
 
     await expectVisible(page, "匹配当前客户的资料和话术");
     await expectVisible(page, "动作、时间、目标和状态");
     await page.screenshot({ path: path.join(artifactDir, "cnas-deep-material-followup.png"), fullPage: true });
+
+    const moduleRoutes = {
+      advisorPage: "/wecom-sidebar/advisor",
+      arsenalPage: "/wecom-sidebar/arsenal",
+      customerSandboxPage: "/wecom-sidebar/customer-sandbox",
+      actionLogPage: "/wecom-sidebar/action-log"
+    };
+    for (const route of Object.values(moduleRoutes)) {
+      await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle" });
+      await expectVisible(page, "企业微信侧边栏作战台");
+      await expectVisible(page, "当前客户");
+    }
 
     await page.setViewportSize({ width: 1366, height: 980 });
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
@@ -101,7 +118,9 @@ async function main() {
       wecom480NoHorizontalOverflow: true,
       currentCustomerAlwaysVisible: true,
       replyEditStatePreserved: true,
+      dirtyReplyOverwriteGuarded: true,
       materialCustomerMatchVerified: true,
+      ...Object.fromEntries(Object.keys(moduleRoutes).map(key => [key, true])),
       browserConsoleErrors: consoleErrors.length,
       screenshots: [
         "acceptance-artifacts/cnas-deep-wecom-480.png",
