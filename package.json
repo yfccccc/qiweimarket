@@ -12,6 +12,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "auth:reset-test": "node scripts/reset-test-auth-identities.js",
     "db:load-cnas": "node scripts/load-cnas-business-pack.js",
     "test:cnas": "node scripts/cnas-acceptance.js",
     "test:cnas-real-sales": "node scripts/cnas-real-sales-issues-acceptance.js",

@@ -1,11 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { requireAdminIdentity } from "@/lib/auth-mode";
 
 const enterpriseId = "enterprise-local";
 
+async function requireAdminOrForbidden() {
+  try {
+    return await requireAdminIdentity();
+  } catch (error) {
+    if (error instanceof Error && /Administrator identity is required/.test(error.message)) {
+      return NextResponse.json({ error: "Administrator identity is required" }, { status: 403 });
+    }
+    throw error;
+  }
+}
+
 export async function GET() {
-  await requireApplicationIdentity();
+  const forbidden = await requireAdminOrForbidden();
+  if (forbidden instanceof NextResponse) return forbidden;
   const [arsenal, phrases, stages, actions] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
@@ -16,7 +28,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  await requireApplicationIdentity();
+  const forbidden = await requireAdminOrForbidden();
+  if (forbidden instanceof NextResponse) return forbidden;
   const body = await request.json();
   const title = String(body.title || "新条目");
   if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.create({ data: { enterpriseId, businessPackId: "bp-local-default", title, category: String(body.category || "new"), description: String(body.description || ""), script: String(body.script || ""), status: "published" } }));
@@ -27,7 +40,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  await requireApplicationIdentity();
+  const forbidden = await requireAdminOrForbidden();
+  if (forbidden instanceof NextResponse) return forbidden;
   const body = await request.json();
   const enabled = Boolean(body.enabled);
   if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.update({ where: { id: String(body.id) }, data: { title: String(body.title), status: enabled ? "published" : "disabled" } }));

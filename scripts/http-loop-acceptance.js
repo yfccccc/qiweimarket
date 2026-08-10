@@ -40,7 +40,7 @@ function startApp() {
   const mode = process.env.HTTP_ACCEPTANCE_USE_START === "1" ? "start" : "dev";
   const args = [next, mode, "-H", "127.0.0.1", "-p", port];
   if (mode === "dev" && process.env.HTTP_ACCEPTANCE_TURBO === "1") args.splice(2, 0, "--turbo");
-  const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, AUTH_MODE: "disabled" }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, AUTH_MODE: "test" }, stdio: ["ignore", "pipe", "pipe"] });
   child._output = "";
   child.stdout?.on("data", chunk => { child._output += chunk.toString(); });
   child.stderr?.on("data", chunk => { child._output += chunk.toString(); });

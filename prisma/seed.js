@@ -24,6 +24,16 @@ async function main() {
     update: { name: "本地销售", enabled: true },
     create: { id: "user-local-sales", enterpriseId: enterprise.id, name: "本地销售", email: "sales@marketclaw.local", role: "sales" }
   });
+  for (const identity of [
+    { id: "user-test-sales", email: "test-sales@marketclaw.local", name: "test-sales", role: "sales" },
+    { id: "user-test-admin", email: "test-admin@marketclaw.local", name: "test-admin", role: "admin" }
+  ]) {
+    await prisma.user.upsert({
+      where: { email: identity.email },
+      update: { name: identity.name, role: identity.role, enabled: true, enterpriseId: enterprise.id },
+      create: { ...identity, enterpriseId: enterprise.id, enabled: true }
+    });
+  }
   for (const [id, name, contact, stage, coreNeed, obstacle, stakeholderRead, lastCommunication, risk, opportunity, nextAction] of customers) {
     await prisma.customer.upsert({
       where: { id },

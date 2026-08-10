@@ -15,7 +15,7 @@ function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
   const child = spawn(process.execPath, [next, "dev", "--turbo", "-H", "127.0.0.1", "-p", port], {
     cwd: root,
-    env: { ...process.env, AUTH_MODE: "disabled" },
+    env: { ...process.env, AUTH_MODE: "test" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   child.output = "";

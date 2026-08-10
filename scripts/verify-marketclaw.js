@@ -14,7 +14,7 @@ const gates = [
   [npm, ["run", "test:product-parity"]],
   [npm, ["run", "test:local-loop"]],
   // Production compilation is verified above. HTTP mutation acceptance uses the
-  // isolated dev server because production intentionally forbids AUTH_MODE=disabled.
+  // isolated dev server because production intentionally forbids passwordless test auth.
   [npm, ["run", "test:http-loop"]],
   [npm, ["run", "test:fixture-isolation"]],
   [npm, ["run", "test:browser-smoke"]],

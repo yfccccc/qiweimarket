@@ -4,8 +4,24 @@ const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
 
 const root = path.resolve(__dirname, "..");
+const diagnostic = {
+  failedCheck: "startup",
+  host: "",
+  port: 0,
+  database: "",
+  user: ""
+};
+
+function setCheck(failedCheck, context = {}) {
+  diagnostic.failedCheck = failedCheck;
+  if (typeof context.host === "string") diagnostic.host = context.host;
+  if (typeof context.port === "number") diagnostic.port = context.port;
+  if (typeof context.database === "string") diagnostic.database = context.database;
+  if (typeof context.user === "string") diagnostic.user = context.user;
+}
 
 function loadDatabaseUrl() {
+  setCheck("env-load");
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
   const envPath = path.join(root, ".env");
   const definitions = fs.readFileSync(envPath, "utf8").split(/\r?\n/).filter(line => /^\s*DATABASE_URL\s*=/.test(line) && !/^\s*#/.test(line));
@@ -15,6 +31,61 @@ function loadDatabaseUrl() {
   if (!value) throw new Error("DATABASE_URL is empty");
   process.env.DATABASE_URL = value;
   return value;
+}
+
+function loadAuthMode() {
+  if (process.env.AUTH_MODE) return process.env.AUTH_MODE === "test" || process.env.AUTH_MODE === "disabled" ? "test" : "required";
+  const envPath = path.join(root, ".env");
+  if (!fs.existsSync(envPath)) return "required";
+  const match = fs.readFileSync(envPath, "utf8").match(/^\s*AUTH_MODE\s*=\s*["']?([^"'\r\n]+)["']?/m);
+  const configured = match?.[1]?.trim();
+  return configured === "test" || configured === "disabled" ? "test" : "required";
+}
+
+function safeFailure(error) {
+  const category = (() => {
+    if (diagnostic.failedCheck === "env-load") {
+      if (error && error.code === "ENOENT") return "DATABASE_URL_SOURCE_MISSING";
+      if (/definition count/i.test(error?.message || "")) return "DATABASE_URL_DEFINITION_COUNT";
+      if (/empty/i.test(error?.message || "")) return "DATABASE_URL_EMPTY";
+      return "DATABASE_URL_LOAD_FAILED";
+    }
+    if (diagnostic.failedCheck === "database-url-parse") return "DATABASE_URL_PARSE_FAILED";
+    if (diagnostic.failedCheck === "listener") {
+      if (error && error.code === "ECONNREFUSED") return "CONNECTION_REFUSED";
+      if (/timeout/i.test(error?.message || "")) return "LISTENER_TIMEOUT";
+      return "LISTENER_UNAVAILABLE";
+    }
+    if (diagnostic.failedCheck === "database-identity") return error?.code || "DATABASE_IDENTITY_QUERY_FAILED";
+    if (diagnostic.failedCheck === "business-pack") return "CNAS_BUSINESS_PACK_UNAVAILABLE";
+    if (diagnostic.failedCheck === "auth-test-identities") return "TEST_AUTH_IDENTITIES_UNAVAILABLE";
+    if (diagnostic.failedCheck === "auth-production-guard") return "PRODUCTION_AUTH_BYPASS_GUARD_MISSING";
+    if (diagnostic.failedCheck === "dify-disabled") return "DIFY_UNEXPECTEDLY_ENABLED";
+    return "PREFLIGHT_FAILED";
+  })();
+  const details = (() => {
+    if (diagnostic.failedCheck === "env-load") return "DATABASE_URL could not be safely loaded";
+    if (diagnostic.failedCheck === "database-url-parse") return "DATABASE_URL could not be parsed as a supported PostgreSQL URL";
+    if (diagnostic.failedCheck === "listener") return `PostgreSQL listener unavailable at ${diagnostic.host}:${diagnostic.port}`;
+    if (diagnostic.failedCheck === "database-identity") return "PostgreSQL identity query failed";
+    if (diagnostic.failedCheck === "business-pack") return "CNAS BusinessPack or expected assets are unavailable";
+    if (diagnostic.failedCheck === "auth-test-identities") return "Required passwordless test identities are unavailable";
+    if (diagnostic.failedCheck === "auth-production-guard") return "Production auth bypass guard is missing";
+    if (diagnostic.failedCheck === "dify-disabled") return "Dify adapter must remain disabled";
+    return "Preflight failed before a specific check completed";
+  })();
+  return {
+    preflight: "FAIL",
+    failedCheck: diagnostic.failedCheck,
+    category,
+    details,
+    host: diagnostic.host || undefined,
+    port: diagnostic.port || undefined,
+    database: diagnostic.database || undefined,
+    user: diagnostic.user || undefined,
+    fullConnectionStringExposed: false,
+    secretExposed: false
+  };
 }
 
 function listener(host, port) {
@@ -28,6 +99,7 @@ function listener(host, port) {
 }
 
 async function main() {
+  setCheck("database-url-parse");
   const parsed = new URL(loadDatabaseUrl());
   const scheme = parsed.protocol.replace(/:$/, "");
   if (scheme !== "postgresql" && scheme !== "postgres") throw new Error(`unsupported database scheme: ${scheme}`);
@@ -35,24 +107,42 @@ async function main() {
   const port = Number(parsed.port || 5432);
   const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
   const user = decodeURIComponent(parsed.username);
+  setCheck("listener", { host, port, database, user });
   await listener(host, port);
   const prisma = new PrismaClient();
   try {
+    setCheck("database-identity", { host, port, database, user });
     const [identity] = await prisma.$queryRaw`SELECT current_database() AS database, current_user AS "user", current_setting('server_version') AS version, current_setting('port') AS port`;
+    setCheck("business-pack", { host, port, database, user });
     const pack = await prisma.businessPack.findFirst({ where: { id: "bp-cnas-sample", enterpriseId: "enterprise-local", enabled: true }, select: { id: true } });
     const assets = await prisma.arsenalItem.count({ where: { businessPackId: "bp-cnas-sample", status: "published" } });
     if (!pack || assets < 8) throw new Error("CNAS BusinessPack or expected assets are unavailable");
+    setCheck("auth-test-identities", { host, port, database, user });
+    const [testSales, testAdmin] = await Promise.all([
+      prisma.user.findUnique({ where: { email: "test-sales@marketclaw.local" }, select: { enabled: true, role: true } }),
+      prisma.user.findUnique({ where: { email: "test-admin@marketclaw.local" }, select: { enabled: true, role: true } })
+    ]);
+    if (!testSales?.enabled || testSales.role !== "sales" || !testAdmin?.enabled || testAdmin.role !== "admin") {
+      throw new Error("Required passwordless test identities are unavailable");
+    }
+    setCheck("auth-production-guard", { host, port, database, user });
+    const authSource = fs.readFileSync(path.join(root, "lib", "auth-mode.ts"), "utf8");
+    const startSource = fs.readFileSync(path.join(root, "scripts", "start.js"), "utf8");
+    const productionBypassBlocked = /NODE_ENV === "production"/.test(authSource) && /mode === "test"/.test(authSource) && /mode === "disabled"/.test(authSource) && /NODE_ENV === "production"/.test(startSource) && /mode === "test"/.test(startSource);
+    if (!productionBypassBlocked) throw new Error("Production auth bypass guard is missing");
+    setCheck("dify-disabled", { host, port, database, user });
     const difySource = fs.readFileSync(path.join(root, "lib", "ai", "dify-adapter.ts"), "utf8");
     const difyEnabled = !/DIFY_ADAPTER_ENABLED\s*=\s*false/.test(difySource);
     if (difyEnabled) throw new Error("Dify adapter must remain disabled");
-    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), businessPackAvailable: true, cnasAssetCount: assets, difyEnabled: false, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
+    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), businessPackAvailable: true, cnasAssetCount: assets, authMode: loadAuthMode(), defaultTestIdentity: "test-sales", testSalesIdentityAvailable: true, testAdminIdentityAvailable: true, productionBypassBlocked, difyEnabled: false, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
   } finally {
     await prisma.$disconnect();
   }
 }
 
-main().catch(() => {
+main().catch((error) => {
   // Never forward driver/parser error text: it can contain connection material.
-  console.error("preflight=FAIL details=REDACTED");
+  // Preserve only safe, actionable categories and non-secret connection targets.
+  console.error(JSON.stringify(safeFailure(error)));
   process.exitCode = 1;
 });

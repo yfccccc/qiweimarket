@@ -1,34 +1,71 @@
 import { prisma } from "@/lib/prisma";
+import { cookies } from "next/headers";
 
-export type AuthenticationMode = "disabled" | "required";
+export type AuthenticationMode = "disabled" | "required" | "test";
+export type ApplicationRole = "sales" | "admin";
+
+export const TEST_AUTH_COOKIE = "marketclaw_test_identity";
+export const DEFAULT_TEST_IDENTITY = "test-sales";
+export const TEST_IDENTITIES = {
+  "test-sales": { email: "test-sales@marketclaw.local", role: "sales" as const },
+  "test-admin": { email: "test-admin@marketclaw.local", role: "admin" as const }
+};
+
+export type TestIdentityId = keyof typeof TEST_IDENTITIES;
 
 export function getAuthenticationMode(): AuthenticationMode {
+  if (process.env.AUTH_MODE === "test") return "test";
+  if (process.env.AUTH_MODE === "disabled" && process.env.NODE_ENV !== "production") return "test";
   return process.env.AUTH_MODE === "disabled" ? "disabled" : "required";
 }
 
 export function assertAuthenticationModeAllowed() {
   const mode = getAuthenticationMode();
-  if (process.env.NODE_ENV === "production" && mode === "disabled") {
-    throw new Error("AUTH_MODE=disabled is forbidden in production");
+  if (process.env.NODE_ENV === "production" && (mode === "disabled" || mode === "test")) {
+    throw new Error(`AUTH_MODE=${mode} is forbidden in production`);
   }
   return mode;
 }
 
-export async function requireApplicationIdentity() {
-  const mode = assertAuthenticationModeAllowed();
-  if (mode !== "disabled") {
-    throw new Error("Authentication is required and no authenticated session is available");
-  }
+function normalizeTestIdentity(value?: string): TestIdentityId {
+  return value === "test-admin" ? "test-admin" : DEFAULT_TEST_IDENTITY;
+}
+
+function testIdentityFromCookie(): TestIdentityId {
+  return normalizeTestIdentity(cookies().get(TEST_AUTH_COOKIE)?.value);
+}
+
+async function loadIdentityByEmail(email: string, mode: AuthenticationMode) {
   const user = await prisma.user.findUnique({
-    where: { email: "sales@marketclaw.local" },
+    where: { email },
     include: { enterprise: true }
   });
-  if (!user || !user.enabled) throw new Error("Local development identity is unavailable");
+  if (!user || !user.enabled) throw new Error("Local test identity is unavailable");
   return {
     mode,
     userId: user.id,
     userName: user.name,
+    userEmail: user.email,
+    role: user.role as ApplicationRole,
     enterpriseId: user.enterpriseId,
     enterpriseName: user.enterprise.name
   };
+}
+
+export async function requireApplicationIdentity() {
+  const mode = assertAuthenticationModeAllowed();
+  if (mode === "required") {
+    throw new Error("Authentication is required and no authenticated session is available");
+  }
+  if (mode === "test") {
+    const selected = TEST_IDENTITIES[testIdentityFromCookie()];
+    return loadIdentityByEmail(selected.email, mode);
+  }
+  return loadIdentityByEmail("sales@marketclaw.local", mode);
+}
+
+export async function requireAdminIdentity() {
+  const identity = await requireApplicationIdentity();
+  if (identity.role !== "admin") throw new Error("Administrator identity is required");
+  return identity;
 }

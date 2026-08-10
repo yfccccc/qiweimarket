@@ -10,12 +10,14 @@ function readLocalAuthMode() {
   return match?.[1]?.trim() || "required";
 }
 
-const mode = readLocalAuthMode() === "disabled" ? "disabled" : "required";
-if (process.env.NODE_ENV === "production" && mode === "disabled") {
-  console.error("AUTH_MODE=disabled is forbidden in production");
+const configured = readLocalAuthMode();
+const mode = configured === "test" || configured === "disabled" ? configured : "required";
+const childAuthMode = mode === "disabled" && process.env.NODE_ENV !== "production" ? "test" : mode;
+if (process.env.NODE_ENV === "production" && (mode === "disabled" || mode === "test")) {
+  console.error(`AUTH_MODE=${mode} is forbidden in production`);
   process.exit(78);
 }
 
 const next = path.join(__dirname, "..", "node_modules", "next", "dist", "bin", "next");
-const child = spawn(process.execPath, [next, "start", ...process.argv.slice(2)], { stdio: "inherit", env: process.env });
+const child = spawn(process.execPath, [next, "start", ...process.argv.slice(2)], { stdio: "inherit", env: { ...process.env, AUTH_MODE: childAuthMode } });
 child.on("exit", code => process.exit(code ?? 1));
