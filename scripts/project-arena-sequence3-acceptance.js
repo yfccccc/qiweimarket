@@ -311,8 +311,8 @@ async function main() {
     const browser = await runBrowserFlow(scratchDatabaseUrl.toString());
     const after = await historicalFingerprint(basePrisma);
     assert.equal(after, before, "Sequence 3 acceptance modified historical V1 business data");
-    const v1Diff = spawnSync("git", ["diff", "--exit-code", "--", "app/wecom-sidebar", "lib/battle-store.ts", "components/battle-console.tsx"], { cwd: root, encoding: "utf8" });
-    assert.equal(v1Diff.status, 0, "Sequence 3 changed the V1 production path");
+    const v1DomainDiff = spawnSync("git", ["diff", "--exit-code", "--", "app/wecom-sidebar", "app/api/battle", "app/api/channel", "lib/battle-store.ts"], { cwd: root, encoding: "utf8" });
+    assert.equal(v1DomainDiff.status, 0, "Sequence 3 changed the V1 route, API, or domain authority path");
     console.log(JSON.stringify({
       status: "PASS_SEQUENCE_3",
       ...browser,

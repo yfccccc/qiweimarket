@@ -118,8 +118,8 @@ async function main() {
     const source = fs.readFileSync(path.join(root, "app", "wecom-sidebar", route, "page.tsx"), "utf8");
     assert.ok(source.includes("getBattleState(searchParams?.businessPackId)"), `${route} must load the explicit BusinessPack`);
   }
-  assert.ok(consoleSource.includes("B 区是销售内部判断；本区文本仅面向客户"), "Advisor must expose the internal/customer-facing boundary");
-  assert.ok(consoleSource.includes("详细客户回复，不含内部分析"), "detailed mode boundary must be explicit");
+  assert.ok(consoleSource.includes("推荐回复仅面向客户，不含销售内部判断"), "Advisor must expose the internal/customer-facing boundary");
+  assert.ok(consoleSource.includes("完整说明，不含内部分析"), "detailed mode boundary must be explicit");
 
   const crossBusinessPackLeakage = await prisma.customer.count({ where: { id: { in: salesPayload.customers.map(item => item.id) }, businessPackId: { not: salesPayload.businessPackId } } })
     + await prisma.arsenalItem.count({ where: { id: { in: salesPayload.documents.map(item => item.id) }, businessPackId: { not: salesPayload.businessPackId } } });

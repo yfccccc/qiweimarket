@@ -8,13 +8,13 @@ import { WeComChannelAdapter } from "@/components/wecom-channel-adapter";
 const stageLabels: Record<Customer["stage"], string> = {
   new: "初步了解",
   deep_following: "持续推进",
-  risk_or_stalled: "风险停滞"
+  risk_or_stalled: "存在风险 / 推进可能停滞"
 };
 
 const modes: Array<{ id: ReplyMode; label: string; hint: string }> = [
-  { id: "short", label: "简短", hint: "微信即时回复，1–2句话" },
-  { id: "standard", label: "标准", hint: "正常销售沟通，3–5句话" },
-  { id: "detailed", label: "详细", hint: "详细客户回复，不含内部分析" }
+  { id: "short", label: "简短", hint: "微信 1–2 句" },
+  { id: "standard", label: "标准", hint: "常规沟通 3–5 句" },
+  { id: "detailed", label: "详细", hint: "完整说明，不含内部分析" }
 ];
 
 function normalizeReplyMessage(value: string) {
@@ -87,6 +87,22 @@ function materialFit(item: ArsenalItem, customer: Customer, analysis: AdvisorAna
   if (analysis?.recommendedArsenalIds.includes(item.id)) return "当前参谋推荐";
   if (score > 0) return "客户问题匹配";
   return "常用补充资料";
+}
+
+function materialCategoryLabel(category: string) {
+  const labels: Record<string, string> = {
+    new: "初步沟通",
+    deep_following: "持续推进",
+    risk_or_stalled: "风险提醒"
+  };
+  return labels[category] ?? category;
+}
+
+function customerStateLabel(value: string) {
+  return value
+    .replace(/^new[:：]\s*/, "初步了解：")
+    .replace(/^deep_following[:：]\s*/, "持续推进：")
+    .replace(/^risk_or_stalled[:：]\s*/, "存在风险 / 推进可能停滞：");
 }
 
 const arsenalScenarios = ["全部", "产品介绍", "客户案例", "价格解释", "品质证明", "交付保障", "异议处理", "成交工具", "活动邀约"] as const;
@@ -636,9 +652,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setSelectedMaterialIds(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
   }
 
-  function renderCustomerContextNav() {
+  function renderCustomerContextNav(hideIdentity = false) {
     return <nav className="customer-context-nav" aria-label="客户作战模块导航" data-current-customer-id={customer?.id || ""}>
-      <div className="customer-context-identity"><small>当前客户</small><strong>{customer?.name}</strong><span>{customer?.id}</span></div>
+      {!hideIdentity ? <div className="customer-context-identity"><small>当前客户</small><strong>{customer?.name}</strong><span>{customer?.id}</span></div> : null}
       <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>参谋部</a>
       <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>客户沙盘</a>
       <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
@@ -917,58 +933,65 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       </header>
 
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
-      {renderCustomerContextNav()}
+      {renderCustomerContextNav(true)}
 
       <section className="advisor-focus-main">
-        <section className="work-section advisor-focus-customer">
-          <div className="section-heading"><small>A / 客户内容</small><h2>{customer.name} / {customer.contact}</h2></div>
-          <label>切换客户<select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
-          <div className="context-grid compact-context">
-            <article><small>当前阶段</small><p>{stageLabels[customer.stage]}</p></article>
-            <article><small>核心问题</small><p>{customer.coreNeed}</p></article>
-            <article><small>主要顾虑</small><p>{customer.obstacle}</p></article>
+        <section className="advisor-customer-summary" data-testid="current-customer-pin" data-current-customer-id={customer.id}>
+          <div className="advisor-summary-primary">
+            <div className="advisor-summary-identity"><small>当前客户</small><strong>{customer.name}</strong><span>{customer.contact}</span></div>
+            <label className="advisor-customer-switch"><span>切换客户</span><select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
           </div>
-          <label>客户刚刚说了什么<textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} aria-label="客户问题或沟通内容" /></label>
-          <button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成 AI 判断和推荐回复"}</button>
-        </section>
-
-        <section className="work-section advisor-focus-judgement">
-          <div className="section-heading"><small>B / AI 判断</small><h2>只看关键判断</h2></div>
-          {analysis ? <div className="analysis-grid compact-analysis">
-            <article><small>客户意图</small><p>{intentSummary}</p></article>
-            <article><small>当前状态</small><p>{analysis.customerState}</p></article>
-            <article><small>核心顾虑</small><p>{analysis.realNeed}</p></article>
-          </div> : <p className="empty-hint">先点击“生成 AI 判断和推荐回复”，这里会只保留客户意图、当前状态和核心顾虑。</p>}
-        </section>
-
-        <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-          <div className="section-heading"><small>C / 推荐回复</small><h2>选择一档，人工确认后再发送</h2></div>
-          <p className="operation-order"><strong>内容边界：</strong>B 区是销售内部判断；本区文本仅面向客户，不混入策略、成交判断或推荐资料原因。</p>
-          <div className="reply-switcher">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}<small>{item.hint}</small></button>)}</div>
-          <textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="生成后，这里是页面核心：推荐回复可直接编辑。切换三档不会丢失当前编辑。" aria-label="人工编辑回复" />
-          <p className="operation-order"><strong>发送边界：</strong>系统只准备回复；复制、草稿承接和发送都必须由销售人工确认。</p>
-          <div className="action-row">
-            <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">准备企业微信草稿</button>
-            <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
+          <div className="advisor-summary-secondary">
+            <span><small>阶段</small><strong>{stageLabels[customer.stage]}</strong></span>
+            <span className="advisor-summary-focus"><small>核心问题</small><strong>{customer.coreNeed}</strong></span>
+            <span className="advisor-summary-obstacle"><small>主要阻碍</small><strong>{customer.obstacle}</strong></span>
+            <details><summary>查看完整风险</summary><p><b>主要阻碍：</b>{customer.obstacle}</p><p><b>风险：</b>{customer.risk}</p></details>
           </div>
         </section>
 
-        <section className="work-section advisor-focus-next">
-          <div className="section-heading"><small>D / 下一步动作</small><h2>{analysis ? "建议马上做什么" : "等待 AI 判断"}</h2></div>
-          <p>{analysis?.recommendedAction || customer.nextAction}</p>
-          <div className="action-row">
-            <button className="primary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button>
-          </div>
-        </section>
+        <div className="advisor-workspace">
+          <div className="advisor-primary-column">
+            <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
+              <div className="section-heading"><small>A / 推荐回复</small><h2>人工确认后再发送</h2></div>
+              <div className="advisor-question-block">
+                <div className="advisor-question-label"><strong>客户刚刚说了什么</strong><span>先确认本轮问题，再生成建议。</span></div>
+                <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} aria-label="客户问题或沟通内容" />
+                <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成 AI 判断和推荐回复"}</button></div>
+              </div>
+              <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}<small>{item.hint}</small></button>)}</div>
+              <textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="生成后只显示当前所选档位的客户回复，可直接人工编辑。" aria-label="人工编辑回复" />
+              <div className="advisor-reply-footer"><p className="operation-order">推荐回复仅面向客户，不含销售内部判断；复制、草稿承接和发送均需人工确认。</p><div className="action-row">
+                <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">准备企业微信草稿</button>
+                <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
+              </div></div>
+            </section>
 
-        {analysis && recommendedMaterials.length ? <section className="work-section advisor-focus-material">
-          <div className="section-heading"><small>E / 推荐资料</small><h2>需要时再看</h2></div>
-          <div className="material-list compact-material-list">{recommendedMaterials.slice(0, 3).map(item => <article key={item.id} className={selectedMaterialIds.includes(item.id) ? "selected" : ""}>
-            <div className="material-title"><strong>{item.title}</strong><span>{materialFit(item, customer, analysis)}</span></div>
-            <p>{item.description}</p>
-            <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "加入本次记录"}</button>
-          </article>)}</div>
-        </section> : null}
+            <section className="work-section advisor-focus-judgement">
+              <div className="section-heading"><small>B / 当前判断</small><h2>{analysis ? "销售接下来怎么推进" : "等待 AI 判断"}</h2></div>
+              {analysis ? <div className="analysis-grid compact-analysis">
+                <article><small>客户意图</small><p>{intentSummary}</p></article>
+                <article><small>当前状态</small><p>{customerStateLabel(analysis.customerState)}</p></article>
+                <article><small>核心顾虑</small><p>{analysis.realNeed}</p></article>
+                <article><small>沟通策略</small><p>{analysis.strategy}</p></article>
+                <article className="advisor-next-action"><small>下一步动作</small><p>{analysis.recommendedAction}</p></article>
+              </div> : <p className="empty-hint">生成后仅展示客户意图、状态、顾虑、沟通策略和下一步动作。</p>}
+              <div className="advisor-record-row"><span>确认人工发送后，再把本次动作写入作战记录。</span><button className="secondary-action advisor-save-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button></div>
+            </section>
+          </div>
+
+          <aside className="advisor-recommendation-column" aria-label="推荐资料">
+            <section className="work-section advisor-focus-material">
+              <div className="section-heading"><small>C / 推荐资料</small><h2>最适合当前问题的 3 份</h2></div>
+              {analysis && recommendedMaterials.length ? <div className="material-list compact-material-list">{recommendedMaterials.slice(0, 3).map(item => <article key={item.id} className={selectedMaterialIds.includes(item.id) ? "selected" : ""}>
+                <div className="advisor-material-meta"><span>{materialCategoryLabel(item.category)}</span><em>{materialFit(item, customer, analysis)}</em></div>
+                <strong className="advisor-material-name">{item.title}</strong>
+                <p className="advisor-material-use">{arsenalUseMoment(item)}</p>
+                <details className="advisor-material-reason"><summary>为什么推荐</summary><p>{item.description}</p><small>{item.script}</small></details>
+                <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>
+              </article>)}</div> : <p className="empty-hint">完成当前问题分析后，这里只显示最适合推进的 3 份资料。</p>}
+            </section>
+          </aside>
+        </div>
 
         {busy ? <div className="state-message loading">正在处理当前客户内容。</div> : null}
         {error ? <div className="state-message error">{error}</div> : null}

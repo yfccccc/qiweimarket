@@ -95,8 +95,16 @@ async function expectCustomerContext(page, customerId) {
   await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
   const renderedCustomerId = await customerContextNav.getAttribute("data-current-customer-id");
   if (renderedCustomerId !== customerId) throw new Error(`rendered customer context mismatch: expected ${customerId}, received ${renderedCustomerId}`);
-  const identityText = await customerContextNav.locator(".customer-context-identity").innerText();
-  if (!identityText.includes(expected.name) || !identityText.includes(customerId)) throw new Error(`visible customer identity mismatch for ${customerId}`);
+  const navIdentity = customerContextNav.locator(".customer-context-identity");
+  if (await navIdentity.count()) {
+    const identityText = await navIdentity.innerText();
+    if (!identityText.includes(expected.name) || !identityText.includes(customerId)) throw new Error(`visible customer identity mismatch for ${customerId}`);
+  } else {
+    const customerSummary = page.getByTestId("current-customer-pin");
+    await customerSummary.waitFor({ state: "visible", timeout: 15000 });
+    if (await customerSummary.getAttribute("data-current-customer-id") !== customerId) throw new Error(`Advisor customer summary id mismatch for ${customerId}`);
+    if (!(await customerSummary.innerText()).includes(expected.name)) throw new Error(`Advisor customer summary name mismatch for ${customerId}`);
+  }
   if (await customerContextNav.locator('a[aria-current="page"]').count() !== 1) throw new Error(`focused module navigation must expose exactly one current page for ${customerId}`);
   const urlCustomerId = new URL(page.url()).searchParams.get("customerId");
   if (urlCustomerId !== customerId) throw new Error(`URL customer context mismatch: expected ${customerId}, received ${urlCustomerId}`);
@@ -394,6 +402,10 @@ async function main() {
     await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
     await expectVisible(page, "苏州衡准医疗器械检测中心");
     await expectCustomerContext(page, "lead-001");
+    const advisorMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (advisorMobileOverflow) throw new Error("focused Advisor has horizontal overflow at 480px");
+    const mobileAdvisorColumns = await page.locator(".advisor-workspace").evaluate(element => getComputedStyle(element).gridTemplateColumns);
+    if (/\s/.test(mobileAdvisorColumns.trim())) throw new Error(`focused Advisor did not collapse to one column at 480px: ${mobileAdvisorColumns}`);
     await traverseFocusedModules(page, "lead-001");
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "预算又不低，今年不做有什么影响？能不能先从微生物小范围开始？", analysisRequests);
 
@@ -450,6 +462,20 @@ async function main() {
     await expectCustomerContext(page, "lead-001");
 
     await page.setViewportSize({ width: 1366, height: 980 });
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-002`, { waitUntil: "networkidle" });
+    await generateAndVerifyAdvisorAnalysis(page, "lead-002", "我现在主要担心品质稳定性。前面用别家的材料出现过色差和交付不稳定的问题。", analysisRequests);
+    const desktopAdvisorColumns = await page.locator(".advisor-workspace").evaluate(element => getComputedStyle(element).gridTemplateColumns);
+    if (!/\s/.test(desktopAdvisorColumns.trim())) throw new Error(`focused Advisor did not use the desktop two-column workspace: ${desktopAdvisorColumns}`);
+    if (await page.locator("button.primary-action").count() !== 1) throw new Error("focused Advisor must expose exactly one primary CTA");
+    if (await page.locator(".advisor-focus-material article").count() !== 3) throw new Error("focused Advisor must show exactly three recommended materials");
+    const advisorJudgementText = await page.locator(".advisor-focus-judgement").innerText();
+    for (const internalState of ["new:", "new：", "deep_following:", "deep_following：", "risk_or_stalled:", "risk_or_stalled："]) {
+      if (advisorJudgementText.includes(internalState)) throw new Error(`focused Advisor exposed internal customer state: ${internalState}`);
+    }
+    await page.screenshot({ path: path.join(artifactDir, "advisor-ui-polish-lead-002-1366.png"), fullPage: true });
+    await page.locator(".advisor-focus-material button").filter({ hasText: "＋ 加入" }).first().click();
+    if (!await page.locator(".advisor-focus-material button").filter({ hasText: "已加入本次记录" }).first().isVisible()) throw new Error("focused Advisor material add action did not update the selected state");
+
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
     await expectVisible(page, "MarketClaw 客户作战台");
     await expectVisible(page, "当前客户");
@@ -480,13 +506,19 @@ async function main() {
       replyEditStatePreserved: true,
       dirtyReplyOverwriteGuarded: true,
       materialCustomerMatchVerified: true,
+      advisorMobileResponsiveVerified: true,
+      advisorDesktopWorkspaceVerified: true,
+      advisorPrimaryCtaCount: 1,
+      advisorTopRecommendedMaterials: 3,
+      advisorMaterialAddVerified: true,
       ...Object.fromEntries(Object.keys(moduleRoutes).map(key => [key, true])),
       browserConsoleErrors: consoleErrors.length,
       screenshots: [
         "acceptance-artifacts/cnas-deep-wecom-480.png",
         "acceptance-artifacts/cnas-deep-reply-edit.png",
         "acceptance-artifacts/cnas-deep-material-followup.png",
-        "acceptance-artifacts/cnas-deep-desktop.png"
+        "acceptance-artifacts/cnas-deep-desktop.png",
+        "acceptance-artifacts/advisor-ui-polish-lead-002-1366.png"
       ]
     };
     if (consoleErrors.length) throw new Error(`browser console errors: ${consoleErrors.join(" | ")}`);
