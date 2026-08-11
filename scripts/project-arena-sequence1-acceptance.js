@@ -16,6 +16,7 @@ const migrationNames = [
 const migrationPaths = migrationNames.map(name => path.join(root, "prisma", "migrations", name, "migration.sql"));
 const canonical = loadTypescriptModule(path.join(root, "lib", "arena", "canonical-snapshot.ts"));
 const repository = loadTypescriptModule(path.join(root, "lib", "arena", "project-arena-repository.ts"));
+const releaseContract = loadTypescriptModule(path.join(root, "lib", "arena", "release-contract.ts"));
 const prisma = new PrismaClient();
 
 function assertLocalDatabaseTarget() {
@@ -544,67 +545,64 @@ async function assertTransactionalContracts(suffix) {
       assert.equal(active.mode, "active_release");
       assert.equal(active.releaseId, imported.release.id);
 
+      const contractInput = {
+        enterpriseId: "enterprise-local",
+        businessPackId: "bp-sales-sample",
+        projectKey: projectAKey,
+        projectArenaFeatureEnabled: true,
+        legacyBusinessPack: await tx.businessPack.findUnique({ where: { id: "bp-sales-sample" } }),
+        project: {
+          id: idempotent.project.id,
+          enterpriseId: idempotent.project.enterpriseId,
+          key: idempotent.project.key,
+          arenaEnabled: idempotent.project.arenaEnabled,
+          activeReleaseId: idempotent.project.activeReleaseId
+        },
+        activeRelease: {
+          id: imported.release.id,
+          enterpriseId: imported.release.enterpriseId,
+          projectId: imported.release.projectId,
+          releaseNumber: imported.release.releaseNumber,
+          releaseKind: imported.release.releaseKind,
+          snapshotHash: imported.release.snapshotHash,
+          snapshotJson: imported.release.snapshotJson
+        }
+      };
+
       const tamperedSnapshot = structuredClone(imported.release.snapshotJson);
       tamperedSnapshot.productionBinding.businessPackId = "bp-cnas-sample";
-      await tx.businessPackRelease.update({ where: { id: imported.release.id }, data: { snapshotJson: tamperedSnapshot } });
-      await assert.rejects(
-        () => repository.resolveProductionBrain(tx, {
-          enterpriseId: "enterprise-local",
-          businessPackId: "bp-sales-sample",
-          projectKey: projectAKey,
-          projectArenaFeatureEnabled: true
+      assert.throws(
+        () => releaseContract.resolveProductionBrainContract({
+          ...contractInput,
+          activeRelease: { ...contractInput.activeRelease, snapshotJson: tamperedSnapshot }
         }),
         error => error?.code === "ACTIVE_RELEASE_HASH_MISMATCH",
         "tampered production binding must invalidate the Release hash"
       );
-      await tx.businessPackRelease.update({
-        where: { id: imported.release.id },
-        data: { snapshotJson: imported.release.snapshotJson }
-      });
 
       const retargetedSnapshot = structuredClone(imported.release.snapshotJson);
       retargetedSnapshot.productionBinding.businessPackId = "bp-cnas-sample";
       const retargetedHash = canonical.hashBusinessBrainSnapshot(retargetedSnapshot);
-      await tx.businessPackRelease.update({
-        where: { id: imported.release.id },
-        data: { snapshotJson: retargetedSnapshot, snapshotHash: retargetedHash }
-      });
-      await assert.rejects(
-        () => repository.resolveProductionBrain(tx, {
-          enterpriseId: "enterprise-local",
-          businessPackId: "bp-sales-sample",
-          projectKey: projectAKey,
-          projectArenaFeatureEnabled: true
+      assert.throws(
+        () => releaseContract.resolveProductionBrainContract({
+          ...contractInput,
+          activeRelease: { ...contractInput.activeRelease, snapshotJson: retargetedSnapshot, snapshotHash: retargetedHash }
         }),
         error => error?.code === "ACTIVE_RELEASE_BUSINESS_PACK_MISMATCH",
         "a re-hashed Release still cannot retarget another production BusinessPack"
       );
-      await tx.businessPackRelease.update({
-        where: { id: imported.release.id },
-        data: { snapshotJson: imported.release.snapshotJson, snapshotHash: imported.release.snapshotHash }
-      });
 
       const malformedSnapshot = structuredClone(imported.release.snapshotJson);
       malformedSnapshot.behavior = "not-a-business-brain";
       const malformedHash = canonical.hashBusinessBrainSnapshot(malformedSnapshot);
-      await tx.businessPackRelease.update({
-        where: { id: imported.release.id },
-        data: { snapshotJson: malformedSnapshot, snapshotHash: malformedHash }
-      });
-      await assert.rejects(
-        () => repository.resolveProductionBrain(tx, {
-          enterpriseId: "enterprise-local",
-          businessPackId: "bp-sales-sample",
-          projectKey: projectAKey,
-          projectArenaFeatureEnabled: true
+      assert.throws(
+        () => releaseContract.resolveProductionBrainContract({
+          ...contractInput,
+          activeRelease: { ...contractInput.activeRelease, snapshotJson: malformedSnapshot, snapshotHash: malformedHash }
         }),
         error => error?.code === "INVALID_RELEASE_SNAPSHOT",
         "self-consistent but structurally invalid Release snapshot must fail closed"
       );
-      await tx.businessPackRelease.update({
-        where: { id: imported.release.id },
-        data: { snapshotJson: imported.release.snapshotJson, snapshotHash: imported.release.snapshotHash }
-      });
 
       const candidate = await repository.createProjectCandidate(tx, {
         id: `test-candidate-a-${suffix}`,

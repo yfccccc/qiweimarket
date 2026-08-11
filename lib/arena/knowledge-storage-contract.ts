@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { lstat, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
 export const DEFAULT_ARENA_KNOWLEDGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -40,4 +42,65 @@ export function validateKnowledgeDescriptor(
     throw new Error("Knowledge storageRef must be a controlled relative path");
   }
   return { type: extension as ThinSliceKnowledgeType, readOnly: true, ...input };
+}
+
+export type PreparedKnowledgeSource = {
+  fileName: string;
+  storageRef: string;
+  type: ThinSliceKnowledgeType;
+  fileSizeBytes: number;
+  normalizedText: string;
+  contentHash: string;
+  readOnly: true;
+};
+
+function isWithinRoot(root: string, target: string) {
+  const relative = path.relative(root, target);
+  return relative === "" || (!relative.startsWith("..") && !path.isAbsolute(relative));
+}
+
+function normalizeKnowledgeText(value: string) {
+  return value.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").normalize("NFC");
+}
+
+function assertTextOnly(value: string) {
+  if (value.includes("\0") || /[\u0001-\u0008\u000B\u000C\u000E-\u001F]/u.test(value)) {
+    throw new Error("Knowledge file appears to be binary");
+  }
+}
+
+export async function readControlledKnowledgeFile(
+  storageRef: string,
+  policy = createLocalKnowledgeStoragePolicy()
+): Promise<PreparedKnowledgeSource> {
+  const descriptor = validateKnowledgeDescriptor({ fileName: path.basename(storageRef), fileSizeBytes: 0, storageRef }, policy);
+  const root = await realpath(policy.root);
+  const lexicalTarget = path.resolve(root, storageRef);
+  if (!isWithinRoot(root, lexicalTarget)) throw new Error("Knowledge path escapes the controlled root");
+  const linkInfo = await lstat(lexicalTarget);
+  if (linkInfo.isSymbolicLink()) throw new Error("Knowledge symlinks are forbidden");
+  const resolvedTarget = await realpath(lexicalTarget);
+  if (!isWithinRoot(root, resolvedTarget)) throw new Error("Knowledge symlink escapes the controlled root");
+  const fileInfo = await stat(resolvedTarget);
+  if (!fileInfo.isFile()) throw new Error("Knowledge source must be a regular file");
+  validateKnowledgeDescriptor({ fileName: path.basename(storageRef), fileSizeBytes: fileInfo.size, storageRef }, policy);
+  const bytes = await readFile(resolvedTarget);
+  if (bytes.length > policy.maxFileBytes) throw new Error(`Knowledge file exceeds configured ${policy.maxFileBytes} byte limit`);
+  let decoded: string;
+  try {
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new Error("Knowledge file must be valid UTF-8 text");
+  }
+  assertTextOnly(decoded);
+  const normalizedText = normalizeKnowledgeText(decoded);
+  return {
+    fileName: path.basename(storageRef),
+    storageRef,
+    type: descriptor.type,
+    fileSizeBytes: fileInfo.size,
+    normalizedText,
+    contentHash: createHash("sha256").update(normalizedText, "utf8").digest("hex"),
+    readOnly: true
+  };
 }

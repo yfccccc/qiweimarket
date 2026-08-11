@@ -84,7 +84,7 @@ function assertObjectArray(
   }
 }
 
-function asSnapshot(value: unknown): BusinessBrainSnapshot {
+export function validateBusinessBrainSnapshot(value: unknown): BusinessBrainSnapshot {
   if (!isPlainObject(value)) {
     throw new ProductionBrainResolutionError("INVALID_RELEASE_SNAPSHOT", "Active Release snapshot is not an object");
   }
@@ -174,7 +174,7 @@ export function resolveProductionBrainContract(input: {
     || release.enterpriseId !== input.enterpriseId) {
     throw new ProductionBrainResolutionError("ACTIVE_RELEASE_OUT_OF_SCOPE", "Active Release does not belong to the requested Project");
   }
-  const snapshot = asSnapshot(release.snapshotJson);
+  const snapshot = validateBusinessBrainSnapshot(release.snapshotJson);
   const calculatedHash = hashBusinessBrainSnapshot(snapshot);
   if (calculatedHash !== release.snapshotHash) {
     throw new ProductionBrainResolutionError("ACTIVE_RELEASE_HASH_MISMATCH", "Active Release snapshot hash is invalid");
