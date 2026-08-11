@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { hashBusinessBrainSnapshot } from "@/lib/arena/canonical-snapshot";
 import { loadAndRecomputeTrustedGateReport } from "@/lib/arena/thin-arena-service";
 import { validateBusinessBrainSnapshot } from "@/lib/arena/release-contract";
+import type { LocalKnowledgeStoragePolicy } from "@/lib/arena/knowledge-storage-contract";
 
 type ArenaDb = Prisma.TransactionClient;
 type ReviewDecision = "APPROVE" | "REJECT";
@@ -51,6 +52,7 @@ export type PublishReviewedReleaseInput = {
   releaseNumber: number;
   displayName: string;
   publishedBy: string;
+  knowledgePolicy?: LocalKnowledgeStoragePolicy;
 };
 
 async function publishReviewedReleaseWithinTransaction(
@@ -150,7 +152,9 @@ async function moveActiveReleasePointer(tx: ArenaDb, input: {
     tx.project.findFirst({ where: { id: input.projectId, enterpriseId: input.enterpriseId } }),
     tx.businessPackRelease.findFirst({ where: { id: input.releaseId, projectId: input.projectId, enterpriseId: input.enterpriseId } })
   ]);
-  if (!project || !release || release.releaseKind !== "arena") throw new Error("Target immutable Arena Release is unavailable or out of scope");
+  if (!project || !release || !["arena", "v1_compatibility"].includes(release.releaseKind)) {
+    throw new Error("Target immutable Release is unavailable or out of scope");
+  }
   const snapshot = validateBusinessBrainSnapshot(release.snapshotJson);
   if (hashBusinessBrainSnapshot(snapshot) !== release.snapshotHash
     || snapshot.productionBinding.enterpriseId !== input.enterpriseId

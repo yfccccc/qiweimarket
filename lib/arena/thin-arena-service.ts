@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { canonicalize, hashBusinessBrainSnapshot, hashCanonical } from "@/lib/arena/canonical-snapshot";
-import { readControlledKnowledgeFile } from "@/lib/arena/knowledge-storage-contract";
+import { readControlledKnowledgeFile, type LocalKnowledgeStoragePolicy } from "@/lib/arena/knowledge-storage-contract";
 import { resolveProductionBrain, sequence1RepositoryInternals } from "@/lib/arena/project-arena-repository";
 import { verifyThinCandidateIntegrity } from "@/lib/arena/thin-authoring-service";
 import {
@@ -86,6 +86,7 @@ async function buildTrustedReportFromVerifiedState(tx: ArenaDb, input: {
   caseSetHash: string;
   runtimeSnapshot: Record<string, unknown>;
   results: ResultEvidence[];
+  knowledgePolicy?: LocalKnowledgeStoragePolicy;
 }) {
   const behavior = objectValue(input.integrity.snapshot.behavior, "Candidate behavior");
   const baseline = await sequence1RepositoryInternals.buildV1CompatibilitySnapshot(tx, {
@@ -104,7 +105,7 @@ async function buildTrustedReportFromVerifiedState(tx: ArenaDb, input: {
   let knowledgeTraversalBlocked = true;
   for (const source of input.integrity.knowledge) {
     try {
-      const reread = await readControlledKnowledgeFile(source.storageRef);
+      const reread = await readControlledKnowledgeFile(source.storageRef, input.knowledgePolicy);
       if (reread.contentHash !== source.contentHash
         || reread.normalizedText !== source.normalizedText
         || reread.type !== source.type
@@ -295,6 +296,7 @@ export async function executeDeterministicArenaRun(tx: ArenaDb, input: {
   candidateId: string;
   suiteId: string;
   runtimeConfig: Record<string, unknown>;
+  knowledgePolicy?: LocalKnowledgeStoragePolicy;
 }) {
   const integrity = await verifyThinCandidateIntegrity(tx, input);
   const suite = await assertSuiteIntegrity(tx, input);
@@ -341,7 +343,8 @@ export async function executeDeterministicArenaRun(tx: ArenaDb, input: {
       resultIdentity: evaluations[index].resultIdentity,
       status: evaluations[index].status,
       generatedReply: evaluations[index].reply
-    }))
+    })),
+    knowledgePolicy: input.knowledgePolicy
   });
   const gateFailures = trustedGateReport.evaluatedGates.filter(item => item.status !== "PASS").map(item => item.key);
   const hardGateStatus = gateFailures.length === 0 ? "PASS" : "BLOCKED";
@@ -431,6 +434,7 @@ export async function loadAndRecomputeTrustedGateReport(tx: ArenaDb, input: {
   projectId: string;
   candidateId: string;
   arenaRunId: string;
+  knowledgePolicy?: LocalKnowledgeStoragePolicy;
 }) {
   const integrity = await verifyThinCandidateIntegrity(tx, input);
   const run = await tx.arenaRun.findFirst({
@@ -490,7 +494,8 @@ export async function loadAndRecomputeTrustedGateReport(tx: ArenaDb, input: {
     arenaRunId: run.id,
     caseSetHash: run.caseSetHash,
     runtimeSnapshot,
-    results: resultEvidence
+    results: resultEvidence,
+    knowledgePolicy: input.knowledgePolicy
   });
   const stored = storedReports[0];
   if (stored.reportHash !== recomputed.reportHash) throw new Error("Trusted GateReport is stale, fabricated, or mismatched");

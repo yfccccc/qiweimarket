@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { lstat, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readFile, readdir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
 export const DEFAULT_ARENA_KNOWLEDGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -103,4 +103,47 @@ export async function readControlledKnowledgeFile(
     contentHash: createHash("sha256").update(normalizedText, "utf8").digest("hex"),
     readOnly: true
   };
+}
+
+export type ControlledKnowledgeListingItem = PreparedKnowledgeSource & {
+  preview: string;
+};
+
+export async function listControlledKnowledgeFiles(
+  policy = createLocalKnowledgeStoragePolicy()
+): Promise<ControlledKnowledgeListingItem[]> {
+  const root = await realpath(policy.root);
+  const discovered: string[] = [];
+
+  async function walk(relativeDirectory: string) {
+    const directory = path.resolve(root, relativeDirectory);
+    if (!isWithinRoot(root, directory)) throw new Error("Knowledge listing escaped the controlled root");
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const storageRef = path.join(relativeDirectory, entry.name).replace(/\\/g, "/");
+      const lexicalTarget = path.resolve(root, storageRef);
+      if (!isWithinRoot(root, lexicalTarget)) continue;
+      const info = await lstat(lexicalTarget);
+      if (info.isSymbolicLink()) continue;
+      if (info.isDirectory()) {
+        await walk(storageRef);
+        continue;
+      }
+      if (!info.isFile()) continue;
+      const extension = path.extname(entry.name).slice(1).toLowerCase();
+      if (!policy.allowedTypes.includes(extension as ThinSliceKnowledgeType)) continue;
+      discovered.push(storageRef);
+    }
+  }
+
+  await walk("");
+  const items: ControlledKnowledgeListingItem[] = [];
+  for (const storageRef of discovered.sort()) {
+    try {
+      const prepared = await readControlledKnowledgeFile(storageRef, policy);
+      items.push({ ...prepared, preview: prepared.normalizedText.slice(0, 800) });
+    } catch {
+      // A file that cannot satisfy the trusted storage contract is not surfaced.
+    }
+  }
+  return items;
 }

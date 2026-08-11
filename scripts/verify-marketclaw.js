@@ -13,6 +13,7 @@ const gates = [
   { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-snapshot"] },
   { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-sequence1"] },
   { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-sequence2"] },
+  { category: "PROJECT ARENA STUDIO", command: npm, args: ["run", "test:project-arena-sequence3"], cleanupPorts: [3217] },
   { category: "AUTH", command: npm, args: ["run", "test:auth-mode"], cleanupPorts: [3221] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:cnas"] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:business-pack-grounding"] },
