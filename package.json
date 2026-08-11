@@ -27,7 +27,9 @@
     "test:wecom-sidebar": "node scripts/wecom-sidebar-acceptance.js",
     "test:auth-mode": "node scripts/auth-mode-acceptance.js",
     "test:customer-context": "node scripts/customer-context-acceptance.js",
-    "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js"
+    "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js",
+    "test:project-arena-snapshot": "node scripts/project-arena-snapshot-acceptance.js",
+    "test:project-arena-sequence1": "node scripts/project-arena-sequence1-acceptance.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

@@ -18,19 +18,35 @@ model Enterprise {
   stages        StageOption[]
   actions       ActionOption[]
   businessPacks BusinessPack[]
+  projects      Project[]
   createdAt     DateTime       @default(now())
 }
 
 model BusinessPack {
-  id           String         @id
-  enterpriseId String
-  name         String
-  enabled      Boolean        @default(true)
-  enterprise   Enterprise     @relation(fields: [enterpriseId], references: [id])
-  customers    Customer[]
-  arsenal      ArsenalItem[]
-  phrases      ReplyPhrase[]
-  records      BattleRecord[]
+  id               String                @id
+  enterpriseId     String
+  projectId        String?
+  name             String
+  enabled          Boolean               @default(true)
+  revision         Int?
+  lifecycle        String?
+  configJson       Json?
+  contentHash      String?
+  enterprise       Enterprise            @relation(fields: [enterpriseId], references: [id])
+  project          Project?              @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  customers        Customer[]
+  arsenal          ArsenalItem[]
+  phrases          ReplyPhrase[]
+  records          BattleRecord[]
+  knowledgeSources KnowledgeSource[]
+  arenaRuns        ArenaRun[]
+  releases         BusinessPackRelease[] @relation("ReleaseSourceBusinessPack")
+
+  @@unique([projectId, revision])
+  @@unique([id, enterpriseId])
+  @@unique([id, projectId, enterpriseId])
+  @@unique([id, projectId, enterpriseId, revision, contentHash])
+  @@index([enterpriseId, lifecycle])
 }
 
 model User {
@@ -133,4 +149,184 @@ model ActionOption {
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
 
   @@unique([enterpriseId, value])
+}
+
+model Project {
+  id                String                @id @default(cuid())
+  enterpriseId      String
+  name              String
+  key               String
+  activeReleaseId   String?               @unique
+  arenaEnabled      Boolean               @default(false)
+  releasePointerRevision Int              @default(0)
+  releaseEventsJson Json                  @default("[]")
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @default(now()) @updatedAt
+  enterprise        Enterprise            @relation(fields: [enterpriseId], references: [id])
+  activeRelease     BusinessPackRelease?  @relation("ActiveProjectRelease", fields: [activeReleaseId, id, enterpriseId], references: [id, projectId, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  businessPacks     BusinessPack[]
+  knowledgeSources  KnowledgeSource[]
+  arenaSuites       ArenaSuite[]
+  arenaRuns         ArenaRun[]
+  releases          BusinessPackRelease[] @relation("ProjectReleases")
+
+  @@unique([enterpriseId, key])
+  @@unique([id, enterpriseId])
+  @@unique([activeReleaseId, id, enterpriseId])
+  @@index([enterpriseId, arenaEnabled])
+}
+
+model KnowledgeSource {
+  id             String        @id @default(cuid())
+  enterpriseId   String
+  projectId      String
+  businessPackId String?
+  name           String
+  type           String
+  storageRef     String
+  fileSizeBytes  Int
+  contentHash    String
+  normalizedText String
+  lifecycle      String        @default("imported")
+  createdAt      DateTime      @default(now())
+  project        Project       @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  businessPack   BusinessPack? @relation(fields: [businessPackId, projectId, enterpriseId], references: [id, projectId, enterpriseId], onUpdate: Restrict)
+
+  @@index([projectId, lifecycle])
+  @@index([businessPackId])
+}
+
+model ArenaSuite {
+  id          String      @id @default(cuid())
+  enterpriseId String
+  projectId   String
+  name        String
+  revision    Int         @default(1)
+  contentHash String
+  createdAt   DateTime    @default(now())
+  project     Project     @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  cases       ArenaCase[]
+  runs        ArenaRun[]
+
+  @@unique([projectId, revision])
+  @@unique([id, projectId, enterpriseId])
+  @@unique([id, projectId, enterpriseId, contentHash])
+}
+
+model ArenaCase {
+  id               String        @id @default(cuid())
+  enterpriseId     String
+  projectId        String
+  suiteId          String
+  input            String
+  syntheticContext Json
+  expectedIntents  Json          @default("[]")
+  forbiddenTerms   Json          @default("[]")
+  forbiddenDomains Json          @default("[]")
+  expectedArsenal  Json?
+  severity         String        @default("normal")
+  enabled          Boolean       @default(true)
+  contentHash      String
+  createdAt        DateTime      @default(now())
+  suite            ArenaSuite    @relation(fields: [suiteId, projectId, enterpriseId], references: [id, projectId, enterpriseId], onUpdate: Restrict)
+  results          ArenaResult[]
+
+  @@index([projectId, suiteId, enabled])
+  @@unique([id, projectId, enterpriseId])
+  @@unique([id, projectId, enterpriseId, suiteId])
+}
+
+model ArenaRun {
+  id                   String               @id @default(cuid())
+  enterpriseId         String
+  projectId            String
+  businessPackId       String
+  businessPackRevision Int
+  businessPackHash     String
+  knowledgeConfigHash  String
+  suiteId              String
+  suiteHash            String
+  caseSetSnapshotJson  Json
+  caseSetHash          String
+  modelRuntimeSnapshot Json
+  modelRuntimeHash     String
+  runStatus            String               @default("pending")
+  hardGateStatus       String               @default("pending")
+  passCount            Int                  @default(0)
+  acceptableCount      Int                  @default(0)
+  needsFixCount        Int                  @default(0)
+  blockCount           Int                  @default(0)
+  humanDecision        String?
+  reviewer             String?
+  reviewNote           String?
+  reviewedAt           DateTime?
+  startedAt            DateTime             @default(now())
+  completedAt          DateTime?
+  project              Project              @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  businessPack         BusinessPack         @relation(fields: [businessPackId, projectId, enterpriseId, businessPackRevision, businessPackHash], references: [id, projectId, enterpriseId, revision, contentHash], onUpdate: Restrict)
+  suite                ArenaSuite           @relation(fields: [suiteId, projectId, enterpriseId, suiteHash], references: [id, projectId, enterpriseId, contentHash], onUpdate: Restrict)
+  results              ArenaResult[]
+  release              BusinessPackRelease?
+
+  @@index([projectId, runStatus])
+  @@index([businessPackId, businessPackRevision])
+  @@unique([id, projectId, enterpriseId])
+  @@unique([id, projectId, enterpriseId, suiteId])
+  @@unique([id, projectId, enterpriseId, businessPackId, businessPackRevision, businessPackHash])
+}
+
+model ArenaResult {
+  id                 String    @id @default(cuid())
+  enterpriseId       String
+  projectId          String
+  suiteId            String
+  arenaRunId         String
+  arenaCaseId        String
+  status             String
+  hardGateFailures   Json      @default("[]")
+  observedIntents    Json      @default("[]")
+  generatedReply     String
+  recommendedArsenal Json      @default("[]")
+  evaluationJson     Json      @default("{}")
+  humanDecision      String?
+  reviewer           String?
+  reviewNote         String?
+  reviewedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  arenaRun           ArenaRun  @relation(fields: [arenaRunId, projectId, enterpriseId, suiteId], references: [id, projectId, enterpriseId, suiteId], onUpdate: Restrict)
+  arenaCase          ArenaCase @relation(fields: [arenaCaseId, projectId, enterpriseId, suiteId], references: [id, projectId, enterpriseId, suiteId], onUpdate: Restrict)
+
+  @@unique([arenaRunId, arenaCaseId])
+  @@index([arenaRunId, status])
+}
+
+model BusinessPackRelease {
+  id                      String       @id @default(cuid())
+  enterpriseId            String
+  projectId               String
+  sourceBusinessPackId    String
+  sourceBusinessPackEnterpriseId String
+  sourceBusinessPackHash  String
+  arenaRunId              String?      @unique
+  candidateBusinessPackId String?
+  candidateBusinessPackRevision Int?
+  candidateBusinessPackHash String?
+  releaseNumber           Int
+  displayName             String
+  releaseKind             String       @default("arena")
+  snapshotJson            Json
+  snapshotHash            String
+  modelRuntimeSnapshot    Json         @default("{}")
+  humanAcceptanceSnapshot Json
+  publishedAt             DateTime     @default(now())
+  publishedBy             String
+  project                 Project      @relation("ProjectReleases", fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  sourceBusinessPack      BusinessPack @relation("ReleaseSourceBusinessPack", fields: [sourceBusinessPackId, sourceBusinessPackEnterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  arenaRun                ArenaRun?    @relation(fields: [arenaRunId, projectId, enterpriseId, candidateBusinessPackId, candidateBusinessPackRevision, candidateBusinessPackHash], references: [id, projectId, enterpriseId, businessPackId, businessPackRevision, businessPackHash], onDelete: Restrict, onUpdate: Restrict)
+  activeForProject        Project?     @relation("ActiveProjectRelease")
+
+  @@unique([projectId, releaseNumber])
+  @@unique([id, projectId, enterpriseId])
+  @@unique([arenaRunId, projectId, enterpriseId, candidateBusinessPackId, candidateBusinessPackRevision, candidateBusinessPackHash])
+  @@index([projectId, publishedAt])
 }

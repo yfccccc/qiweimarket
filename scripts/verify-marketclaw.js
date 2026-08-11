@@ -10,6 +10,8 @@ const gates = [
   { category: "PRECHECK", command: npx, args: ["tsc", "--noEmit"] },
   { category: "PRECHECK", command: npm, args: ["run", "lint"] },
   { category: "PRECHECK", command: npx, args: ["prisma", "validate"] },
+  { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-snapshot"] },
+  { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-sequence1"] },
   { category: "AUTH", command: npm, args: ["run", "test:auth-mode"], cleanupPorts: [3221] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:cnas"] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:business-pack-grounding"] },
