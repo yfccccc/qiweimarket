@@ -1,11 +1,42 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const port = process.env.BROWSER_ACCEPTANCE_PORT || "3215";
 const baseUrl = `http://127.0.0.1:${port}`;
 const artifactDir = path.join(root, "acceptance-artifacts");
+const expectedCustomers = {
+  "lead-001": {
+    businessPackId: "bp-cnas-sample",
+    name: "苏州衡准医疗器械检测中心",
+    analysisMarker: "已有 CMA，评估部分检测项目推进 CNAS 的启动条件",
+    replyRecipient: "张总 / 质量负责人"
+  },
+  "lead-002": {
+    businessPackId: "bp-cnas-sample",
+    name: "测试客户B｜杭州恒准实验室",
+    analysisMarker: "验证材料品质稳定性，避免批次色差并提高交付稳定性",
+    replyRecipient: "李经理 / 采购与品质负责人"
+  },
+  "sales-lead-001": {
+    businessPackId: "bp-sales-sample",
+    name: "测试客户A｜苏州森合家居",
+    analysisMarker: "比较自备料与供料方案的整单成本，并确认急单最快交期",
+    replyRecipient: "周经理 / 采购负责人",
+    intents: ["price_objection", "self_supply_comparison", "urgency", "delivery_question"]
+  },
+  "sales-lead-002": {
+    businessPackId: "bp-sales-sample",
+    name: "测试客户B｜杭州木色家居",
+    analysisMarker: "确认品质稳定、批次色差可控并获得稳定交付",
+    replyRecipient: "李经理 / 品质与采购负责人",
+    intents: ["quality_concern", "color_consistency", "stability_concern", "trust_concern"]
+  }
+};
+
+const forbiddenSalesTerms = ["CNAS", "CMA", "检测", "认证", "实验室", "资质", "能力范围", "评审", "校准", "拿证"];
+const expectedAnalysisFailurePages = new WeakSet();
 
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -26,11 +57,14 @@ function startApp() {
 
 async function stopApp(child) {
   if (!child || child.exitCode !== null) return;
-  child.kill("SIGTERM");
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
+  else child.kill("SIGTERM");
   await Promise.race([
     new Promise(resolve => child.once("exit", resolve)),
     delay(3000)
   ]);
+  child.stdout?.destroy();
+  child.stderr?.destroy();
 }
 
 async function waitForApp(child) {
@@ -54,6 +88,244 @@ async function expectVisible(page, text) {
   await locator.waitFor({ state: "visible", timeout: 15000 });
 }
 
+async function expectCustomerContext(page, customerId) {
+  const expected = expectedCustomers[customerId];
+  if (!expected) throw new Error(`missing expected customer fixture: ${customerId}`);
+  const customerContextNav = page.locator("nav.customer-context-nav");
+  await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
+  const renderedCustomerId = await customerContextNav.getAttribute("data-current-customer-id");
+  if (renderedCustomerId !== customerId) throw new Error(`rendered customer context mismatch: expected ${customerId}, received ${renderedCustomerId}`);
+  const identityText = await customerContextNav.locator(".customer-context-identity").innerText();
+  if (!identityText.includes(expected.name) || !identityText.includes(customerId)) throw new Error(`visible customer identity mismatch for ${customerId}`);
+  if (await customerContextNav.locator('a[aria-current="page"]').count() !== 1) throw new Error(`focused module navigation must expose exactly one current page for ${customerId}`);
+  const urlCustomerId = new URL(page.url()).searchParams.get("customerId");
+  if (urlCustomerId !== customerId) throw new Error(`URL customer context mismatch: expected ${customerId}, received ${urlCustomerId}`);
+  const urlBusinessPackId = new URL(page.url()).searchParams.get("businessPackId");
+  if (urlBusinessPackId && urlBusinessPackId !== expected.businessPackId) throw new Error(`URL BusinessPack context mismatch: expected ${expected.businessPackId}, received ${urlBusinessPackId}`);
+  const customerSelect = page.getByLabel("切换客户");
+  if (await customerSelect.count()) {
+    const selectedCustomerId = await customerSelect.inputValue();
+    if (selectedCustomerId !== customerId) throw new Error(`selected customer mismatch: expected ${customerId}, received ${selectedCustomerId}`);
+    await expectVisible(page, expected.name);
+  }
+}
+
+async function generateAndVerifyAdvisorAnalysis(page, customerId, communication, analysisRequests) {
+  const expected = expectedCustomers[customerId];
+  await expectCustomerContext(page, customerId);
+  const requestCount = analysisRequests.length;
+  const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().method() === "POST");
+  await page.getByLabel("客户问题或沟通内容").fill(communication);
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
+  const response = await responsePromise;
+  if (!response.ok()) throw new Error(`analysis request failed for ${customerId}: ${response.status()}`);
+  const payload = await response.json();
+  await expectVisible(page, "参谋分析完成");
+  const requests = analysisRequests.slice(requestCount);
+  if (requests.length !== 1) throw new Error(`expected one analysis request for ${customerId}, received ${requests.length}`);
+  if (requests[0].customerId !== customerId) throw new Error(`analysis request customer mismatch: expected ${customerId}, received ${requests[0].customerId}`);
+  if (requests[0].businessPackId !== expected.businessPackId) throw new Error(`analysis request BusinessPack mismatch: expected ${expected.businessPackId}, received ${requests[0].businessPackId}`);
+  if (payload.analysis?.grounding?.customerId !== customerId || payload.analysis?.grounding?.businessPackId !== expected.businessPackId) throw new Error(`analysis grounding mismatch for ${customerId}`);
+  if (payload.analysis?.summary?.trim() !== communication.trim()) throw new Error(`analysis message identity mismatch for ${customerId}`);
+  const renderedAnalysis = await page.locator(".advisor-focus-judgement").innerText();
+  if (!renderedAnalysis.includes(expected.analysisMarker)) throw new Error(`analysis data source mismatch for ${customerId}`);
+  const renderedReply = await page.getByLabel("人工编辑回复").inputValue();
+  if (!renderedReply.includes(expected.replyRecipient)) throw new Error(`analysis reply customer mismatch for ${customerId}`);
+  const replySection = page.locator(".advisor-focus-reply");
+  if (await replySection.getAttribute("data-reply-context-valid") !== "true") throw new Error(`reply context was not valid for ${customerId}`);
+  const replyContextKey = await replySection.getAttribute("data-reply-context-key");
+  if (!replyContextKey?.includes(`${expected.businessPackId}:${customerId}:`) || !replyContextKey.endsWith(":standard")) throw new Error(`reply context key mismatch for ${customerId}: ${replyContextKey}`);
+  if (expected.intents) {
+    for (const intent of expected.intents) if (!payload.analysis.detectedIntents.includes(intent)) throw new Error(`${customerId} missed intent ${intent}`);
+    for (const term of forbiddenSalesTerms) if (JSON.stringify(payload.analysis).includes(term)) throw new Error(`${customerId} leaked Sales-forbidden term ${term}`);
+  }
+  if (await page.locator(".advisor-focus-material button").filter({ hasText: "已加入本次记录" }).count()) throw new Error(`recommended materials were auto-recorded as used for ${customerId}`);
+}
+
+async function verifySalesReplyModeIsolation(page) {
+  const staleScenarioTerms = ["自备料", "整单成本", "急单"];
+  const internalAnalysisTerms = ["客户当前状态", "沟通策略", "风险判断", "成交可能性", "推荐资料"];
+  for (const mode of ["简短", "标准", "详细"]) {
+    await page.getByRole("button", { name: new RegExp(`^${mode}`) }).click();
+    const reply = await page.getByLabel("人工编辑回复").inputValue();
+    if (!reply.includes("色差") || !reply.includes("交付")) throw new Error(`${mode} reply did not retain sales-lead-002 quality context`);
+    for (const term of staleScenarioTerms) if (reply.includes(term)) throw new Error(`${mode} reply leaked sales-lead-001 scenario term: ${term}`);
+    for (const term of internalAnalysisTerms) if (reply.includes(term)) throw new Error(`${mode} customer reply leaked internal analysis term: ${term}`);
+    const key = await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-key");
+    const expectedMode = mode === "简短" ? "short" : mode === "标准" ? "standard" : "detailed";
+    if (!key?.includes("bp-sales-sample:sales-lead-002:") || !key.endsWith(`:${expectedMode}`)) throw new Error(`${mode} reply cache was not isolated by full context key`);
+  }
+}
+
+async function verifySameCustomerNewMessageInvalidation(page, analysisRequests) {
+  const previousReply = await page.getByLabel("人工编辑回复").inputValue();
+  const previousKey = await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-key");
+  const nextMessage = "请先给我说明你们的基础供料流程。";
+  await page.getByLabel("客户问题或沟通内容").fill(nextMessage);
+  if (await page.locator(".advisor-focus-judgement article").count()) throw new Error("same-customer message change retained the previous analysis");
+  if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("same-customer message change retained the previous reply");
+  if (await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-valid") !== "false") throw new Error("same-customer message change retained a valid reply context");
+  const requestCount = analysisRequests.length;
+  const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === nextMessage);
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
+  const response = await responsePromise;
+  const payload = await response.json();
+  if (!response.ok() || payload.analysis?.summary !== nextMessage || payload.analysis?.grounding?.customerId !== "sales-lead-002") throw new Error("same-customer new message analysis identity mismatch");
+  if (analysisRequests.length !== requestCount + 1 || analysisRequests.at(-1)?.communication !== nextMessage) throw new Error("same-customer new message request identity mismatch");
+  const nextReply = await page.getByLabel("人工编辑回复").inputValue();
+  const nextKey = await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-key");
+  if (!nextReply || nextReply === previousReply || !nextKey || nextKey === previousKey) throw new Error("same-customer new message reused the previous reply revision");
+}
+
+async function verifyDelayedSameCustomerReplyIsRejected(page) {
+  const staleMessage = "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？";
+  const currentMessage = "我现在主要担心品质稳定性，之前遇到过色差和交付不稳定。";
+  let releaseStale;
+  let markStaleReady;
+  const staleGate = new Promise(resolve => { releaseStale = resolve; });
+  const staleReady = new Promise(resolve => { markStaleReady = resolve; });
+  await page.route("**/api/battle/analyze", async route => {
+    const body = route.request().postDataJSON();
+    if (body.communication !== staleMessage) {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    markStaleReady();
+    await staleGate;
+    await route.fulfill({ response: upstream });
+  });
+  await page.getByLabel("客户问题或沟通内容").fill(staleMessage);
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click({ noWaitAfter: true });
+  await staleReady;
+  await page.getByLabel("客户问题或沟通内容").fill(currentMessage);
+  const currentResponse = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === currentMessage);
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
+  await currentResponse;
+  const currentReply = await page.getByLabel("人工编辑回复").inputValue();
+  const currentKey = await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-key");
+  if (!currentReply.includes("色差") || currentReply.includes("自备料")) throw new Error("newer same-customer reply did not win before stale response release");
+  releaseStale();
+  await page.waitForTimeout(200);
+  if (await page.getByLabel("人工编辑回复").inputValue() !== currentReply) throw new Error("delayed stale reply overwrote the newer same-customer reply");
+  if (await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-key") !== currentKey) throw new Error("delayed stale response changed the active reply context key");
+  await page.unroute("**/api/battle/analyze");
+}
+
+async function verifyFailedRequestDoesNotRestoreOldReply(page) {
+  const failedMessage = "失败请求不得恢复上一轮回复";
+  await page.route("**/api/battle/analyze", async route => {
+    const body = route.request().postDataJSON();
+    if (body.communication === failedMessage) {
+      await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "test-only analysis failure" }) });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByLabel("客户问题或沟通内容").fill(failedMessage);
+  if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("failed-request setup did not invalidate the previous reply");
+  expectedAnalysisFailurePages.add(page);
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
+  await expectVisible(page, "test-only analysis failure");
+  expectedAnalysisFailurePages.delete(page);
+  if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("failed analysis restored a previous reply");
+  if (await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-valid") !== "false") throw new Error("failed analysis left the reply context valid");
+  await page.unroute("**/api/battle/analyze");
+}
+
+async function verifyStaleAnalysisResponseIsRejected(page) {
+  let releaseResponse;
+  let markResponseReady;
+  const responseGate = new Promise(resolve => { releaseResponse = resolve; });
+  const responseReady = new Promise(resolve => { markResponseReady = resolve; });
+  const staleCommunication = "A 客户延迟响应隔离测试";
+  await page.route("**/api/battle/analyze", async route => {
+    const body = route.request().postDataJSON();
+    if (body.customerId !== "lead-001" || body.communication !== staleCommunication) {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    markResponseReady();
+    await responseGate;
+    await route.fulfill({ response: upstream });
+  });
+  await page.getByLabel("客户问题或沟通内容").fill(staleCommunication);
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click({ noWaitAfter: true });
+  await responseReady;
+  const staleResponse = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === staleCommunication);
+  await page.getByLabel("切换客户").selectOption("lead-002");
+  await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
+  releaseResponse();
+  await staleResponse;
+  await page.waitForTimeout(100);
+  await expectCustomerContext(page, "lead-002");
+  if (await page.locator(".advisor-focus-judgement article").count()) throw new Error("stale lead-001 analysis rendered after switching to lead-002");
+  if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("stale lead-001 reply rendered after switching to lead-002");
+  await page.unroute("**/api/battle/analyze");
+}
+
+async function verifyStaleDraftResponseIsRejected(page) {
+  let releaseResponse;
+  let markResponseReady;
+  const responseGate = new Promise(resolve => { releaseResponse = resolve; });
+  const responseReady = new Promise(resolve => { markResponseReady = resolve; });
+  let capturedRequest;
+  await page.route("**/api/channel/draft", async route => {
+    capturedRequest = route.request().postDataJSON();
+    markResponseReady();
+    await responseGate;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ customerId: "lead-001", businessPackId: "bp-cnas-sample", automaticSendEnabled: false, remoteCallMade: false }) });
+  });
+  const responseFinished = page.waitForResponse(response => response.url().endsWith("/api/channel/draft"));
+  await page.getByRole("button", { name: "准备企业微信草稿", exact: true }).click({ noWaitAfter: true });
+  await responseReady;
+  await page.getByLabel("切换客户").selectOption("lead-002");
+  await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
+  releaseResponse();
+  await responseFinished;
+  await page.waitForTimeout(100);
+  if (capturedRequest?.customerId !== "lead-001" || capturedRequest?.businessPackId !== "bp-cnas-sample") throw new Error("draft request was not bound to lead-001 and bp-cnas-sample");
+  await expectCustomerContext(page, "lead-002");
+  if (await page.locator(".state-message.success").filter({ hasText: "企业微信草稿承接已完成" }).count()) throw new Error("stale lead-001 draft completion rendered after switching to lead-002");
+  await page.unroute("**/api/channel/draft");
+}
+
+async function verifyStaleSaveResponseIsRejected(page) {
+  let releaseResponse;
+  let markResponseReady;
+  const responseGate = new Promise(resolve => { releaseResponse = resolve; });
+  const responseReady = new Promise(resolve => { markResponseReady = resolve; });
+  let capturedRequest;
+  await page.route("**/api/battle/record", async route => {
+    capturedRequest = route.request().postDataJSON();
+    markResponseReady();
+    await responseGate;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ record: { customerId: "lead-001", businessPackId: "bp-cnas-sample" } }) });
+  });
+  const responseFinished = page.waitForResponse(response => response.url().endsWith("/api/battle/record"));
+  await page.getByRole("button", { name: "人工发送后，保存作战记录", exact: true }).click({ noWaitAfter: true });
+  await responseReady;
+  await page.getByLabel("切换客户").selectOption("lead-002");
+  await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
+  releaseResponse();
+  await responseFinished;
+  await page.waitForTimeout(100);
+  if (capturedRequest?.customerId !== "lead-001" || capturedRequest?.businessPackId !== "bp-cnas-sample") throw new Error("record request was not bound to lead-001 and bp-cnas-sample");
+  if (!Array.isArray(capturedRequest?.arsenalIds) || capturedRequest.arsenalIds.length !== 0) throw new Error("record request must include only explicitly selected arsenalIds");
+  await expectCustomerContext(page, "lead-002");
+  if (await page.locator(".state-message.success").filter({ hasText: "作战记录、跟进状态和客户沙盘已同步保存" }).count()) throw new Error("stale lead-001 save completion rendered after switching to lead-002");
+  await page.unroute("**/api/battle/record");
+}
+
+async function traverseFocusedModules(page, customerId) {
+  for (const linkName of ["客户沙盘", "武器库", "作战记录", "参谋部"]) {
+    await page.locator("nav.customer-context-nav").getByRole("link", { name: linkName, exact: true }).click();
+    await page.waitForLoadState("networkidle");
+    await expectCustomerContext(page, customerId);
+  }
+}
+
 async function main() {
   fs.mkdirSync(artifactDir, { recursive: true });
   const app = startApp();
@@ -64,9 +336,18 @@ async function main() {
     const { chromium } = require("playwright");
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 480, height: 1400 } });
+    const analysisRequests = [];
     page.on("console", message => {
-      if (message.type() === "error") consoleErrors.push(message.text());
+      if (message.type() === "error" && !expectedAnalysisFailurePages.has(page)) consoleErrors.push(message.text());
     });
+    page.on("request", request => {
+      if (!request.url().endsWith("/api/battle/analyze") || request.method() !== "POST") return;
+      analysisRequests.push(request.postDataJSON());
+    });
+    const crossPackDraft = await page.request.post(`${baseUrl}/api/channel/draft`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-cnas-sample", customerId: "customer-deep", content: "cross pack draft must be rejected" } });
+    if (crossPackDraft.status() !== 400) throw new Error(`cross-BusinessPack draft context was not rejected: ${crossPackDraft.status()}`);
+    const invalidPackAnalysis = await page.request.post(`${baseUrl}/api/battle/analyze`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-invalid", customerId: "lead-001", communication: "invalid pack must not fall back" } });
+    if (invalidPackAnalysis.status() !== 400) throw new Error(`invalid BusinessPack analysis context was not rejected: ${invalidPackAnalysis.status()}`);
     await page.goto(`${baseUrl}/wecom-sidebar/cnas-sales?t=v0111`, { waitUntil: "networkidle" });
     await expectVisible(page, "企业微信侧边栏作战台");
     await expectVisible(page, "当前客户");
@@ -96,16 +377,77 @@ async function main() {
     await page.screenshot({ path: path.join(artifactDir, "cnas-deep-material-followup.png"), fullPage: true });
 
     const moduleRoutes = {
-      advisorPage: "/wecom-sidebar/advisor",
-      arsenalPage: "/wecom-sidebar/arsenal",
-      customerSandboxPage: "/wecom-sidebar/customer-sandbox",
-      actionLogPage: "/wecom-sidebar/action-log"
+      advisorPage: { path: "/wecom-sidebar/advisor", heading: "MarketClaw 参谋部" },
+      arsenalPage: { path: "/wecom-sidebar/arsenal", heading: "MarketClaw 武器库" },
+      customerSandboxPage: { path: "/wecom-sidebar/customer-sandbox", heading: "MarketClaw 客户沙盘" },
+      actionLogPage: { path: "/wecom-sidebar/action-log", heading: "MarketClaw 作战记录" }
     };
     for (const route of Object.values(moduleRoutes)) {
-      await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle" });
-      await expectVisible(page, "企业微信侧边栏作战台");
-      await expectVisible(page, "当前客户");
+      await page.goto(`${baseUrl}${route.path}`, { waitUntil: "networkidle" });
+      await expectVisible(page, route.heading);
+      const customerContextNav = page.locator("nav.customer-context-nav");
+      await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
+      const currentCustomerId = await customerContextNav.getAttribute("data-current-customer-id");
+      if (!currentCustomerId) throw new Error(`${route.path} did not preserve the current customer context`);
     }
+
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
+    await expectVisible(page, "苏州衡准医疗器械检测中心");
+    await expectCustomerContext(page, "lead-001");
+    await traverseFocusedModules(page, "lead-001");
+    await generateAndVerifyAdvisorAnalysis(page, "lead-001", "预算又不低，今年不做有什么影响？能不能先从微生物小范围开始？", analysisRequests);
+
+    await page.getByLabel("切换客户").selectOption("lead-002");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
+    await expectVisible(page, "测试客户B｜杭州恒准实验室");
+    await expectCustomerContext(page, "lead-002");
+    await generateAndVerifyAdvisorAnalysis(page, "lead-002", "我们需要先准备哪些项目资料，双方怎么分工？", analysisRequests);
+    await traverseFocusedModules(page, "lead-002");
+    await page.reload({ waitUntil: "networkidle" });
+    await expectCustomerContext(page, "lead-002");
+    await expectVisible(page, "测试客户B｜杭州恒准实验室");
+
+    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
+    await expectCustomerContext(page, "lead-001");
+    await expectVisible(page, "苏州衡准医疗器械检测中心");
+    await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
+
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=sales-lead-001`, { waitUntil: "networkidle" });
+    await expectCustomerContext(page, "sales-lead-001");
+    await traverseFocusedModules(page, "sales-lead-001");
+    await generateAndVerifyAdvisorAnalysis(page, "sales-lead-001", "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？", analysisRequests);
+    await page.getByLabel("切换客户").selectOption("sales-lead-002");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-002" && url.searchParams.get("businessPackId") === "bp-sales-sample");
+    await expectCustomerContext(page, "sales-lead-002");
+    await generateAndVerifyAdvisorAnalysis(page, "sales-lead-002", "我现在主要担心品质稳定性。前面用别家的材料出现过色差和交付不稳定的问题。", analysisRequests);
+    await verifySalesReplyModeIsolation(page);
+    await verifySameCustomerNewMessageInvalidation(page, analysisRequests);
+    await generateAndVerifyAdvisorAnalysis(page, "sales-lead-002", "我现在主要担心品质稳定性。前面用别家的材料出现过色差和交付不稳定的问题。", analysisRequests);
+    await traverseFocusedModules(page, "sales-lead-002");
+    await page.reload({ waitUntil: "networkidle" });
+    await expectCustomerContext(page, "sales-lead-002");
+    await page.getByLabel("切换客户").selectOption("sales-lead-001");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001" && url.searchParams.get("businessPackId") === "bp-sales-sample");
+    await expectCustomerContext(page, "sales-lead-001");
+    await generateAndVerifyAdvisorAnalysis(page, "sales-lead-001", "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？", analysisRequests);
+    await verifyDelayedSameCustomerReplyIsRejected(page);
+    await verifyFailedRequestDoesNotRestoreOldReply(page);
+
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
+    await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
+    await verifyStaleAnalysisResponseIsRejected(page);
+    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
+    await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
+    await verifyStaleDraftResponseIsRejected(page);
+    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
+    await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
+    await verifyStaleSaveResponseIsRejected(page);
+    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
+    await expectCustomerContext(page, "lead-001");
 
     await page.setViewportSize({ width: 1366, height: 980 });
     await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
@@ -117,6 +459,24 @@ async function main() {
       status: "PASS",
       wecom480NoHorizontalOverflow: true,
       currentCustomerAlwaysVisible: true,
+      focusedModuleCustomerContextVerified: true,
+      sameBusinessPackCustomerSwitchVerified: true,
+      customerContextRefreshVerified: true,
+      customerContextReturnToLead001Verified: true,
+      customerIdentityConsistencyVerified: true,
+      analysisRequestCustomerConsistencyVerified: true,
+      analysisReplyIdentityConsistencyVerified: true,
+      replyContextKeyVerified: true,
+      salesReplyModeIsolationVerified: true,
+      sameCustomerNewMessageInvalidationVerified: true,
+      delayedSameCustomerReplyRejected: true,
+      failedRequestDoesNotRestoreOldReply: true,
+      staleAnalysisResponseRejected: true,
+      staleDraftResponseRejected: true,
+      staleSaveResponseRejected: true,
+      saveRecordRequestCustomerBindingVerified: true,
+      crossBusinessPackDraftRejected: true,
+      invalidBusinessPackFallbackRejected: true,
       replyEditStatePreserved: true,
       dirtyReplyOverwriteGuarded: true,
       materialCustomerMatchVerified: true,

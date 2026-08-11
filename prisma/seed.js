@@ -1,4 +1,8 @@
 const { PrismaClient } = require("@prisma/client");
+const cnasPayload = require("../lib/cnas/cnas-business-assets");
+const { loadBusinessPack } = require("../lib/business-pack-loader");
+const { assertLocalTestFixtureTarget, loadCnasTestFixtures } = require("./cnas-test-fixtures");
+const { loadSalesTestFixtures } = require("./sales-test-fixtures");
 
 const prisma = new PrismaClient();
 
@@ -9,6 +13,7 @@ const customers = [
 ];
 
 async function main() {
+  assertLocalTestFixtureTarget();
   const enterprise = await prisma.enterprise.upsert({
     where: { id: "enterprise-local" },
     update: { name: "本地验收企业" },
@@ -55,6 +60,12 @@ async function main() {
   }
   for (const [value, label] of [["send_material", "发送资料"], ["schedule_review", "预约评估"], ["confirm_decision", "确认决策时间"]]) {
     await prisma.actionOption.upsert({ where: { enterpriseId_value: { enterpriseId: enterprise.id, value } }, update: { label, enabled: true }, create: { enterpriseId: enterprise.id, value, label } });
+  }
+  if (process.env.NODE_ENV !== "production") {
+    const existingCnasPack = await prisma.businessPack.findUnique({ where: { id: cnasPayload.businessPackId }, select: { id: true } });
+    if (!existingCnasPack) await loadBusinessPack(prisma, cnasPayload);
+    await loadCnasTestFixtures(prisma);
+    await loadSalesTestFixtures(prisma);
   }
 }
 

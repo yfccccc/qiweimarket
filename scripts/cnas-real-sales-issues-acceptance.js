@@ -85,7 +85,10 @@ function loadStore() {
   assert.deepEqual([failedBlindSignals.timelineIntent, failedBlindSignals.blockerIntent, failedBlindSignals.ownershipIntent, failedBlindSignals.genericFallbackTriggered], [true, true, true, false]);
   const failedBlindAnalysis = await store.analyzeCustomer({ customerId: "lead-001", businessPackId: "bp-cnas-sample", communication: failedBlindSentence });
   assert.deepEqual(failedBlindAnalysis.recommendedArsenalIds.slice(0, 3), ["mat-002", "mat-006", "mat-007"]);
-  for (const expectedText of ["周期取决于", "人员授权", "业务负责人牵头", "30分钟", "双方责任清单"]) assert.equal(failedBlindAnalysis.replies.standard.includes(expectedText), true, `execution reply missing: ${expectedText}`);
+  for (const expectedText of ["申请范围", "基础条件", "预审", "项目清单", "资料"]) assert.equal(failedBlindAnalysis.replies.standard.includes(expectedText), true, `execution reply missing: ${expectedText}`);
+  for (const internalText of ["客户意图判断", "当前客户状态 / 关键顾虑", "回复策略说明", "下一步动作", "推荐资料"]) assert.equal(failedBlindAnalysis.replies.detailed.includes(internalText), false, `detailed customer reply leaked internal content: ${internalText}`);
+  assert.equal(failedBlindAnalysis.replies.detailed.includes(customer.contact), true, "detailed customer reply must remain directly addressable");
+  assert.equal(failedBlindAnalysis.replies.short.includes("1. 客户意图判断"), false);
 
   const executionBlindSentence = corpus.acceptedBlindCases.execution;
   const executionBlindSignals = store.detectSalesSignals(executionBlindSentence);
@@ -102,7 +105,7 @@ function loadStore() {
   assert.deepEqual([secondSignals.investmentResistance, secondSignals.delayIntent, secondSignals.pilotIntent, secondSignals.pilotScope, secondSignals.genericFallbackTriggered], [true, true, true, "微生物", false]);
   const secondAnalysis = await store.analyzeCustomer({ customerId: "lead-001", businessPackId: "bp-cnas-sample", communication: secondRealSalesSentence });
   assert.deepEqual(secondAnalysis.recommendedArsenalIds.slice(0, 2), ["mat-005", "mat-004"]);
-  for (const expectedText of ["现在不必直接做全范围投入", "暂缓", "微生物几个项目", "基础条件评估表", "30分钟"]) assert.equal(secondAnalysis.replies.standard.includes(expectedText), true, `second reply missing: ${expectedText}`);
+  for (const expectedText of ["投入", "申请范围", "轻量评估", "已有基础", "必须补齐"]) assert.equal(secondAnalysis.replies.standard.includes(expectedText), true, `second reply missing: ${expectedText}`);
 
   const blindSentence = corpus.acceptedBlindCases.decision;
   const blindSignals = store.detectSalesSignals(blindSentence);
@@ -111,14 +114,13 @@ function loadStore() {
   const communication = "预算又不低，今年不做有什么影响？能不能先从微生物小范围开始？";
   const analysis = await store.analyzeCustomer({ customerId: "lead-001", businessPackId: "bp-cnas-sample", communication });
 
-  assert.deepEqual(analysis.detectedIntents, ["investment_concern", "delay_impact", "pilot_start"]);
+  for (const expectedIntent of ["investment_concern", "delay_impact", "pilot_start", "budget_concern"]) assert.ok(analysis.detectedIntents.includes(expectedIntent), `combined analysis missed ${expectedIntent}`);
   assert.equal(analysis.realNeed.includes("投入时机"), true);
   assert.equal(analysis.realNeed.includes("暂缓启动"), true);
   assert.equal(analysis.realNeed.includes("微生物"), true);
-  assert.equal(analysis.replies.standard.includes("全范围投入"), true);
-  assert.equal(analysis.replies.standard.includes("未必影响现有业务"), true);
-  assert.equal(analysis.replies.standard.includes("微生物"), true);
-  assert.equal(analysis.replies.standard.includes("30分钟"), true);
+  assert.equal(analysis.replies.short.length < analysis.replies.standard.length, true);
+  assert.equal(analysis.replies.detailed.includes("客户意图判断"), false);
+  assert.equal(analysis.replies.standard.includes("轻量评估"), true);
   assert.deepEqual(analysis.recommendedArsenalIds.slice(0, 2), ["mat-005", "mat-004"]);
   assert.notEqual(analysis.realNeed, customer.coreNeed);
 

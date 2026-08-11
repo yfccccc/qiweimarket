@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
-import type { AdvisorAnalysis, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
+import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
 export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
+export const SALES_BUSINESS_PACK_ID = "bp-sales-sample";
 
 type CustomerRow = Awaited<ReturnType<typeof prisma.customer.findFirstOrThrow>>;
 type SalesScenario = "first_inquiry" | "objection" | "next_step" | "general";
@@ -17,13 +18,34 @@ const SCENARIO_REPLY_PRIORITY: Record<SalesScenario, string[]> = {
   general: ["reply-001", "reply-002", "reply-006"]
 };
 
+const SALES_REPLY_PRIORITY: Record<SalesScenario, string[]> = {
+  first_inquiry: ["sales-reply-general", "sales-reply-material"],
+  objection: ["sales-reply-price", "sales-reply-general"],
+  next_step: ["sales-reply-delivery", "sales-reply-quality"],
+  general: ["sales-reply-general", "sales-reply-quality", "sales-reply-delivery"]
+};
+
+const CNAS_DOMAIN_TERMS = ["CNAS", "CMA", "检测", "认证", "实验室", "资质", "能力范围", "评审", "校准", "拿证"];
+
+export function advisorDomainForBusinessPack(businessPackId: string): AdvisorDomain {
+  if (businessPackId === DEFAULT_BUSINESS_PACK_ID) return "cnas";
+  if (businessPackId === SALES_BUSINESS_PACK_ID) return "sales";
+  return "generic_sales";
+}
+
 const SIGNAL_ASSET_RELEVANCE: Array<{ enabled: (signals: SalesSignals) => boolean; weight: number; terms: string[] }> = [
   { enabled: signals => signals.pilotIntent, weight: 5, terms: ["基础条件", "评估", "项目", "范围", "清单"] },
   { enabled: signals => signals.investmentResistance, weight: 4, terms: ["区别", "费用", "投入", "价值", "评估"] },
   { enabled: signals => signals.delayIntent, weight: 3, terms: ["区别", "周期", "时间", "影响"] },
   { enabled: signals => signals.timelineIntent, weight: 5, terms: ["周期", "流程", "排期", "阶段"] },
   { enabled: signals => signals.blockerIntent, weight: 6, terms: ["风险", "难点", "短板"] },
-  { enabled: signals => signals.ownershipIntent, weight: 5, terms: ["推进计划", "服务方案", "协作", "分工", "责任"] }
+  { enabled: signals => signals.ownershipIntent, weight: 5, terms: ["推进计划", "服务方案", "协作", "分工", "责任"] },
+  { enabled: signals => signals.priceObjection || signals.selfSupplyComparison, weight: 7, terms: ["价格", "成本", "报价", "自备", "供料", "对比"] },
+  { enabled: signals => signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern, weight: 8, terms: ["品质", "质量", "稳定", "色差", "批次", "一致"] },
+  { enabled: signals => signals.deliveryIntent || signals.urgencyIntent, weight: 7, terms: ["交期", "交付", "急单", "排期", "现货", "进度"] },
+  { enabled: signals => signals.caseRequest || signals.trustConcern, weight: 6, terms: ["案例", "证明", "客户", "信任", "保障"] },
+  { enabled: signals => signals.sampleRequest, weight: 6, terms: ["样品", "打样", "样板"] },
+  { enabled: signals => signals.materialRequest, weight: 5, terms: ["资料", "目录", "说明", "方案"] }
 ];
 
 const SCENARIO_ASSET_TERMS: Record<SalesScenario, string[]> = {
@@ -62,7 +84,10 @@ async function resolveBusinessPackId(requested?: string) {
     orderBy: { id: "asc" }
   });
   if (!enabled.length) throw new Error("没有可用 BusinessPack");
-  if (requested && enabled.some(item => item.id === requested)) return requested;
+  if (requested) {
+    if (enabled.some(item => item.id === requested)) return requested;
+    throw new Error("BusinessPack 不存在或不可访问");
+  }
   if (enabled.some(item => item.id === DEFAULT_BUSINESS_PACK_ID)) return DEFAULT_BUSINESS_PACK_ID;
   if (enabled.some(item => item.id === FALLBACK_BUSINESS_PACK_ID)) return FALLBACK_BUSINESS_PACK_ID;
   return enabled[0].id;
@@ -101,8 +126,8 @@ export async function getBattleState(requested?: string): Promise<BattleState> {
 }
 
 function identifySalesScenario(communication: string, intents: SalesIntent[]): SalesScenario {
-  if (intents.includes("investment_concern")) return "objection";
-  if (intents.includes("pilot_start")) return "next_step";
+  if (intents.some(intent => ["investment_concern", "price_objection", "comparison", "self_supply_comparison", "budget_concern"].includes(intent))) return "objection";
+  if (intents.some(intent => ["pilot_start", "urgency", "delivery_question", "replenishment", "sample_request", "meeting_invitation"].includes(intent))) return "next_step";
   if (/决定推进|下一步|双方.*配合|需要准备|准备哪些|正式评估|开始推进/.test(communication)) return "next_step";
   if (/第一次|初次|了解\s*CNAS|能解决什么|适合哪些|服务内容|什么能力/.test(communication)) return "first_inquiry";
   return "general";
@@ -159,6 +184,28 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const responsibilityConcept = hasAny(text, [/负责|牵头|配合|对接|分工|参与|准备|盯进度|跟进|安排|职责|责任|边界/]);
   const ownershipIntent = actorConcept && responsibilityConcept;
 
+  const priceObjection = hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]);
+  const comparisonIntent = hasAny(text, [/比价|对比|比较|别家|其他供应商|哪家更|划算/]);
+  const selfSupplyComparison = hasAny(text, [/自备料|自己备料|自己供料|自供料|材料自己(?:买|做|准备|提供)/]);
+  const qualityConcern = hasAny(text, [/品质|质量|品控|稳定性/]);
+  const colorConsistency = hasAny(text, [/色差|颜色.{0,5}(?:一致|稳定)|批次.{0,5}(?:颜色|色差)/]);
+  const stabilityConcern = hasAny(text, [/不稳定|稳定性|稳定交付|交付稳定|批次稳定/]);
+  const deliveryIntent = hasAny(text, [/交期|交货|交付|到货|排期|发货|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
+  const urgencyIntent = hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|加急/]);
+  const replenishmentIntent = hasAny(text, [/补单|追加订单|返单|加单|续单/]);
+  const caseRequest = hasAny(text, [/案例|同类客户|客户实例|成功经验|做过.{0,6}(?:吗|没有)/]);
+  const trustConcern = hasAny(text, [/不信任|不放心|担心|顾虑|踩过坑|失败经历|出过问题|之前.{0,10}(?:问题|失败|不稳定)/]);
+  const existingSupplier = hasAny(text, [/已有供应商|现有供应商|现在的供应商|固定供应商|别家|其他供应商/]);
+  const deferralIntent = hasAny(text, [/暂时不考虑|先不考虑|以后再说|过段时间再说|先放一放|晚点再看/]);
+  const browseIntent = hasAny(text, [/先看看|先了解|了解一下|随便看看|先发来看看/]);
+  const quoteRequest = hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
+  const sampleRequest = hasAny(text, [/样品|寄样|打样|样板|试样/]);
+  const materialRequest = hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
+  const meetingInvitation = hasAny(text, [/邀约|约个时间|约一下|见面|到店|上门|电话沟通|开会|会议/]);
+  const decisionMakerIntent = hasAny(text, [/决策人|谁拍板|谁决定|老板决定|负责人决定|内部审批/]);
+  const budgetConcern = hasAny(text, [/预算|预算有限|超预算|成本压力|资金压力/]);
+  const milestoneIntent = hasAny(text, [/时间节点|关键节点|里程碑|月底|年底|上线时间|开业时间|投产时间/]);
+
   const signals: SalesSignals = {
     investmentResistance,
     investmentResistanceType: roiResistance ? "roi" : costResistance ? "cost" : timingResistance ? "timing" : necessityResistance ? "necessity" : undefined,
@@ -171,7 +218,28 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     blockerIntent,
     blockerFocus,
     ownershipIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent)
+    priceObjection,
+    comparisonIntent,
+    selfSupplyComparison,
+    qualityConcern,
+    colorConsistency,
+    stabilityConcern,
+    deliveryIntent,
+    urgencyIntent,
+    replenishmentIntent,
+    caseRequest,
+    trustConcern,
+    existingSupplier,
+    deferralIntent,
+    browseIntent,
+    quoteRequest,
+    sampleRequest,
+    materialRequest,
+    meetingInvitation,
+    decisionMakerIntent,
+    budgetConcern,
+    milestoneIntent,
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -186,13 +254,76 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.timelineIntent, "timeline_question", [signals.timelineQuestionType ?? "timeline"]);
   add(signals.blockerIntent, "blocker_question", [signals.blockerFocus ?? "unknown"]);
   add(signals.ownershipIntent, "ownership_question", ["actor_and_responsibility"]);
+  add(signals.priceObjection, "price_objection", ["price_resistance"]);
+  add(signals.comparisonIntent, "comparison", ["supplier_or_cost_comparison"]);
+  add(signals.selfSupplyComparison, "self_supply_comparison", ["customer_supplied_material"]);
+  add(signals.qualityConcern, "quality_concern", ["quality_stability"]);
+  add(signals.colorConsistency, "color_consistency", ["color_difference_or_batch_consistency"]);
+  add(signals.stabilityConcern, "stability_concern", ["delivery_or_batch_stability"]);
+  add(signals.deliveryIntent, "delivery_question", ["delivery_timing"]);
+  add(signals.urgencyIntent, "urgency", ["urgent_order_or_speed"]);
+  add(signals.replenishmentIntent, "replenishment", ["repeat_or_additional_order"]);
+  add(signals.caseRequest, "case_request", ["reference_case"]);
+  add(signals.trustConcern, "trust_concern", ["prior_failure_or_explicit_concern"]);
+  add(signals.existingSupplier, "existing_supplier", ["incumbent_supplier"]);
+  add(signals.deferralIntent, "deferral", ["explicit_deferral"]);
+  add(signals.browseIntent, "browsing", ["early_information_gathering"]);
+  add(signals.quoteRequest, "quote_request", ["quote_request"]);
+  add(signals.sampleRequest, "sample_request", ["sample_request"]);
+  add(signals.materialRequest, "material_request", ["sales_material_request"]);
+  add(signals.meetingInvitation, "meeting_invitation", ["meeting_or_call"]);
+  add(signals.decisionMakerIntent, "decision_maker", ["decision_authority"]);
+  add(signals.budgetConcern, "budget_concern", ["budget_constraint"]);
+  add(signals.milestoneIntent, "milestone", ["explicit_time_milestone"]);
   return { signals, intents, evidence, confidenceHint: intents.length === 0 ? "none" : intents.length === 1 ? "single" : "combined" };
 }
 
 export function detectSalesSignals(communication: string) { return analyzeSalesSignals(communication).signals; }
 export function detectSalesIntents(communication: string) { return analyzeSalesSignals(communication).intents; }
 
-function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals?: SalesSignals) {
+const intentLabels: Record<SalesIntent, string> = {
+  investment_concern: "投入必要性与成本边界",
+  delay_impact: "暂缓启动的影响",
+  pilot_start: "小范围试点启动",
+  timeline_question: "周期与关键节点",
+  blocker_question: "实施卡点",
+  ownership_question: "双方分工",
+  price_objection: "价格异议",
+  comparison: "方案或供应商比较",
+  self_supply_comparison: "自备料比较",
+  quality_concern: "品质稳定性",
+  color_consistency: "色差与批次一致性",
+  stability_concern: "稳定性顾虑",
+  delivery_question: "交期与交付",
+  urgency: "急单与提速",
+  replenishment: "补单",
+  case_request: "案例需求",
+  trust_concern: "信任与历史风险",
+  existing_supplier: "已有供应商",
+  deferral: "暂缓考虑",
+  browsing: "先了解看看",
+  quote_request: "报价需求",
+  sample_request: "样品需求",
+  material_request: "资料需求",
+  meeting_invitation: "邀约沟通",
+  decision_maker: "决策人",
+  budget_concern: "预算顾虑",
+  milestone: "时间节点"
+};
+
+function prioritizeIntents(intents: SalesIntent[]) {
+  const priority: SalesIntent[] = [
+    "urgency", "quality_concern", "delivery_question", "price_objection", "self_supply_comparison",
+    "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
+    "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
+    "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
+    "investment_concern", "delay_impact", "pilot_start", "timeline_question", "blocker_question", "ownership_question"
+  ];
+  const primaryIntent = priority.find(intent => intents.includes(intent)) ?? intents[0];
+  return { primaryIntent, secondaryIntents: intents.filter(intent => intent !== primaryIntent) };
+}
+
+function cnasGuidance(scenario: SalesScenario, customer: Customer, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals?: SalesSignals) {
   const phrase = (id: string) => phrases.find(item => item.id === id)?.content ?? "";
   if (intents.length) return {
     realNeed: [
@@ -244,63 +375,102 @@ function scenarioGuidance(scenario: SalesScenario, customer: Customer, phrases: 
   };
 }
 
-function buildReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals: SalesSignals) {
-  const topic = communication || customer.lastCommunication;
-  const guidance = scenarioGuidance(scenario, customer, phrases, intents, signals);
-  if (intents.length) {
-    const scope = signals.pilotScope ? `${signals.pilotScope}几个项目` : "一小部分候选项目";
-    const investment = signals.investmentResistance ? "现在不必直接做全范围投入，可以先把必要性和投入边界判断清楚。" : "";
-    const delay = signals.delayIntent ? "如果当前没有客户准入、招投标或具体项目的硬性要求，暂缓本身未必影响现有业务；但未来涉及相应能力要求的机会和准备时间可能顺延，具体影响需要结合业务计划确认。" : "";
-    const pilot = signals.pilotIntent ? `${scope}可以作为候选范围先评估，不需要一开始全部铺开。` : "";
-    const timeline = signals.timelineIntent ? "周期取决于申请范围、当前基础和需要补齐的差距，现在不能直接承诺固定时间；完成基础评估后，可以给出阶段安排和关键节点。" : "";
-    const blockers = signals.blockerIntent ? `主要要先看${customer.obstacle.replace(/待核对$/, "")}，确认哪些已经具备、哪些需要补齐，再按影响程度排计划。` : "";
-    const ownership = signals.ownershipIntent ? "您这边建议明确一位业务负责人牵头，并邀请相关技术负责人参与，必要时由管理层确认资源和范围；我们负责范围梳理、资料预审、问题清单和推进计划。" : "";
-    const action = signals.timelineIntent || signals.blockerIntent || signals.ownershipIntent
-      ? "您先提供拟申请项目清单和现有资料目录，我们约30分钟确认范围，随后给出阶段安排、问题清单和双方责任清单。"
-      : signals.pilotIntent
-      ? `您先提供${signals.pilotScope || "候选"}项目清单、人员情况和设备台账，我们用基础条件评估表做一次轻量判断，约30分钟确认范围，再决定今年启动还是以后准备。`
-      : "我们可以先核对业务目标和现有基础，再给出是否启动及分阶段投入建议。";
-    if (mode === "short") return `${customer.contact}，${investment}${delay}${pilot}${timeline}${blockers}${ownership}${action}`;
-    if (mode === "detailed") return `${customer.contact}，${investment}${delay}${pilot}\n\n${timeline}${blockers}\n\n${ownership}${action}`;
-    return `${customer.contact}，${investment}${delay}${pilot}${timeline}\n\n${blockers}${ownership}${action}`;
-  }
-  if (scenario === "first_inquiry") {
-    if (mode === "short") return `${customer.contact}，CMA 更偏资质认定，CNAS 更强调实验室能力认可。您已有 CMA 是基础，但还要结合拟申请项目核对人员、设备、方法和体系运行证据。我先发区别说明和首次沟通清单，确认范围后再判断是否适合启动。`;
-    if (mode === "detailed") return `${customer.contact}，针对“${topic}”，建议先把三个问题讲清：一是 CNAS 证明的是实验室在特定范围内持续提供有效结果的能力，不等同于已有 CMA；二是是否适合要落到具体检测项目，不能笼统判断；三是启动前要核对人员授权、设备校准、方法验证、质量控制、原始记录和体系运行。\n\n下一步先用《CNAS与CMA区别说明》统一认知，再用首次沟通问题清单确认申请目标、首批项目、现有资料和决策人，最后用自查表判断差距。您确认后由销售人工发送资料并预约基础评估。`;
-    return `${customer.contact}，您已有 CMA 是很好的基础，但 CNAS 关注的是具体检测范围内的人员能力、设备环境、方法验证、质量控制和持续运行证据。它能帮助您把“哪些项目具备被认可的能力”讲清楚，但不能只凭 CMA 直接判断已准备充分。\n\n建议先确认拟申请的检测项目和使用目标，再用区别说明、首次沟通清单和申请条件自查表做一次基础判断；确认适合后再排正式推进计划。`;
-  }
-  if (scenario === "objection") {
-    if (mode === "short") return `${customer.contact}，您对投入的顾虑很合理。CNAS 是否现在做、费用是否值得，不能靠承诺结果判断，要先看申请范围、项目数量、现有体系成熟度和整改工作量。我建议先做一次轻量评估，把必要性、差距和分阶段投入算清楚后再决定。`;
-    if (mode === "detailed") return `${customer.contact}，您关心的其实是两件事：现在做 CNAS 是否必要，以及报价对应了哪些工作。已有 CMA 不代表 CNAS 所需的人员授权、设备校准、方法验证、质量控制和体系运行证据已经完整；但如果申请目标和范围不清，也不应该直接投入。\n\n建议先确认 CNAS 对当前业务目标的作用，再把费用拆到申请范围、项目数量、体系成熟度、支持深度和整改工作量。我们可以先用基础条件评估表做轻量诊断，形成“已有基础、必须补齐、可后置”三类事项，再给出分阶段投入建议。不能承诺固定周期或结果，但可以把每一项投入的依据和风险讲清楚。`;
-    return `${customer.contact}，您觉得报价高、又不能承诺周期和结果，这个顾虑是合理的。是否值得现在投入，建议先看申请范围和业务目标，再核对现有 CMA 体系中哪些人员、设备、方法和运行证据可以复用，哪些确实需要补齐。\n\n费用通常受项目数量、体系成熟度、支持深度和整改工作量影响。下一步不建议直接谈“做或不做”，而是先用基础条件评估表做一次轻量判断，把必要性、差距和分阶段投入列清楚，再决定是否启动。`;
-  }
-  if (scenario === "next_step") {
-    if (mode === "short") return `${customer.contact}，可以马上进入准备：先确认微生物和理化的首批项目清单及双方负责人；贵方整理人员授权、设备校准、方法验证、质量控制和体系运行资料；我们收到清单后做预审，并共同确定第一次正式评估时间。`;
-    if (mode === "detailed") return `${customer.contact}，既然已决定先推进微生物和理化项目，下一步建议按四步走：\n1. 确认首批项目、方法标准、场地设备和内部负责人；\n2. 贵方按前期资料清单整理人员授权、设备校准、方法验证、质量控制、原始记录及体系运行证据；\n3. 我们依据基础条件评估表做预审，标出可复用资料、缺口和优先级；\n4. 双方确认范围和资料完成度后，预约第一次正式评估并形成推进计划。\n\n我先把前期资料清单、基础条件评估表和服务推进计划整理给您，销售人工确认后发送；收到首批项目清单即可协调评估时间。`;
-    return `${customer.contact}，既然已经确定从微生物和理化项目开始，建议先把意向转成一份可执行清单：第一，确认首批项目、方法标准和双方负责人；第二，贵方准备人员授权、设备校准、方法验证、质量控制、原始记录和体系运行资料；第三，我们按基础条件评估表预审资料并标出缺口。\n\n完成首批项目和资料清单确认后，就可以预约第一次正式评估。我们先发送前期资料清单、基础条件评估表和推进计划，您确认负责人和可配合时间即可。`;
-  }
+function buildCnasReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals: SalesSignals) {
+  const guidance = cnasGuidance(scenario, customer, phrases, intents, signals);
+  const intentText = intents.length ? intents.map(item => intentLabels[item]).join("、") : "需要先补齐基础信息";
+  const concern = customer.obstacle.replace(/待核对$/, "");
+  const nextAction = guidance.action || customer.nextAction;
+
   if (mode === "short") {
-    return `${customer.contact}，我先按您现在关心的“${customer.coreNeed}”帮您判断：这一步建议先确认${customer.obstacle}，再决定推进节奏。我可以先发您一份匹配资料，您看完后我们再把下一步排清楚。`;
+    if (scenario === "first_inquiry") return `${customer.contact}，CMA 是基础，CNAS 还要看具体申请项目、人员设备和方法证据。您先把拟申请范围发我，我帮您快速判断适不适合启动。`;
+    if (scenario === "objection") return `${customer.contact}，您的投入顾虑很合理，先别急着定做不做。我们先做一次轻量评估，把必要性、差距和费用依据看清楚再决定。`;
+    if (scenario === "next_step") return `${customer.contact}，可以推进，先确认首批项目和双方负责人。您把项目清单和现有资料发我，我先做预审并排第一次评估时间。`;
+    if (intents.length) return `${customer.contact}，这个问题可以先按小范围评估，不急着一次性铺开。您把项目清单和现有资料发我，我先帮您判断下一步怎么走。`;
+    return `${customer.contact}，我先按您关心的“${customer.coreNeed}”判断，建议先核对${concern}。确认后我再给您一个更稳的推进建议。`;
   }
-  if (mode === "detailed") {
-    return `${customer.contact}，我理解您这次主要在确认“${topic}”。结合目前信息，我的判断是：您现在处在${customer.stage === "new" ? "初步了解和条件判断阶段" : customer.stage === "deep_following" ? "持续推进阶段" : "风险确认和决策停滞阶段"}，核心关注点是“${customer.coreNeed}”，当前阻碍是“${customer.obstacle}”。\n\n建议先不要直接承诺周期、费用或结果，而是先把${customer.obstacle}对应的事实补齐，再用资料和清单做一次基础判断。需要特别注意：${customer.risk}。\n\n下一步我建议：${customer.nextAction}。我会把相关资料和跟进建议整理好，您确认后再人工发送给客户。`;
+
+  if (mode === "standard") {
+    if (scenario === "first_inquiry") return `${customer.contact}，您已有 CMA 是很好的基础，但 CNAS 还要落到具体检测项目，看人员授权、设备校准、方法验证、质控和体系运行证据是否支撑。建议先确认拟申请范围和使用目标，再做一次基础条件判断。这样能先判断是否适合启动，也能避免一开始就把周期和费用说死。您把首批项目发我，我先按清单帮您过一遍。`;
+    if (scenario === "objection") return `${customer.contact}，您担心投入和回报是正常的，这一步不建议靠承诺结果来判断。更稳妥的做法是先看申请范围、项目数量、现有体系成熟度和整改工作量，再判断现在做是否值得。我们可以先做一次轻量评估，把“已有基础、必须补齐、可后置”的事项列清楚。这样再谈费用和节奏，会更有依据。`;
+    if (scenario === "next_step") return `${customer.contact}，既然已经准备推进，建议先把意向转成可执行清单。第一步确认首批项目、方法标准和双方负责人；第二步整理人员、设备、方法验证、质控和体系运行资料；第三步我们做预审并标出缺口。资料清单确认后，就可以一起排第一次正式评估时间。`;
+    return `${customer.contact}，我理解您现在重点想确认${guidance.realNeed || customer.coreNeed}。目前先不要直接承诺固定周期或结果，建议先确认申请范围、现有资料目录和双方负责人，再把${concern}对应的信息核对清楚。下一步可以先做：${nextAction}。我会先做资料预审，把判断依据、基础条件和需要补充的资料整理给您，您确认后再发给客户。`;
   }
-  return `${customer.contact}，您这个问题我建议先分两步看：第一，确认当前基础和客户真实关注点，也就是“${customer.coreNeed}”；第二，针对“${customer.obstacle}”补齐关键信息后，再判断周期、费用或方案。\n\n目前比较稳妥的沟通策略是：${customer.stakeholderRead}。需要避免的是：${customer.risk}。我建议下一步先做“${customer.nextAction}”，同时发一份匹配资料给客户做参考。`;
+
+  return `${customer.contact}，我理解您主要想确认${intentText}。CNAS 是否适合现在启动，需要结合申请范围、人员设备、方法验证、质控和体系运行证据一起判断，不能只凭单一报价或现有资质下结论。建议先做一次轻量预审，把已有基础、主要缺口和可分阶段推进的部分列清楚，再确定投入和时间安排。您把拟申请项目和现有资料目录发我，我先按清单帮您过一遍，再一起确认下一步。`;
 }
 
-export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = [], providedSignalAnalysis?: SalesSignalAnalysis): AdvisorAnalysis {
+function salesGuidance(customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
+  const needs = [
+    signals.priceObjection ? "价格是否合理" : "",
+    signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
+    signals.urgencyIntent ? "急单能否提速" : "",
+    signals.deliveryIntent ? "交期和排期确定性" : "",
+    signals.qualityConcern ? "品质稳定性" : "",
+    signals.colorConsistency ? "批次色差与颜色一致性" : "",
+    signals.stabilityConcern ? "稳定交付" : "",
+    signals.trustConcern ? "用可核对证据重建供应信任" : ""
+  ].filter(Boolean);
+  const realNeed = needs.length ? needs.join("、") : customer.coreNeed;
+  const possibility = signals.trustConcern
+    ? "客户有过供应商失败经历，继续推进取决于能否给出品质与交付的可核对证据。"
+    : signals.priceObjection || signals.selfSupplyComparison
+      ? "客户正在比较总成本和执行风险，并非只看单价；只要把供料边界和真实排期算清楚，仍有推进空间。"
+      : customer.stage === "risk_or_stalled"
+        ? "客户存在明确顾虑，应先补齐证据和边界，不强推承诺。"
+        : "客户诉求明确，可以通过一项可执行的下一步继续推进。";
+  const strategy = [
+    signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
+    signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
+    signals.urgencyIntent || signals.deliveryIntent ? "先核数量、规格、用料和目标交期，再确认库存、生产与物流排期，不做空口承诺。" : "",
+    signals.qualityConcern || signals.colorConsistency ? "用批次控制、留样或样板确认和过程记录说明品质稳定方式。" : "",
+    signals.stabilityConcern ? "用可执行的备料、排产和异常沟通节点说明交付保障。" : "",
+    signals.trustConcern ? "针对过去失败经历逐项提供可核对证明，避免泛泛保证。" : ""
+  ].filter(Boolean).join("");
+  const action = signals.priceObjection || signals.selfSupplyComparison || signals.urgencyIntent || signals.deliveryIntent
+    ? "收集规格、数量、用料方式和目标交期，人工核对自备料/供料两套成本与最快可承诺排期"
+    : signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern || signals.trustConcern
+      ? "提供批次一致性、色差控制与交付保障资料，约定样品或首批订单的人工复核节点"
+      : customer.nextAction;
+  return { realNeed, possibility, strategy: strategy || `先复述客户关注点，再围绕${customer.obstacle}补齐判断依据。`, action, intents };
+}
+
+function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
+  const recipient = customer.contact;
+  const qualityDelivery = signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern || signals.trustConcern;
+  const priceDelivery = signals.priceObjection || signals.selfSupplyComparison || signals.urgencyIntent || (signals.deliveryIntent && !qualityDelivery);
+  if (mode === "short") {
+    if (priceDelivery) return `${recipient}，价格、自备料和交期可以放在一起算整单成本与风险。您把规格、数量、用料方式和目标交期发我，我马上人工核一下两套方案和最快可承诺排期。`;
+    if (qualityDelivery) return `${recipient}，您担心色差和交付不稳定很合理。我们先用批次一致性、色差控制和交付保障资料逐项核对，再约定样品或首批订单的复核节点。`;
+    return `${recipient}，我理解您现在重点关注${guidance.realNeed}。您把关键条件发我，我先核清边界和可执行方案，再给您明确答复。`;
+  }
+  if (mode === "standard") {
+    if (priceDelivery) return `${recipient}，您提到的价格、自备料和交期需要放在一起比较。自备料表面上可能更省，但还要把材料适配、损耗、品质责任和进度衔接算进整单成本；急单也要先核库存、生产和物流排期。您把规格、数量、用料方式和目标交期发我，我会人工整理自备料与供料两套方案，并给出能够确认的最快排期。`;
+    if (qualityDelivery) return `${recipient}，您之前遇到过色差和交付不稳定，担心品质稳定性很合理。我们不只做口头保证，会把批次一致性、色差控制、留样或样板确认方式，以及备料和排产节点逐项说明。建议先看对应证明资料，再约定样品或首批订单的人工复核标准。这样品质和交付都有明确的核对依据。`;
+    return `${recipient}，我理解您现在重点关注${guidance.realNeed}。建议先把规格、数量、目标时间和验收关注点确认清楚，再给出可执行方案，避免在信息不全时承诺价格、品质或交期。下一步我们可以先做：${guidance.action}。`;
+  }
+  if (priceDelivery) return `${recipient}，您同时关注价格、自备料是否更划算，以及急单交期，这几个问题确实要一起判断。自备料方案需要把材料适配、损耗、品质责任和进度衔接算进去，供料方案则要把材料成本和交付保障说明白。急单能否提速，需要根据规格、数量、现货、生产安排和物流时间人工核实后再承诺。您把规格、数量、用料方式和目标交期发我，我会整理两套可比较方案，并明确各自的成本边界、风险和最快可确认排期，您再决定哪种更合适。`;
+  if (qualityDelivery) return `${recipient}，您之前遇到过色差和交付不稳定，所以这次最重要的不是再听一句“没问题”，而是看清可核对的控制方式。我们会说明批次一致性和色差控制节点，确认留样或样板标准，并把备料、排产、发货和异常沟通节点列清楚。建议先查看对应证明资料，再用样品或首批订单设定人工复核标准。这样每一步都有依据，也便于在正式推进前把品质与交付风险降下来。`;
+  return `${recipient}，我理解您主要想确认${guidance.realNeed}。我们会先把规格、数量、目标时间和验收关注点核对清楚，再给出可执行方案，不在信息不足时承诺价格、品质或交期。下一步建议先完成：${guidance.action}。您确认关键条件后，我再把方案和依据整理给您。`;
+}
+
+export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = [], providedSignalAnalysis?: SalesSignalAnalysis, domain: AdvisorDomain = "cnas"): AdvisorAnalysis {
   const signalAnalysis = providedSignalAnalysis ?? analyzeSalesSignals(communication);
   const semanticSignals = signalAnalysis.signals;
   const detectedIntents = signalAnalysis.intents;
+  const { primaryIntent, secondaryIntents } = prioritizeIntents(detectedIntents);
   const scenario = identifySalesScenario(communication, detectedIntents);
-  const guidance = scenarioGuidance(scenario, customer, phrases, detectedIntents, semanticSignals);
+  const guidance = domain === "cnas"
+    ? cnasGuidance(scenario, customer, phrases, detectedIntents, semanticSignals)
+    : salesGuidance(customer, detectedIntents, semanticSignals);
   const replies = {
-    short: buildReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals),
-    standard: buildReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals),
-    detailed: buildReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals)
+    short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, guidance, semanticSignals),
+    standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, guidance, semanticSignals),
+    detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, guidance, semanticSignals)
   } satisfies Record<ReplyMode, string>;
   return {
     detectedIntents,
+    primaryIntent,
+    secondaryIntents,
     semanticSignals,
     signalEvidence: signalAnalysis.evidence,
     signalConfidenceHint: signalAnalysis.confidenceHint,
@@ -310,7 +480,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     relationshipRead: customer.stakeholderRead,
     cooperationStage: customer.stage,
     possibility: guidance.possibility,
-    risks: [customer.risk, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"],
+    risks: domain === "cnas"
+      ? [customer.risk, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"]
+      : [customer.risk, "不要自动发送客户消息；价格、品质和交期须经人工核实后再承诺。", "回复和资料必须由销售人工确认后再使用。"],
     strategy: guidance.strategy,
     recommendedReply: replies.standard,
     replies,
@@ -335,8 +507,15 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   }).sort((left, right) => right.score - left.score || left.index - right.index).map(item => item.id);
 }
 
+function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: string, domain: AdvisorDomain) {
+  if (domain === "cnas") return [];
+  const rendered = JSON.stringify(analysis);
+  return CNAS_DOMAIN_TERMS.filter(term => rendered.includes(term) && !communication.includes(term));
+}
+
 export async function analyzeCustomer(input: { customerId: string; communication: string; businessPackId?: string }) {
   const businessPackId = await resolveBusinessPackId(input.businessPackId);
+  const domain = advisorDomainForBusinessPack(businessPackId);
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
@@ -349,8 +528,26 @@ export async function analyzeCustomer(input: { customerId: string; communication
     prisma.replyPhrase.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
   const recommendedArsenalIds = rankArsenalForSignals(arsenal, semanticSignals, scenario);
-  const scopedPhrases = SCENARIO_REPLY_PRIORITY[scenario].map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
-  const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis);
+  const phrasePriority = domain === "cnas"
+    ? SCENARIO_REPLY_PRIORITY[scenario]
+    : semanticSignals.qualityConcern || semanticSignals.colorConsistency || semanticSignals.stabilityConcern || semanticSignals.trustConcern
+      ? ["sales-reply-quality", "sales-reply-delivery", "sales-reply-general"]
+      : SALES_REPLY_PRIORITY[scenario];
+  const scopedPhrases = phrasePriority.map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
+  const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
+  localAnalysis.grounding = {
+    enterpriseId: DEFAULT_ENTERPRISE_ID,
+    businessPackId,
+    customerId: customer.id,
+    domain,
+    customerSource: "database",
+    template: domain === "cnas" ? "cnas-advisor-v1" : domain === "sales" ? "sales-advisor-v1" : "generic-sales-v1",
+    fallback: domain === "cnas" ? "same-domain-generic-cnas" : "same-domain-generic-sales",
+    replyPhraseIds: scopedPhrases.map(item => item.id),
+    arsenalIds: arsenal.map(item => item.id)
+  };
+  const localLeakage = unauthorizedDomainTerms(localAnalysis, input.communication, domain);
+  if (localLeakage.length) throw new Error(`BusinessPack grounding violation: ${localLeakage.join(", ")}`);
   const entrypoint = await runDifyAdvisorEntrypoint({
     traceId: `advisor:${businessPackId}:${customer.id}`,
     enterpriseId: DEFAULT_ENTERPRISE_ID,
@@ -362,7 +559,8 @@ export async function analyzeCustomer(input: { customerId: string; communication
     allowedMaterialExternalIds: arsenal.map(item => item.id),
     localAnalysis
   });
-  return entrypoint.analysis;
+  const providerLeakage = unauthorizedDomainTerms(entrypoint.analysis, input.communication, domain);
+  return providerLeakage.length ? localAnalysis : entrypoint.analysis;
 }
 
 export async function saveBattleRecord(input: {

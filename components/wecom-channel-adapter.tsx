@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type ChannelState = { mode: "WECOM_ACTIVE" | "WECOM_BROWSER_DEMO_MODE" | "WECOM_CONFIG_MISSING"; customerId: string; customerName: string; externalUserId?: string; chatId?: string };
 
@@ -8,6 +8,11 @@ declare global { interface Window { wx?: { invoke: (name: string) => Promise<Rec
 
 export function WeComChannelAdapter({ onCustomer }: { onCustomer: (customerId: string) => void }) {
   const [state, setState] = useState<ChannelState>({ mode: "WECOM_BROWSER_DEMO_MODE", customerId: "", customerName: "等待人工选择演示客户" });
+  const onCustomerRef = useRef(onCustomer);
+
+  useEffect(() => {
+    onCustomerRef.current = onCustomer;
+  }, [onCustomer]);
 
   useEffect(() => {
     let active = true;
@@ -22,13 +27,13 @@ export function WeComChannelAdapter({ onCustomer }: { onCustomer: (customerId: s
         const payload = await response.json();
         if (active) {
           setState({ mode: "WECOM_ACTIVE", customerId: payload.customerId || "", customerName: payload.customerName || "未匹配客户", externalUserId, chatId });
-          if (payload.customerId) onCustomer(payload.customerId);
+          if (payload.customerId) onCustomerRef.current(payload.customerId);
         }
       } catch { if (active) setState(previous => ({ ...previous, mode: "WECOM_CONFIG_MISSING" })); }
     }
     void inspect();
     return () => { active = false; };
-  }, [onCustomer]);
+  }, []);
 
   return <div className={`channel-banner ${state.mode.toLowerCase()}`} data-channel-mode={state.mode}>
     <strong>{state.mode === "WECOM_ACTIVE" ? "企业微信客户会话" : state.mode === "WECOM_CONFIG_MISSING" ? "企业微信配置未完成" : "普通浏览器演示模式"}</strong>

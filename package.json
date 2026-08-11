@@ -12,6 +12,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:load-cnas-test-fixtures": "node prisma/cnas-test-fixtures.js",
+    "db:load-sales-test-fixtures": "node prisma/sales-test-fixtures.js",
     "auth:reset-test": "node scripts/reset-test-auth-identities.js",
     "db:load-cnas": "node scripts/load-cnas-business-pack.js",
     "test:cnas": "node scripts/cnas-acceptance.js",
@@ -23,7 +25,9 @@
     "test:browser-smoke": "node scripts/deep-product-browser-acceptance.js",
     "test:product-parity": "node scripts/product-parity-acceptance.js",
     "test:wecom-sidebar": "node scripts/wecom-sidebar-acceptance.js",
-    "test:auth-mode": "node scripts/auth-mode-acceptance.js"
+    "test:auth-mode": "node scripts/auth-mode-acceptance.js",
+    "test:customer-context": "node scripts/customer-context-acceptance.js",
+    "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

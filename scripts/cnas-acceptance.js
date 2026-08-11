@@ -1,5 +1,5 @@
 const { PrismaClient } = require("@prisma/client");
-const { businessPackId, documents: payloadDocuments, replies: payloadReplies, customers } = require("../lib/cnas/cnas-business-assets");
+const { businessPackId, documents: payloadDocuments, replies: payloadReplies, customers, testCustomers } = require("../lib/cnas/cnas-business-assets");
 const { loadBusinessPack } = require("../lib/business-pack-loader");
 
 const prisma = new PrismaClient();
@@ -12,10 +12,13 @@ async function main() {
   const pack = await prisma.businessPack.findUnique({ where: { id: businessPackId } });
   const documents = await prisma.arsenalItem.count({ where: { businessPackId, id: { in: payloadDocuments.map(item => item.id) } } });
   const replies = await prisma.replyPhrase.count({ where: { businessPackId } });
-  const lead = await prisma.customer.findUnique({ where: { id: "lead-001" } });
+  const leads = await prisma.customer.findMany({ where: { id: { in: ["lead-001", ...testCustomers.map(item => item.id)] } }, orderBy: { id: "asc" } });
+  const lead = leads.find(item => item.id === "lead-001");
+  const testLead = leads.find(item => item.id === "lead-002");
   const foreignLeak = await prisma.arsenalItem.count({ where: { businessPackId: { not: businessPackId }, title: { contains: "CNAS" } } });
-  const result = { businessPack: Boolean(pack), documents, replies, leadBound: lead?.businessPackId === businessPackId, cnasLeadDataFound: Boolean(lead), crossBusinessPackLeakage: foreignLeak };
+  const customerPackLeakage = await prisma.customer.count({ where: { id: { in: ["lead-001", "lead-002"] }, businessPackId: { not: businessPackId } } });
+  const result = { businessPack: Boolean(pack), documents, replies, leadBound: lead?.businessPackId === businessPackId, testLeadBound: testLead?.businessPackId === businessPackId && testLead.name.startsWith("测试客户"), cnasLeadDataFound: Boolean(lead), cnasTestLeadDataFound: Boolean(testLead), crossBusinessPackLeakage: foreignLeak + customerPackLeakage };
   console.log(JSON.stringify(result));
-  if (!result.businessPack || documents !== 8 || replies !== 9 || !result.leadBound || foreignLeak !== 0) process.exitCode = 1;
+  if (!result.businessPack || documents !== 8 || replies !== 9 || !result.leadBound || !result.testLeadBound || result.crossBusinessPackLeakage !== 0) process.exitCode = 1;
 }
 main().finally(() => prisma.$disconnect());

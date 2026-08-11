@@ -1,8 +1,10 @@
 const { PrismaClient } = require("@prisma/client");
+const { assertLocalTestFixtureTarget } = require("../prisma/cnas-test-fixtures");
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertLocalTestFixtureTarget();
   const enterprise = await prisma.enterprise.findUniqueOrThrow({ where: { id: "enterprise-local" } });
   const identities = [
     { id: "user-test-sales", email: "test-sales@marketclaw.local", name: "test-sales", role: "sales" },

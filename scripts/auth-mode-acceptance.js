@@ -7,29 +7,34 @@ const root = path.join(__dirname, "..");
 const start = path.join(__dirname, "start.js");
 const port = process.env.AUTH_ACCEPTANCE_PORT || "3221";
 const baseUrl = `http://127.0.0.1:${port}`;
+const requestTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_REQUEST_TIMEOUT_MS || 10000);
+const startupTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_STARTUP_TIMEOUT_MS || 90000);
+
+function diagnostic(message) {
+  console.error(`[auth-mode ${new Date().toISOString()}] ${message}`);
+}
+
+function runProductionGuard(label, authMode) {
+  diagnostic(`production guard start: ${label}`);
+  const env = { ...process.env, NODE_ENV: "production" };
+  if (authMode === undefined) delete env.AUTH_MODE;
+  else env.AUTH_MODE = authMode;
+  const result = spawnSync(process.execPath, [start], {
+    cwd: root,
+    env,
+    encoding: "utf8",
+    timeout: 15000
+  });
+  assert.equal(result.error, undefined, `${label} did not exit within 15 seconds: ${result.error?.message}`);
+  assert.notEqual(result.status, 0, `${label} unexpectedly succeeded`);
+  assert.match(result.stderr, /forbidden in production/);
+  diagnostic(`production guard pass: ${label}`);
+}
 
 function assertProductionGuards() {
-  const rejectedDisabled = spawnSync(process.execPath, [start], {
-    env: { ...process.env, NODE_ENV: "production", AUTH_MODE: "disabled" },
-    encoding: "utf8"
-  });
-  assert.notEqual(rejectedDisabled.status, 0);
-  assert.match(rejectedDisabled.stderr, /forbidden in production/);
-
-  const rejectedTest = spawnSync(process.execPath, [start], {
-    env: { ...process.env, NODE_ENV: "production", AUTH_MODE: "test" },
-    encoding: "utf8"
-  });
-  assert.notEqual(rejectedTest.status, 0);
-  assert.match(rejectedTest.stderr, /forbidden in production/);
-
-  const rejectedFromLocalEnv = spawnSync(process.execPath, [start], {
-    cwd: root,
-    env: { ...Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== "AUTH_MODE")), NODE_ENV: "production" },
-    encoding: "utf8"
-  });
-  assert.notEqual(rejectedFromLocalEnv.status, 0);
-  assert.match(rejectedFromLocalEnv.stderr, /forbidden in production/);
+  runProductionGuard("AUTH_MODE=disabled", "disabled");
+  runProductionGuard("AUTH_MODE=test", "test");
+  runProductionGuard("local .env bypass", undefined);
 }
 
 function assertSourceGuards() {
@@ -56,36 +61,71 @@ function delay(ms) {
 
 function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
-  return spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", port], {
+  diagnostic(`starting isolated auth server on ${baseUrl}`);
+  const child = spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", port], {
     cwd: root,
     env: { ...process.env, AUTH_MODE: "test" },
     stdio: ["ignore", "pipe", "pipe"]
   });
+  child.once("error", error => diagnostic(`server spawn error: ${error.message}`));
+  child.once("exit", (code, signal) => diagnostic(`server exit: code=${code} signal=${signal}`));
+  return child;
+}
+
+async function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function waitForApp(child) {
   let last = "";
-  child.stdout.on("data", chunk => { last = String(chunk).slice(-600); });
-  child.stderr.on("data", chunk => { last = String(chunk).slice(-600); });
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+  child.stdout.on("data", chunk => {
+    last = `${last}${String(chunk)}`.slice(-2000);
+    diagnostic(`server stdout: ${String(chunk).trim()}`);
+  });
+  child.stderr.on("data", chunk => {
+    last = `${last}${String(chunk)}`.slice(-2000);
+    diagnostic(`server stderr: ${String(chunk).trim()}`);
+  });
+  const deadline = Date.now() + startupTimeoutMs;
+  let attempt = 0;
+  while (Date.now() < deadline) {
+    attempt += 1;
+    if (child.exitCode !== null) throw new Error(`auth acceptance server exited before ready: code=${child.exitCode}; ${last}`);
     try {
-      const response = await fetch(`${baseUrl}/api/auth/test-session`);
-      if (response.ok) return;
+      const response = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`);
+      if (response.ok) {
+        diagnostic(`server ready after ${attempt} attempt(s)`);
+        return;
+      }
       last = await response.text();
     } catch (error) {
       last = error instanceof Error ? error.message : String(error);
+      diagnostic(`readiness attempt ${attempt} failed: ${last}`);
     }
     await delay(500);
   }
-  throw new Error(`auth acceptance server did not become ready: ${last}`);
+  throw new Error(`auth acceptance server did not become ready within ${startupTimeoutMs}ms: ${last}`);
 }
 
 async function stopApp(child) {
   if (!child || child.exitCode !== null) return;
-  child.kill("SIGTERM");
+  diagnostic(`stopping auth server pid=${child.pid}`);
+  if (process.platform === "win32") {
+    const killed = spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
+    diagnostic(`taskkill result: status=${killed.status} stderr=${String(killed.stderr || "").trim() || "none"}`);
+  } else {
+    child.kill("SIGTERM");
+  }
   await Promise.race([new Promise(resolve => child.once("exit", resolve)), delay(3000)]);
   child.stdout?.destroy();
   child.stderr?.destroy();
+  diagnostic(`auth server cleanup complete: exitCode=${child.exitCode}`);
 }
 
 function cookieFrom(response) {
@@ -98,18 +138,22 @@ async function assertHttpAuthFlow() {
   try {
     await waitForApp(app);
 
-    const defaultSession = await fetch(`${baseUrl}/api/auth/test-session`).then(response => response.json());
+    diagnostic("HTTP assertion: default test-sales session");
+    const defaultSession = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`).then(response => response.json());
     assert.equal(defaultSession.identity, "test-sales");
     assert.equal(defaultSession.role, "sales");
 
-    const home = await fetch(baseUrl);
+    diagnostic("HTTP assertion: authenticated home");
+    const home = await fetchWithTimeout(baseUrl);
     assert.equal(home.status, 200);
     assert.match(await home.text(), /MarketClaw/);
 
-    const salesAdmin = await fetch(`${baseUrl}/api/admin`);
+    diagnostic("HTTP assertion: sales cannot access admin");
+    const salesAdmin = await fetchWithTimeout(`${baseUrl}/api/admin`);
     assert.equal(salesAdmin.status, 403);
 
-    const switched = await fetch(`${baseUrl}/api/auth/test-session`, {
+    diagnostic("HTTP assertion: switch to test-admin");
+    const switched = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ identity: "test-admin" })
@@ -118,14 +162,17 @@ async function assertHttpAuthFlow() {
     const adminCookie = cookieFrom(switched);
     assert.match(adminCookie, /marketclaw_test_identity=test-admin/);
 
-    const adminSession = await fetch(`${baseUrl}/api/auth/test-session`, { headers: { Cookie: adminCookie } }).then(response => response.json());
+    diagnostic("HTTP assertion: admin cookie persists");
+    const adminSession = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`, { headers: { Cookie: adminCookie } }).then(response => response.json());
     assert.equal(adminSession.identity, "test-admin");
     assert.equal(adminSession.role, "admin");
 
-    const adminApi = await fetch(`${baseUrl}/api/admin`, { headers: { Cookie: adminCookie } });
+    diagnostic("HTTP assertion: admin API access");
+    const adminApi = await fetchWithTimeout(`${baseUrl}/api/admin`, { headers: { Cookie: adminCookie } });
     assert.equal(adminApi.status, 200);
 
-    const cleared = await fetch(`${baseUrl}/api/auth/test-session`, { method: "DELETE", headers: { Cookie: adminCookie } });
+    diagnostic("HTTP assertion: clear test session");
+    const cleared = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`, { method: "DELETE", headers: { Cookie: adminCookie } });
     assert.equal(cleared.status, 200);
     const clearedCookie = cookieFrom(cleared);
     assert.match(clearedCookie, /marketclaw_test_identity=/);
@@ -135,9 +182,13 @@ async function assertHttpAuthFlow() {
 }
 
 async function main() {
+  diagnostic("acceptance start");
   assertProductionGuards();
+  diagnostic("source guards start");
   assertSourceGuards();
+  diagnostic("source guards pass");
   await assertHttpAuthFlow();
+  diagnostic("HTTP auth flow pass");
   console.log(JSON.stringify({
     testAuthModeImplemented: "PASS",
     testPasswordRequired: false,
@@ -155,7 +206,9 @@ async function main() {
   }, null, 2));
 }
 
-main().catch(error => {
+main().then(() => {
+  process.exit(0);
+}).catch(error => {
   console.error(error);
-  process.exitCode = 1;
+  process.exit(1);
 });

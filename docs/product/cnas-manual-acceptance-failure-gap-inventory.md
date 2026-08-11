@@ -87,3 +87,41 @@ bestProductStateReached=false
 ```
 
 本轮恢复原则：保留 PostgreSQL、BusinessPack、`enterpriseId/businessPackId/customerId` 隔离和当前 API；替换退步 UI 壳；恢复原 CNAS 信息架构；优先保证企业微信 480px 作战台；最终只能进入人工复验，不得声明产品等价完成。
+
+## 2026-08-10 continuous product audit backlog
+
+本节是当前候选版本的后续开发入口，不重写上方历史 `gapCount=44` 基线。假设：`lead-002` 只用于同包 Customer Context 对照；历史 BattleRecord 不自动修订；三档口径、字段取舍和视觉层级仍由人工验收决定。
+
+### P0
+
+当前自动审计后 `remainingP0=none`。本轮已在候选工作树中阻断 analysis/draft/save stale response、显式无效 BusinessPack fallback、草稿跨包上下文、资料自动记为已使用，以及 Action Log 把 AI 状态冒充真实结果的问题。
+
+### P1
+
+| module | problem | evidence | risk | recommended fix | likely files | human decision required | scope |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Advisor intent | 价格、自备料、品质稳定性没有进入当前结构化 intent 体系 | A 固定话术仅命中 `timeline_question`；B 品质话术 `detectedIntents=[]` | 判断和回复偏离真实销售问题 | 先确认第一商业版销售词表，再补 price/self-supply/quality/delivery signals 与场景回归 | `lib/battle-store.ts`, `scripts/cnas-real-sales-issues-acceptance.js` | yes | M |
+| Advisor reply modes | 标准和详细远超人工预期；详细把内部分析和可发送回复混成一个 textarea | A 三档 61/221/494 字；B 99/210/478 字；详细固定 6 段/约13句 | 普通销售难以直接使用，客户回复过长 | 简短25–60字；标准60–120字；详细改为“深分析 + 仍受控的客户回复”而非无限加长 | `lib/battle-store.ts`, `components/battle-console.tsx` | yes | M |
+| Customer Sandbox | 有 `lastCommunication` 的 B 仍显示“最近沟通：暂无记录”，且下一步缺负责人/时间 | B 无 BattleRecord、`lastCommunication` 有值、`nextFollowUpAt` 为空 | 销售误以为没有沟通，无法明确谁在何时推进 | 决定“最近客户反馈/负责人/下次联系时间”的展示优先级后补入概况与下一步 | `components/battle-console.tsx` | yes | M |
+| Arsenal relevance | 快捷词和场景与当前 corpus 不匹配 | “案例”“补单”均 0；11项中品质证明7、价格解释2、交付保障1、异议处理1，另外4类为空 | 30秒内找不到武器；空快捷入口损害信任 | 决定保留的客户问题与场景；按真实资产 metadata 建分类/同义词，空入口不默认展示 | `components/battle-console.tsx`, `lib/cnas/cnas-business-assets.js` | yes | M |
+| Arsenal / fixture boundary | CNAS pack 当前本地库包含 canonical 8项和3项 historical generic assets | `mat-001..008` + `arsenal-conditions/process/risk` 共11项；B 推荐会混入 CNAS/通用资料 | 推荐语义混杂，人工难判断是否串包 | 人工确认3项是共享资产、应迁包还是仅本地历史数据；之后用显式数据维护处理 | `prisma/seed.js`, `lib/cnas/cnas-business-assets.js`, local DB maintenance | yes | M |
+| Action Log historical quality | 既有 lead-001 记录已关联全部11项资料 | 最新记录显示11个 `arsenalIds`；未来自动关联已在代码层阻断 | 历史“资料使用”可信度不足 | 保留历史不改；人工决定是否做一次有审计记录的数据纠正或仅标注历史来源 | data review; no automatic file change | yes | M |
+| Error handling | 产品 fetch 没有统一超时/非JSON响应规范 | analyze/state/draft/record 依赖原生 fetch；请求悬挂时可长期 busy | AI/API异常时无法有限时间恢复 | 确定产品超时阈值和重试口径后，引入小型 abort/parse helper 与错误态回归 | `components/battle-console.tsx` | yes | S |
+| WeCom active context | externalUserId/chatId 已识别，但当前 route 没有映射到客户 | adapter 请求只带 externalUserId/chatId；route 仅在显式 customerId 时查客户 | 真企业微信会话无法自动识别当前客户 | 确认企业微信客户映射数据来源后实现只读映射，保持无自动发送 | `components/wecom-channel-adapter.tsx`, `app/api/channel/wecom-context/route.ts` | yes | M |
+
+### P2
+
+| module | problem | evidence | risk | recommended fix | likely files | human decision required | scope |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Customer Sandbox | 状态、意向、coreNeed、obstacle、risk 部分重复 | 同屏多处重复“品质稳定/供应商失败” | 信息主次不清 | 人工确认保留字段后合并卡片，不改底层 schema | `components/battle-console.tsx` | yes | S |
+| Action Log | 当前待办可能同时出现 nextAction 与“日期 + 同一 nextAction”；无 overdue 语义 | `actionLogTodos` 只按完整字符串去重；历史有 8/5 follow-up | 第二天扫描效率下降 | 先定义“未完成”依据；没有状态字段前不要把历史日期全部标 overdue | `components/battle-console.tsx` | yes | S |
+| Arsenal cards | 11张卡均展示场景、使用时机、解决问题、3关键词、2按钮和历史标记 | 480px 长列表信息密度高 | 扫描速度慢 | 人工决定卡片首屏核心字段，详情继续折叠 | `components/battle-console.tsx`, `app/globals.css` | yes | S |
+| Performance | 每个模块加载整个 BusinessPack 的全部 records；模块链接为完整页面导航 | `getBattleState()` 查询 pack 全 records；四页各调用一次 | 数据增大后页面载荷上升 | 首版先监控；达到真实量级后按 current customer/分页裁剪 | `lib/battle-store.ts`, module pages | no | M |
+| Test maintenance | local-loop/product-parity 仍有历史字符串/结构断言 | 快速 gate 依赖源码 marker，浏览器才验证真实行为 | 结构重构易误报 | 保留为 diagnostic，新增行为只进 browser/context gate，逐步局部化定位 | `scripts/local-loop-acceptance.js`, `scripts/product-parity-acceptance.js` | no | S |
+
+### P3
+
+| module | problem | evidence | risk | recommended fix | likely files | human decision required | scope |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Advanced AI | Dify、向量检索、高级知识库仍冻结 | `DIFY_ADAPTER_ENABLED=false` | 当前无阻断 | 等核心闭环人工通过后再立项 | future | yes | L |
+| Automation | 自动发送、复杂工作流、复杂 CRM 不在第一版 | charter 明确冻结，现有 `automaticSendEnabled=false` | 扩域会破坏安全边界 | 保持冻结 | future | yes | L |

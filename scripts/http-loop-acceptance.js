@@ -1,9 +1,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawn } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
 const root = path.resolve(__dirname, "..");
-const port = process.env.HTTP_ACCEPTANCE_PORT || "3214";
+const port = process.env.HTTP_ACCEPTANCE_PORT || "3216";
 const baseUrl = `http://127.0.0.1:${port}`;
 const businessPackId = "bp-cnas-sample";
 const fixtureCustomerId = "test-cnas-sales-http-loop";
@@ -62,7 +62,14 @@ async function waitForApp(child) {
   }
   throw new Error(`本地应用未在预期时间内启动: ${last}\n${child?._output || ""}`);
 }
-async function stopApp(child) { if (!child || child.exitCode !== null) return; child.kill("SIGTERM"); await Promise.race([new Promise(resolve=>child.once("exit",resolve)),new Promise(resolve=>setTimeout(resolve,3000))]); child.stdout?.destroy(); child.stderr?.destroy(); }
+async function stopApp(child) {
+  if (!child || child.exitCode !== null) return;
+  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
+  else child.kill("SIGTERM");
+  await Promise.race([new Promise(resolve=>child.once("exit",resolve)),new Promise(resolve=>setTimeout(resolve,3000))]);
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+}
 async function fetchWithRetry(url, options) {
   let lastError;
   for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -77,9 +84,29 @@ async function fetchWithRetry(url, options) {
 }
 async function json(url, options) { const response=await fetchWithRetry(`${baseUrl}${url}`,options); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`); return payload; }
 
-async function verifyRoutes() {
+async function verifyRoutes(child) {
   const routes=["/","/wecom-sidebar/advisor","/wecom-sidebar/arsenal","/wecom-sidebar/customer-sandbox","/wecom-sidebar/action-log","/wecom-sidebar/cnas","/wecom-sidebar/cnas-sales?t=v0111"];
-  for (const route of routes) { const response=await fetchWithRetry(`${baseUrl}${route}`,{redirect:"manual"}); const html=await response.text(); if(response.status!==200 || !html.includes("MarketClaw")) throw new Error(`${route} 不是可用产品页面: ${response.status}`); if(route.startsWith("/wecom-sidebar") && !html.includes("企业微信侧边栏作战台")) throw new Error(`${route} 未渲染企业微信侧边栏工作台`); }
+  const focusedShells = {
+    "/wecom-sidebar/advisor": "advisor-focus-shell",
+    "/wecom-sidebar/arsenal": "arsenal-focus-shell",
+    "/wecom-sidebar/customer-sandbox": "customer-sandbox-focus-shell",
+    "/wecom-sidebar/action-log": "action-log-focus-shell"
+  };
+  for (const route of routes) {
+    let response; let html="";
+    for (let attempt=0; attempt<20; attempt+=1) {
+      response=await fetchWithRetry(`${baseUrl}${route}`,{redirect:"manual"});
+      html=await response.text();
+      if(response.status===200 && html.includes("MarketClaw")) break;
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    if(response.status!==200 || !html.includes("MarketClaw")) throw new Error(`${route} 不是可用产品页面: ${response.status}\n${child?._output || "NO_SERVER_OUTPUT"}`);
+    if(route.startsWith("/wecom-sidebar")) {
+      const routePath = route.split("?")[0];
+      const expectedShell = focusedShells[routePath] || "wecom-workbench";
+      if(!html.includes('data-channel="wecom"') || !html.includes(expectedShell)) throw new Error(`${route} 未渲染企业微信侧边栏工作台`);
+    }
+  }
 }
 
 async function runScenario() {
@@ -102,7 +129,7 @@ async function main() {
   fs.mkdirSync(artifactDir,{recursive:true}); let app; let scenario; const leadBaseline=await snapshotRealSalesCustomer();
   try {
     await setupFixture(); app=startApp();
-    await waitForApp(app); await verifyRoutes(); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp(app);
+    await waitForApp(app); await verifyRoutes(app); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp(app);
     const restarted=await json(`/api/state?businessPackId=${businessPackId}`);
     const persistedRecord = restarted.records.find(record=>record.id===scenario.recordId);
     if(!persistedRecord || new Date(persistedRecord.followUpAt).toISOString()!==fixtureFollowUpAt || !restarted.customers.some(customer=>customer.id===scenario.customerId && customer.lastCommunication===scenario.communication)) throw new Error("刷新或重启持久化失败");

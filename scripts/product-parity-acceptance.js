@@ -23,16 +23,32 @@ const features = [
   "automaticSendEnabled=false"
 ];
 for (const feature of features) assert.ok(ui.includes(feature), `golden parity missing: ${feature}`);
-for (const ordered of ["advisor-section", "analysis-section", "reply-section", "material-section", "followup-section", "record-section"]) assert.ok(ui.includes(ordered), `missing ordered block: ${ordered}`);
-assert.ok(ui.indexOf("advisor-section") < ui.indexOf("analysis-section"), "block order mismatch: question before analysis");
-assert.ok(ui.indexOf("analysis-section") < ui.indexOf("reply-section"), "block order mismatch: analysis before reply");
-assert.ok(ui.indexOf("reply-section") < ui.indexOf("material-section"), "block order mismatch: reply before material");
-assert.ok(ui.indexOf("material-section") < ui.indexOf("followup-section"), "block order mismatch: material before follow-up");
-assert.ok(ui.indexOf("followup-section") < ui.indexOf("record-section"), "block order mismatch: follow-up before record");
-assert.ok(ui.includes("setReplyDrafts(previous => ({ ...previous, [replyMode]: manualReply }))"), "reply edit state is not preserved before switching modes");
+const goldenModules = ["advisor", "analysis", "reply", "arsenal", "followup", "record"];
+const goldenModulePositions = goldenModules.map(moduleName => {
+  const marker = `data-module="${moduleName}"`;
+  const positions = [...ui.matchAll(new RegExp(marker, "g"))].map(match => match.index);
+  assert.equal(positions.length, 1, `expected exactly one golden module marker: ${moduleName}`);
+  return positions[0];
+});
+for (let index = 1; index < goldenModulePositions.length; index += 1) {
+  assert.ok(
+    goldenModulePositions[index - 1] < goldenModulePositions[index],
+    `golden module order mismatch: ${goldenModules[index - 1]} before ${goldenModules[index]}`
+  );
+}
+assert.ok(
+  ui.includes("[createReplyContextKey(contextBase, replyMode)]: manualReply")
+    && ui.includes("replyDrafts[createReplyContextKey(contextBase, mode)]"),
+  "reply edit state must be saved and restored within the active customer/message/revision context before switching modes"
+);
 assert.ok(ui.includes("selectedMaterialIds") && ui.includes("toggleMaterial"), "material send record selection missing");
+assert.ok(ui.includes("setSelectedMaterialIds([])"), "recommended materials must not be auto-recorded as used");
+assert.ok(ui.includes("const selected = selectedMaterialIds;"), "record save must persist only explicitly selected materials");
+assert.ok(ui.includes("已记录使用资料") && !ui.includes("已使用/发送资料"), "Action Log must not claim that linked materials were automatically sent");
 assert.ok(ui.includes("followUpStatus") && ui.includes("followUpAt"), "follow-up time/status workflow missing");
 assert.ok(ui.includes("saveRecord") && ui.includes("finalReply: manualReply"), "manual edited reply is not persisted");
+assert.ok(ui.includes("customer-context-identity") && ui.includes("aria-current={pathname"), "focused module navigation must expose current customer and current page");
+assert.ok(ui.includes("客户后续结果待跟进确认") && !ui.includes("if (record.analysis?.customerState) return record.analysis.customerState"), "Action Log must not present AI analysis as a confirmed customer result");
 assert.ok(css.includes("width: min(100%, 480px)"));
 assert.ok(css.includes(".wecom-workbench"));
 assert.ok(css.includes(".web-workbench"));
@@ -44,6 +60,9 @@ console.log(JSON.stringify({
   goldenInformationArchitecture:"PASS",
   replyEditStatePreserved:"PASS",
   materialFollowupBattleLoop:"PASS",
+  focusedNavigationContextVisible:"PASS",
+  actionLogFactBoundary:"PASS",
+  explicitMaterialUseConfirmation:"PASS",
   webDesktopLayout:"PASS",
   wecom480Layout:"PASS",
   automaticCustomerSendDisabled:"PASS",

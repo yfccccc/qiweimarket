@@ -1,7 +1,35 @@
 export type CustomerStage = "new" | "deep_following" | "risk_or_stalled";
 export type ReplyMode = "short" | "standard" | "detailed";
 export type Channel = "web" | "wecom";
-export type SalesIntent = "investment_concern" | "delay_impact" | "pilot_start" | "timeline_question" | "blocker_question" | "ownership_question";
+export type AdvisorDomain = "cnas" | "sales" | "generic_sales";
+export type SalesIntent =
+  | "investment_concern"
+  | "delay_impact"
+  | "pilot_start"
+  | "timeline_question"
+  | "blocker_question"
+  | "ownership_question"
+  | "price_objection"
+  | "comparison"
+  | "self_supply_comparison"
+  | "quality_concern"
+  | "color_consistency"
+  | "stability_concern"
+  | "delivery_question"
+  | "urgency"
+  | "replenishment"
+  | "case_request"
+  | "trust_concern"
+  | "existing_supplier"
+  | "deferral"
+  | "browsing"
+  | "quote_request"
+  | "sample_request"
+  | "material_request"
+  | "meeting_invitation"
+  | "decision_maker"
+  | "budget_concern"
+  | "milestone";
 
 export type SalesSignals = {
   investmentResistance: boolean;
@@ -15,6 +43,27 @@ export type SalesSignals = {
   blockerIntent: boolean;
   blockerFocus?: "people" | "equipment" | "method" | "system" | "documentation" | "unknown";
   ownershipIntent: boolean;
+  priceObjection: boolean;
+  comparisonIntent: boolean;
+  selfSupplyComparison: boolean;
+  qualityConcern: boolean;
+  colorConsistency: boolean;
+  stabilityConcern: boolean;
+  deliveryIntent: boolean;
+  urgencyIntent: boolean;
+  replenishmentIntent: boolean;
+  caseRequest: boolean;
+  trustConcern: boolean;
+  existingSupplier: boolean;
+  deferralIntent: boolean;
+  browseIntent: boolean;
+  quoteRequest: boolean;
+  sampleRequest: boolean;
+  materialRequest: boolean;
+  meetingInvitation: boolean;
+  decisionMakerIntent: boolean;
+  budgetConcern: boolean;
+  milestoneIntent: boolean;
   genericFallbackTriggered: boolean;
 };
 
@@ -54,6 +103,8 @@ export type BusinessPackSummary = { id: string; name: string; enabled: boolean }
 
 export type AdvisorAnalysis = {
   detectedIntents?: SalesIntent[];
+  primaryIntent?: SalesIntent;
+  secondaryIntents?: SalesIntent[];
   semanticSignals?: SalesSignals;
   signalEvidence?: SalesSignalAnalysis["evidence"];
   signalConfidenceHint?: SalesSignalAnalysis["confidenceHint"];
@@ -69,6 +120,17 @@ export type AdvisorAnalysis = {
   replies: Record<ReplyMode, string>;
   recommendedAction: string;
   recommendedArsenalIds: string[];
+  grounding?: {
+    enterpriseId: string;
+    businessPackId: string;
+    customerId: string;
+    domain: AdvisorDomain;
+    customerSource: "database";
+    template: string;
+    fallback: string;
+    replyPhraseIds: string[];
+    arsenalIds: string[];
+  };
 };
 
 export type BattleRecord = {
