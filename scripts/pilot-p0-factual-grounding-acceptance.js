@@ -4,6 +4,7 @@ const Module = require("node:module");
 const path = require("node:path");
 const ts = require("typescript");
 const { PrismaClient } = require("@prisma/client");
+const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 const sourceRoot = process.argv.find(arg => arg.startsWith("--source-root="))?.slice("--source-root=".length) || root;
@@ -14,24 +15,10 @@ const battleConsoleSource = fs.readFileSync(path.join(sourceRoot, "components", 
 const prisma = new PrismaClient();
 
 function loadStore() {
-  const output = ts.transpileModule(storeSource, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
-  }).outputText;
-  const originalLoad = Module._load;
-  Module._load = function(request, parent, isMain) {
-    if (request === "@/lib/prisma") return { prisma };
-    if (request === "@/lib/ai/dify-adapter") return { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) };
-    return originalLoad.call(this, request, parent, isMain);
-  };
-  try {
-    const mod = new Module(storePath, module);
-    mod.filename = storePath;
-    mod.paths = Module._nodeModulePaths(path.dirname(storePath));
-    mod._compile(output, storePath);
-    return mod.exports;
-  } finally {
-    Module._load = originalLoad;
-  }
+  return loadTypescriptModule(storePath, {
+    "@/lib/prisma": { prisma },
+    "@/lib/ai/dify-adapter": { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) }
+  });
 }
 
 function currentTurnOutput(analysis) {

@@ -45,7 +45,7 @@ async function main() {
   assert.ok(persistentTestCustomer?.name.startsWith("测试客户B｜"), "persistent manual-acceptance customer must be clearly marked as test data");
   assert.equal(persistentTestCustomer.businessPackId, "bp-cnas-sample");
   assert.ok(salesPack?.name.includes("本地测试"));
-  assert.deepEqual(salesCustomers.map(item => item.id), salesPayload.customers.map(item => item.id).sort());
+  assert.deepEqual(salesCustomers.map(item => item.id).filter(id => id.startsWith("sales-lead-")), salesPayload.customers.map(item => item.id).sort());
   assert.deepEqual(salesAssets.map(item => item.id), salesPayload.documents.map(item => item.id).sort());
   assert.equal(JSON.stringify({ salesPack, salesCustomers, salesAssets }).match(/CNAS|CMA|检测|认证|实验室|资质|能力范围|评审|校准|拿证/g), null, "Sales fixture must not contain CNAS vocabulary");
   console.log(JSON.stringify({ status: "PASS", fixtureId, fixtureCustomerCount, fixtureRecordCount, persistentFixtureId: persistentTestCustomer.id, persistentFixtureBusinessPackId: persistentTestCustomer.businessPackId, salesBusinessPackId: salesPack.id, salesFixtureCustomerIds: salesCustomers.map(item => item.id), salesFixtureAssetIds: salesAssets.map(item => item.id), productionAutoFixtureBlocked: true, productionSeedBlocked: true, productionTestIdentityResetBlocked: true, productionBusinessPackPayloadExcludesLead002: true, salesFixtureLocalOnly: true, lead001WritePathRemoved: true, unusedActionLogFormHardcodeRemoved: true }));

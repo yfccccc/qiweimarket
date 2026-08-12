@@ -11,26 +11,30 @@ const expectedCustomers = {
     businessPackId: "bp-cnas-sample",
     name: "苏州衡准医疗器械检测中心",
     analysisMarker: "已有 CMA，评估部分检测项目推进 CNAS 的启动条件",
-    replyRecipient: "张总 / 质量负责人"
+    replyRecipient: "张总",
+    forbiddenRecipientSuffix: "质量负责人"
   },
   "lead-002": {
     businessPackId: "bp-cnas-sample",
     name: "测试客户B｜杭州恒准实验室",
     analysisMarker: "验证材料品质稳定性，避免批次色差并提高交付稳定性",
-    replyRecipient: "李经理 / 采购与品质负责人"
+    replyRecipient: "李经理",
+    forbiddenRecipientSuffix: "采购与品质负责人"
   },
   "sales-lead-001": {
     businessPackId: "bp-sales-sample",
     name: "测试客户A｜苏州森合家居",
     analysisMarker: "比较自备料与供料方案的整单成本，并确认急单最快交期",
-    replyRecipient: "周经理 / 采购负责人",
+    replyRecipient: "周经理",
+    forbiddenRecipientSuffix: "采购负责人",
     intents: ["price_objection", "self_supply_comparison", "urgency", "delivery_question"]
   },
   "sales-lead-002": {
     businessPackId: "bp-sales-sample",
     name: "测试客户B｜杭州木色家居",
     analysisMarker: "确认品质稳定、批次色差可控并获得稳定交付",
-    replyRecipient: "李经理 / 品质与采购负责人",
+    replyRecipient: "李经理",
+    forbiddenRecipientSuffix: "品质与采购负责人",
     intents: ["quality_concern", "color_consistency", "stability_concern", "trust_concern"]
   }
 };
@@ -139,6 +143,7 @@ async function generateAndVerifyAdvisorAnalysis(page, customerId, communication,
   if (!renderedAnalysis.includes(expected.analysisMarker)) throw new Error(`analysis data source mismatch for ${customerId}`);
   const renderedReply = await page.getByLabel("人工编辑回复").inputValue();
   if (!renderedReply.includes(expected.replyRecipient)) throw new Error(`analysis reply customer mismatch for ${customerId}`);
+  if (expected.forbiddenRecipientSuffix && renderedReply.includes(expected.forbiddenRecipientSuffix)) throw new Error(`analysis reply leaked role suffix for ${customerId}`);
   const replySection = page.locator(".advisor-focus-reply");
   if (await replySection.getAttribute("data-reply-context-valid") !== "true") throw new Error(`reply context was not valid for ${customerId}`);
   const replyContextKey = await replySection.getAttribute("data-reply-context-key");

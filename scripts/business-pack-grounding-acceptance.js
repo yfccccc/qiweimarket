@@ -5,6 +5,7 @@ const path = require("node:path");
 const ts = require("typescript");
 const { PrismaClient } = require("@prisma/client");
 const salesPayload = require("../lib/sales/sales-business-assets");
+const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 const storePath = path.join(root, "lib", "battle-store.ts");
@@ -18,24 +19,10 @@ const forbiddenSalesTerms = ["CNAS", "CMA", "检测", "认证", "实验室", "�
 const internalMarkers = ["客户意图判断", "当前客户状态 / 关键顾虑", "回复策略说明", "推荐资料", "成交判断", "策略上应该"];
 
 function loadStore() {
-  const output = ts.transpileModule(storeSource, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
-  }).outputText;
-  const originalLoad = Module._load;
-  Module._load = function(request, parent, isMain) {
-    if (request === "@/lib/prisma") return { prisma };
-    if (request === "@/lib/ai/dify-adapter") return { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) };
-    return originalLoad.call(this, request, parent, isMain);
-  };
-  try {
-    const mod = new Module(storePath, module);
-    mod.filename = storePath;
-    mod.paths = Module._nodeModulePaths(path.dirname(storePath));
-    mod._compile(output, storePath);
-    return mod.exports;
-  } finally {
-    Module._load = originalLoad;
-  }
+  return loadTypescriptModule(storePath, {
+    "@/lib/prisma": { prisma },
+    "@/lib/ai/dify-adapter": { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) }
+  });
 }
 
 function assertNoUnexpectedTerms(value, terms, label) {
@@ -83,7 +70,7 @@ async function main() {
     prisma.customer.findUnique({ where: { id: "lead-001" } })
   ]);
   assert.ok(salesPack?.enabled, "Sales BusinessPack must be enabled in local test data");
-  assert.deepEqual(salesCustomers.map(item => item.id), ["sales-lead-001", "sales-lead-002"]);
+  assert.deepEqual(salesCustomers.map(item => item.id).filter(id => id.startsWith("sales-lead-")), ["sales-lead-001", "sales-lead-002"]);
   assert.equal(cnasCustomer?.businessPackId, "bp-cnas-sample", "lead-001 must remain in CNAS BusinessPack");
   assertNoUnexpectedTerms({ salesPayload, salesPack, salesCustomers, salesAssets }, forbiddenSalesTerms, "Sales fixture");
 

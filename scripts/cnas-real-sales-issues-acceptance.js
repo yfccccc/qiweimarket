@@ -4,6 +4,7 @@ const Module = require("node:module");
 const path = require("node:path");
 const ts = require("typescript");
 const corpus = require("./fixtures/sales-signals/corpus");
+const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 const storePath = path.join(root, "lib", "battle-store.ts");
@@ -43,24 +44,10 @@ const prisma = {
 };
 
 function loadStore() {
-  const output = ts.transpileModule(storeSource, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
-  }).outputText;
-  const originalLoad = Module._load;
-  Module._load = function(request, parent, isMain) {
-    if (request === "@/lib/prisma") return { prisma };
-    if (request === "@/lib/ai/dify-adapter") return { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) };
-    return originalLoad.call(this, request, parent, isMain);
-  };
-  try {
-    const mod = new Module(storePath, module);
-    mod.filename = storePath;
-    mod.paths = Module._nodeModulePaths(path.dirname(storePath));
-    mod._compile(output, storePath);
-    return mod.exports;
-  } finally {
-    Module._load = originalLoad;
-  }
+  return loadTypescriptModule(storePath, {
+    "@/lib/prisma": { prisma },
+    "@/lib/ai/dify-adapter": { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) }
+  });
 }
 
 (async () => {
@@ -87,7 +74,7 @@ function loadStore() {
   assert.deepEqual(failedBlindAnalysis.recommendedArsenalIds.slice(0, 3), ["mat-002", "mat-006", "mat-007"]);
   for (const expectedText of ["申请范围", "基础条件", "预审", "项目清单", "资料"]) assert.equal(failedBlindAnalysis.replies.standard.includes(expectedText), true, `execution reply missing: ${expectedText}`);
   for (const internalText of ["客户意图判断", "当前客户状态 / 关键顾虑", "回复策略说明", "下一步动作", "推荐资料"]) assert.equal(failedBlindAnalysis.replies.detailed.includes(internalText), false, `detailed customer reply leaked internal content: ${internalText}`);
-  assert.equal(failedBlindAnalysis.replies.detailed.includes(customer.contact), true, "detailed customer reply must remain directly addressable");
+  assert.equal(failedBlindAnalysis.replies.detailed.startsWith("张总，"), true, "detailed customer reply must preserve the grounded salutation without the role suffix");
   assert.equal(failedBlindAnalysis.replies.short.includes("1. 客户意图判断"), false);
 
   const executionBlindSentence = corpus.acceptedBlindCases.execution;

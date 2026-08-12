@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
+import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix } from "@/lib/internal-metadata-guard";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
 export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
@@ -388,27 +389,28 @@ function cnasGuidance(scenario: SalesScenario, customer: Customer, phrases: Scop
 
 function buildCnasReply(mode: ReplyMode, customer: Customer, communication: string, scenario: SalesScenario, phrases: ScopedReplyPhrase[], intents: SalesIntent[], signals: SalesSignals) {
   const guidance = cnasGuidance(scenario, customer, phrases, intents, signals);
+  const recipient = salutationPrefix(customer);
   const intentText = intents.length ? intents.map(item => intentLabels[item]).join("、") : "需要先补齐基础信息";
   const concern = customer.obstacle.replace(/待核对$/, "");
   const nextAction = guidance.action || customer.nextAction;
 
   if (mode === "short") {
-    if (scenario === "first_inquiry") return `${customer.contact}，CMA 是基础，CNAS 还要看具体申请项目、人员设备和方法证据。您先把拟申请范围发我，我帮您快速判断适不适合启动。`;
-    if (scenario === "objection") return `${customer.contact}，您的投入顾虑很合理，先别急着定做不做。我们先做一次轻量评估，把必要性、差距和费用依据看清楚再决定。`;
-    if (scenario === "next_step") return `${customer.contact}，可以先确认首批项目和双方负责人，再判断是否进入正式推进。您把项目清单和现有资料发我，我先做预审并整理第一次评估建议。`;
-    if (intents.length) return `${customer.contact}，这个问题可以先按小范围评估，不急着一次性铺开。您把项目清单和现有资料发我，我先帮您判断下一步怎么走。`;
-    return `${customer.contact}，这条信息还不足以确认本轮具体诉求。我先不根据过往记录替您判断，方便补充一下这次最想确认的问题吗？`;
+    if (scenario === "first_inquiry") return `${recipient}CMA 是基础，CNAS 还要看具体申请项目、人员设备和方法证据。您先把拟申请范围发我，我帮您快速判断适不适合启动。`;
+    if (scenario === "objection") return `${recipient}您的投入顾虑很合理，先别急着定做不做。我们先做一次轻量评估，把必要性、差距和费用依据看清楚再决定。`;
+    if (scenario === "next_step") return `${recipient}可以先确认首批项目和双方负责人，再判断是否进入正式推进。您把项目清单和现有资料发我，我先做预审并整理第一次评估建议。`;
+    if (intents.length) return `${recipient}这个问题可以先按小范围评估，不急着一次性铺开。您把项目清单和现有资料发我，我先帮您判断下一步怎么走。`;
+    return `${recipient}这条信息还不足以确认本轮具体诉求。我先不根据过往记录替您判断，方便补充一下这次最想确认的问题吗？`;
   }
 
   if (mode === "standard") {
-    if (scenario === "first_inquiry") return `${customer.contact}，CMA 可以作为理解现有基础的一个参考，但 CNAS 还要落到具体检测项目，看人员授权、设备校准、方法验证、质控和体系运行证据是否支撑。建议先确认拟申请范围和使用目标，再做一次基础条件判断。这样能先判断是否适合启动，也能避免一开始就把周期和费用说死。您把首批项目发我，我先按清单帮您过一遍。`;
-    if (scenario === "objection") return `${customer.contact}，您担心投入和回报是正常的，这一步不建议靠承诺结果来判断。更稳妥的做法是先看申请范围、项目数量、现有体系成熟度和整改工作量，再判断现在做是否值得。我们可以先做一次轻量评估，把“已有基础、必须补齐、可后置”的事项列清楚。这样再谈费用和节奏，会更有依据。`;
-    if (scenario === "next_step") return `${customer.contact}，如果这次是在准备推进，建议先把意向转成可执行清单。第一步确认首批项目、方法标准和双方负责人；第二步整理人员、设备、方法验证、质控和体系运行资料；第三步我们做预审并标出缺口。资料清单确认后，再一起判断是否安排第一次正式评估。`;
-    if (signals.timelineIntent || signals.blockerIntent || signals.ownershipIntent) return `${customer.contact}，关于周期、卡点或分工，需要先确认申请范围和基础条件，再按项目清单与现有资料做预审。预审会标出可能影响进度的环节，并据此整理阶段安排和双方责任；在这些信息核实前不承诺固定时间或结果。`;
-    return `${customer.contact}，目前这条信息还不足以确认本轮具体诉求，我先不沿用过往记录替您下结论。方便补充一下这次最想确认的问题、相关范围和期望下一步吗？信息明确后，我再给出对应判断和建议。`;
+    if (scenario === "first_inquiry") return `${recipient}CMA 可以作为理解现有基础的一个参考，但 CNAS 还要落到具体检测项目，看人员授权、设备校准、方法验证、质控和体系运行证据是否支撑。建议先确认拟申请范围和使用目标，再做一次基础条件判断。这样能先判断是否适合启动，也能避免一开始就把周期和费用说死。您把首批项目发我，我先按清单帮您过一遍。`;
+    if (scenario === "objection") return `${recipient}您担心投入和回报是正常的，这一步不建议靠承诺结果来判断。更稳妥的做法是先看申请范围、项目数量、现有体系成熟度和整改工作量，再判断现在做是否值得。我们可以先做一次轻量评估，把“已有基础、必须补齐、可后置”的事项列清楚。这样再谈费用和节奏，会更有依据。`;
+    if (scenario === "next_step") return `${recipient}如果这次是在准备推进，建议先把意向转成可执行清单。第一步确认首批项目、方法标准和双方负责人；第二步整理人员、设备、方法验证、质控和体系运行资料；第三步我们做预审并标出缺口。资料清单确认后，再一起判断是否安排第一次正式评估。`;
+    if (signals.timelineIntent || signals.blockerIntent || signals.ownershipIntent) return `${recipient}关于周期、卡点或分工，需要先确认申请范围和基础条件，再按项目清单与现有资料做预审。预审会标出可能影响进度的环节，并据此整理阶段安排和双方责任；在这些信息核实前不承诺固定时间或结果。`;
+    return `${recipient}目前这条信息还不足以确认本轮具体诉求，我先不沿用过往记录替您下结论。方便补充一下这次最想确认的问题、相关范围和期望下一步吗？信息明确后，我再给出对应判断和建议。`;
   }
 
-  return `${customer.contact}，我理解您主要想确认${intentText}。CNAS 是否适合现在启动，需要结合申请范围、人员设备、方法验证、质控和体系运行证据一起判断，不能只凭单一报价或现有资质下结论。建议先做一次轻量预审，把已有基础、主要缺口和可分阶段推进的部分列清楚，再确定投入和时间安排。您把拟申请项目和现有资料目录发我，我先按清单帮您过一遍，再一起确认下一步。`;
+  return `${recipient}我理解您主要想确认${intentText}。CNAS 是否适合现在启动，需要结合申请范围、人员设备、方法验证、质控和体系运行证据一起判断，不能只凭单一报价或现有资质下结论。建议先做一次轻量预审，把已有基础、主要缺口和可分阶段推进的部分列清楚，再确定投入和时间安排。您把拟申请项目和现有资料目录发我，我先按清单帮您过一遍，再一起确认下一步。`;
 }
 
 function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
@@ -498,36 +500,36 @@ function salesCommitmentBoundary(signals: SalesSignals) {
 }
 
 function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
-  const recipient = customer.contact;
+  const recipient = salutationPrefix(customer);
   if (signals.genericFallbackTriggered) {
-    if (mode === "short") return `${recipient}，这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
-    if (mode === "standard") return `${recipient}，目前这条信息还不足以确认本轮具体诉求，我先不根据过往记录替您下结论。方便补充一下这次最想确认的问题、相关条件和期望下一步吗？信息明确后，我再给出对应建议。`;
-    return `${recipient}，目前能够确认的只有这次输入本身，还不足以判断具体需求、决策结论或推进状态。我先不沿用过往记录，也不补充未经确认的假设。请补充本轮最想解决的问题、关键条件、期望时间和希望采取的下一步；信息明确后，我再整理可核对的方案和人工确认节点。`;
+    if (mode === "short") return `${recipient}这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
+    if (mode === "standard") return `${recipient}目前这条信息还不足以确认本轮具体诉求，我先不根据过往记录替您下结论。方便补充一下这次最想确认的问题、相关条件和期望下一步吗？信息明确后，我再给出对应建议。`;
+    return `${recipient}目前能够确认的只有这次输入本身，还不足以判断具体需求、决策结论或推进状态。我先不沿用过往记录，也不补充未经确认的假设。请补充本轮最想解决的问题、关键条件、期望时间和希望采取的下一步；信息明确后，我再整理可核对的方案和人工确认节点。`;
   }
   if (signals.qualityConcern && !signals.colorConsistency) {
-    if (mode === "short") return `${recipient}，理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。`;
-    if (mode === "standard") return `${recipient}，理解您对品质稳定性的担心。目前具体指哪些品质指标还不明确，建议先把关注点和验收标准确认清楚，再针对确认项提供控制标准、检查方式和可核对记录，相关结论仍需人工核实后确认。`;
-    return `${recipient}，理解您本轮明确表达的是品质稳定性顾虑，但具体问题尚未确认。我先不把它自行具体化为某一类问题。建议先确认重点品质指标和验收标准，再逐项提供对应的控制方法、检查记录和人工复核节点，所有结论仍需人工核实后确认。`;
+    if (mode === "short") return `${recipient}理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。`;
+    if (mode === "standard") return `${recipient}理解您对品质稳定性的担心。目前具体指哪些品质指标还不明确，建议先把关注点和验收标准确认清楚，再针对确认项提供控制标准、检查方式和可核对记录，相关结论仍需人工核实后确认。`;
+    return `${recipient}理解您本轮明确表达的是品质稳定性顾虑，但具体问题尚未确认。我先不把它自行具体化为某一类问题。建议先确认重点品质指标和验收标准，再逐项提供对应的控制方法、检查记录和人工复核节点，所有结论仍需人工核实后确认。`;
   }
   if (signals.colorConsistency) {
     const qualityFact = signals.qualityConcern ? "您本轮明确表达了品质稳定性顾虑，并" : "您本轮";
     const colorFact = signals.explicitPastColorIssue ? "提到此前批次存在颜色差异" : "提到对色差有顾虑";
     const deliveryFact = signals.deliveryIntent ? "，同时提到交付顾虑" : "";
     const fact = `${qualityFact}${colorFact}${deliveryFact}`;
-    if (mode === "short") return `${recipient}，${fact}。可以先确认颜色标准、涉及范围和复核方式，再提供对应控制说明供您核对。`;
-    if (mode === "standard") return `${recipient}，${fact}。建议先确认颜色标准、涉及范围和样板复核方式，再针对本轮明确的问题提供可核对的控制说明，相关结论仍需人工确认。`;
-    return `${recipient}，${fact}。下一步建议核对颜色标准、涉及范围、样板和复核节点，再整理对应控制方法和记录供人工确认。`;
+    if (mode === "short") return `${recipient}${fact}。可以先确认颜色标准、涉及范围和复核方式，再提供对应控制说明供您核对。`;
+    if (mode === "standard") return `${recipient}${fact}。建议先确认颜色标准、涉及范围和样板复核方式，再针对本轮明确的问题提供可核对的控制说明，相关结论仍需人工确认。`;
+    return `${recipient}${fact}。下一步建议核对颜色标准、涉及范围、样板和复核节点，再整理对应控制方法和记录供人工确认。`;
   }
   const focus = guidance.realNeed;
   const clarifyingPoints = salesClarifyingPoints(signals);
   const commitmentBoundary = salesCommitmentBoundary(signals);
   if (mode === "short") {
-    return `${recipient}，关于${focus}，可以先确认${clarifyingPoints}。条件核清后，我再给出需要人工确认的答复。`;
+    return `${recipient}关于${focus}，可以先确认${clarifyingPoints}。条件核清后，我再给出需要人工确认的答复。`;
   }
   if (mode === "standard") {
-    return `${recipient}，关于${focus}，建议先把${clarifyingPoints}确认清楚，再给出可执行方案，避免在信息不全时承诺${commitmentBoundary}。下一步可以先做：${guidance.action}。相关方案和结论仍需人工核实后再确认。`;
+    return `${recipient}关于${focus}，建议先把${clarifyingPoints}确认清楚，再给出可执行方案，避免在信息不全时承诺${commitmentBoundary}。下一步可以先做：${guidance.action}。相关方案和结论仍需人工核实后再确认。`;
   }
-  return `${recipient}，关于${focus}，需要先核对${clarifyingPoints}，再判断可执行边界。建议把相关条件、证明材料和复核节点逐项列清楚，不用未经确认的历史信息替代本轮事实，也不在信息不足时承诺${commitmentBoundary}。下一步建议先完成：${guidance.action}。关键条件确认后，我再把方案和依据整理出来供人工确认。`;
+  return `${recipient}关于${focus}，需要先核对${clarifyingPoints}，再判断可执行边界。建议把相关条件、证明材料和复核节点逐项列清楚，不用未经确认的历史信息替代本轮事实，也不在信息不足时承诺${commitmentBoundary}。下一步建议先完成：${guidance.action}。关键条件确认后，我再把方案和依据整理出来供人工确认。`;
 }
 
 export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = [], providedSignalAnalysis?: SalesSignalAnalysis, domain: AdvisorDomain = "cnas"): AdvisorAnalysis {
@@ -544,7 +546,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, guidance, semanticSignals),
     detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, guidance, semanticSignals)
   } satisfies Record<ReplyMode, string>;
-  return {
+  const analysis = {
     detectedIntents,
     primaryIntent,
     secondaryIntents,
@@ -565,7 +567,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     replies,
     recommendedAction: guidance.action,
     recommendedArsenalIds: arsenalIds
-  };
+  } satisfies AdvisorAnalysis;
+  assertAdvisorCustomerFacingBoundary(analysis, { customerId: customer.id });
+  return analysis;
 }
 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
@@ -655,7 +659,9 @@ export async function analyzeCustomer(input: { customerId: string; communication
     localAnalysis
   });
   const providerLeakage = unauthorizedDomainTerms(entrypoint.analysis, input.communication, domain);
-  return providerLeakage.length ? localAnalysis : entrypoint.analysis;
+  const selectedAnalysis = providerLeakage.length ? localAnalysis : entrypoint.analysis;
+  assertAdvisorCustomerFacingBoundary(selectedAnalysis, { businessPackId, customerId: customer.id });
+  return selectedAnalysis;
 }
 
 export async function saveBattleRecord(input: {
@@ -670,6 +676,9 @@ export async function saveBattleRecord(input: {
   followUpAt: string;
 }) {
   const businessPackId = await resolveBusinessPackId(input.businessPackId);
+  assertCustomerFacingContent(input.finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
+  assertCustomerFacingContent(input.actionTaken, { businessPackId, customerId: input.customerId }, "Action Log customer-facing action copy");
+  assertCustomerFacingContent(input.nextAction, { businessPackId, customerId: input.customerId }, "Action Log next action copy");
   const analysis = await analyzeCustomer({ customerId: input.customerId, communication: input.originalCommunication, businessPackId });
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {
