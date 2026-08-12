@@ -89,6 +89,8 @@ select:focus, textarea:focus, input:focus { border-color: var(--brand-2); box-sh
 .state-message.loading { background: var(--warn); }
 .state-message.error { color: var(--danger); background: #fff0ee; }
 .state-message.success { color: #14523b; background: var(--soft); }
+.state-message.idle { color: #536159; background: #f3f5f3; }
+.state-message.pending { color: #684b12; background: #fff6dc; }
 .customer-context-nav { display: grid; gap: 0; border-bottom: 1px solid var(--line); background: #fff; }
 .customer-context-identity { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 9px 12px 8px; }
 .customer-context-identity > div { display: flex; align-items: baseline; gap: 7px; min-width: 0; color: var(--muted); font-size: 11px; }
@@ -227,6 +229,7 @@ select:focus, textarea:focus, input:focus { border-color: var(--brand-2); box-sh
 .advisor-generate-row, .advisor-record-row, .advisor-reply-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .advisor-generate-row > span, .advisor-record-row > span, .operation-order { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .advisor-generate-row .primary-action { flex: 0 0 auto; min-width: 230px; }
+.advisor-generation-state { min-height: 37px; margin: 0; }
 
 .advisor-focus-reply { border: 1px solid #cfd9d2 !important; background: #fff; }
 .advisor-focus-reply .section-heading h2 { color: var(--brand); }

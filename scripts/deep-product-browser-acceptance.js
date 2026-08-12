@@ -150,6 +150,75 @@ async function generateAndVerifyAdvisorAnalysis(page, customerId, communication,
   if (await page.locator(".advisor-focus-material button").filter({ hasText: "已加入本次记录" }).count()) throw new Error(`recommended materials were auto-recorded as used for ${customerId}`);
 }
 
+async function expectAdvisorLifecycle(page, state) {
+  const lifecycle = page.getByTestId("advisor-generation-state");
+  await lifecycle.waitFor({ state: "visible", timeout: 15000 });
+  const deadline = Date.now() + 15000;
+  let actual = await lifecycle.getAttribute("data-state");
+  while (actual !== state && Date.now() < deadline) {
+    await delay(20);
+    actual = await lifecycle.getAttribute("data-state");
+  }
+  if (actual !== state) throw new Error(`Advisor generation lifecycle mismatch: expected ${state}, received ${actual}`);
+}
+
+async function verifyAdvisorGenerationLifecycle(page, analysisRequests) {
+  const customerId = "sales-lead-001";
+  const businessPackId = "bp-sales-sample";
+  const messages = ["我担心品质不稳定。", "交期靠谱吗？", "老板还没定。"];
+  const input = page.getByLabel("客户问题或沟通内容");
+  const button = page.locator("button.primary-action");
+
+  for (const message of messages) {
+    const requestCount = analysisRequests.length;
+    await input.fill(message);
+    await expectAdvisorLifecycle(page, "dirty");
+    await expectVisible(page, "新内容尚未生成");
+    if (analysisRequests.length !== requestCount) throw new Error("editing Advisor input triggered analysis before submission");
+    if (!await button.isEnabled()) throw new Error("Advisor generation button was disabled in DIRTY state");
+    if (await page.getByText("正在分析当前客户信息", { exact: false }).count()) throw new Error("DIRTY state was presented as LOADING");
+    if (await page.locator(".advisor-focus-judgement article").count()) throw new Error("DIRTY state retained an old AI judgement");
+    if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("DIRTY state retained an old recommended reply");
+
+    let releaseRequest;
+    let markRequestStarted;
+    const requestGate = new Promise(resolve => { releaseRequest = resolve; });
+    const requestStarted = new Promise(resolve => { markRequestStarted = resolve; });
+    await page.route("**/api/battle/analyze", async route => {
+      const body = route.request().postDataJSON();
+      if (body.communication !== message) {
+        await route.continue();
+        return;
+      }
+      markRequestStarted();
+      await requestGate;
+      await route.continue();
+    });
+
+    const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === message);
+    await button.click({ noWaitAfter: true });
+    await requestStarted;
+    await expectAdvisorLifecycle(page, "loading");
+    await expectVisible(page, "请求已提交，正在分析当前客户信息");
+    if (await button.isEnabled()) throw new Error("Advisor generation button remained enabled in LOADING state");
+    if ((await button.innerText()).trim() !== "正在生成……") throw new Error("Advisor generation button did not expose LOADING feedback");
+    if (analysisRequests.length !== requestCount + 1) throw new Error("Advisor LOADING state did not correspond to exactly one request");
+    releaseRequest();
+
+    const response = await responsePromise;
+    const payload = await response.json();
+    if (!response.ok()) throw new Error(`Advisor lifecycle request failed: ${response.status()}`);
+    await expectAdvisorLifecycle(page, "success");
+    await expectVisible(page, "参谋分析完成，已根据当前内容生成");
+    if (!await button.isEnabled()) throw new Error("Advisor generation button did not recover after SUCCESS");
+    if (payload.analysis?.summary !== message) throw new Error("Advisor SUCCESS applied a response for another message");
+    if (payload.analysis?.grounding?.customerId !== customerId || payload.analysis?.grounding?.businessPackId !== businessPackId) throw new Error("Advisor SUCCESS applied a response for another customer context");
+    if (!await page.getByLabel("人工编辑回复").inputValue()) throw new Error("Advisor SUCCESS did not render a recommended reply");
+    if (await page.locator(".advisor-focus-material article").count() !== 3) throw new Error("Advisor SUCCESS did not restore three recommended materials");
+    await page.unroute("**/api/battle/analyze");
+  }
+}
+
 async function verifySalesReplyModeIsolation(page) {
   const staleScenarioTerms = ["自备料", "整单成本", "急单"];
   const internalAnalysisTerms = ["客户当前状态", "沟通策略", "风险判断", "成交可能性", "推荐资料"];
@@ -220,25 +289,38 @@ async function verifyDelayedSameCustomerReplyIsRejected(page) {
   await page.unroute("**/api/battle/analyze");
 }
 
-async function verifyFailedRequestDoesNotRestoreOldReply(page) {
+async function verifyFailedRequestDoesNotRestoreOldReply(page, mutationRequests) {
   const failedMessage = "失败请求不得恢复上一轮回复";
+  const recordRequestCount = mutationRequests.filter(url => url.endsWith("/api/battle/record")).length;
   await page.route("**/api/battle/analyze", async route => {
     const body = route.request().postDataJSON();
     if (body.communication === failedMessage) {
+      await delay(250);
       await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "test-only analysis failure" }) });
       return;
     }
     await route.continue();
   });
   await page.getByLabel("客户问题或沟通内容").fill(failedMessage);
+  await expectAdvisorLifecycle(page, "dirty");
   if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("failed-request setup did not invalidate the previous reply");
   expectedAnalysisFailurePages.add(page);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
-  await expectVisible(page, "test-only analysis failure");
+  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click({ noWaitAfter: true });
+  await expectAdvisorLifecycle(page, "loading");
+  await expectAdvisorLifecycle(page, "error");
+  await expectVisible(page, "生成失败，请重试");
   expectedAnalysisFailurePages.delete(page);
+  const retryButton = page.getByRole("button", { name: "重新生成", exact: true });
+  if (!await retryButton.isEnabled()) throw new Error("failed analysis did not expose a retry action");
   if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("failed analysis restored a previous reply");
   if (await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-valid") !== "false") throw new Error("failed analysis left the reply context valid");
+  if (mutationRequests.filter(url => url.endsWith("/api/battle/record")).length !== recordRequestCount) throw new Error("failed analysis wrote an Action Log record");
   await page.unroute("**/api/battle/analyze");
+
+  const retryResponse = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === failedMessage);
+  await retryButton.click();
+  if (!(await retryResponse).ok()) throw new Error("Advisor retry did not complete successfully");
+  await expectAdvisorLifecycle(page, "success");
 }
 
 async function verifyStaleAnalysisResponseIsRejected(page) {
@@ -461,6 +543,7 @@ async function main() {
     await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=sales-lead-001`, { waitUntil: "networkidle" });
     await expectCustomerContext(page, "sales-lead-001");
     await traverseFocusedModules(page, "sales-lead-001");
+    await verifyAdvisorGenerationLifecycle(page, analysisRequests);
     await generateAndVerifyAdvisorAnalysis(page, "sales-lead-001", "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？", analysisRequests);
     await page.getByLabel("切换客户").selectOption("sales-lead-002");
     await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-002" && url.searchParams.get("businessPackId") === "bp-sales-sample");
@@ -477,7 +560,7 @@ async function main() {
     await expectCustomerContext(page, "sales-lead-001");
     await generateAndVerifyAdvisorAnalysis(page, "sales-lead-001", "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？", analysisRequests);
     await verifyDelayedSameCustomerReplyIsRejected(page);
-    await verifyFailedRequestDoesNotRestoreOldReply(page);
+    await verifyFailedRequestDoesNotRestoreOldReply(page, mutationRequests);
 
     await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
@@ -527,6 +610,11 @@ async function main() {
       analysisReplyIdentityConsistencyVerified: true,
       replyContextKeyVerified: true,
       salesReplyModeIsolationVerified: true,
+      advisorGenerationDirtyStateVerified: true,
+      advisorGenerationLoadingStateVerified: true,
+      advisorGenerationSuccessStateVerified: true,
+      advisorGenerationErrorStateVerified: true,
+      advisorRepeatedGenerationVerified: true,
       sameCustomerNewMessageInvalidationVerified: true,
       delayedSameCustomerReplyRejected: true,
       failedRequestDoesNotRestoreOldReply: true,

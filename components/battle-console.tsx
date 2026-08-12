@@ -17,6 +17,16 @@ const modes: Array<{ id: ReplyMode; label: string; hint: string }> = [
   { id: "detailed", label: "详细", hint: "完整说明，不含内部分析" }
 ];
 
+type AdvisorGenerationState = "idle" | "dirty" | "loading" | "success" | "error";
+
+const advisorGenerationMessages: Record<AdvisorGenerationState, string> = {
+  idle: "当前内容尚未生成。点击生成后，系统才会开始分析。",
+  dirty: "新内容尚未生成。请点击“生成 AI 判断和推荐回复”。",
+  loading: "请求已提交，正在分析当前客户信息，请稍候……",
+  success: "参谋分析完成，已根据当前内容生成判断、回复和推荐资料。",
+  error: "生成失败，请重试。当前客户数据和作战记录未被修改。"
+};
+
 function SidebarWorkbenchHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return <header className="golden-header sidebar-workbench-header">
     <div>
@@ -345,6 +355,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [advisorGenerationState, setAdvisorGenerationState] = useState<AdvisorGenerationState>("idle");
   const [arsenalQuery, setArsenalQuery] = useState("");
   const [arsenalScenario, setArsenalScenario] = useState<ArsenalScenario>("全部");
   const [expandedArsenalId, setExpandedArsenalId] = useState("");
@@ -440,6 +451,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setNotice("");
     setError("");
     setBusy(false);
+    setAdvisorGenerationState("idle");
   }
 
   function updateCommunication(value: string) {
@@ -458,6 +470,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setNotice("");
       setError("");
       setBusy(false);
+      setAdvisorGenerationState("dirty");
     }
     setCommunication(value);
   }
@@ -514,6 +527,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       && activeCustomerIdRef.current === requestCustomerId
       && activeMessageFingerprintRef.current === requestMessageFingerprint;
     setBusy(true);
+    setAdvisorGenerationState("loading");
     setError("");
     setNotice("");
     try {
@@ -540,7 +554,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setRegenerateConfirmed(false);
       setSelectedMaterialIds([]);
       setModule("reply");
-      setNotice("参谋分析完成，三档回复、资料和跟进建议已绑定当前客户。");
+      setAdvisorGenerationState("success");
+      if (!advisorFocus) setNotice("参谋分析完成，三档回复、资料和跟进建议已绑定当前客户。");
     } catch (reason) {
       if (requestIsCurrent()) {
         activeReplyContextBaseRef.current = "";
@@ -549,7 +564,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         setActiveReplyContextBase("");
         setManualReply("");
         setReplyDirty(false);
-        setError(reason instanceof Error ? reason.message : "参谋分析失败");
+        setError(advisorFocus ? "" : reason instanceof Error ? reason.message : "参谋分析失败");
+        setAdvisorGenerationState("error");
       }
     } finally {
       if (requestIsCurrent()) setBusy(false);
@@ -905,6 +921,34 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope ? `从${analysis.semanticSignals.pilotScope}小范围开始` : intentLabels[item]).join(" / ")
       : "待分析";
     const activeReplyModeHint = modes.find(item => item.id === replyMode)?.hint ?? "";
+    const advisorGenerationTone = advisorGenerationState === "loading"
+      ? "loading"
+      : advisorGenerationState === "success"
+        ? "success"
+        : advisorGenerationState === "error"
+          ? "error"
+          : advisorGenerationState === "dirty"
+            ? "pending"
+            : "idle";
+    const emptyJudgementHeading = advisorGenerationState === "loading"
+      ? "正在生成 AI 判断"
+      : advisorGenerationState === "error"
+        ? "生成失败，可重新尝试"
+        : advisorGenerationState === "dirty"
+          ? "新内容待分析"
+          : "当前内容待生成";
+    const emptyJudgementHint = advisorGenerationState === "loading"
+      ? "正在分析当前客户信息，完成后会在这里展示判断。"
+      : advisorGenerationState === "error"
+        ? "本次生成未完成，请使用上方按钮重新生成。"
+        : advisorGenerationState === "dirty"
+          ? "新内容尚未生成；点击上方按钮后才会开始分析。"
+          : "点击上方按钮后，展示客户意图、状态、核心顾虑和沟通策略。";
+    const emptyMaterialHint = advisorGenerationState === "loading"
+      ? "正在生成当前客户判断，完成后再推荐资料。"
+      : advisorGenerationState === "error"
+        ? "本次生成失败；重新生成成功后再推荐资料。"
+        : "请先生成当前客户判断，再推荐资料。";
     return <main className="shell advisor-focus-shell" data-business-pack-id={packId} data-channel={channel}>
       <SidebarWorkbenchHeader eyebrow="MarketClaw 参谋部" title="现在怎么判断、怎么回复？" description="围绕当前客户确认推荐回复和下一步；系统不会自动发送消息。" />
 
@@ -932,17 +976,18 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
               <div className="advisor-question-block">
                 <div className="advisor-question-label"><span>先确认本轮问题，再生成判断和建议。</span></div>
                 <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} aria-label="客户问题或沟通内容" />
-                <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成 AI 判断和推荐回复"}</button></div>
+                <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在生成……" : advisorGenerationState === "error" ? "重新生成" : regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成 AI 判断和推荐回复"}</button></div>
+                <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div>
               </div>
 
               <section className="advisor-focus-judgement">
-                <div className="section-heading"><small>B / AI 判断</small><h2>{analysis ? "这个客户现在怎么判断" : "等待 AI 判断"}</h2></div>
+                <div className="section-heading"><small>B / AI 判断</small><h2>{analysis ? "这个客户现在怎么判断" : emptyJudgementHeading}</h2></div>
               {analysis ? <div className="analysis-grid compact-analysis">
                 <article><small>客户意图</small><p>{intentSummary}</p></article>
                 <article><small>当前状态</small><p>{customerStateLabel(analysis.customerState)}</p></article>
                 <article><small>核心顾虑</small><p>{analysis.realNeed}</p></article>
                 <article><small>沟通策略</small><p>{analysis.strategy}</p></article>
-              </div> : <p className="empty-hint">生成后展示客户意图、状态、核心顾虑和沟通策略。</p>}
+              </div> : <p className="empty-hint">{emptyJudgementHint}</p>}
               </section>
 
               <section className="advisor-reply-output">
@@ -982,12 +1027,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                     <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>
                   </div>
                 </details>
-              </article>)}</div> : <p className="empty-hint">完成当前问题分析后，这里只显示最适合推进的 3 份资料。</p>}
+              </article>)}</div> : <p className="empty-hint">{emptyMaterialHint}</p>}
             </section>
           </aside>
         </div>
 
-        {busy ? <div className="state-message loading">正在处理当前客户内容。</div> : null}
         {error ? <div className="state-message error">{error}</div> : null}
         {notice ? <div className="state-message success">{notice}</div> : null}
       </section>
