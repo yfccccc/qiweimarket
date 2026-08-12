@@ -2,6 +2,7 @@ node_modules/
 .npm-cache/
 .local-postgres/
 .next/
+.next-*/
 out/
 .env
 .env.*

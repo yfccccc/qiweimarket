@@ -19,6 +19,16 @@
     "incremental": true,
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next-auth-mode-acceptance/types/**/*.ts",
+    ".next-browser-acceptance/types/**/*.ts",
+    ".next-http-acceptance-run1/types/**/*.ts",
+    ".next-http-acceptance-run2/types/**/*.ts",
+    ".next-project-arena-sequence3/types/**/*.ts"
+  ],
   "exclude": ["node_modules"]
 }

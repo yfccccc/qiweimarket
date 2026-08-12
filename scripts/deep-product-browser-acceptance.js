@@ -46,7 +46,7 @@ function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
   const child = spawn(process.execPath, [next, "dev", "--turbo", "-H", "127.0.0.1", "-p", port], {
     cwd: root,
-    env: { ...process.env, AUTH_MODE: "test" },
+    env: { ...process.env, AUTH_MODE: "test", MARKETCLAW_NEXT_DIST_DIR: ".next-browser-acceptance" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   child.output = "";
@@ -334,6 +334,36 @@ async function traverseFocusedModules(page, customerId) {
   }
 }
 
+async function verifyMissingCustomerContextFailsClosed(page, mutationRequests) {
+  const routes = [
+    ["advisor", ".advisor-focus-main"],
+    ["customer-sandbox", ".customer-sandbox-main"],
+    ["arsenal", ".arsenal-focus-main"],
+    ["action-log", ".action-log-main"]
+  ];
+  const mutationCount = mutationRequests.length;
+  for (const [route, forbiddenContent] of routes) {
+    await page.goto(`${baseUrl}/wecom-sidebar/${route}?businessPackId=bp-sales-sample`, { waitUntil: "networkidle" });
+    await page.getByTestId("missing-customer-context").waitFor({ state: "visible", timeout: 15000 });
+    await expectVisible(page, "无法确认当前客户");
+    await expectVisible(page, "请选择客户");
+    if (await page.locator(forbiddenContent).count()) throw new Error(`${route} rendered customer module content without customerId`);
+    if (await page.locator("nav.customer-context-nav").count()) throw new Error(`${route} rendered customer navigation without customerId`);
+    if (await page.getByLabel("选择当前客户").inputValue() !== "") throw new Error(`${route} silently selected a customer`);
+  }
+  if (mutationRequests.length !== mutationCount) throw new Error("missing customerId triggered Advisor, draft, or Action Log mutation");
+
+  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=not-a-customer`, { waitUntil: "networkidle" });
+  await page.getByTestId("invalid-customer-context").waitFor({ state: "visible", timeout: 15000 });
+  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=sales-lead-001`, { waitUntil: "networkidle" });
+  await page.getByTestId("invalid-customer-context").waitFor({ state: "visible", timeout: 15000 });
+
+  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample`, { waitUntil: "networkidle" });
+  await page.getByLabel("选择当前客户").selectOption("sales-lead-001");
+  await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001");
+  await expectCustomerContext(page, "sales-lead-001");
+}
+
 async function main() {
   fs.mkdirSync(artifactDir, { recursive: true });
   const app = startApp();
@@ -345,13 +375,16 @@ async function main() {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 480, height: 1400 } });
     const analysisRequests = [];
+    const mutationRequests = [];
     page.on("console", message => {
       if (message.type() === "error" && !expectedAnalysisFailurePages.has(page)) consoleErrors.push(message.text());
     });
     page.on("request", request => {
+      if (request.method() === "POST" && ["/api/battle/analyze", "/api/channel/draft", "/api/battle/record"].some(route => request.url().endsWith(route))) mutationRequests.push(request.url());
       if (!request.url().endsWith("/api/battle/analyze") || request.method() !== "POST") return;
       analysisRequests.push(request.postDataJSON());
     });
+    await verifyMissingCustomerContextFailsClosed(page, mutationRequests);
     const crossPackDraft = await page.request.post(`${baseUrl}/api/channel/draft`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-cnas-sample", customerId: "customer-deep", content: "cross pack draft must be rejected" } });
     if (crossPackDraft.status() !== 400) throw new Error(`cross-BusinessPack draft context was not rejected: ${crossPackDraft.status()}`);
     const invalidPackAnalysis = await page.request.post(`${baseUrl}/api/battle/analyze`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-invalid", customerId: "lead-001", communication: "invalid pack must not fall back" } });
@@ -391,7 +424,7 @@ async function main() {
       actionLogPage: { path: "/wecom-sidebar/action-log", heading: "MarketClaw 作战记录" }
     };
     for (const route of Object.values(moduleRoutes)) {
-      await page.goto(`${baseUrl}${route.path}`, { waitUntil: "networkidle" });
+      await page.goto(`${baseUrl}${route.path}?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
       await expectVisible(page, route.heading);
       const customerContextNav = page.locator("nav.customer-context-nav");
       await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
@@ -503,6 +536,14 @@ async function main() {
       saveRecordRequestCustomerBindingVerified: true,
       crossBusinessPackDraftRejected: true,
       invalidBusinessPackFallbackRejected: true,
+      missingCustomerAdvisorFailsClosed: true,
+      missingCustomerSandboxFailsClosed: true,
+      missingCustomerArsenalFailsClosed: true,
+      missingCustomerActionLogFailsClosed: true,
+      missingCustomerMutationCount: 0,
+      invalidCustomerFailsClosed: true,
+      crossPackCustomerFailsClosed: true,
+      legalCustomerSelectionPreserved: true,
       replyEditStatePreserved: true,
       dirtyReplyOverwriteGuarded: true,
       materialCustomerMatchVerified: true,
@@ -525,12 +566,12 @@ async function main() {
     fs.writeFileSync(path.join(artifactDir, "cnas-deep-browser-acceptance.json"), `${JSON.stringify(report, null, 2)}\n`);
     console.log(JSON.stringify(report, null, 2));
   } finally {
-    if (browser) await browser.close();
+    if (browser) await Promise.race([browser.close(), delay(5000)]);
     await stopApp(app);
   }
 }
 
-main().catch(error => {
+main().then(() => process.exit(0)).catch(error => {
   console.error(error);
-  process.exitCode = 1;
+  process.exit(1);
 });

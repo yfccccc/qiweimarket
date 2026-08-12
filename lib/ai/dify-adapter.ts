@@ -723,9 +723,9 @@ export async function runDifyAdvisorEntrypoint(input: DifyAdvisorEntrypointInput
     conversationSummary: input.communication.trim().slice(0, 500),
     recentMessagesRedacted: input.communication.trim() ? [{ role: "customer", content: input.communication.trim().slice(0, 500) }] : [],
     customerSnapshotRedacted: {
-      stage: input.customer.stage,
-      need: input.customer.coreNeed,
-      blockers: input.customer.obstacle ? [input.customer.obstacle] : []
+      stage: `根据此前记录：${input.customer.stage}`,
+      need: `根据此前记录的历史核心需求：${input.customer.coreNeed}`,
+      blockers: input.customer.obstacle ? [`根据此前记录的历史障碍：${input.customer.obstacle}`] : []
     },
     customerId: input.customer.id,
     outputSchemaVersion: DIFY_OUTPUT_SCHEMA_VERSION

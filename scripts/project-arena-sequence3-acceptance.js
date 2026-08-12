@@ -299,6 +299,7 @@ async function main() {
     DATABASE_URL: scratchDatabaseUrl.toString(),
     AUTH_MODE: "test",
     NODE_ENV: "development",
+    MARKETCLAW_NEXT_DIST_DIR: ".next-project-arena-sequence3",
     ARENA_KNOWLEDGE_STORAGE_ROOT: fixtureRoot
   };
   let app;

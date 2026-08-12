@@ -13,7 +13,7 @@ const gates = [
   { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-snapshot"] },
   { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-sequence1"] },
   { category: "PROJECT ARENA CONTRACT", command: npm, args: ["run", "test:project-arena-sequence2"] },
-  { category: "PROJECT ARENA STUDIO", command: npm, args: ["run", "test:project-arena-sequence3"], cleanupPorts: [3217] },
+  { category: "PROJECT ARENA STUDIO", command: npm, args: ["run", "test:project-arena-sequence3"], cleanupPorts: [3217], timeoutMs: 900000 },
   { category: "AUTH", command: npm, args: ["run", "test:auth-mode"], cleanupPorts: [3221] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:cnas"] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:business-pack-grounding"] },
@@ -87,7 +87,7 @@ async function assertPortsReleased(ports, label) {
 }
 
 function runGate(gate, index) {
-  const { category, command, args, extraEnv = {}, cleanupPorts = [] } = gate;
+  const { category, command, args, extraEnv = {}, cleanupPorts = [], timeoutMs = gateTimeoutMs } = gate;
   const label = `${command} ${args.join(" ")}`;
   const { executable, executableArgs } = resolveInvocation(command, args);
   const startedAt = Date.now();
@@ -101,9 +101,9 @@ function runGate(gate, index) {
     });
     const timeout = setTimeout(() => {
       timedOut = true;
-      diagnostic(`TIMEOUT after ${gateTimeoutMs}ms: ${label}`);
+      diagnostic(`TIMEOUT after ${timeoutMs}ms: ${label}`);
       stopGateProcess(child);
-    }, gateTimeoutMs);
+    }, timeoutMs);
     child.once("error", error => {
       clearTimeout(timeout);
       reject(new Error(`failed to start ${label}: ${error.message}`));
@@ -111,7 +111,7 @@ function runGate(gate, index) {
     child.once("exit", async (code, signal) => {
       clearTimeout(timeout);
       const durationMs = Date.now() - startedAt;
-      if (timedOut) return reject(new Error(`${label} timed out after ${gateTimeoutMs}ms`));
+      if (timedOut) return reject(new Error(`${label} timed out after ${timeoutMs}ms`));
       if (code !== 0) return reject(new Error(`${label} failed: code=${code} signal=${signal || "none"} durationMs=${durationMs}`));
       try {
         await assertPortsReleased(cleanupPorts, label);

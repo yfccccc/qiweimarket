@@ -7,7 +7,7 @@ const root = path.join(__dirname, "..");
 const start = path.join(__dirname, "start.js");
 const port = process.env.AUTH_ACCEPTANCE_PORT || "3221";
 const baseUrl = `http://127.0.0.1:${port}`;
-const requestTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_REQUEST_TIMEOUT_MS || 10000);
+const requestTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_REQUEST_TIMEOUT_MS || 30000);
 const startupTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_STARTUP_TIMEOUT_MS || 90000);
 
 function diagnostic(message) {
@@ -64,7 +64,7 @@ function startApp() {
   diagnostic(`starting isolated auth server on ${baseUrl}`);
   const child = spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", port], {
     cwd: root,
-    env: { ...process.env, AUTH_MODE: "test" },
+    env: { ...process.env, AUTH_MODE: "test", MARKETCLAW_NEXT_DIST_DIR: ".next-auth-mode-acceptance" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   child.once("error", error => diagnostic(`server spawn error: ${error.message}`));

@@ -19,7 +19,7 @@ const forbidden = [
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
-    if (entry.name === ".git" || entry.name === ".next" || entry.name === "node_modules") return [];
+    if (entry.name === ".git" || entry.name.startsWith(".next") || entry.name === "node_modules") return [];
     if (entry.isDirectory()) return walk(full);
     return [full];
   });

@@ -1,4 +1,5 @@
 const fs = require("node:fs");
+const net = require("node:net");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
@@ -11,6 +12,41 @@ const fixtureFollowUpAt = "2026-08-05T02:00:00.000Z";
 const artifactDir = path.join(root, "acceptance-artifacts");
 const reportPath = path.join(artifactDir, "local-http-acceptance.json");
 const prisma = new PrismaClient();
+let serverGeneration = 0;
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function portAvailable() {
+  return new Promise(resolve => {
+    const server = net.createServer();
+    server.unref();
+    server.once("error", () => resolve(false));
+    server.listen({ host: "127.0.0.1", port: Number(port), exclusive: true }, () => server.close(() => resolve(true)));
+  });
+}
+
+function listeningPids() {
+  if (process.platform !== "win32") return [];
+  const result = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8", timeout: 10000 });
+  if (result.status !== 0) return [];
+  return String(result.stdout || "").split(/\r?\n/).flatMap(line => {
+    const fields = line.trim().split(/\s+/);
+    if (fields.length < 5 || fields[3] !== "LISTENING") return [];
+    const localPort = Number(fields[1].match(/:(\d+)$/)?.[1]);
+    return localPort === Number(port) ? [Number(fields[4])] : [];
+  }).filter(Number.isInteger);
+}
+
+async function waitUntil(check, timeoutMs, description) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return;
+    await delay(250);
+  }
+  throw new Error(`Timed out waiting for ${description}`);
+}
 
 async function snapshotRealSalesCustomer() {
   const customer = await prisma.customer.findUniqueOrThrow({ where: { id: "lead-001" } });
@@ -35,13 +71,19 @@ async function setupFixture() {
   } });
 }
 
-function startApp() {
+async function startApp() {
+  if (!await portAvailable()) throw new Error(`Refusing to start: 127.0.0.1:${port} is already owned by another process`);
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
-  const mode = process.env.HTTP_ACCEPTANCE_USE_START === "1" ? "start" : "dev";
-  const args = [next, mode, "-H", "127.0.0.1", "-p", port];
-  if (mode === "dev" && process.env.HTTP_ACCEPTANCE_TURBO === "1") args.splice(2, 0, "--turbo");
-  const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, AUTH_MODE: "test" }, stdio: ["ignore", "pipe", "pipe"] });
+  serverGeneration += 1;
+  const distDir = `${process.env.MARKETCLAW_NEXT_DIST_DIR || ".next-http-acceptance"}-run${serverGeneration}`;
+  const child = spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", port], {
+    cwd: root,
+    env: { ...process.env, AUTH_MODE: "test", MARKETCLAW_NEXT_DIST_DIR: distDir },
+    stdio: ["ignore", "pipe", "pipe"]
+  });
   child._output = "";
+  child._ownedListenerPids = new Set();
+  child._distDir = distDir;
   child.stdout?.on("data", chunk => { child._output += chunk.toString(); });
   child.stderr?.on("data", chunk => { child._output += chunk.toString(); });
   return child;
@@ -53,31 +95,50 @@ async function waitForApp(child) {
     try {
       const response=await fetch(baseUrl);
       last = `${response.status} ${response.statusText}`;
-      if (response.ok) return;
+      if (response.ok) {
+        for (const pid of listeningPids()) child._ownedListenerPids.add(pid);
+        if (process.platform === "win32" && child._ownedListenerPids.size === 0) throw new Error(`Ready server has no attributable listener on ${port}`);
+        return;
+      }
       last += ` ${String(await response.text()).slice(0, 240)}`;
     } catch (error) {
       last = error instanceof Error ? error.message : "FETCH_FAILED";
     }
-    await new Promise(resolve=>setTimeout(resolve,500));
+    await delay(500);
   }
   throw new Error(`本地应用未在预期时间内启动: ${last}\n${child?._output || ""}`);
 }
 async function stopApp(child) {
-  if (!child || child.exitCode !== null) return;
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
-  else child.kill("SIGTERM");
-  await Promise.race([new Promise(resolve=>child.once("exit",resolve)),new Promise(resolve=>setTimeout(resolve,3000))]);
+  if (!child) return;
+  if (child.exitCode === null) child.kill("SIGTERM");
+  try {
+    await waitUntil(async () => child.exitCode !== null && await portAvailable(), 10000, `graceful shutdown of pid ${child.pid}`);
+  } catch {
+    if (process.platform === "win32" && child.exitCode === null) {
+      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
+    } else if (child.exitCode === null) {
+      child.kill("SIGKILL");
+    }
+    const currentListeners = listeningPids();
+    for (const listenerPid of currentListeners) {
+      if (!child._ownedListenerPids.has(listenerPid)) {
+        throw new Error(`Refusing to terminate unowned listener pid ${listenerPid} on ${port}`);
+      }
+      spawnSync("taskkill", ["/pid", String(listenerPid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
+    }
+    await waitUntil(portAvailable, 10000, `listener release on 127.0.0.1:${port}`);
+  }
   child.stdout?.destroy();
   child.stderr?.destroy();
 }
 async function fetchWithRetry(url, options) {
   let lastError;
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
     try {
       return await fetch(url, options);
     } catch (error) {
       lastError = error;
-      await new Promise(resolve => setTimeout(resolve, 600));
+      await delay(500);
     }
   }
   throw lastError;
@@ -85,7 +146,7 @@ async function fetchWithRetry(url, options) {
 async function json(url, options) { const response=await fetchWithRetry(`${baseUrl}${url}`,options); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`); return payload; }
 
 async function verifyRoutes(child) {
-  const routes=["/","/wecom-sidebar/advisor","/wecom-sidebar/arsenal","/wecom-sidebar/customer-sandbox","/wecom-sidebar/action-log","/wecom-sidebar/cnas","/wecom-sidebar/cnas-sales?t=v0111"];
+  const routes=["/","/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/arsenal?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/customer-sandbox?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/action-log?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/cnas","/wecom-sidebar/cnas-sales?t=v0111"];
   const focusedShells = {
     "/wecom-sidebar/advisor": "advisor-focus-shell",
     "/wecom-sidebar/arsenal": "arsenal-focus-shell",
@@ -98,7 +159,7 @@ async function verifyRoutes(child) {
       response=await fetchWithRetry(`${baseUrl}${route}`,{redirect:"manual"});
       html=await response.text();
       if(response.status===200 && html.includes("MarketClaw")) break;
-      await new Promise(resolve=>setTimeout(resolve,500));
+      await delay(500);
     }
     if(response.status!==200 || !html.includes("MarketClaw")) throw new Error(`${route} 不是可用产品页面: ${response.status}\n${child?._output || "NO_SERVER_OUTPUT"}`);
     if(route.startsWith("/wecom-sidebar")) {
@@ -128,9 +189,9 @@ async function runScenario() {
 async function main() {
   fs.mkdirSync(artifactDir,{recursive:true}); let app; let scenario; const leadBaseline=await snapshotRealSalesCustomer();
   try {
-    await setupFixture(); app=startApp();
-    await waitForApp(app); await verifyRoutes(app); scenario=await runScenario(); await stopApp(app); app=startApp(); await waitForApp(app);
-    const restarted=await json(`/api/state?businessPackId=${businessPackId}`);
+    await setupFixture(); app=await startApp();
+    await waitForApp(app); await verifyRoutes(app); scenario=await runScenario(); await stopApp(app); app=await startApp(); await waitForApp(app);
+    const restarted=await json(`/api/state?businessPackId=${businessPackId}`, { cache: "no-store" });
     const persistedRecord = restarted.records.find(record=>record.id===scenario.recordId);
     if(!persistedRecord || new Date(persistedRecord.followUpAt).toISOString()!==fixtureFollowUpAt || !restarted.customers.some(customer=>customer.id===scenario.customerId && customer.lastCommunication===scenario.communication)) throw new Error("刷新或重启持久化失败");
     const foreignLeak=await prisma.arsenalItem.count({where:{businessPackId:{not:businessPackId},title:{contains:"CNAS"}}}); if(foreignLeak!==0) throw new Error(`CNAS 跨业务包泄漏: ${foreignLeak}`);

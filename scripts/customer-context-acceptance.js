@@ -24,9 +24,14 @@ for (const route of pageRoutes) {
 for (const marker of [
   "initialCustomerId?: string | null",
   "requestedInitialCustomerId",
+  "requiresTrustedCustomerContext",
+  "missingCustomerContext",
   "explicitInvalidCustomer",
+  "missing-customer-context",
   "invalid-customer-context",
-  "当前客户不存在或不可访问",
+  "无法确认当前客户",
+  "当前入口没有可信 customerId",
+  "系统不会自动选择第一位客户",
   "系统不会自动切换到其他客户",
   "useRouter",
   "usePathname",
@@ -41,8 +46,9 @@ for (const marker of [
   assert.ok(consoleSource.includes(marker), `BattleConsole missing customer context marker: ${marker}`);
 }
 
-assert.ok(consoleSource.includes("explicitInvalidCustomer ? undefined"), "invalid customerId must not fall back to customers[0]");
-assert.ok(consoleSource.includes("(!requestedInitialCustomerId ? state.customers[0] : undefined)"), "customers[0] fallback must be limited to no explicit customerId");
+assert.ok(consoleSource.includes("explicitInvalidCustomer || missingCustomerContext"), "invalid or missing customerId must not fall back to customers[0]");
+assert.ok(consoleSource.includes("!requiresTrustedCustomerContext && !requestedInitialCustomerId ? state.customers[0] : undefined"), "customers[0] fallback must be unavailable to focused sales workbenches");
+assert.ok(consoleSource.includes("requiresTrustedCustomerContext\n      ? undefined\n      : initialState.customers[0]"), "focused sales workbenches must initialize without a customer when customerId is missing");
 assert.ok(consoleSource.includes("const [customerId, setCustomerId] = useState(initialCustomer?.id ?? \"\")"), "initial state must use validated initial customer");
 assert.ok(consoleSource.includes("activeCustomerIdRef.current === requestCustomerId"), "analysis response must remain bound to the active customer");
 assert.ok(consoleSource.includes("analysisRequestSequenceRef.current === requestSequence"), "superseded analysis responses must be rejected");
@@ -123,6 +129,11 @@ async function main() {
         customerSwitchUpdatesUrl: true,
         refreshAfterSwitchPreservesCustomerId: true,
         invalidCustomerIdDoesNotFallback: true,
+        missingCustomerIdDoesNotFallback: true,
+        missingCustomerAdvisorFailsClosed: true,
+        missingCustomerSandboxFailsClosed: true,
+        missingCustomerArsenalFailsClosed: true,
+        missingCustomerActionLogFailsClosed: true,
         crossBusinessPackCustomerIdRejected: true,
         invalidBusinessPackDoesNotFallback: true,
         fourModuleRegressionMarkersPresent: true,

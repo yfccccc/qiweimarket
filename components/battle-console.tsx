@@ -17,6 +17,16 @@ const modes: Array<{ id: ReplyMode; label: string; hint: string }> = [
   { id: "detailed", label: "详细", hint: "完整说明，不含内部分析" }
 ];
 
+function SidebarWorkbenchHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return <header className="golden-header sidebar-workbench-header">
+    <div>
+      <p className="eyebrow">{eyebrow}</p>
+      <h1>{title}</h1>
+      <p className="sidebar-workbench-description">{description}</p>
+    </div>
+  </header>;
+}
+
 function normalizeReplyMessage(value: string) {
   return value.trim().replace(/\s+/g, " ");
 }
@@ -309,7 +319,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const requestedInitialCustomerId = initialCustomerId?.trim() || "";
-  const initialCustomer = requestedInitialCustomerId ? initialState.customers.find(item => item.id === requestedInitialCustomerId) : initialState.customers[0];
+  const requiresTrustedCustomerContext = advisorFocus || arsenalFocus || customerSandboxFocus || actionLogFocus;
+  const missingCustomerContext = requiresTrustedCustomerContext && !requestedInitialCustomerId;
+  const initialCustomer = requestedInitialCustomerId
+    ? initialState.customers.find(item => item.id === requestedInitialCustomerId)
+    : requiresTrustedCustomerContext
+      ? undefined
+      : initialState.customers[0];
   const explicitInvalidCustomer = Boolean(requestedInitialCustomerId && !initialCustomer);
   const [state, setState] = useState(initialState);
   const [packId, setPackId] = useState(initialState.currentBusinessPack.id);
@@ -341,7 +357,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const analysisRequestSequenceRef = useRef(0);
   const packRequestSequenceRef = useRef(0);
 
-  const customer = explicitInvalidCustomer ? undefined : state.customers.find(item => item.id === customerId) ?? (!requestedInitialCustomerId ? state.customers[0] : undefined);
+  const customer = explicitInvalidCustomer || missingCustomerContext
+    ? undefined
+    : state.customers.find(item => item.id === customerId) ?? (!requiresTrustedCustomerContext && !requestedInitialCustomerId ? state.customers[0] : undefined);
   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
   const recommendedMaterials = useMemo(() => {
     const ids = analysis?.recommendedArsenalIds ?? [];
@@ -652,18 +670,27 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setSelectedMaterialIds(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
   }
 
-  function renderCustomerContextNav(hideIdentity = false) {
+  function renderCustomerContextNav(hideIdentity = false, allowCustomerSwitch = false) {
     return <nav className="customer-context-nav" aria-label="客户作战模块导航" data-current-customer-id={customer?.id || ""}>
-      {!hideIdentity ? <div className="customer-context-identity"><small>当前客户</small><strong>{customer?.name}</strong><span>{customer?.id}</span></div> : null}
-      <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>参谋部</a>
-      <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>客户沙盘</a>
-      <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
-      <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>作战记录</a>
+      {!hideIdentity ? <div className="customer-context-identity">
+        <div><small>当前客户</small><strong>{customer?.name}</strong><span>{customer?.id}</span></div>
+        {allowCustomerSwitch && customer ? <label className="customer-context-switch"><span>切换客户</span><select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label> : null}
+      </div> : null}
+      <div className="customer-context-links">
+        <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>参谋部</a>
+        <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>客户沙盘</a>
+        <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
+        <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>作战记录</a>
+      </div>
     </nav>;
   }
 
-  if (explicitInvalidCustomer) {
-    return <main className="shell"><section className="empty-state" data-testid="invalid-customer-context"><h1>当前客户不存在或不可访问</h1><p>URL 中的 customerId 不属于当前 BusinessPack，系统不会自动切换到其他客户。请返回客户列表或使用有效客户链接。</p></section></main>;
+  if (explicitInvalidCustomer || missingCustomerContext) {
+    return <main className="shell"><section className="empty-state" data-testid={missingCustomerContext ? "missing-customer-context" : "invalid-customer-context"}>
+      <h1>无法确认当前客户</h1>
+      <p>{missingCustomerContext ? "当前入口没有可信 customerId，系统不会自动选择第一位客户，也不会加载参谋判断、客户沙盘、武器使用记录或作战记录。请选择客户后继续。" : "URL 中的 customerId 不存在或不属于当前 BusinessPack，系统不会自动切换到其他客户。请选择有效客户后继续。"}</p>
+      {state.customers.length ? <label className="customer-context-switch"><span>选择客户</span><select value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label> : null}
+    </section></main>;
   }
 
   if (!customer) {
@@ -672,50 +699,35 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
   if (actionLogFocus) {
     return <main className="shell action-log-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <header className="golden-header action-log-focus-header">
-        <div>
-          <p className="eyebrow">MarketClaw 作战记录</p>
-          <h1>知道上次做到哪，今天就从这里继续</h1>
-          <p>这里只记录人工确认后的业务动作；AI 建议会被标成待执行，不会冒充已经发生的客户事实。</p>
-        </div>
-      </header>
+      <SidebarWorkbenchHeader eyebrow="MarketClaw 作战记录" title="上次做到哪，今天从哪里继续？" description="只记录人工确认后的业务动作；AI 建议始终标为待执行。" />
 
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
-      {renderCustomerContextNav()}
+      {renderCustomerContextNav(false, true)}
 
       <section className="action-log-main">
-        <section className="work-section action-log-customer">
-          <div className="section-heading"><small>客户</small><h2>{customer.name}</h2></div>
-          <label>切换客户<select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
+        <section className="work-section action-log-next-card">
+          <div className="section-heading"><small>下一步 / 待执行</small><h2>今天从这里继续</h2></div>
           <div className="action-log-customer-meta">
             <span>{customer.contact}</span>
             <span>{customerStageDecision(customer)}</span>
             <span>{customer.coreNeed}</span>
           </div>
-        </section>
-
-        <section className="work-section action-log-todo-card">
-          <div className="section-heading"><small>A / 当前待办</small><h2>接下来需要处理什么</h2></div>
+          <p className="action-log-resume"><small>续接点</small>{actionLogResume}</p>
           {actionLogTodoItems.length ? <ol className="action-log-todo-list">
             {actionLogTodoItems.map(item => <li key={item}><span>待执行</span>{item}</li>)}
           </ol> : <p className="empty-hint">暂无明确待办。建议先回到参谋部确认下一次沟通动作，人工确认后再进入记录。</p>}
         </section>
 
-        <section className="work-section action-log-resume-card">
-          <div className="section-heading"><small>B / 下一次从这里继续</small><h2>断点续接</h2></div>
-          <p>{actionLogResume}</p>
-        </section>
-
         <section className="work-section action-log-history-card">
-          <div className="section-heading"><small>C / 最近作战记录</small><h2>{customerRecords.length ? "按时间倒序" : "暂无历史记录"}</h2></div>
-          {customerRecords.length ? <div className="action-log-record-list">
+          <div className="section-heading"><small>作战时间线</small><h2>{customerRecords.length ? "最近记录" : "暂无历史记录"}</h2></div>
+          {customerRecords.length ? <div className="action-log-timeline">
             {customerRecords.map(record => {
               const materials = actionLogMaterials(record, state.arsenal);
-              return <article key={record.id} className="action-log-record-card">
-                <div className="record-card-head">
-                  <strong>{formatSandboxDate(record.createdAt)}</strong>
-                  <span>已发生</span>
-                </div>
+              return <details key={record.id} className="action-log-record-row">
+                <summary>
+                  <span className="timeline-marker" aria-hidden="true" />
+                  <span className="record-summary-content"><small>{formatSandboxDate(record.createdAt)} · 已发生</small><strong>{actionLogDoneAction(record, state.arsenal)}</strong><em>下一步：{record.nextAction || "待人工确认"}</em></span>
+                </summary>
                 <div className="record-card-body">
                   <section>
                     <small>做了什么</small>
@@ -736,83 +748,53 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                     <span>{record.followUpAt ? `${formatSandboxDate(record.followUpAt)} 跟进` : "时间待安排"}</span>
                   </section>
                 </div>
-              </article>;
+              </details>;
             })}
           </div> : <p className="empty-hint">还没有人工确认后的业务动作。参谋部生成回复不等于已执行，只有人工发送并保存后才会进入这里。</p>}
         </section>
 
-        <section className="work-section action-log-boundary-card">
-          <div className="section-heading"><small>安全边界</small><h2>建议不是事实</h2></div>
+        <details className="action-log-boundary-card">
+          <summary>事实与待执行边界</summary>
           <p><strong>已发生：</strong>人工确认后保存的沟通、资料或跟进行为。</p>
           <p><strong>待执行：</strong>AI 或销售规划出的下一步，不会自动标记为已联系、已发送或客户已反馈。</p>
-        </section>
+        </details>
       </section>
     </main>;
   }
 
   if (customerSandboxFocus) {
     return <main className="shell customer-sandbox-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <header className="golden-header customer-sandbox-focus-header">
-        <div>
-          <p className="eyebrow">MarketClaw 客户沙盘</p>
-          <h1>先看客户卡在哪里，再决定下一步怎么推进</h1>
-          <p>这页不做 CRM 大表单，只把客户、状态、卡点、成交可能性和下一步动作收拢到一条销售作战线。</p>
-        </div>
-      </header>
+      <SidebarWorkbenchHeader eyebrow="MarketClaw 客户沙盘" title="客户现在什么情况，下一步怎么办？" description="聚焦当前状态、主要卡点、成交可能性和下一步动作。" />
 
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
-      {renderCustomerContextNav()}
+      {renderCustomerContextNav(false, true)}
 
       <section className="customer-sandbox-main">
-        <section className="work-section sandbox-customer-overview">
-          <div className="section-heading"><small>A / 客户概况</small><h2>{customer.name}</h2></div>
-          <label>切换客户<select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
-          <div className="sandbox-overview-grid">
-            <article><small>联系人</small><strong>{customer.contact}</strong></article>
-            <article><small>客户类型</small><strong>{customer.enterprise}</strong></article>
-            <article><small>最近沟通</small><strong>{formatSandboxDate(latestRecord?.createdAt || customer.nextFollowUpAt)}</strong></article>
+        <section className="work-section sandbox-situation-card">
+          <div className="section-heading"><small>当前态势</small><h2>{customerStageDecision(customer)} · {sandboxIntent}意向</h2></div>
+          <p className="sandbox-situation-lead">{customer.coreNeed}</p>
+          <div className="sandbox-meta-line" aria-label="客户基础信息">
+            <span>{customer.contact}</span>
+            <span>{customer.enterprise}</span>
+            <span>最近沟通 {formatSandboxDate(latestRecord?.createdAt || customer.nextFollowUpAt)}</span>
           </div>
-        </section>
-
-        <section className="work-section sandbox-status-card">
-          <div className="section-heading"><small>B / 当前状态</small><h2>现在推进到哪一步？</h2></div>
-          <div className="sandbox-status-grid">
-            <article>
-              <small>当前阶段</small>
-              <strong>{customerStageDecision(customer)}</strong>
-              <span>{stageLabels[customer.stage]}</span>
-            </article>
-            <article>
-              <small>当前热度 / 意向</small>
-              <strong>{sandboxIntent}</strong>
-              <span>{customer.coreNeed}</span>
-            </article>
-          </div>
-        </section>
-
-        <section className="work-section sandbox-judgement-card">
-          <div className="section-heading"><small>C / 核心判断</small><h2>客户为什么还没往前走？</h2></div>
           <div className="sandbox-judgement-list">
             <article><small>客户真正关心</small><p>{customerPrimaryConcern(customer)}</p></article>
             <article><small>当前最大卡点</small><p>{customer.obstacle}</p></article>
             <article><small>当前风险</small><p>{customer.risk}</p></article>
           </div>
-        </section>
-
-        <section className="work-section sandbox-possibility-card">
-          <div className="section-heading"><small>D / 成交可能性</small><h2>{sandboxDeal?.level}</h2></div>
-          <p>{sandboxDeal?.reason}</p>
+          <div className="sandbox-possibility-row"><small>成交可能性</small><strong>{sandboxDeal?.level}</strong><p>{sandboxDeal?.reason}</p></div>
         </section>
 
         <section className="work-section sandbox-next-card">
-          <div className="section-heading"><small>E / 建议下一步</small><h2>销售现在具体做什么</h2></div>
+          <div className="section-heading"><small>建议下一步</small><h2>销售现在具体做什么</h2></div>
           <ol className="sandbox-action-list">
             {sandboxActions.map(action => <li key={action}>{action}</li>)}
           </ol>
         </section>
 
         {sandboxWeapons.length ? <section className="work-section sandbox-weapons-card">
-          <div className="section-heading"><small>F / 推荐武器</small><h2>需要资料时，用同一套武器库</h2></div>
+          <div className="section-heading"><small>推荐资料</small><h2>帮助推进当前问题</h2></div>
           <div className="sandbox-weapon-list">
             {sandboxWeapons.map(item => <article key={item.id}>
               <small>{weaponScenario(item)}</small>
@@ -824,7 +806,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         </section> : null}
 
         <section className="work-section sandbox-record-card">
-          <div className="section-heading"><small>G / 最近动作</small><h2>最近发生过什么</h2></div>
+          <div className="section-heading"><small>最近动作</small><h2>只预览关键记录</h2></div>
           {customerRecords.length ? <div className="sandbox-record-list">
             {customerRecords.slice(0, 3).map(record => <article key={record.id}>
               <small>{formatSandboxDate(record.createdAt)}</small>
@@ -839,53 +821,52 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
   if (arsenalFocus) {
     return <main className="shell arsenal-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <header className="golden-header arsenal-focus-header">
-        <div>
-          <p className="eyebrow">MarketClaw 武器库</p>
-          <h1>客户问题来了，马上找能推进成交的武器</h1>
-          <p>按客户问题和销售场景找：先看什么时候用、解决什么问题，再人工确认用于客户沟通。</p>
-        </div>
-      </header>
+      <SidebarWorkbenchHeader eyebrow="MarketClaw 武器库" title="现在用什么资料最合适？" description="按客户问题找到资料，确认用途后再人工使用。" />
 
       {renderCustomerContextNav()}
 
       <section className="arsenal-focus-main">
-        <section className="work-section arsenal-search-section">
-          <div className="section-heading"><small>1 / 找武器</small><h2>客户现在卡在什么问题？</h2></div>
+        <section className="work-section arsenal-discovery-section">
+          <div className="section-heading"><small>查找资料</small><h2>客户现在卡在什么问题？</h2></div>
           <input
             value={arsenalQuery}
             onChange={event => setArsenalQuery(event.target.value)}
             placeholder="搜产品、客户问题、异议、场景、关键词，例如：价格贵 / 品质 / 交付 / 急单 / 案例 / 客户不信任"
             aria-label="搜索武器库资料"
           />
-          <div className="arsenal-quick-searches" aria-label="常见客户问题">
-            {["价格贵", "品质", "交付", "急单", "案例", "客户不信任", "补单"].map(item => <button key={item} type="button" onClick={() => setArsenalQuery(item)}>{item}</button>)}
-          </div>
-        </section>
-
-        <section className="work-section arsenal-scenario-section">
-          <div className="section-heading"><small>2 / 按场景找</small><h2>销售场景，不是文件类型</h2></div>
-          <div className="arsenal-scenario-tabs" aria-label="销售场景分类">
-            {arsenalScenarios.map(item => <button key={item} type="button" className={arsenalScenario === item ? "active" : ""} onClick={() => setArsenalScenario(item)}>{item}</button>)}
-          </div>
+          <details className="arsenal-filter-details">
+            <summary>常见问题与销售场景 <span>{arsenalScenario}</span></summary>
+            <div className="arsenal-filter-group">
+              <small>常见客户问题</small>
+              <div className="arsenal-quick-searches" aria-label="常见客户问题">
+                {["价格贵", "品质", "交付", "急单", "案例", "客户不信任", "补单"].map(item => <button key={item} type="button" onClick={() => setArsenalQuery(item)}>{item}</button>)}
+              </div>
+            </div>
+            <div className="arsenal-filter-group">
+              <small>销售场景</small>
+              <div className="arsenal-scenario-tabs" aria-label="销售场景分类">
+                {arsenalScenarios.map(item => <button key={item} type="button" className={arsenalScenario === item ? "active" : ""} onClick={() => setArsenalScenario(item)}>{item}</button>)}
+              </div>
+            </div>
+          </details>
         </section>
 
         <section className="work-section arsenal-result-section">
-          <div className="section-heading"><small>3 / 武器卡片</small><h2>{arsenalWeapons.length ? `找到 ${arsenalWeapons.length} 个可用武器` : "没有匹配武器"}</h2></div>
+          <div className="section-heading"><small>匹配资料</small><h2>{arsenalWeapons.length ? `${arsenalWeapons.length} 个可用武器` : "没有匹配武器"}</h2></div>
           {arsenalWeapons.length ? <div className="weapon-list">
             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
               const expanded = expandedArsenalId === item.id;
               const alreadyUsed = usedArsenalIds.has(item.id);
-              return <article key={item.id} className="weapon-card">
+              return <article key={item.id} className={`weapon-card ${expanded ? "expanded" : ""}`}>
                 <div className="weapon-card-main">
                   <div className="weapon-card-tags">
                     <small>{scenario}</small>
-                    {alreadyUsed ? <small className="record-linked">作战记录关联</small> : null}
+                    {alreadyUsed ? <small className="record-linked">历史作战记录已关联</small> : null}
                   </div>
                   <h3>{displayName}</h3>
                   <p>{useMoment}</p>
                   <span>解决：{problemSolved}</span>
-                  <div className="weapon-keywords">{problemKeywords.map(keyword => <em key={keyword}>{keyword}</em>)}</div>
+                  {problemKeywords.length ? <small className="weapon-keywords">关键词：{problemKeywords.join(" · ")}</small> : null}
                 </div>
                 {expanded ? <div className="weapon-detail">
                   <strong>这份资料怎么用</strong>
@@ -897,21 +878,21 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 </div> : null}
                 <div className="weapon-actions">
                   <button className="secondary-action" type="button" onClick={() => setExpandedArsenalId(expanded ? "" : item.id)}>{expanded ? "收起详情" : "查看资料"}</button>
-                  <button className="primary-action" type="button" onClick={() => {
+                  {expanded ? <button className="primary-action" type="button" onClick={() => {
                     setSelectedMaterialIds(previous => previous.includes(item.id) ? previous : [...previous, item.id]);
                     setNotice(`已标记“${displayName}”用于客户沟通。这里只做人工使用准备，不会自动发送给客户。`);
-                  }}>用于客户沟通</button>
+                  }}>用于客户沟通</button> : null}
                 </div>
               </article>;
             })}
           </div> : <p className="empty-hint">换个客户问题或场景试试，例如“价格贵”“品质”“交付”“急单”“案例”“客户不信任”。</p>}
         </section>
 
-        <section className="work-section arsenal-bridge-section">
-          <div className="section-heading"><small>4 / 模块衔接</small><h2>同一套 ArsenalItem</h2></div>
+        <details className="arsenal-bridge-section">
+          <summary>资料使用与记录说明</summary>
           <p>参谋部推荐资料、客户沙盘推荐武器、作战记录的 arsenalIds 都指向当前 BusinessPack 的 ArsenalItem；在这里找到同一份武器后，销售仍需人工确认再使用。</p>
           {selectedMaterialIds.length ? <small>本次已标记 {selectedMaterialIds.length} 份资料可用。</small> : <small>还没有标记使用资料。</small>}
-        </section>
+        </details>
 
         {notice ? <div className="state-message success">{notice}</div> : null}
         {error ? <div className="state-message error">{error}</div> : null}
@@ -923,14 +904,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     const intentSummary = analysis?.detectedIntents?.length
       ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope ? `从${analysis.semanticSignals.pilotScope}小范围开始` : intentLabels[item]).join(" / ")
       : "待分析";
+    const activeReplyModeHint = modes.find(item => item.id === replyMode)?.hint ?? "";
     return <main className="shell advisor-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <header className="golden-header advisor-focus-header">
-        <div>
-          <p className="eyebrow">MarketClaw 参谋部</p>
-          <h1>先判断，再回复，再推进</h1>
-          <p>销售只需要围绕当前客户内容，确认推荐回复和下一步动作；系统不会自动发送客户消息。</p>
-        </div>
-      </header>
+      <SidebarWorkbenchHeader eyebrow="MarketClaw 参谋部" title="现在怎么判断、怎么回复？" description="围绕当前客户确认推荐回复和下一步；系统不会自动发送消息。" />
 
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(true)}
@@ -952,42 +928,60 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <div className="advisor-workspace">
           <div className="advisor-primary-column">
             <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-              <div className="section-heading"><small>A / 推荐回复</small><h2>人工确认后再发送</h2></div>
+              <div className="section-heading"><small>A / 当前问题</small><h2>客户刚刚说了什么</h2></div>
               <div className="advisor-question-block">
-                <div className="advisor-question-label"><strong>客户刚刚说了什么</strong><span>先确认本轮问题，再生成建议。</span></div>
+                <div className="advisor-question-label"><span>先确认本轮问题，再生成判断和建议。</span></div>
                 <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} aria-label="客户问题或沟通内容" />
                 <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成 AI 判断和推荐回复"}</button></div>
               </div>
-              <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}<small>{item.hint}</small></button>)}</div>
-              <textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="生成后只显示当前所选档位的客户回复，可直接人工编辑。" aria-label="人工编辑回复" />
-              <div className="advisor-reply-footer"><p className="operation-order">推荐回复仅面向客户，不含销售内部判断；复制、草稿承接和发送均需人工确认。</p><div className="action-row">
-                <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">准备企业微信草稿</button>
-                <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
-              </div></div>
-            </section>
 
-            <section className="work-section advisor-focus-judgement">
-              <div className="section-heading"><small>B / 当前判断</small><h2>{analysis ? "销售接下来怎么推进" : "等待 AI 判断"}</h2></div>
+              <section className="advisor-focus-judgement">
+                <div className="section-heading"><small>B / AI 判断</small><h2>{analysis ? "这个客户现在怎么判断" : "等待 AI 判断"}</h2></div>
               {analysis ? <div className="analysis-grid compact-analysis">
                 <article><small>客户意图</small><p>{intentSummary}</p></article>
                 <article><small>当前状态</small><p>{customerStateLabel(analysis.customerState)}</p></article>
                 <article><small>核心顾虑</small><p>{analysis.realNeed}</p></article>
                 <article><small>沟通策略</small><p>{analysis.strategy}</p></article>
-                <article className="advisor-next-action"><small>下一步动作</small><p>{analysis.recommendedAction}</p></article>
-              </div> : <p className="empty-hint">生成后仅展示客户意图、状态、顾虑、沟通策略和下一步动作。</p>}
-              <div className="advisor-record-row"><span>确认人工发送后，再把本次动作写入作战记录。</span><button className="secondary-action advisor-save-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button></div>
+              </div> : <p className="empty-hint">生成后展示客户意图、状态、核心顾虑和沟通策略。</p>}
+              </section>
+
+              <section className="advisor-reply-output">
+                <div className="section-heading"><small>C / 推荐回复</small><h2>人工确认后再发送</h2></div>
+                <div className="reply-mode-control">
+                  <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}</button>)}</div>
+                  <small className="reply-mode-hint">当前：{modes.find(item => item.id === replyMode)?.label} · {activeReplyModeHint}</small>
+                </div>
+                <textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="生成后只显示当前所选档位的客户回复，可直接人工编辑。" aria-label="人工编辑回复" />
+                <div className="advisor-reply-footer"><p className="operation-order">推荐回复仅面向客户，不含销售内部判断；复制、草稿承接和发送均需人工确认。</p><div className="action-row">
+                  <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">准备企业微信草稿</button>
+                  <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
+                </div></div>
+              </section>
+
+              <section className="advisor-next-step-section">
+                <div className="section-heading"><small>D / 下一步</small><h2>接下来做什么</h2></div>
+                {analysis ? <p className="advisor-next-action">{analysis.recommendedAction}</p> : <p className="empty-hint">生成判断后，这里会给出下一步动作。</p>}
+                <div className="advisor-record-row"><span>确认人工发送后，再把本次动作写入作战记录。</span><button className="secondary-action advisor-save-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button></div>
+              </section>
             </section>
           </div>
 
           <aside className="advisor-recommendation-column" aria-label="推荐资料">
             <section className="work-section advisor-focus-material">
-              <div className="section-heading"><small>C / 推荐资料</small><h2>最适合当前问题的 3 份</h2></div>
-              {analysis && recommendedMaterials.length ? <div className="material-list compact-material-list">{recommendedMaterials.slice(0, 3).map(item => <article key={item.id} className={selectedMaterialIds.includes(item.id) ? "selected" : ""}>
-                <div className="advisor-material-meta"><span>{materialCategoryLabel(item.category)}</span><em>{materialFit(item, customer, analysis)}</em></div>
-                <strong className="advisor-material-name">{item.title}</strong>
-                <p className="advisor-material-use">{arsenalUseMoment(item)}</p>
-                <details className="advisor-material-reason"><summary>为什么推荐</summary><p>{item.description}</p><small>{item.script}</small></details>
-                <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>
+              <div className="section-heading"><small>推荐资料</small><h2>现在拿什么帮助成交</h2></div>
+              {analysis && recommendedMaterials.length ? <div className="material-list compact-material-list">{recommendedMaterials.slice(0, 3).map((item, index) => <article key={item.id} className={selectedMaterialIds.includes(item.id) ? "selected" : ""}>
+                <details className="advisor-material-details" open={index === 0}>
+                  <summary>
+                    <span className="advisor-material-rank">{index + 1}</span>
+                    <span className="advisor-material-summary"><strong className="advisor-material-name">{item.title}</strong><small>{arsenalUseMoment(item)}</small></span>
+                  </summary>
+                  <div className="advisor-material-expanded">
+                    <div className="advisor-material-meta"><span>{materialCategoryLabel(item.category)}</span><em>{materialFit(item, customer, analysis)}</em></div>
+                    <p>{item.description}</p>
+                    <small>{item.script}</small>
+                    <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>
+                  </div>
+                </details>
               </article>)}</div> : <p className="empty-hint">完成当前问题分析后，这里只显示最适合推进的 3 份资料。</p>}
             </section>
           </aside>

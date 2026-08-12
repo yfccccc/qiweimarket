@@ -194,7 +194,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const urgencyIntent = hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|加急/]);
   const replenishmentIntent = hasAny(text, [/补单|追加订单|返单|加单|续单/]);
   const caseRequest = hasAny(text, [/案例|同类客户|客户实例|成功经验|做过.{0,6}(?:吗|没有)/]);
-  const trustConcern = hasAny(text, [/不信任|不放心|担心|顾虑|踩过坑|失败经历|出过问题|之前.{0,10}(?:问题|失败|不稳定)/]);
+  const trustConcern = hasAny(text, [/不信任|不放心|踩过坑|失败经历|出过问题|(?:之前|此前|前面|过去|以前).{0,10}(?:问题|失败|不稳定|色差)/]);
   const existingSupplier = hasAny(text, [/已有供应商|现有供应商|现在的供应商|固定供应商|别家|其他供应商/]);
   const deferralIntent = hasAny(text, [/暂时不考虑|先不考虑|以后再说|过段时间再说|先放一放|晚点再看/]);
   const browseIntent = hasAny(text, [/先看看|先了解|了解一下|随便看看|先发来看看/]);
@@ -342,7 +342,7 @@ function cnasGuidance(scenario: SalesScenario, customer: Customer, phrases: Scop
       signals?.blockerIntent ? "客户正在提前评估实施风险，应把障碍拆成可核对的问题清单。" : "",
       signals?.ownershipIntent ? "客户希望确认协作方式，需要说清参与人和双方边界。" : ""
     ].filter(Boolean).join(""),
-    strategy: `${signals?.investmentResistance ? "先回应投入时机和必要性，不急于推动全范围投入。" : ""}${signals?.delayIntent ? "说明暂缓未必影响现有业务，但未来依赖相应能力证明的机会可能顺延，具体影响按业务目标核对。" : ""}${signals?.pilotIntent ? `承接客户的小范围方案，先评估${signals.pilotScope ? `${signals.pilotScope}项目` : "候选项目"}。` : ""}${signals?.timelineIntent ? "周期按范围、基础和整改差距评估后形成阶段安排，不承诺固定时间。" : ""}${signals?.blockerIntent ? `把${customer.obstacle.replace(/待核对$/, "")}核对为问题清单。` : ""}${signals?.ownershipIntent ? "说明客户侧牵头人与服务侧支持边界，形成双方责任清单。" : ""}${phrase("reply-004")}`,
+    strategy: `${signals?.investmentResistance ? "先回应投入时机和必要性，不急于推动全范围投入。" : ""}${signals?.delayIntent ? "说明暂缓未必影响现有业务，但未来依赖相应能力证明的机会可能顺延，具体影响按业务目标核对。" : ""}${signals?.pilotIntent ? `承接客户的小范围方案，先评估${signals.pilotScope ? `${signals.pilotScope}项目` : "候选项目"}。` : ""}${signals?.timelineIntent ? "周期按范围、基础和整改差距评估后形成阶段安排，不承诺固定时间。" : ""}${signals?.blockerIntent ? `结合此前记录的障碍背景，把${customer.obstacle.replace(/待核对$/, "")}核对为问题清单。` : ""}${signals?.ownershipIntent ? "说明客户侧牵头人与服务侧支持边界，形成双方责任清单。" : ""}${phrase("reply-004")}`,
     action: signals?.timelineIntent || signals?.blockerIntent || signals?.ownershipIntent
       ? "客户提供拟申请项目清单和现有资料目录，双方用30分钟确认范围，随后输出阶段安排、问题清单和责任清单"
       : signals?.pilotIntent
@@ -351,7 +351,7 @@ function cnasGuidance(scenario: SalesScenario, customer: Customer, phrases: Scop
   };
   if (scenario === "first_inquiry") return {
     realNeed: "理解 CNAS 与 CMA 的差异、适用价值和启动前置条件",
-    possibility: "客户处于首次认知阶段，需要先讲清能力认可价值，再用范围和基础条件判断是否启动。",
+    possibility: "当前问题可能处于首次认知阶段，需要先讲清能力认可价值，再用范围和基础条件判断是否启动。",
     strategy: `先回答 CNAS 能解决什么，再确认拟申请检测项目和使用目标；用区别说明、首次沟通清单和自查表降低理解成本。${phrase("reply-005")}`,
     action: "发送《CNAS与CMA区别说明》和首次沟通问题清单，确认拟申请项目、使用目标及现有能力证据"
   };
@@ -363,15 +363,15 @@ function cnasGuidance(scenario: SalesScenario, customer: Customer, phrases: Scop
   };
   if (scenario === "next_step") return {
     realNeed: "明确首批申请范围、双方分工、资料清单和首次正式评估安排",
-    possibility: "客户已明确推进，应立即把意向转成范围、责任人、资料和时间节点。",
+    possibility: "当前问题指向推进准备，但是否已经决定启动仍需确认；可以先把范围、责任人、资料和时间节点列清楚。",
     strategy: `围绕首批项目建立清单：客户准备人员授权、设备校准、方法验证、质量控制和体系运行记录；双方确认范围后预约正式评估。${phrase("reply-007")}`,
     action: "发送前期资料清单和基础条件评估表，确认首批项目、双方负责人，并预约第一次正式评估"
   };
   return {
-    realNeed: customer.coreNeed,
-    possibility: customer.stage === "new" ? "客户仍在判断是否启动，需要降低理解成本并收集基础信息。" : customer.stage === "deep_following" ? "客户已有推进意愿，适合把资料、预算和时间表组织成下一步动作。" : "客户存在顾虑或停滞，需要先拆解风险，避免强推承诺。",
-    strategy: `先复述客户关注点，再确认${customer.obstacle}，随后用匹配资料支撑判断。${phrase("reply-001")}`,
-    action: customer.nextAction
+    realNeed: "当前输入未提供足够信息，具体诉求待澄清",
+    possibility: "当前信息不足，无法确认客户本轮意图、结论或推进状态。",
+    strategy: "先承认信息不足，追问本轮最想确认的问题和期望下一步；不要用历史需求替代当前诉求。",
+    action: "请客户补充本轮最想确认的问题、相关范围和期望下一步，再生成具体建议"
   };
 }
 
@@ -384,22 +384,23 @@ function buildCnasReply(mode: ReplyMode, customer: Customer, communication: stri
   if (mode === "short") {
     if (scenario === "first_inquiry") return `${customer.contact}，CMA 是基础，CNAS 还要看具体申请项目、人员设备和方法证据。您先把拟申请范围发我，我帮您快速判断适不适合启动。`;
     if (scenario === "objection") return `${customer.contact}，您的投入顾虑很合理，先别急着定做不做。我们先做一次轻量评估，把必要性、差距和费用依据看清楚再决定。`;
-    if (scenario === "next_step") return `${customer.contact}，可以推进，先确认首批项目和双方负责人。您把项目清单和现有资料发我，我先做预审并排第一次评估时间。`;
+    if (scenario === "next_step") return `${customer.contact}，可以先确认首批项目和双方负责人，再判断是否进入正式推进。您把项目清单和现有资料发我，我先做预审并整理第一次评估建议。`;
     if (intents.length) return `${customer.contact}，这个问题可以先按小范围评估，不急着一次性铺开。您把项目清单和现有资料发我，我先帮您判断下一步怎么走。`;
-    return `${customer.contact}，我先按您关心的“${customer.coreNeed}”判断，建议先核对${concern}。确认后我再给您一个更稳的推进建议。`;
+    return `${customer.contact}，这条信息还不足以确认本轮具体诉求。我先不根据过往记录替您判断，方便补充一下这次最想确认的问题吗？`;
   }
 
   if (mode === "standard") {
-    if (scenario === "first_inquiry") return `${customer.contact}，您已有 CMA 是很好的基础，但 CNAS 还要落到具体检测项目，看人员授权、设备校准、方法验证、质控和体系运行证据是否支撑。建议先确认拟申请范围和使用目标，再做一次基础条件判断。这样能先判断是否适合启动，也能避免一开始就把周期和费用说死。您把首批项目发我，我先按清单帮您过一遍。`;
+    if (scenario === "first_inquiry") return `${customer.contact}，CMA 可以作为理解现有基础的一个参考，但 CNAS 还要落到具体检测项目，看人员授权、设备校准、方法验证、质控和体系运行证据是否支撑。建议先确认拟申请范围和使用目标，再做一次基础条件判断。这样能先判断是否适合启动，也能避免一开始就把周期和费用说死。您把首批项目发我，我先按清单帮您过一遍。`;
     if (scenario === "objection") return `${customer.contact}，您担心投入和回报是正常的，这一步不建议靠承诺结果来判断。更稳妥的做法是先看申请范围、项目数量、现有体系成熟度和整改工作量，再判断现在做是否值得。我们可以先做一次轻量评估，把“已有基础、必须补齐、可后置”的事项列清楚。这样再谈费用和节奏，会更有依据。`;
-    if (scenario === "next_step") return `${customer.contact}，既然已经准备推进，建议先把意向转成可执行清单。第一步确认首批项目、方法标准和双方负责人；第二步整理人员、设备、方法验证、质控和体系运行资料；第三步我们做预审并标出缺口。资料清单确认后，就可以一起排第一次正式评估时间。`;
-    return `${customer.contact}，我理解您现在重点想确认${guidance.realNeed || customer.coreNeed}。目前先不要直接承诺固定周期或结果，建议先确认申请范围、现有资料目录和双方负责人，再把${concern}对应的信息核对清楚。下一步可以先做：${nextAction}。我会先做资料预审，把判断依据、基础条件和需要补充的资料整理给您，您确认后再发给客户。`;
+    if (scenario === "next_step") return `${customer.contact}，如果这次是在准备推进，建议先把意向转成可执行清单。第一步确认首批项目、方法标准和双方负责人；第二步整理人员、设备、方法验证、质控和体系运行资料；第三步我们做预审并标出缺口。资料清单确认后，再一起判断是否安排第一次正式评估。`;
+    if (signals.timelineIntent || signals.blockerIntent || signals.ownershipIntent) return `${customer.contact}，关于周期、卡点或分工，需要先确认申请范围和基础条件，再按项目清单与现有资料做预审。预审会标出可能影响进度的环节，并据此整理阶段安排和双方责任；在这些信息核实前不承诺固定时间或结果。`;
+    return `${customer.contact}，目前这条信息还不足以确认本轮具体诉求，我先不沿用过往记录替您下结论。方便补充一下这次最想确认的问题、相关范围和期望下一步吗？信息明确后，我再给出对应判断和建议。`;
   }
 
   return `${customer.contact}，我理解您主要想确认${intentText}。CNAS 是否适合现在启动，需要结合申请范围、人员设备、方法验证、质控和体系运行证据一起判断，不能只凭单一报价或现有资质下结论。建议先做一次轻量预审，把已有基础、主要缺口和可分阶段推进的部分列清楚，再确定投入和时间安排。您把拟申请项目和现有资料目录发我，我先按清单帮您过一遍，再一起确认下一步。`;
 }
 
-function salesGuidance(customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
+function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
   const needs = [
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
@@ -407,50 +408,81 @@ function salesGuidance(customer: Customer, intents: SalesIntent[], signals: Sale
     signals.deliveryIntent ? "交期和排期确定性" : "",
     signals.qualityConcern ? "品质稳定性" : "",
     signals.colorConsistency ? "批次色差与颜色一致性" : "",
-    signals.stabilityConcern ? "稳定交付" : "",
+    signals.stabilityConcern ? (signals.deliveryIntent ? "稳定交付" : "稳定性范围与验证方式") : "",
     signals.trustConcern ? "用可核对证据重建供应信任" : ""
   ].filter(Boolean);
-  const realNeed = needs.length ? needs.join("、") : customer.coreNeed;
-  const possibility = signals.trustConcern
-    ? "客户有过供应商失败经历，继续推进取决于能否给出品质与交付的可核对证据。"
+  const realNeed = needs.length
+    ? needs.join("、")
+    : intents.length
+      ? intents.map(intent => intentLabels[intent]).join("、")
+      : "当前输入未提供足够信息，具体诉求待澄清";
+  const possibility = !intents.length
+    ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
+    : signals.trustConcern
+    ? "当前输入表达了信任或风险顾虑；可以通过可核对证据和人工复核节点继续确认。"
     : signals.priceObjection || signals.selfSupplyComparison
       ? "客户正在比较总成本和执行风险，并非只看单价；只要把供料边界和真实排期算清楚，仍有推进空间。"
-      : customer.stage === "risk_or_stalled"
-        ? "客户存在明确顾虑，应先补齐证据和边界，不强推承诺。"
-        : "客户诉求明确，可以通过一项可执行的下一步继续推进。";
+      : `当前输入明确涉及${realNeed}，可以先补齐关键条件，再判断下一步。`;
   const strategy = [
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
     signals.urgencyIntent || signals.deliveryIntent ? "先核数量、规格、用料和目标交期，再确认库存、生产与物流排期，不做空口承诺。" : "",
     signals.qualityConcern || signals.colorConsistency ? "用批次控制、留样或样板确认和过程记录说明品质稳定方式。" : "",
-    signals.stabilityConcern ? "用可执行的备料、排产和异常沟通节点说明交付保障。" : "",
-    signals.trustConcern ? "针对过去失败经历逐项提供可核对证明，避免泛泛保证。" : ""
+    signals.stabilityConcern ? "先明确本轮所指的稳定性范围，再用可核对指标和复核节点说明。" : "",
+    signals.trustConcern ? "针对本轮表达的信任或风险顾虑提供可核对证明，避免泛泛保证。" : ""
   ].filter(Boolean).join("");
-  const action = signals.priceObjection || signals.selfSupplyComparison || signals.urgencyIntent || signals.deliveryIntent
+  const action = !intents.length
+    ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
+    : signals.priceObjection || signals.selfSupplyComparison
     ? "收集规格、数量、用料方式和目标交期，人工核对自备料/供料两套成本与最快可承诺排期"
-    : signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern || signals.trustConcern
-      ? "提供批次一致性、色差控制与交付保障资料，约定样品或首批订单的人工复核节点"
-      : customer.nextAction;
-  return { realNeed, possibility, strategy: strategy || `先复述客户关注点，再围绕${customer.obstacle}补齐判断依据。`, action, intents };
+    : signals.urgencyIntent || signals.deliveryIntent
+      ? "收集规格、数量和目标交期，人工核对库存、生产与物流安排后再确认排期"
+    : signals.colorConsistency
+      ? "确认颜色标准、样板和批次复核方式，再提供对应控制说明供人工确认"
+    : signals.qualityConcern || signals.stabilityConcern
+      ? "确认验收标准、批次要求和稳定性复核方式，再提供对应品质说明供人工确认"
+    : signals.trustConcern
+      ? "确认希望优先核对的证明与复核节点，再提供对应资料供人工确认"
+      : "围绕本轮明确问题补齐关键条件，给出一个需要人工确认的安全下一步";
+  return { realNeed, possibility, strategy: strategy || (intents.length ? "围绕本轮明确问题补齐判断依据，不把历史画像改写成当前事实。" : "先澄清本轮诉求，不把历史画像改写成当前事实。"), action, intents };
+}
+
+function salesClarifyingPoints(signals: SalesSignals) {
+  const points = [
+    signals.priceObjection || signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
+    signals.deliveryIntent || signals.urgencyIntent ? "规格、数量、库存、生产安排和目标交期" : "",
+    signals.qualityConcern ? "验收标准、批次要求和复核方式" : "",
+    signals.colorConsistency ? "颜色标准、样板和批次复核方式" : "",
+    signals.stabilityConcern ? "需要重点核对的稳定性指标和复核节点" : "",
+    signals.trustConcern ? "希望优先核对的证明和人工复核节点" : ""
+  ].filter(Boolean);
+  return Array.from(new Set(points)).join("；") || "本轮问题的关键条件和期望结果";
+}
+
+function salesCommitmentBoundary(signals: SalesSignals) {
+  if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
+  if (signals.deliveryIntent || signals.urgencyIntent) return "交期";
+  if (signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern) return "品质或稳定性";
+  return "结果";
 }
 
 function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
   const recipient = customer.contact;
-  const qualityDelivery = signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern || signals.trustConcern;
-  const priceDelivery = signals.priceObjection || signals.selfSupplyComparison || signals.urgencyIntent || (signals.deliveryIntent && !qualityDelivery);
+  if (signals.genericFallbackTriggered) {
+    if (mode === "short") return `${recipient}，这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
+    if (mode === "standard") return `${recipient}，目前这条信息还不足以确认本轮具体诉求，我先不根据过往记录替您下结论。方便补充一下这次最想确认的问题、相关条件和期望下一步吗？信息明确后，我再给出对应建议。`;
+    return `${recipient}，目前能够确认的只有这次输入本身，还不足以判断具体需求、决策结论或推进状态。我先不沿用过往记录，也不补充未经确认的假设。请补充本轮最想解决的问题、关键条件、期望时间和希望采取的下一步；信息明确后，我再整理可核对的方案和人工确认节点。`;
+  }
+  const focus = guidance.realNeed;
+  const clarifyingPoints = salesClarifyingPoints(signals);
+  const commitmentBoundary = salesCommitmentBoundary(signals);
   if (mode === "short") {
-    if (priceDelivery) return `${recipient}，价格、自备料和交期可以放在一起算整单成本与风险。您把规格、数量、用料方式和目标交期发我，我马上人工核一下两套方案和最快可承诺排期。`;
-    if (qualityDelivery) return `${recipient}，您担心色差和交付不稳定很合理。我们先用批次一致性、色差控制和交付保障资料逐项核对，再约定样品或首批订单的复核节点。`;
-    return `${recipient}，我理解您现在重点关注${guidance.realNeed}。您把关键条件发我，我先核清边界和可执行方案，再给您明确答复。`;
+    return `${recipient}，关于${focus}，可以先确认${clarifyingPoints}。条件核清后，我再给出需要人工确认的答复。`;
   }
   if (mode === "standard") {
-    if (priceDelivery) return `${recipient}，您提到的价格、自备料和交期需要放在一起比较。自备料表面上可能更省，但还要把材料适配、损耗、品质责任和进度衔接算进整单成本；急单也要先核库存、生产和物流排期。您把规格、数量、用料方式和目标交期发我，我会人工整理自备料与供料两套方案，并给出能够确认的最快排期。`;
-    if (qualityDelivery) return `${recipient}，您之前遇到过色差和交付不稳定，担心品质稳定性很合理。我们不只做口头保证，会把批次一致性、色差控制、留样或样板确认方式，以及备料和排产节点逐项说明。建议先看对应证明资料，再约定样品或首批订单的人工复核标准。这样品质和交付都有明确的核对依据。`;
-    return `${recipient}，我理解您现在重点关注${guidance.realNeed}。建议先把规格、数量、目标时间和验收关注点确认清楚，再给出可执行方案，避免在信息不全时承诺价格、品质或交期。下一步我们可以先做：${guidance.action}。`;
+    return `${recipient}，关于${focus}，建议先把${clarifyingPoints}确认清楚，再给出可执行方案，避免在信息不全时承诺${commitmentBoundary}。下一步可以先做：${guidance.action}。相关方案和结论仍需人工核实后再确认。`;
   }
-  if (priceDelivery) return `${recipient}，您同时关注价格、自备料是否更划算，以及急单交期，这几个问题确实要一起判断。自备料方案需要把材料适配、损耗、品质责任和进度衔接算进去，供料方案则要把材料成本和交付保障说明白。急单能否提速，需要根据规格、数量、现货、生产安排和物流时间人工核实后再承诺。您把规格、数量、用料方式和目标交期发我，我会整理两套可比较方案，并明确各自的成本边界、风险和最快可确认排期，您再决定哪种更合适。`;
-  if (qualityDelivery) return `${recipient}，您之前遇到过色差和交付不稳定，所以这次最重要的不是再听一句“没问题”，而是看清可核对的控制方式。我们会说明批次一致性和色差控制节点，确认留样或样板标准，并把备料、排产、发货和异常沟通节点列清楚。建议先查看对应证明资料，再用样品或首批订单设定人工复核标准。这样每一步都有依据，也便于在正式推进前把品质与交付风险降下来。`;
-  return `${recipient}，我理解您主要想确认${guidance.realNeed}。我们会先把规格、数量、目标时间和验收关注点核对清楚，再给出可执行方案，不在信息不足时承诺价格、品质或交期。下一步建议先完成：${guidance.action}。您确认关键条件后，我再把方案和依据整理给您。`;
+  return `${recipient}，关于${focus}，需要先核对${clarifyingPoints}，再判断可执行边界。建议把相关条件、证明材料和复核节点逐项列清楚，不用未经确认的历史信息替代本轮事实，也不在信息不足时承诺${commitmentBoundary}。下一步建议先完成：${guidance.action}。关键条件确认后，我再把方案和依据整理出来供人工确认。`;
 }
 
 export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = [], providedSignalAnalysis?: SalesSignalAnalysis, domain: AdvisorDomain = "cnas"): AdvisorAnalysis {
@@ -474,15 +506,15 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     semanticSignals,
     signalEvidence: signalAnalysis.evidence,
     signalConfidenceHint: signalAnalysis.confidenceHint,
-    summary: communication || customer.lastCommunication,
-    customerState: `${customer.stage}：${customer.coreNeed}`,
+    summary: communication,
+    customerState: `根据此前记录，客户阶段为 ${customer.stage}，历史核心需求为：${customer.coreNeed}`,
     realNeed: guidance.realNeed,
-    relationshipRead: customer.stakeholderRead,
+    relationshipRead: `根据此前记录：${customer.stakeholderRead}`,
     cooperationStage: customer.stage,
     possibility: guidance.possibility,
     risks: domain === "cnas"
-      ? [customer.risk, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"]
-      : [customer.risk, "不要自动发送客户消息；价格、品质和交期须经人工核实后再承诺。", "回复和资料必须由销售人工确认后再使用。"],
+      ? [`根据此前记录的风险：${customer.risk}`, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"]
+      : [`根据此前记录的风险：${customer.risk}`, "不要自动发送客户消息；价格、品质和交期须经人工核实后再承诺。", "回复和资料必须由销售人工确认后再使用。"],
     strategy: guidance.strategy,
     recommendedReply: replies.standard,
     replies,
