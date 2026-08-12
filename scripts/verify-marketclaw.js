@@ -17,6 +17,7 @@ const gates = [
   { category: "AUTH", command: npm, args: ["run", "test:auth-mode"], cleanupPorts: [3221] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:cnas"] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:business-pack-grounding"] },
+  { category: "FACTUAL GROUNDING", command: npm, args: ["run", "test:pilot-p0-factual-grounding"] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:fixture-isolation"] },
   { category: "CUSTOMER CONTEXT", command: npm, args: ["run", "test:customer-context"] },
   { category: "PRODUCT MODULES", command: npm, args: ["run", "test:cnas-real-sales"] },

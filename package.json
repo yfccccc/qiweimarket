@@ -28,6 +28,7 @@
     "test:auth-mode": "node scripts/auth-mode-acceptance.js",
     "test:customer-context": "node scripts/customer-context-acceptance.js",
     "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js",
+    "test:pilot-p0-factual-grounding": "node scripts/pilot-p0-factual-grounding-acceptance.js",
     "test:project-arena-snapshot": "node scripts/project-arena-snapshot-acceptance.js",
     "test:project-arena-sequence1": "node scripts/project-arena-sequence1-acceptance.js",
     "test:project-arena-sequence2": "node scripts/project-arena-sequence2-acceptance.js",

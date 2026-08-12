@@ -54,6 +54,9 @@ export type SalesSignals = {
   replenishmentIntent: boolean;
   caseRequest: boolean;
   trustConcern: boolean;
+  trustConcernInferred: boolean;
+  explicitPastIssue: boolean;
+  explicitPastColorIssue: boolean;
   existingSupplier: boolean;
   deferralIntent: boolean;
   browseIntent: boolean;
@@ -62,6 +65,7 @@ export type SalesSignals = {
   materialRequest: boolean;
   meetingInvitation: boolean;
   decisionMakerIntent: boolean;
+  decisionPending: boolean;
   budgetConcern: boolean;
   milestoneIntent: boolean;
   genericFallbackTriggered: boolean;
@@ -120,6 +124,7 @@ export type AdvisorAnalysis = {
   replies: Record<ReplyMode, string>;
   recommendedAction: string;
   recommendedArsenalIds: string[];
+  recommendedArsenalReasons?: Record<string, string>;
   grounding?: {
     enterpriseId: string;
     businessPackId: string;

@@ -83,7 +83,7 @@ const intentLabels: Record<SalesIntent, string> = {
   urgency: "急单与提速",
   replenishment: "补单",
   case_request: "案例需求",
-  trust_concern: "信任与历史风险",
+  trust_concern: "信任顾虑",
   existing_supplier: "已有供应商",
   deferral: "暂缓考虑",
   browsing: "先了解看看",
@@ -95,6 +95,13 @@ const intentLabels: Record<SalesIntent, string> = {
   budget_concern: "预算顾虑",
   milestone: "时间节点"
 };
+
+function advisorIntentLabel(intent: SalesIntent, analysis: AdvisorAnalysis) {
+  if (intent === "pilot_start" && analysis.semanticSignals?.pilotScope) return `从${analysis.semanticSignals.pilotScope}小范围开始`;
+  if (intent === "trust_concern" && analysis.semanticSignals?.trustConcernInferred) return "可能的信任顾虑（待确认）";
+  if (intent === "decision_maker" && analysis.semanticSignals?.decisionPending) return "内部决策尚未完成";
+  return intentLabels[intent];
+}
 
 function customerStageText(customer: Customer) {
   return `${stageLabels[customer.stage]} / ${customer.coreNeed}`;
@@ -199,7 +206,7 @@ function arsenalHowToUse(item: ArsenalItem) {
   if (scenario === "价格解释") return "不要直接甩文件，先点出客户比较口径，再用资料解释整单成本和范围。";
   if (scenario === "异议处理") return "先承认顾虑合理，再用资料拆成可验证事项，避免硬推成交。";
   if (scenario === "交付保障") return "先确认客户目标时间，再用资料说明哪些因素会影响周期。";
-  return item.script || "先结合客户问题讲一句为什么发它，再让客户看对应部分。";
+  return "先说明这是一份通用资料，再结合客户已确认的问题选择对应内容；不要把素材案例改写成当前客户事实。";
 }
 
 function recordSummary(record: BattleRecord) {
@@ -918,7 +925,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
   if (advisorFocus) {
     const intentSummary = analysis?.detectedIntents?.length
-      ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope ? `从${analysis.semanticSignals.pilotScope}小范围开始` : intentLabels[item]).join(" / ")
+      ? analysis.detectedIntents.map(item => advisorIntentLabel(item, analysis)).join(" / ")
       : "待分析";
     const activeReplyModeHint = modes.find(item => item.id === replyMode)?.hint ?? "";
     const advisorGenerationTone = advisorGenerationState === "loading"
@@ -1023,7 +1030,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                   <div className="advisor-material-expanded">
                     <div className="advisor-material-meta"><span>{materialCategoryLabel(item.category)}</span><em>{materialFit(item, customer, analysis)}</em></div>
                     <p>{item.description}</p>
-                    <small>{item.script}</small>
+                    <small>{analysis.recommendedArsenalReasons?.[item.id] || "这份资料与本轮已识别的关注方向相关；使用前仍需核对客户的具体条件。"}</small>
                     <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>
                   </div>
                 </details>
@@ -1090,7 +1097,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <section className="work-section analysis-section" data-module="analysis">
           <div className="section-heading"><small>02 / 参谋分析</small><h2>意图、风险、策略、下一步</h2></div>
           {analysis ? <div className="analysis-grid">
-            <article><small>客户当前关注</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => item === "pilot_start" && analysis.semanticSignals?.pilotScope ? `是否可以从${analysis.semanticSignals.pilotScope}小范围开始` : intentLabels[item]).join(" / ") : "当前没有识别到明确推进信号，建议结合最近沟通人工确认"}</p></article>
+            <article><small>客户当前关注</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => advisorIntentLabel(item, analysis)).join(" / ") : "当前没有识别到明确推进信号，建议结合最近沟通人工确认"}</p></article>
             <article><small>当前客户状态</small><p>{analysis.customerState}</p></article>
             <article><small>客户真实关注点</small><p>{analysis.realNeed}</p></article>
             <article><small>客户可能顾虑</small><p>{analysis.possibility}</p></article>
@@ -1119,7 +1126,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <p><b>类型：</b>{item.category}</p>
             <p><b>推荐原因：</b>{item.description}</p>
             <p><b>客户匹配点：</b>{customer.coreNeed} / {customer.obstacle}</p>
-            <small>{item.script}</small>
+            <small>{analysis?.recommendedArsenalReasons?.[item.id] || "这份资料仅作为通用参考；使用前需核对当前客户的明确事实。"}</small>
             <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "加入本次记录"}</button>
           </article>)}</div>
         </section>

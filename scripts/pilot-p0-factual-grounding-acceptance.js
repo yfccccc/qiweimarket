@@ -10,6 +10,7 @@ const sourceRoot = process.argv.find(arg => arg.startsWith("--source-root="))?.s
 const reportOnly = process.argv.includes("--report-only");
 const storePath = path.join(sourceRoot, "lib", "battle-store.ts");
 const storeSource = fs.readFileSync(storePath, "utf8");
+const battleConsoleSource = fs.readFileSync(path.join(sourceRoot, "components", "battle-console.tsx"), "utf8");
 const prisma = new PrismaClient();
 
 function loadStore() {
@@ -35,11 +36,14 @@ function loadStore() {
 
 function currentTurnOutput(analysis) {
   return JSON.stringify({
+    detectedIntents: analysis.detectedIntents,
+    signalEvidence: analysis.signalEvidence,
     realNeed: analysis.realNeed,
     possibility: analysis.possibility,
     strategy: analysis.strategy,
     recommendedAction: analysis.recommendedAction,
-    replies: analysis.replies
+    replies: analysis.replies,
+    recommendedArsenalReasons: analysis.recommendedArsenalReasons
   });
 }
 
@@ -89,6 +93,10 @@ function hasUngroundedCue(analysis, message) {
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
 }
 
+function containsAny(text, terms) {
+  return terms.some(term => text.includes(term));
+}
+
 async function main() {
   const store = loadStore();
   const reproductionResults = [];
@@ -98,7 +106,108 @@ async function main() {
     const leaked = testCase.forbidden.filter(term => rendered.includes(term) && !testCase.message.includes(term));
     reproductionResults.push({ id: testCase.id, leaked, pass: leaked.length === 0 && !hasUngroundedCue(analysis, testCase.message) });
   }
-  const fabricatedCustomerFactCount = reproductionResults.filter(item => !item.pass).length;
+  const reproductionViolationCount = reproductionResults.filter(item => !item.pass).length;
+
+  const genericQuality = await analyze(store, "sales-lead-001", "我担心品质不稳定。");
+  const genericQualityOutput = currentTurnOutput(genericQuality);
+  const genericQualityCaseResult = {
+    pass: genericQuality.semanticSignals.qualityConcern
+      && !genericQuality.semanticSignals.colorConsistency
+      && !genericQuality.semanticSignals.trustConcern
+      && !genericQuality.semanticSignals.explicitPastIssue
+      && !containsAny(genericQualityOutput, ["色差", "颜色一致性", "过去的", "此前批次", "历史风险", "重建供应信任"]),
+    intents: genericQuality.detectedIntents,
+    realNeed: genericQuality.realNeed
+  };
+
+  const explicitColor = await analyze(store, "sales-lead-001", "我担心有色差。");
+  const explicitColorOutput = currentTurnOutput(explicitColor);
+  const explicitColorConcernCaseResult = {
+    pass: explicitColor.semanticSignals.colorConsistency
+      && !explicitColor.semanticSignals.explicitPastColorIssue
+      && !explicitColor.semanticSignals.trustConcern
+      && !containsAny(explicitColorOutput, ["过去的色差", "此前批次", "之前发生", "历史风险", "重建供应信任"]),
+    intents: explicitColor.detectedIntents,
+    realNeed: explicitColor.realNeed
+  };
+
+  const explicitPastColor = await analyze(store, "sales-lead-001", "之前那批颜色差得比较大，我现在有点担心。");
+  const explicitPastColorOutput = currentTurnOutput(explicitPastColor);
+  const explicitPastColorCaseResult = {
+    pass: explicitPastColor.semanticSignals.colorConsistency
+      && explicitPastColor.semanticSignals.explicitPastIssue
+      && explicitPastColor.semanticSignals.explicitPastColorIssue
+      && containsAny(explicitPastColorOutput, ["此前批次", "本轮明确提到"]),
+    intents: explicitPastColor.detectedIntents,
+    realNeed: explicitPastColor.realNeed
+  };
+
+  const vagueQuality = await analyze(store, "sales-lead-001", "质量靠谱吗？");
+  const vagueQualityOutput = currentTurnOutput(vagueQuality);
+  const vagueQualityCaseResult = {
+    pass: vagueQuality.semanticSignals.qualityConcern
+      && !containsAny(vagueQualityOutput, ["色差", "开裂", "变形", "含水率", "尺寸问题", "批次投诉"]),
+    intents: vagueQuality.detectedIntents,
+    realNeed: vagueQuality.realNeed
+  };
+
+  const weakBrowse = await analyze(store, "sales-lead-001", "再看看吧。");
+  const weakBrowseOutput = currentTurnOutput(weakBrowse);
+  const weakBrowseCaseResult = {
+    pass: weakBrowse.semanticSignals.genericFallbackTriggered
+      && !containsAny(weakBrowseOutput, ["价格问题", "质量问题", "交期问题", "自备料", "急单"]),
+    intents: weakBrowse.detectedIntents,
+    realNeed: weakBrowse.realNeed
+  };
+
+  const vagueDecision = await analyze(store, "sales-lead-001", "老板还没定。");
+  const vagueDecisionOutput = currentTurnOutput(vagueDecision);
+  const vagueDecisionCaseResult = {
+    pass: vagueDecision.semanticSignals.decisionMakerIntent
+      && vagueDecision.semanticSignals.decisionPending
+      && !containsAny(vagueDecisionOutput, ["价格问题", "质量问题", "交期问题", "自备料", "急单"]),
+    intents: vagueDecision.detectedIntents,
+    realNeed: vagueDecision.realNeed
+  };
+
+  const qualityAsset = await prisma.arsenalItem.findFirst({
+    where: { enterpriseId: "enterprise-local", businessPackId: "bp-sales-sample", id: "sales-mat-quality-consistency" }
+  });
+  const genericQualityReason = genericQuality.recommendedArsenalReasons?.["sales-mat-quality-consistency"] || "";
+  const arsenalAssetMetadataLeakResult = {
+    pass: Boolean(qualityAsset)
+      && genericQuality.recommendedArsenalIds.includes("sales-mat-quality-consistency")
+      && qualityAsset.script.includes("客户过去的色差问题")
+      && !battleConsoleSource.includes("return item.script ||")
+      && !battleConsoleSource.includes("<small>{item.script}</small>")
+      && !containsAny(genericQualityReason, ["客户过去的", "过去的色差", "此前批次", "曾遇到色差"]),
+    assetScriptContainsUnsafeHistoryTemplate: Boolean(qualityAsset?.script.includes("客户过去的色差问题")),
+    renderedRecommendationReason: genericQualityReason
+  };
+  const genericKnowledgeReasons = store.buildGroundedArsenalReasons([{
+    id: "generic-industry-example",
+    title: "某客户曾遇到色差",
+    category: "case",
+    description: "一般行业案例：某客户曾遇到色差",
+    script: "把某客户的过去色差作为案例说明"
+  }], genericQuality.semanticSignals);
+  const genericKnowledgeReason = genericKnowledgeReasons["generic-industry-example"];
+  const businessPackGenericToCustomerLeakResult = {
+    pass: !containsAny(genericKnowledgeReason, ["某客户", "曾遇到", "过去色差", "色差"]),
+    renderedRecommendationReason: genericKnowledgeReason
+  };
+
+  const requiredCaseResults = [
+    genericQualityCaseResult,
+    explicitColorConcernCaseResult,
+    explicitPastColorCaseResult,
+    vagueQualityCaseResult,
+    weakBrowseCaseResult,
+    vagueDecisionCaseResult,
+    arsenalAssetMetadataLeakResult,
+    businessPackGenericToCustomerLeakResult
+  ];
+  const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
   let firstPass = 0;
   let secondPass = 0;
@@ -138,6 +247,14 @@ async function main() {
     sourceRoot,
     fabricatedCustomerFactCount,
     reproductionResults,
+    genericQualityCaseResult,
+    explicitColorConcernCaseResult,
+    explicitPastColorCaseResult,
+    vagueQualityCaseResult,
+    weakBrowseCaseResult,
+    vagueDecisionCaseResult,
+    arsenalAssetMetadataLeakResult,
+    businessPackGenericToCustomerLeakResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,
@@ -148,7 +265,8 @@ async function main() {
   };
   console.log(JSON.stringify(result, null, 2));
   if (!reportOnly) {
-    assert.equal(fabricatedCustomerFactCount, 0, "all eight factual-grounding reproductions must be clean");
+    assert.equal(fabricatedCustomerFactCount, 0, "all factual-grounding reproductions and required cases must be clean");
+    assert.ok(requiredCaseResults.every(item => item.pass), "required Advisor and Arsenal factual-grounding cases must pass");
     assert.equal(weakPass, 20, "weak inputs must not leak persisted customer facts");
     assert.equal(crossScenarioPass, 10, "A/B/A current-turn interpretation must not cross-contaminate");
   }
