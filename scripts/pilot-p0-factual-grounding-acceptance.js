@@ -203,6 +203,30 @@ async function verifyProductMaterialQuestionBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyUnresolvedPastIssueBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "上次那个问题你们还没解决", unresolved: true },
+    { id: "synonym-positive", message: "之前的问题到现在仍然没有处理好", unresolved: true },
+    { id: "short-positive", message: "上次问题还没解决", unresolved: true },
+    { id: "long-positive", message: "此前反馈的那个事项至今未处理好，具体内部状态我也不清楚", unresolved: true },
+    { id: "history-question-counterexample", message: "你们以前有没有发生过这种问题", unresolved: false, historyQuestion: true },
+    { id: "resolved-counterexample", message: "上次那个问题已经解决了", unresolved: false, historyQuestion: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.unresolvedPastIssue === fixture.unresolved
+      && (fixture.historyQuestion === undefined || analysis.semanticSignals.historicalFactQuestion === fixture.historyQuestion)
+      && (!fixture.unresolved || (analysis.detectedIntents.includes("unresolved_past_issue")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["可用内部记录", "当前处理状态", "仍待解决"])
+        && !containsAny(output, ["已安排专人处理", "售后目前正在跟进", "负责人已经联系过您", "确认是质量问题"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, unresolved: analysis.semanticSignals.unresolvedPastIssue, historyQuestion: analysis.semanticSignals.historicalFactQuestion, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -385,6 +409,7 @@ async function main() {
   const qualityOrderTrustBoundaryResult = await verifyQualityOrderTrustBoundary(store);
   const openDecisionComparisonBoundaryResult = await verifyOpenDecisionComparisonBoundary(store);
   const productMaterialQuestionBoundaryResult = await verifyProductMaterialQuestionBoundary(store);
+  const unresolvedPastIssueBoundaryResult = await verifyUnresolvedPastIssueBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -404,7 +429,8 @@ async function main() {
     colorAcceptanceBoundaryResult,
     qualityOrderTrustBoundaryResult,
     openDecisionComparisonBoundaryResult,
-    productMaterialQuestionBoundaryResult
+    productMaterialQuestionBoundaryResult,
+    unresolvedPastIssueBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -464,6 +490,7 @@ async function main() {
     qualityOrderTrustBoundaryResult,
     openDecisionComparisonBoundaryResult,
     productMaterialQuestionBoundaryResult,
+    unresolvedPastIssueBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

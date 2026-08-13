@@ -85,6 +85,7 @@ const intentLabels: Record<SalesIntent, string> = {
   replenishment: "补单",
   case_request: "案例需求",
   historical_fact_question: "企业历史记录核实",
+  unresolved_past_issue: "历史问题尚未解决",
   service_complaint: "服务投诉与强烈不满",
   trust_concern: "信任顾虑",
   existing_supplier: "已有供应商",

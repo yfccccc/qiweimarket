@@ -201,7 +201,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const selfSupplyComparison = hasAny(text, [/自备料|自己备料|自己供料|自供料|材料自己(?:买|做|准备|提供)/]);
   const explicitPastCue = hasAny(text, [/(?:之前|此前|前面|过去|以前|上次|前一批|那批|曾经)/]);
   const explicitPastColorIssue = explicitPastCue && hasAny(text, [/色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)/]);
-  const explicitPastIssue = explicitPastCue && hasAny(text, [/问题|失败|不稳定|色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)|投诉|返工/]);
+  const explicitPastIssue = explicitPastCue && hasAny(text, [/问题|事项|反馈|失败|不稳定|色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)|投诉|返工/]);
   const qualityConcern = hasAny(text, [/品质|质量|品控/]);
   const orderContinuationConcern = hasAny(text, [
     /(?:怎么敢|哪敢|还敢|不敢|不放心|信不过|不会|不能|没法).{0,10}(?:继续|再|追加)?(?:下单|采购|订货|合作|购买)/,
@@ -229,6 +229,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:原来|以前|之前|过去|曾经).{0,10}(?:有没有|是否|有无)/,
     /(?:有没有|是否|有无).{0,10}(?:发生过|出现过|遇到过)/
   ]) && hasAny(text, [/问题|这种|类似|同类|发生过|出现过|遇到过/]);
+  const unresolvedPastIssue = explicitPastIssue && hasAny(text, [/(?:还|仍然|一直|至今).{0,6}(?:没|未)(?:有)?(?:解决|处理|弄好|搞定)/, /(?:没有|没|未)(?:解决|处理|弄好|搞定).{0,6}(?:上次|之前|此前|那个|问题)?/]);
   const serviceComplaint = hasAny(text, [
     /(?:你们的人|你们人员|员工|工作人员|服务|态度|办事|处理).{0,10}(?:真差|太差|很差|不行|不专业|不负责)/,
     /(?:不满|投诉).{0,8}(?:服务|人员|办事|处理)?/
@@ -282,6 +283,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     replenishmentIntent,
     caseRequest,
     historicalFactQuestion,
+    unresolvedPastIssue,
     serviceComplaint,
     trustConcern,
     trustConcernInferred,
@@ -299,7 +301,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -326,6 +328,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.replenishmentIntent, "replenishment", ["repeat_or_additional_order"]);
   add(signals.caseRequest, "case_request", ["reference_case"]);
   add(signals.historicalFactQuestion, "historical_fact_question", ["enterprise_history_requires_verified_record"]);
+  add(signals.unresolvedPastIssue, "unresolved_past_issue", ["explicit_past_issue_reported_unresolved"]);
   add(signals.serviceComplaint, "service_complaint", ["explicit_service_dissatisfaction"]);
   add(signals.trustConcern, "trust_concern", [signals.trustConcernInferred ? "inference_from_explicit_past_issue" : "explicit_trust_concern"]);
   add(signals.existingSupplier, "existing_supplier", ["incumbent_supplier"]);
@@ -364,6 +367,7 @@ const intentLabels: Record<SalesIntent, string> = {
   replenishment: "补单",
   case_request: "案例需求",
   historical_fact_question: "企业历史记录核实",
+  unresolved_past_issue: "历史问题尚未解决",
   service_complaint: "服务投诉与强烈不满",
   trust_concern: "信任顾虑",
   existing_supplier: "已有供应商",
@@ -382,7 +386,7 @@ const intentLabels: Record<SalesIntent, string> = {
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
     "service_complaint", "urgency", "quality_concern", "color_acceptance", "delivery_question", "price_objection", "self_supply_comparison",
-    "historical_fact_question", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
+    "historical_fact_question", "unresolved_past_issue", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "product_material_question", "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
     "investment_concern", "delay_impact", "pilot_start", "timeline_question", "blocker_question", "ownership_question"
@@ -475,6 +479,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const needs = [
     signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
+    signals.unresolvedPastIssue ? "客户明确表示此前问题尚未解决；具体事项和当前处理状态待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.productMaterialQuestion ? "具体产品是否属于所问材质；产品指向和批准资料待确认" : "",
     signals.priceObjection ? "价格是否合理" : "",
@@ -498,6 +503,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       : "当前输入未提供足够信息，具体诉求待澄清";
   const possibility = signals.serviceComplaint
     ? "客户本轮明确表达强烈不满；涉及哪位人员、什么事件、哪个环节、发生时间、实际影响和责任归属都尚未确认。"
+    : signals.unresolvedPastIssue
+    ? "客户本轮明确表示上次的问题仍未解决；具体是什么问题、何时发生、谁在处理以及内部实际状态尚未确认，不能声称已经安排或正在跟进。"
     : signals.historicalFactQuestion
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
     : signals.productMaterialQuestion
@@ -533,6 +540,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       : `当前输入明确涉及${realNeed}，可以先补齐关键条件，再判断下一步。`;
   const strategy = [
     signals.serviceComplaint ? "先接住客户情绪，不争辩、不急于解释；请客户说明具体不满意的事项，再基于事实决定后续核实与处理。" : "",
+    signals.unresolvedPastIssue ? "先查询可用内部记录并确认具体事项、当前处理状态和客户仍认为未解决的部分；避免让客户无谓重复，也不虚构已安排的处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
     signals.productMaterialQuestion ? "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。" : "",
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
@@ -552,6 +560,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   ].filter(Boolean).join("");
   const action = signals.serviceComplaint
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
+    : signals.unresolvedPastIssue
+    ? "先查询可用内部记录，确认具体事项、当前处理状态和待解决部分；信息不足时只追问必要信息"
     : signals.historicalFactQuestion
     ? "核对经批准的企业历史记录；确认有可靠依据后，再向客户准确回复是否存在同类记录"
     : signals.productMaterialQuestion
@@ -592,6 +602,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
   const qualityOrderTrustConcern = signals.qualityConcern && !signals.colorConsistency && signals.orderContinuationConcern;
   const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const points = [
+    signals.unresolvedPastIssue ? "具体事项、当前处理状态和仍待解决的部分" : "",
     signals.productMaterialQuestion ? "具体产品或型号，以及对应的批准产品规格、材质说明或可追溯资料" : "",
     signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
     signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
@@ -626,6 +637,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}听到了，您对我们的办事表现很不满意。我先不跟您解释，麻烦您说说具体是哪件事没处理好，我先把情况了解清楚。`;
     if (mode === "standard") return `${recipient}您这样说，说明这次体验让您很不满意。我先不争辩，也不急着解释。麻烦您告诉我具体是哪件事、哪个环节让您不满意，我先把事实了解清楚，再确认怎么处理。`;
     return `${recipient}我明白您现在对我们的办事表现很不满意。仅凭这句话还不知道是哪位人员、哪件事或哪个环节，也不能先认定责任或承诺处理结果。您方便把具体经过和最不满意的点告诉我吗？我先把事实听清楚，再据此安排后续核实。`;
+  }
+  if (signals.unresolvedPastIssue) {
+    if (mode === "short") return `${recipient}明白，您认为上次的问题还没有解决。我先核对可用记录和当前状态；若记录不足，再只向您确认具体事项和仍待解决的部分。`;
+    if (mode === "standard") return `${recipient}明白，您明确表示上次的问题目前仍未解决。我不会先说已经安排处理或正在跟进；先核对可用内部记录，确认具体事项、当前处理状态和仍待解决的部分，记录不足时再请您补充必要信息。`;
+    return `${recipient}目前能确认的是，您认为上次的问题到现在仍未解决；但具体问题、发生时间、经手人员和内部实际处理状态都还不清楚。我不会把它擅自写成某类质量问题，也不会声称已经安排、正在跟进或已有负责人。下一步先查询可用内部记录，核对具体事项与当前状态；只有记录不足时，再请您补充最必要的信息，避免重复描述。`;
   }
   if (signals.historicalFactQuestion) {
     if (mode === "short") return `${recipient}这个情况过去是否有过同类记录，我需要先核实，不能现在替您下结论。确认后我再给您准确回复。`;
@@ -742,6 +758,7 @@ type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "descript
 
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
   if (signals.colorAcceptanceConcern) return [];
+  if (signals.unresolvedPastIssue) return [];
   if (signals.urgencyIntent && !signals.urgencyTargetKnown && !signals.deliveryIntent) return [];
   if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) return [];
   if (signals.productMaterialQuestion) {
