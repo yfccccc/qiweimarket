@@ -663,6 +663,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
 
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
+  if (signals.urgencyIntent && !signals.urgencyTargetKnown && !signals.deliveryIntent) return [];
   const scenarioTerms = SCENARIO_ASSET_TERMS[scenario];
   return arsenal.map((item, index) => {
     const source = `${item.title} ${item.category} ${item.description} ${item.script}`.toLowerCase();

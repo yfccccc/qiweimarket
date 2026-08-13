@@ -89,11 +89,12 @@ async function verifyContextSafeUrgency(store) {
   for (const fixture of fixtures) {
     const analysis = await analyze(store, "sales-lead-001", fixture.message);
     const output = currentTurnOutput(analysis);
+    const recommendedIds = analysis.recommendedArsenalIds || [];
     const pass = (fixture.urgency === undefined || analysis.semanticSignals.urgencyIntent === fixture.urgency)
       && (fixture.delivery === undefined || analysis.semanticSignals.deliveryIntent === fixture.delivery)
       && (fixture.targetKnown === undefined || analysis.semanticSignals.urgencyTargetKnown === fixture.targetKnown)
-      && (fixture.targetKnown !== false || !containsAny(output, ["急单能否提速", "库存、生产", "物流安排", "催货", "催生产", "催物流", "催报价"]));
-    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, targetKnown: analysis.semanticSignals.urgencyTargetKnown });
+      && (fixture.targetKnown !== false || (!recommendedIds.length && !containsAny(output, ["急单能否提速", "库存、生产", "物流安排", "催货", "催生产", "催物流", "催报价"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, targetKnown: analysis.semanticSignals.urgencyTargetKnown, recommendedIds });
   }
   return { pass: results.every(item => item.pass), results };
 }
