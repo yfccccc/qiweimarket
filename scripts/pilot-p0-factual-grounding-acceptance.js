@@ -276,6 +276,30 @@ async function verifyConsiderationDeferralBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyDiscountRequestBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "你们先给我个优惠价", discount: true },
+    { id: "short-positive", message: "优惠点", discount: true },
+    { id: "synonym-positive", message: "能不能便宜一点", discount: true },
+    { id: "long-positive", message: "这个方案先按当前范围核一下，能不能给一点折扣", discount: true },
+    { id: "negated-counterexample", message: "不用优惠，按原价核对", discount: false },
+    { id: "policy-statement-counterexample", message: "优惠政策已经审批完成", discount: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.discountRequest === fixture.discount
+      && (!fixture.discount || (analysis.detectedIntents.includes("discount_request")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["优惠空间", "优惠或让价请求", "希望先拿到优惠价"])
+        && containsAny(output, ["正式优惠或报价政策", "正式审批", "获得批准"])
+        && !containsAny(output, ["可以给您九折", "已确认优惠金额", "我保证审批一定通过", "最低价已经给您"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, discount: analysis.semanticSignals.discountRequest, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -461,6 +485,7 @@ async function main() {
   const unresolvedPastIssueBoundaryResult = await verifyUnresolvedPastIssueBoundary(store);
   const riskResponsibilityBoundaryResult = await verifyRiskResponsibilityBoundary(store);
   const considerationDeferralBoundaryResult = await verifyConsiderationDeferralBoundary(store);
+  const discountRequestBoundaryResult = await verifyDiscountRequestBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -483,7 +508,8 @@ async function main() {
     productMaterialQuestionBoundaryResult,
     unresolvedPastIssueBoundaryResult,
     riskResponsibilityBoundaryResult,
-    considerationDeferralBoundaryResult
+    considerationDeferralBoundaryResult,
+    discountRequestBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -546,6 +572,7 @@ async function main() {
     unresolvedPastIssueBoundaryResult,
     riskResponsibilityBoundaryResult,
     considerationDeferralBoundaryResult,
+    discountRequestBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

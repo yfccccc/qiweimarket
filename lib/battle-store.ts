@@ -195,6 +195,14 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const ownershipIntent = actorConcept && responsibilityConcept;
   const riskResponsibilityQuestion = hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
 
+  const discountNegated = hasAny(text, [/(?:不用|不需要|不要).{0,5}(?:优惠|折扣|便宜|让价)/, /按原价/]);
+  const discountRequest = !discountNegated && hasAny(text, [
+    /(?:给|报|来|做|算).{0,6}(?:优惠价|折扣价|优惠|折扣|便宜点|便宜一点)/,
+    /(?:优惠|便宜|让).{0,3}(?:一点|点|一些)/,
+    /(?:打|给).{0,3}(?:个|一点|点)?折/,
+    /能不能.{0,5}(?:优惠|便宜|打折|让价)/,
+    /让个价/
+  ]);
   const priceObjection = hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]);
   const comparisonNegated = hasAny(text, [/(?:不用|无需|不需要|不要).{0,5}(?:再)?(?:比较|对比|比价)/, /别(?:再)?(?:比较|对比|比价)/, /(?:已经|早就).{0,4}(?:比较|对比).{0,4}(?:完|过)/]);
   const comparisonIntent = !comparisonNegated && hasAny(text, [/比价|对比|别家|其他供应商|哪家更|划算|比较.{0,8}(?:其他|供应商|方案|报价|价格)/, /(?:再|还要|需要|想|先)比较(?:一下|下|看看)?/, /比较(?:一下|下|看看)/]);
@@ -273,6 +281,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     blockerFocus,
     ownershipIntent,
     riskResponsibilityQuestion,
+    discountRequest,
     priceObjection,
     comparisonIntent,
     comparisonTargetKnown,
@@ -307,7 +316,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -323,6 +332,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.blockerIntent, "blocker_question", [signals.blockerFocus ?? "unknown"]);
   add(signals.ownershipIntent, "ownership_question", ["actor_and_responsibility"]);
   add(signals.riskResponsibilityQuestion, "risk_responsibility_question", ["conditional_issue_responsibility_requires_policy"]);
+  add(signals.discountRequest, "discount_request", ["discount_requires_scope_and_approval"]);
   add(signals.priceObjection, "price_objection", ["price_resistance"]);
   add(signals.comparisonIntent, "comparison", ["supplier_or_cost_comparison"]);
   add(signals.selfSupplyComparison, "self_supply_comparison", ["customer_supplied_material"]);
@@ -363,6 +373,7 @@ const intentLabels: Record<SalesIntent, string> = {
   blocker_question: "实施卡点",
   ownership_question: "双方分工",
   risk_responsibility_question: "风险责任与保障边界",
+  discount_request: "优惠与让价请求",
   price_objection: "价格异议",
   comparison: "方案或供应商比较",
   self_supply_comparison: "自备料比较",
@@ -393,7 +404,7 @@ const intentLabels: Record<SalesIntent, string> = {
 
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
-    "service_complaint", "risk_responsibility_question", "urgency", "quality_concern", "color_acceptance", "delivery_question", "price_objection", "self_supply_comparison",
+    "service_complaint", "risk_responsibility_question", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
     "historical_fact_question", "unresolved_past_issue", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "product_material_question", "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
@@ -491,6 +502,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.unresolvedPastIssue ? "客户明确表示此前问题尚未解决；具体事项和当前处理状态待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.productMaterialQuestion ? "具体产品是否属于所问材质；产品指向和批准资料待确认" : "",
+    signals.discountRequest ? "是否存在可批准的优惠空间；报价范围、规格、数量和审批依据待确认" : "",
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
     signals.colorAcceptanceConcern ? "当前颜色表现无法被客户接受；具体是颜色选择还是颜色偏差待确认" : "",
@@ -521,6 +533,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
     : signals.productMaterialQuestion
     ? "客户本轮明确询问某个尚未指明的产品是否为原木或特定材质；没有具体产品、型号和批准资料，不能回答是或不是，也不能混同原木、实木与复合材。"
+    : signals.discountRequest
+    ? "客户本轮明确提出优惠或让价请求；报价范围、规格、数量、当前价格和可用审批政策尚未确认，不能现场承诺折扣、金额或审批结果。"
     : !intents.length
     ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
     : signals.colorAcceptanceConcern
@@ -558,6 +572,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.unresolvedPastIssue ? "先查询可用内部记录并确认具体事项、当前处理状态和客户仍认为未解决的部分；避免让客户无谓重复，也不虚构已安排的处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
     signals.productMaterialQuestion ? "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。" : "",
+    signals.discountRequest ? "先确认本次报价范围、规格和数量，再按正式优惠或报价政策核对可申请空间；没有批准结果时只承诺核实，不口头让价。" : "",
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
     signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
@@ -584,6 +599,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "核对经批准的企业历史记录；确认有可靠依据后，再向客户准确回复是否存在同类记录"
     : signals.productMaterialQuestion
     ? "确认具体产品或型号并查验批准的产品规格、材质说明或可追溯资料，再准确回复材质结论"
+    : signals.discountRequest
+    ? "确认报价范围、规格、数量和当前报价，再依据正式优惠或报价政策发起人工核对；批准前不承诺优惠"
     : !intents.length
     ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
     : signals.selfSupplyComparison
@@ -625,6 +642,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
     signals.riskResponsibilityQuestion ? "具体风险情形，以及适用的正式售后、质量政策或合同条款" : "",
     signals.unresolvedPastIssue ? "具体事项、当前处理状态和仍待解决的部分" : "",
     signals.productMaterialQuestion ? "具体产品或型号，以及对应的批准产品规格、材质说明或可追溯资料" : "",
+    signals.discountRequest ? "报价范围、规格、数量、当前报价和适用的正式优惠或报价政策" : "",
     signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
     signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
     signals.colorAcceptanceConcern ? "整体颜色选择、实物与样板偏差、局部色差、深浅或其他视觉问题" : "",
@@ -646,6 +664,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
 function salesCommitmentBoundary(signals: SalesSignals) {
   if (signals.riskResponsibilityQuestion) return "责任、赔偿、更换或保障年限";
   if (signals.productMaterialQuestion) return "产品材质";
+  if (signals.discountRequest) return "折扣、优惠金额或审批结果";
   if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
   if (signals.colorAcceptanceConcern) return "色差原因、质量责任或处理方案";
   if (signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)) return "进度或时间";
@@ -685,6 +704,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}需要先确认您指的是哪个具体产品或型号，再按批准的产品规格或材质说明核实；目前不能直接回答是不是原木。`;
     if (mode === "standard") return `${recipient}您是在确认这个产品是否为原木，但目前还不知道具体产品或型号，也没有对应的批准材质资料，不能直接回答“是”或“不是”。请先确认产品信息，我再依据正式规格、材质说明或可追溯资料准确回复。`;
     return `${recipient}目前能确认的是，您在询问某个产品是否为原木；具体产品、型号和对应资料都还未明确。原木、实木、实木复合等概念不能凭产品名称、营销话术或行业常识互相替代，因此现在不能猜测“是”或“不是”。建议先确认产品或型号，再核对批准的产品规格、材质说明或可追溯资料，依据明确记录回复。`;
+  }
+  if (signals.discountRequest) {
+    if (mode === "short") return `${recipient}可以帮您核对优惠空间。请先确认报价范围、规格、数量和当前报价；在正式审批前，我不能直接承诺折扣或优惠金额。`;
+    if (mode === "standard") return `${recipient}理解您希望先拿到优惠价。具体能否优惠，需要先确认本次报价范围、规格、数量和当前报价，再依据正式优惠或报价政策人工核对；审批结果出来前，我不能现场承诺折扣、金额或最终价格。`;
+    return `${recipient}您本轮明确提出了优惠或让价请求，但目前报价范围、规格、数量、当前价格和适用政策都还未确认，因此不能直接给出优惠金额、折扣比例或承诺审批一定通过。建议先把本次报价口径核清，再按正式优惠或报价政策发起人工核对；只有获得批准后，才能给出可确认的优惠价格。`;
   }
   if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) {
     if (mode === "short") return `${recipient}明白，老板希望再比较一下。请确认这次要比较的对象和维度，以及还缺哪些信息；口径明确后我再准备对应内容。`;
@@ -793,6 +817,9 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   if (signals.colorAcceptanceConcern) return [];
   if (signals.unresolvedPastIssue) return [];
   if (signals.deferralIntent) return [];
+  if (signals.discountRequest) {
+    return arsenal.filter(item => /优惠政策|折扣政策|报价政策|价格审批|折扣审批|优惠审批|授权折扣/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
+  }
   if (signals.riskResponsibilityQuestion) {
     return arsenal.filter(item => /售后|保障政策|质量政策|保修|质保|责任条款|合同条款/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
