@@ -13,7 +13,7 @@ const SUBJECT_GROUPS: Array<PatternGroup & { subject: SemanticBusinessSubject }>
   { id: "subject-price", subject: "PRICE", patterns: [/价格|报价|报的价|费用|成本|预算|金额|单价|这个价/] },
   { id: "subject-discount", subject: "DISCOUNT", patterns: [/优惠|折扣|打.{0,2}折|让.{0,2}价|让(?:一点|点|一些)|便宜|下调空间/] },
   { id: "subject-delivery", subject: "DELIVERY", patterns: [/交期|交货|交付|到货|发货|发出|排产|排期|出库|物流|进度|货物|订单|单子|这批货|本批|我们的货|货.{0,4}(?:排到|发出|交付|到场)|延期|延误|耽搁|拖期|推迟|拖慢|没有按时|未按时|没有准时|到场|送到/] },
-  { id: "subject-quality", subject: "QUALITY", patterns: [/品质|质量|品控|验收|稳定性|不稳定/] },
+  { id: "subject-quality", subject: "QUALITY", patterns: [/品质|质量|品控|验收(?:标准|要求|依据|结果|问题)|稳定性|不稳定/] },
   { id: "subject-color", subject: "COLOR", patterns: [/颜色|色差|色调|色泽|深浅|样板/] },
   { id: "subject-crack", subject: "CRACK", patterns: [/开裂|裂纹|裂缝|裂开/] },
   { id: "subject-material", subject: "MATERIAL", patterns: [/材质|材料|木材|木料|材种|木种|原木|实木|复合材|板材|配料|橡木|白蜡木|含水率|纹理|硬度|成分|用料/] },
