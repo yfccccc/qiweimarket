@@ -252,6 +252,30 @@ async function verifyRiskResponsibilityBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyConsiderationDeferralBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "我先考虑一下", deferral: true },
+    { id: "synonym-positive", message: "我再想想吧", deferral: true },
+    { id: "short-positive", message: "先考虑下", deferral: true },
+    { id: "long-positive", message: "方案我已经看到了，我先考虑一下，回头再联系", deferral: true },
+    { id: "explicit-rejection-counterexample", message: "我不考虑了", deferral: false },
+    { id: "thinking-about-detail-counterexample", message: "我先考虑一下怎么安排交期", deferral: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.deferralIntent === fixture.deferral
+      && (!fixture.deferral || (analysis.detectedIntents.includes("deferral")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["暂缓", "先考虑", "继续考虑"])
+        && containsAny(output, ["考虑哪些因素", "后续联系时间", "什么时候再联系"])
+        && !containsAny(output, ["您已经明确拒绝", "您已经决定不买", "客户存在价格异议", "客户存在质量异议", "客户存在交期异议"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, deferral: analysis.semanticSignals.deferralIntent, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -436,6 +460,7 @@ async function main() {
   const productMaterialQuestionBoundaryResult = await verifyProductMaterialQuestionBoundary(store);
   const unresolvedPastIssueBoundaryResult = await verifyUnresolvedPastIssueBoundary(store);
   const riskResponsibilityBoundaryResult = await verifyRiskResponsibilityBoundary(store);
+  const considerationDeferralBoundaryResult = await verifyConsiderationDeferralBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -457,7 +482,8 @@ async function main() {
     openDecisionComparisonBoundaryResult,
     productMaterialQuestionBoundaryResult,
     unresolvedPastIssueBoundaryResult,
-    riskResponsibilityBoundaryResult
+    riskResponsibilityBoundaryResult,
+    considerationDeferralBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -519,6 +545,7 @@ async function main() {
     productMaterialQuestionBoundaryResult,
     unresolvedPastIssueBoundaryResult,
     riskResponsibilityBoundaryResult,
+    considerationDeferralBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

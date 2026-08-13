@@ -239,7 +239,11 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const trustConcernInferred = !explicitTrustConcern && explicitPastIssue;
   const trustConcern = explicitTrustConcern || trustConcernInferred;
   const existingSupplier = hasAny(text, [/已有供应商|现有供应商|现在的供应商|固定供应商|别家|其他供应商/]);
-  const deferralIntent = hasAny(text, [/暂时不考虑|先不考虑|以后再说|过段时间再说|先放一放|晚点再看/]);
+  const deferralIntent = hasAny(text, [
+    /暂时不考虑|先不考虑|以后再说|过段时间再说|先放一放|晚点再看/,
+    /(?:^|[，,。！？!?]\s*)(?:我|我们)?(?:先|再)(?:考虑(?:考虑|一下|下)?|想想)(?:吧|哈|再回复|再联系|，?回头(?:再)?联系)?[。！？!?\s]*$/,
+    /(?:^|[，,。！？!?]\s*)容我(?:再)?考虑(?:一下|下)?(?:吧|哈)?[。！？!?\s]*$/
+  ]);
   const browseIntent = hasAny(text, [/先看看|先了解|了解一下|随便看看|先发来看看/]);
   const quoteRequest = hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
   const sampleRequest = hasAny(text, [/样品|寄样|打样|样板|试样/]);
@@ -499,6 +503,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.stabilityConcern ? (signals.deliveryIntent ? "稳定交付" : "稳定性范围与验证方式") : "",
     openDecisionComparison ? "决策人要求继续比较；比较对象、维度和待补信息尚未明确" : "",
     signals.decisionPending && !openDecisionComparison ? "内部决策尚未完成；具体待确认事项尚不明确" : "",
+    signals.deferralIntent ? "客户希望暂缓并继续考虑；具体顾虑和后续时间尚未确认" : "",
     signals.trustConcern && !signals.trustConcernInferred && !qualityOrderTrustConcern ? "明确表达的信任顾虑" : ""
   ].filter(Boolean);
   const realNeed = needs.length
@@ -540,6 +545,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮只明确转述决策人要求继续比较；尚不能据此认定是在比较价格、供应商、产品或方案，也不能判断最终决策倾向。"
     : signals.decisionPending
     ? "客户本轮明确表示内部决策尚未完成；尚不能据此推断其他核心需求。"
+    : signals.deferralIntent
+    ? "客户本轮表示需要继续考虑；这代表暂缓，而不等于明确拒绝、已经决定不买或存在某项特定异议。"
     : signals.selfSupplyComparison
       ? "客户正在比较自备料与供料的整单成本；需要先核对两种方案的材料责任、损耗和适配边界。"
       : signals.priceObjection
@@ -564,7 +571,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.trustConcernInferred ? "将信任顾虑保持为待确认判断，先询问客户希望优先核对的证明，不把过去的问题改写成已经失去信任。" : "",
     signals.trustConcern && !signals.trustConcernInferred && !qualityOrderTrustConcern ? "针对本轮明确表达的信任顾虑提供可核对证明，避免泛泛保证。" : "",
     openDecisionComparison ? "确认要比较的对象、维度、决策人还缺的信息和下一次确认节点；比较口径不明时不先推送价格或其他资料。" : "",
-    signals.decisionPending && !openDecisionComparison ? "先确认由谁决策、还缺哪些信息以及下一次确认节点，不擅自补充未表达的核心需求。" : ""
+    signals.decisionPending && !openDecisionComparison ? "先确认由谁决策、还缺哪些信息以及下一次确认节点，不擅自补充未表达的核心需求。" : "",
+    signals.deferralIntent ? "尊重客户暂缓节奏，只确认还需要考虑的因素和合适的后续联系时间；不擅自归因，也不施压。" : ""
   ].filter(Boolean).join("");
   const action = signals.serviceComplaint
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
@@ -602,6 +610,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       ? "确认比较对象、比较维度、决策人还缺的信息和下一次确认节点，再准备对应的可核对内容"
     : signals.decisionPending
       ? "确认决策人、待补信息和下一次内部确认节点，再安排安全的跟进动作"
+    : signals.deferralIntent
+      ? "确认客户还需要考虑的因素和合适的后续联系时间；若客户不愿补充，则尊重其暂缓决定"
     : signals.trustConcern
       ? "确认希望优先核对的证明与复核节点，再提供对应资料供人工确认"
       : "围绕本轮明确问题补齐关键条件，给出一个需要人工确认的安全下一步";
@@ -627,7 +637,8 @@ function salesClarifyingPoints(signals: SalesSignals) {
     signals.stabilityConcern ? "需要重点核对的稳定性指标和复核节点" : "",
     signals.trustConcern && !qualityOrderTrustConcern ? "希望优先核对的证明和人工复核节点" : "",
     openDecisionComparison ? "比较对象、比较维度、决策人还缺的信息和下一次确认节点" : "",
-    signals.decisionPending && !openDecisionComparison ? "决策人、待补信息和下一次确认节点" : ""
+    signals.decisionPending && !openDecisionComparison ? "决策人、待补信息和下一次确认节点" : "",
+    signals.deferralIntent ? "还需要考虑的因素和合适的后续联系时间" : ""
   ].filter(Boolean);
   return Array.from(new Set(points)).join("；") || "本轮问题的关键条件和期望结果";
 }
@@ -679,6 +690,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}明白，老板希望再比较一下。请确认这次要比较的对象和维度，以及还缺哪些信息；口径明确后我再准备对应内容。`;
     if (mode === "standard") return `${recipient}明白，目前能确认的是老板希望再比较一下，但还不知道是在比较价格、供应商、产品还是方案，也不能判断最终倾向。建议先确认比较对象、比较维度、还缺的信息和下一次确认节点，再按同一口径准备可核对内容。`;
     return `${recipient}目前明确的信息是，老板要求继续比较；这说明内部决策尚未完成，但不能据此认定重点一定是价格、供应商、产品或方案，也不能推断最终会选哪一方。建议先确认比较对象、比较维度、决策人还缺的信息和下一次确认节点，再围绕已确认口径准备对应依据，避免提前推送无关资料。`;
+  }
+  if (signals.deferralIntent) {
+    if (mode === "short") return `${recipient}好的，您可以先考虑。这表示暂缓，不等于您已经拒绝；如果方便，我只确认一下您还需要考虑哪些因素，以及什么时候再联系比较合适。`;
+    if (mode === "standard") return `${recipient}好的，理解您想先考虑一下。目前只能确认您需要暂缓，不能据此认定您已经拒绝或对某个具体方面有异议。如果方便，可以告诉我还需要考虑哪些因素，以及什么时间再联系合适；如果暂时不方便补充，我也尊重您的节奏。`;
+    return `${recipient}好的，您可以继续考虑。目前这句话只说明需要暂缓，还不能判断您是否会购买，也不能擅自归因到某个具体顾虑。为了避免打扰，我只想确认两点：您还需要考虑哪些因素，以及什么时间再联系比较合适；如果您现在不想补充，我会尊重这个决定，不做催促。`;
   }
   if (signals.genericFallbackTriggered) {
     if (mode === "short") return `${recipient}这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
@@ -776,6 +792,7 @@ type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "descript
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
   if (signals.colorAcceptanceConcern) return [];
   if (signals.unresolvedPastIssue) return [];
+  if (signals.deferralIntent) return [];
   if (signals.riskResponsibilityQuestion) {
     return arsenal.filter(item => /售后|保障政策|质量政策|保修|质保|责任条款|合同条款/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
