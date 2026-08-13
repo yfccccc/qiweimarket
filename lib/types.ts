@@ -9,6 +9,7 @@ export type SalesIntent =
   | "timeline_question"
   | "blocker_question"
   | "ownership_question"
+  | "risk_responsibility_question"
   | "price_objection"
   | "comparison"
   | "self_supply_comparison"
@@ -48,6 +49,7 @@ export type SalesSignals = {
   blockerIntent: boolean;
   blockerFocus?: "people" | "equipment" | "method" | "system" | "documentation" | "unknown";
   ownershipIntent: boolean;
+  riskResponsibilityQuestion: boolean;
   priceObjection: boolean;
   comparisonIntent: boolean;
   comparisonTargetKnown: boolean;

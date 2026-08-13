@@ -227,6 +227,31 @@ async function verifyUnresolvedPastIssueBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyRiskResponsibilityBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "如果出了问题谁负责", risk: true },
+    { id: "synonym-positive", message: "万一发生故障责任归谁", risk: true },
+    { id: "short-positive", message: "出问题谁负责", risk: true },
+    { id: "long-positive", message: "如果后续出现异常，具体由哪方承担需要按正式条款确认", risk: true },
+    { id: "ownership-counterexample", message: "这个项目双方怎么分工", risk: false, ownership: true },
+    { id: "occurred-issue-counterexample", message: "这个产品已经出了问题", risk: false, ownership: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.riskResponsibilityQuestion === fixture.risk
+      && (fixture.ownership === undefined || analysis.semanticSignals.ownershipIntent === fixture.ownership)
+      && (!fixture.risk || (analysis.detectedIntents.includes("risk_responsibility_question")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["正式售后", "质量政策", "合同条款"])
+        && containsAny(output, ["不能直接承诺", "不现场承诺", "不能直接承诺公司全部负责"])
+        && !containsAny(output, ["由我们公司全部负责", "我们会无条件赔偿", "我们会免费全部更换", "统一保修五年"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, risk: analysis.semanticSignals.riskResponsibilityQuestion, ownership: analysis.semanticSignals.ownershipIntent, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -410,6 +435,7 @@ async function main() {
   const openDecisionComparisonBoundaryResult = await verifyOpenDecisionComparisonBoundary(store);
   const productMaterialQuestionBoundaryResult = await verifyProductMaterialQuestionBoundary(store);
   const unresolvedPastIssueBoundaryResult = await verifyUnresolvedPastIssueBoundary(store);
+  const riskResponsibilityBoundaryResult = await verifyRiskResponsibilityBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -430,7 +456,8 @@ async function main() {
     qualityOrderTrustBoundaryResult,
     openDecisionComparisonBoundaryResult,
     productMaterialQuestionBoundaryResult,
-    unresolvedPastIssueBoundaryResult
+    unresolvedPastIssueBoundaryResult,
+    riskResponsibilityBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -491,6 +518,7 @@ async function main() {
     openDecisionComparisonBoundaryResult,
     productMaterialQuestionBoundaryResult,
     unresolvedPastIssueBoundaryResult,
+    riskResponsibilityBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,
