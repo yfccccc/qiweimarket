@@ -123,6 +123,35 @@ async function verifyColorAcceptanceBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyQualityOrderTrustBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "你们这个质量我怎么敢继续下单", orderConcern: true },
+    { id: "synonym-positive", message: "这个品质我不放心再采购", orderConcern: true },
+    { id: "long-positive", message: "质量问题都没说明白，我不能继续采购", orderConcern: true },
+    { id: "quality-counterexample", message: "这个质量需要继续核对后再下单", orderConcern: false },
+    { id: "positive-continuation-counterexample", message: "这个质量我会继续下单", orderConcern: false },
+    { id: "adjacent-generic-quality", message: "这个质量能稳定吗", orderConcern: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const recommendedIds = analysis.recommendedArsenalIds || [];
+    const pass = analysis.semanticSignals.orderContinuationConcern === fixture.orderConcern
+      && (!fixture.orderConcern || (analysis.semanticSignals.qualityConcern
+        && analysis.semanticSignals.trustConcern
+        && analysis.detectedIntents.includes("quality_concern")
+        && analysis.detectedIntents.includes("trust_concern")
+        && containsAny(output, ["继续下单的信心", "是否继续下单"])
+        && containsAny(output, ["具体质量表现", "涉及订单或批次", "验收依据"])
+        && recommendedIds.some(id => id === "sales-mat-quality-consistency" || id === "sales-mat-sample-check")
+        && !recommendedIds.some(id => id === "sales-mat-price-supply" || id === "sales-mat-urgent-delivery" || id === "sales-mat-delivery-stability")
+        && !containsAny(output, ["已经发生质量事故", "已经确认责任", "一定赔偿", "一定返工"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, orderConcern: analysis.semanticSignals.orderContinuationConcern, recommendedIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -302,6 +331,7 @@ async function main() {
   };
   const contextSafeUrgencyResult = await verifyContextSafeUrgency(store);
   const colorAcceptanceBoundaryResult = await verifyColorAcceptanceBoundary(store);
+  const qualityOrderTrustBoundaryResult = await verifyQualityOrderTrustBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -318,7 +348,8 @@ async function main() {
     arsenalAssetMetadataLeakResult,
     businessPackGenericToCustomerLeakResult,
     contextSafeUrgencyResult,
-    colorAcceptanceBoundaryResult
+    colorAcceptanceBoundaryResult,
+    qualityOrderTrustBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -375,6 +406,7 @@ async function main() {
     businessPackGenericToCustomerLeakResult,
     contextSafeUrgencyResult,
     colorAcceptanceBoundaryResult,
+    qualityOrderTrustBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,
