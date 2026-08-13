@@ -151,12 +151,31 @@ async function main() {
     realNeed: crackingQuestion.realNeed
   };
 
+  const historicalFactQuestion = await analyze(store, "sales-lead-001", "这种问题你们原来有没有发生过");
+  const historicalFactOutput = currentTurnOutput(historicalFactQuestion);
+  const historicalFactRecommendations = store.rankArsenalForSignals([
+    { id: "case", title: "同类问题处理案例", category: "客户案例", description: "案例资料", script: "案例话术" },
+    { id: "delivery", title: "稳定交付保障说明", category: "交付保障", description: "排产和发货节点", script: "核对交付" }
+  ], historicalFactQuestion.semanticSignals, "general");
+  const historicalFactQuestionResult = {
+    pass: historicalFactQuestion.semanticSignals.historicalFactQuestion
+      && historicalFactQuestion.detectedIntents.includes("historical_fact_question")
+      && historicalFactQuestion.realNeed === "企业过去是否发生过同类问题；历史记录待核实"
+      && containsAny(historicalFactOutput, ["核实", "内部记录", "可靠记录"])
+      && historicalFactRecommendations.length === 0
+      && !containsAny(historicalFactOutput, ["以前没有发生过", "以前发生过", "比较少", "偶尔也遇到过", "第一次", "很多类似案例"]),
+    intents: historicalFactQuestion.detectedIntents,
+    realNeed: historicalFactQuestion.realNeed,
+    recommendedIds: historicalFactRecommendations
+  };
+
   const explicitPastColor = await analyze(store, "sales-lead-001", "之前那批颜色差得比较大，我现在有点担心。");
   const explicitPastColorOutput = currentTurnOutput(explicitPastColor);
   const explicitPastColorCaseResult = {
     pass: explicitPastColor.semanticSignals.colorConsistency
       && explicitPastColor.semanticSignals.explicitPastIssue
       && explicitPastColor.semanticSignals.explicitPastColorIssue
+      && !explicitPastColor.semanticSignals.historicalFactQuestion
       && containsAny(explicitPastColorOutput, ["此前批次", "本轮明确提到"]),
     intents: explicitPastColor.detectedIntents,
     realNeed: explicitPastColor.realNeed
@@ -223,6 +242,7 @@ async function main() {
     colorUniformityQuestionResult,
     colorUniformityArsenalResult,
     crackingQuestionResult,
+    historicalFactQuestionResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,
@@ -275,6 +295,7 @@ async function main() {
     colorUniformityQuestionResult,
     colorUniformityArsenalResult,
     crackingQuestionResult,
+    historicalFactQuestionResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,
