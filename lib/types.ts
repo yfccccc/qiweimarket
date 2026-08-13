@@ -27,6 +27,14 @@ export type SalesIntent =
   | "historical_fact_question"
   | "unresolved_past_issue"
   | "service_complaint"
+  | "negative_feedback"
+  | "positive_feedback"
+  | "resolution_timeline_question"
+  | "ambiguous_reference_question"
+  | "delay_cause_question"
+  | "material_knowledge_question"
+  | "enterprise_profile_question"
+  | "commitment_concern"
   | "trust_concern"
   | "existing_supplier"
   | "deferral"
@@ -67,6 +75,7 @@ export type SalesSignals = {
   colorConsistency: boolean;
   stabilityConcern: boolean;
   deliveryIntent: boolean;
+  standardDeliveryCycleQuestion: boolean;
   urgencyIntent: boolean;
   urgencyTargetKnown: boolean;
   replenishmentIntent: boolean;
@@ -74,6 +83,16 @@ export type SalesSignals = {
   historicalFactQuestion: boolean;
   unresolvedPastIssue: boolean;
   serviceComplaint: boolean;
+  negativeFeedback: boolean;
+  positiveFeedback: boolean;
+  resolutionTimelineQuestion: boolean;
+  ambiguousReferenceQuestion: boolean;
+  delayCauseQuestion: boolean;
+  materialKnowledgeQuestion: boolean;
+  materialQuestionType?: "general_benefit" | "comparison" | "term_definition";
+  enterpriseProfileQuestion: boolean;
+  enterpriseQuestionType?: "value" | "capability" | "products";
+  commitmentConcern: boolean;
   trustConcern: boolean;
   trustConcernInferred: boolean;
   explicitPastIssue: boolean;

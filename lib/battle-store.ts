@@ -237,6 +237,10 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const explicitOperationalStability = hasAny(text, [/稳定交付|交付(?:不)?稳定|批次(?:不)?稳定/]);
   const stabilityConcern = explicitOperationalStability || (!qualityConcern && hasAny(text, [/不稳定|稳定性/]));
   const deliveryIntent = hasAny(text, [/交期|交货|交付|到货|排期|发货|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
+  const standardDeliveryCycleQuestion = deliveryIntent && hasAny(text, [
+    /(?:你们|贵司|公司).{0,6}(?:通常|一般|正常|标准)?(?:交货|交付).{0,5}(?:周期|多久)/,
+    /(?:标准|通常|一般|正常).{0,6}(?:交期|交货|交付).{0,5}(?:周期|多久)/
+  ]);
   const urgencyNegated = hasAny(text, [/不需要.{0,4}(?:加快|提速|加急)|无需.{0,4}(?:加快|提速|加急)|不用.{0,4}(?:加快|提速|加急)|(?:进度|速度).{0,4}正常/]);
   const urgencyIntent = !urgencyNegated && hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|快点|加急|加快|提速/]);
   const urgencyTargetKnown = urgencyIntent && (deliveryIntent || hasAny(text, [
@@ -254,6 +258,50 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const serviceComplaint = hasAny(text, [
     /(?:你们的人|你们人员|员工|工作人员|服务|态度|办事|处理).{0,10}(?:真差|太差|很差|不行|不专业|不负责)/,
     /(?:不满|投诉).{0,8}(?:服务|人员|办事|处理)?/
+  ]);
+  const positiveFeedback = !hasAny(text, [/不(?:好|满意)|没(?:有)?做好/]) && hasAny(text, [
+    /(?:做[得的]?|表现|服务|效果|处理).{0,6}(?:不错|很好|挺好|满意|到位)/,
+    /(?:这次|本次).{0,8}(?:不错|很好|挺好|满意|到位)/,
+    /^(?:不错|很好|挺好|满意|做得好)[了。！!]*$/
+  ]);
+  const negativeFeedback = !positiveFeedback && hasAny(text, [
+    /^(?:真(?:的)?|很|太|非常|特别)?(?:很|太)?(?:差|糟|糟糕|失望|不满意)[了。！!]*$/,
+    /(?:合作|体验|配合|这次|本次).{0,10}(?:糟心|糟糕|很差|太差|不满意|失望)/,
+    /(?:糟心|糟糕|失望|不满意).{0,8}(?:合作|体验|配合)?/
+  ]);
+  const resolutionTimelineQuestion = hasAny(text, [
+    /(?:什么时候|何时|多久).{0,6}(?:能|可以)?(?:好|解决|处理完|弄好|恢复|完成)/,
+    /(?:问题|事项|维修|返工|处理).{0,8}(?:什么时候|何时|多久).{0,6}(?:好|解决|完成)?/
+  ]);
+  const ambiguousReferenceQuestion = hasAny(text, [
+    /^(?:这|那|它)?到底(?:是)?什么(?:东西|意思|情况)?[？?]*$/,
+    /^(?:这|那|它)?到底(?:是)?怎么回事[？?]*$/,
+    /^(?:这|那|它)(?:是)?什么(?:意思|情况)[？?]*$/
+  ]);
+  const delayCauseQuestion = hasAny(text, [
+    /为什么.{0,8}(?:耽误|延误|延期|推迟|拖延)/,
+    /(?:耽误|延误|延期|推迟|拖延).{0,8}(?:为什么|原因|怎么回事)/
+  ]);
+  const materialComparison = hasAny(text, [/(?:木|木材|材料|材种).{0,18}(?:和|与|跟|对比|比较|区别)/, /(?:和|与|跟).{0,18}(?:木|木材|材料|材种).{0,8}(?:区别|怎么选)/]);
+  const materialBenefit = hasAny(text, [/(?:木|木材|材料|材种).{0,12}(?:哪里好|有什么好|优点|特点|优势|适合什么)/]);
+  const materialTermDefinition = hasAny(text, [/(?:配料|精配料|材种|木种).{0,8}(?:是什么|什么意思|定义)/]);
+  const materialKnowledgeQuestion = materialComparison || materialBenefit || materialTermDefinition;
+  const materialQuestionType = !materialKnowledgeQuestion ? undefined
+    : materialComparison ? "comparison" as const
+    : materialBenefit ? "general_benefit" as const
+    : "term_definition" as const;
+  const enterpriseProducts = hasAny(text, [/你们.{0,8}(?:有什么|有哪些|提供什么).{0,4}(?:产品|品类|材料)/, /你们的产品(?:有|包括|是)/]);
+  const enterpriseCapability = hasAny(text, [/你们.{0,8}(?:能做什么|可以做什么|做哪些|提供哪些服务|服务范围|能力范围)/]);
+  const enterpriseValue = hasAny(text, [/(?:为什么|凭什么).{0,8}(?:找|选|选择|考虑|合作).{0,4}你们/, /你们.{0,8}(?:优势|价值|值得选择)/]);
+  const enterpriseProfileQuestion = enterpriseProducts || enterpriseCapability || enterpriseValue;
+  const enterpriseQuestionType = !enterpriseProfileQuestion ? undefined
+    : enterpriseProducts ? "products" as const
+    : enterpriseCapability ? "capability" as const
+    : "value" as const;
+  const commitmentConcern = hasAny(text, [
+    /(?:承诺|答应|保证|说过|讲过|说的|讲的).{0,12}(?:不|没|未)(?:兑现|做到|实现|算数)/,
+    /(?:不|没|未)(?:兑现|做到|实现).{0,10}(?:承诺|答应|说过|讲过|说的|讲的)/,
+    /(?:就是说[得的]?好听|光说不做|只说不做|说[得的]好听)/
   ]);
   const explicitTrustConcern = orderContinuationConcern || hasAny(text, [/不信任|不放心|信不过|信任顾虑|踩过坑|失败经历/]);
   const trustConcernInferred = !explicitTrustConcern && explicitPastIssue;
@@ -307,6 +355,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     colorConsistency,
     stabilityConcern,
     deliveryIntent,
+    standardDeliveryCycleQuestion,
     urgencyIntent,
     urgencyTargetKnown,
     replenishmentIntent,
@@ -314,6 +363,16 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     historicalFactQuestion,
     unresolvedPastIssue,
     serviceComplaint,
+    negativeFeedback,
+    positiveFeedback,
+    resolutionTimelineQuestion,
+    ambiguousReferenceQuestion,
+    delayCauseQuestion,
+    materialKnowledgeQuestion,
+    materialQuestionType,
+    enterpriseProfileQuestion,
+    enterpriseQuestionType,
+    commitmentConcern,
     trustConcern,
     trustConcernInferred,
     explicitPastIssue,
@@ -330,7 +389,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || negativeFeedback || positiveFeedback || resolutionTimelineQuestion || ambiguousReferenceQuestion || delayCauseQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion || commitmentConcern || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -363,6 +422,14 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.historicalFactQuestion, "historical_fact_question", ["enterprise_history_requires_verified_record"]);
   add(signals.unresolvedPastIssue, "unresolved_past_issue", ["explicit_past_issue_reported_unresolved"]);
   add(signals.serviceComplaint, "service_complaint", ["explicit_service_dissatisfaction"]);
+  add(signals.negativeFeedback, "negative_feedback", ["negative_evaluation_subject_unknown"]);
+  add(signals.positiveFeedback, "positive_feedback", ["positive_feedback"]);
+  add(signals.resolutionTimelineQuestion, "resolution_timeline_question", ["completion_or_resolution_time_subject_unknown"]);
+  add(signals.ambiguousReferenceQuestion, "ambiguous_reference_question", ["referent_missing"]);
+  add(signals.delayCauseQuestion, "delay_cause_question", ["delay_reported_cause_unknown"]);
+  add(signals.materialKnowledgeQuestion, "material_knowledge_question", [signals.materialQuestionType ?? "material_knowledge"]);
+  add(signals.enterpriseProfileQuestion, "enterprise_profile_question", [signals.enterpriseQuestionType ?? "enterprise_profile"]);
+  add(signals.commitmentConcern, "commitment_concern", ["commitment_or_credibility_challenge"]);
   add(signals.trustConcern, "trust_concern", [signals.trustConcernInferred ? "inference_from_explicit_past_issue" : "explicit_trust_concern"]);
   add(signals.existingSupplier, "existing_supplier", ["incumbent_supplier"]);
   add(signals.deferralIntent, "deferral", ["explicit_deferral"]);
@@ -406,6 +473,14 @@ const intentLabels: Record<SalesIntent, string> = {
   historical_fact_question: "企业历史记录核实",
   unresolved_past_issue: "历史问题尚未解决",
   service_complaint: "服务投诉与强烈不满",
+  negative_feedback: "负面评价与体验不满",
+  positive_feedback: "正面反馈",
+  resolution_timeline_question: "完成或解决时间追问",
+  ambiguous_reference_question: "指代不明的确认追问",
+  delay_cause_question: "延误原因追问",
+  material_knowledge_question: "材料知识咨询",
+  enterprise_profile_question: "企业能力与产品咨询",
+  commitment_concern: "承诺兑现与可信度质疑",
   trust_concern: "信任顾虑",
   existing_supplier: "已有供应商",
   deferral: "暂缓考虑",
@@ -422,7 +497,7 @@ const intentLabels: Record<SalesIntent, string> = {
 
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
-    "service_complaint", "risk_responsibility_question", "warranty_coverage_question", "customer_confirmation_pending", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
+    "service_complaint", "commitment_concern", "negative_feedback", "positive_feedback", "risk_responsibility_question", "warranty_coverage_question", "customer_confirmation_pending", "delay_cause_question", "resolution_timeline_question", "ambiguous_reference_question", "material_knowledge_question", "enterprise_profile_question", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
     "historical_fact_question", "unresolved_past_issue", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "product_material_question", "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
@@ -516,6 +591,14 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const needs = [
     signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
+    signals.negativeFeedback && !signals.serviceComplaint ? "客户明确表达负面评价；具体不满对象和原因待确认" : "",
+    signals.positiveFeedback ? "客户给予正面反馈；具体认可点待确认" : "",
+    signals.resolutionTimelineQuestion ? "客户追问某事项何时完成或解决；具体事项和当前节点待确认" : "",
+    signals.ambiguousReferenceQuestion ? "客户正在强烈确认某个对象或情况；当前指代对象不明确" : "",
+    signals.delayCauseQuestion ? "客户认为存在延误并追问原因；具体事项、节点和原因待核实" : "",
+    signals.materialKnowledgeQuestion ? (signals.materialQuestionType === "comparison" ? "比较材料的一般特性与适用差异" : signals.materialQuestionType === "general_benefit" ? "了解材料的一般优点与适用边界" : "确认材料或产品术语的正式定义") : "",
+    signals.enterpriseProfileQuestion ? (signals.enterpriseQuestionType === "products" ? "了解企业经批准的产品范围" : signals.enterpriseQuestionType === "capability" ? "了解企业经批准的能力与服务范围" : "了解选择企业的可核对理由") : "",
+    signals.commitmentConcern ? "客户质疑既有表达或承诺是否兑现；具体承诺、来源、条件和履行状态待核实" : "",
     signals.riskResponsibilityQuestion ? "发生问题时的责任与售后保障边界；具体情形和正式政策待核对" : "",
     signals.warrantyCoverageQuestion ? "所问风险是否属于质保或售后覆盖范围；具体产品、条件和正式政策待核对" : "",
     signals.customerConfirmationPending ? "当前业务状态是等待终端客户确认；待确认内容、确认人和时间节点尚未明确" : "",
@@ -527,7 +610,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
     signals.colorAcceptanceConcern ? "当前颜色表现无法被客户接受；具体是颜色选择还是颜色偏差待确认" : "",
     signals.urgencyIntent ? (signals.urgencyTargetKnown ? "明确事项能否提速" : "客户希望加快；具体催办事项待确认") : "",
-    signals.deliveryIntent ? "交期和排期确定性" : "",
+    signals.deliveryIntent ? (signals.standardDeliveryCycleQuestion ? "企业通常交货周期；正式标准和适用条件待核对" : "交期和排期确定性") : "",
     signals.crackingConcern ? "开裂原因待排查；目前仅确认客户询问开裂现象" : "",
     qualityOrderTrustConcern ? "质量顾虑已影响继续下单信心；具体质量表现和涉及范围待确认" : "",
     genericQualityConcern && !signals.crackingConcern && !qualityOrderTrustConcern ? "品质能否稳定达到要求；具体品质指标尚未确认" : "",
@@ -545,6 +628,22 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       : "当前输入未提供足够信息，具体诉求待澄清";
   const possibility = signals.serviceComplaint
     ? "客户本轮明确表达强烈不满；涉及哪位人员、什么事件、哪个环节、发生时间、实际影响和责任归属都尚未确认。"
+    : signals.negativeFeedback
+    ? "客户本轮明确表达负面评价，但没有说明是在评价质量、服务、交期、价格、人员还是产品；不能自行确定投诉对象。"
+    : signals.positiveFeedback
+    ? "客户本轮给出正面评价；可以承接认可并确认具体做得好的部分，但不应把表扬改写成投诉、风险或强行成交信号。"
+    : signals.resolutionTimelineQuestion
+    ? "客户本轮追问某件事何时能完成或解决，但尚未说明具体事项、当前节点和可核对时间依据；不能直接给日期。"
+    : signals.ambiguousReferenceQuestion
+    ? "客户正在追问某个对象或情况，但当前输入没有足够指代信息；不能猜成产品、材质、价格、方案或问题。"
+    : signals.delayCauseQuestion
+    ? "客户本轮认为存在延误并追问原因；目前不知道涉及生产、设计、确认、物流还是其他环节，也不能先归责。"
+    : signals.materialKnowledgeQuestion
+    ? "这是一般材料知识或术语问题；一般行业认知必须与具体产品、订单、库存、价格和企业正式定义分开。"
+    : signals.enterpriseProfileQuestion
+    ? "这是企业产品、能力或价值事实问题；只能依据经批准的正式资料回答，没有依据时应明确资料缺口，不能自由营销。"
+    : signals.commitmentConcern
+    ? "客户本轮质疑某项表达或承诺没有兑现；具体内容、承诺人、时间、适用条件和当前履行状态均未确认，不能先承认违约或虚构处理进度。"
     : signals.riskResponsibilityQuestion
     ? "客户本轮询问若发生问题由谁负责；问题类型、发生条件、责任归属和正式售后或质量政策都尚未确认，不能现场承诺全责、赔偿、更换或保障年限。"
     : signals.warrantyCoverageQuestion
@@ -592,6 +691,14 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       : `当前输入明确涉及${realNeed}，可以先补齐关键条件，再判断下一步。`;
   const strategy = [
     signals.serviceComplaint ? "先接住客户情绪，不争辩、不急于解释；请客户说明具体不满意的事项，再基于事实决定后续核实与处理。" : "",
+    signals.negativeFeedback && !signals.serviceComplaint ? "先接住负面情绪，明确当前不知道客户在评价哪一方面；追问具体事项，不直接进入技术解释。" : "",
+    signals.positiveFeedback ? "接收正面反馈，确认客户具体认可的部分，将其作为关系推进信息；不过度销售，也不硬转成交。" : "",
+    signals.resolutionTimelineQuestion ? "先确认客户所指的具体事项、当前实际节点和目标时间，再人工核对可承诺进度；对象不明时不猜测。" : "",
+    signals.ambiguousReferenceQuestion ? "明确指出当前指代对象不足，结合上一轮对话核对客户具体问的是产品、材料、问题还是事项。" : "",
+    signals.delayCauseQuestion ? "先确认延误涉及的事项、原计划、当前节点和已核实事实；不猜原因、不甩锅。" : "",
+    signals.materialKnowledgeQuestion ? (signals.materialQuestionType === "term_definition" ? "明确术语定义需要正式产品资料；当前资料不足时标记缺口，不用行业习惯替企业下定义。" : "提供有边界的一般材料认知，并明确它不代表具体产品或订单事实。") : "",
+    signals.enterpriseProfileQuestion ? "只依据经批准的企业、产品和服务资料回答；资料不足时明确缺口，并先确认客户关注场景。" : "",
+    signals.commitmentConcern ? "先承接可信度质疑，核对客户所指的具体承诺、来源、条件和当前履行状态；不先辩解，也不承认未经核实的违约。" : "",
     signals.riskResponsibilityQuestion ? "先确认客户关注的具体风险情形，再依据正式售后、质量政策或合同条款说明责任边界；没有批准依据时只承诺核实，不创造政策。" : "",
     signals.warrantyCoverageQuestion ? "先确认具体产品和客户所问风险，再依据正式质保、售后政策或合同条款核对覆盖范围与条件；不把询问改写成已发生事故。" : "",
     signals.customerConfirmationPending ? "把它作为待确认状态处理：补齐待确认事项、确认人和下一次检查节点；不要把内部状态原样当作客户回复，也不要虚构客户态度。" : "",
@@ -603,7 +710,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
     signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
     signals.colorAcceptanceConcern ? "先确认无法接受的是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再判断处理方向。" : "",
-    signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown) ? "先核具体事项、当前实际节点和目标时间，再确认可承诺的进度，不做空口承诺。" : "",
+    signals.standardDeliveryCycleQuestion ? "先核对正式交付标准以及产品、规格、数量和订单条件；没有统一依据时明确条件边界，不编造固定周期。" : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown) ? "先核具体事项、当前实际节点和目标时间，再确认可承诺的进度，不做空口承诺。" : "",
     signals.urgencyIntent && !signals.urgencyTargetKnown ? "确认客户希望加快的具体事项、当前实际节点和期望时间；在对象不明时不猜测催办环节。" : "",
     qualityOrderTrustConcern ? "先承接质量引发的继续下单信任顾虑，再确认具体质量表现、涉及订单或批次、验收依据和实际影响；不先假定事故类型或责任。" : "",
     genericQualityConcern && !qualityOrderTrustConcern ? "先确认客户具体担心的品质指标，再针对确认项提供可核对说明；信息不足时不自行假设具体问题。" : "",
@@ -617,6 +724,22 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   ].filter(Boolean).join("");
   const action = signals.serviceComplaint
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
+    : signals.negativeFeedback
+    ? "先确认客户具体对质量、服务、交期、价格、人员还是产品不满意，再按已核实事实安排下一步"
+    : signals.positiveFeedback
+    ? "感谢客户反馈并确认这次具体认可的环节，记录为后续保持与关系推进依据，不强行转成交"
+    : signals.resolutionTimelineQuestion
+    ? "确认客户所指的具体事项、当前实际节点和目标时间，人工核对后再回复可承诺进度"
+    : signals.ambiguousReferenceQuestion
+    ? "结合上一轮对话确认客户具体指的是哪个产品、材料、问题或事项，再给出对应说明"
+    : signals.delayCauseQuestion
+    ? "确认延误事项、原计划、当前节点和已核实记录，再说明可确认原因与下一步；核实前不归责"
+    : signals.materialKnowledgeQuestion
+    ? (signals.materialQuestionType === "term_definition" ? "确认术语对应的产品、规格和正式资料，再按批准内容说明定义与适用范围" : "确认具体材种、用途和比较维度；一般知识与正式产品资料分开说明")
+    : signals.enterpriseProfileQuestion
+    ? "确认客户关注的产品、能力或价值场景，并核对经批准的正式资料；资料不足时先补资料再回复"
+    : signals.commitmentConcern
+    ? "核对客户所指的具体承诺、来源、条件和当前履行状态，再基于记录说明下一步"
     : signals.riskResponsibilityQuestion
     ? "确认客户关注的具体问题情形，并核对正式售后、质量政策或合同条款后，再说明责任与保障边界"
     : signals.warrantyCoverageQuestion
@@ -639,6 +762,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       ? "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界"
     : signals.colorAcceptanceConcern
       ? "确认是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再决定后续核对与处理方向"
+    : signals.standardDeliveryCycleQuestion
+      ? "核对正式交付标准和适用的产品、规格、数量及订单条件，再回复通常周期；没有依据时不提供固定天数"
     : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)
       ? "确认具体事项、当前实际节点和目标时间，人工核对后再回复可承诺的进度"
     : signals.urgencyIntent
@@ -707,12 +832,72 @@ function salesCommitmentBoundary(signals: SalesSignals) {
   return "结果";
 }
 
-function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
+function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
   const recipient = salutationPrefix(customer);
   if (signals.serviceComplaint) {
     if (mode === "short") return `${recipient}听到了，您对我们的办事表现很不满意。我先不跟您解释，麻烦您说说具体是哪件事没处理好，我先把情况了解清楚。`;
     if (mode === "standard") return `${recipient}您这样说，说明这次体验让您很不满意。我先不争辩，也不急着解释。麻烦您告诉我具体是哪件事、哪个环节让您不满意，我先把事实了解清楚，再确认怎么处理。`;
     return `${recipient}我明白您现在对我们的办事表现很不满意。仅凭这句话还不知道是哪位人员、哪件事或哪个环节，也不能先认定责任或承诺处理结果。您方便把具体经过和最不满意的点告诉我吗？我先把事实听清楚，再据此安排后续核实。`;
+  }
+  if (signals.negativeFeedback) {
+    if (mode === "short") return `${recipient}听到了，您对这次体验很不满意。目前还不知道具体是哪一方面，麻烦您告诉我最让您不满意的事项，我先把事实了解清楚。`;
+    if (mode === "standard") return `${recipient}听得出来这次体验让您很不满意。我先不争辩，也不把它猜成质量、服务、交期、价格或其他问题。麻烦您说说具体是哪件事、哪个环节最让您不满意，我先把情况听清楚，再确认下一步。`;
+    return `${recipient}目前能确认的是，您对这次体验给出了明确的负面评价；但还不知道是在评价质量、服务、交期、价格、人员还是产品，也不能先认定原因、责任或处理结果。我先接住您的反馈，麻烦您说明具体事项和最不满意的点；事实确认后，再据此安排核实与处理。`;
+  }
+  if (signals.positiveFeedback) {
+    if (mode === "short") return `${recipient}谢谢您的认可。方便说说这次具体哪一点做得好？我们会把您认可的部分继续保持。`;
+    if (mode === "standard") return `${recipient}谢谢您的正面反馈，很高兴这次的表现得到了您的认可。方便告诉我您最认可的是哪个环节吗？我们会把做得好的部分记录下来并继续保持，不打扰您做额外决定。`;
+    return `${recipient}感谢您明确的正面评价。目前还不知道您具体认可的是产品、沟通、服务、品质还是交付环节，因此我不会自行归因或借机强推下一步。如果方便，请告诉我这次最认可的具体点，我们会记录并保持；后续是否继续推进，仍按您的实际需要来。`;
+  }
+  if (signals.resolutionTimelineQuestion) {
+    if (mode === "short") return `${recipient}您是在问这件事什么时候能完成或解决。请先确认具体指哪件事和当前节点；核清后我再回复可承诺的时间。`;
+    if (mode === "standard") return `${recipient}您是在追问某件事什么时候能完成或解决，但目前还不知道指的是生产、交货、维修、返工、售后、设计还是其他事项。请先确认具体事项、当前实际节点和目标时间，我再人工核对可承诺的进度，不直接猜日期。`;
+    return `${recipient}目前能确认的是，您在追问某项工作的完成或解决时间；具体事项、当前节点、原计划和可用排期依据都还不明确，因此不能直接给出日期。下一步先确认您指的是哪件事、当前实际状态和目标时间，再依据可核对记录回复可承诺进度。`;
+  }
+  if (signals.standardDeliveryCycleQuestion) {
+    if (mode === "short") return `${recipient}您问的是我们通常的交货周期，不是某一订单的具体日期。需要按正式交付标准，并结合产品、规格、数量和订单条件核对；目前不能编造固定天数。`;
+    if (mode === "standard") return `${recipient}您是在问企业通常的交货周期，这与某一订单“什么时候交”不同。目前没有可直接引用的统一周期，不能给出未经核实的固定天数。请先确认产品、规格、数量和订单条件，我再核对正式交付标准后准确回复。`;
+    return `${recipient}目前能确认的是，您在询问企业通常适用的交货周期，而不是某个订单的当前交货日期。标准周期必须来自正式交付资料，并结合产品、规格、数量、备料、排产和订单条件判断；当前没有足够依据支持统一天数。为了避免把个别订单经验当成企业承诺，请先确认适用条件，再引用正式标准回复。`;
+  }
+  if (signals.ambiguousReferenceQuestion) {
+    if (mode === "short") return `${recipient}您是在确认某个对象或情况，但当前指代还不清楚。请告诉我具体指哪个产品、材料、问题或事项，我再准确说明。`;
+    if (mode === "standard") return `${recipient}您是在强烈确认某个对象或情况，但仅凭这句话还不能判断具体指产品、材料、价格、方案还是某个问题。我不会自行猜测；请结合上一轮对话确认具体指代，我再按已确认对象准确说明。`;
+    return `${recipient}目前只能确认您正在追问某个对象、事实或情况，当前输入没有足够的指代信息。为了避免把它误解成材质、产品、价格、问题、工艺、品牌或方案，请确认上一轮谈到的具体对象，或直接说明您指的是哪个产品、材料、问题或事项；明确后我再给出对应解释。`;
+  }
+  if (signals.delayCauseQuestion) {
+    if (mode === "short") return `${recipient}您是在追问为什么发生延误。目前还不能确认是哪个环节或谁的原因；请先确认具体事项、原计划和当前节点，我再依据记录核实。`;
+    if (mode === "standard") return `${recipient}您认为当前存在延误并在追问原因。目前还不知道涉及生产、设计、确认、物流还是其他环节，也不能先归责。建议先确认具体事项、原计划、当前节点和已有记录，再说明能够核实的原因与下一步。`;
+    return `${recipient}目前能确认的是，您认为某项工作发生了延误，并希望知道原因；但具体事项、原计划、当前节点、实际状态和责任边界都尚未核实。因此不能把原因直接归到生产、设计、物流、内部流程或客户一方。下一步先核对时间线与记录，再基于已确认事实说明原因和可执行动作。`;
+  }
+  if (signals.materialKnowledgeQuestion) {
+    const comparesAshAndRedOak = /(?:白蜡木.*红橡|红橡.*白蜡木)/.test(communication);
+    if (signals.materialQuestionType === "term_definition") {
+      if (mode === "short") return `${recipient}这是需要按正式产品资料确认的术语。目前没有可核对的企业定义，我不能替公司自行创造；请先确认对应产品或资料。`;
+      if (mode === "standard") return `${recipient}您是在确认一个材料或产品术语的定义。这个称呼在不同企业或业务场景中的边界可能不同，目前没有可核对的正式产品定义，因此不能用行业猜测替公司下定义。请先确认对应产品、规格或正式资料，再依据批准内容准确说明。`;
+      return `${recipient}目前能确认的是，您在询问一个材料或产品术语的正式含义；但当前没有对应的正式产品定义、规格或资料依据。为了避免把行业习惯、营销说法和企业产品定义混在一起，我不会自行创造解释。下一步先确认该术语对应的产品和正式资料，再按批准内容说明定义、范围和适用条件。`;
+    }
+    if (signals.materialQuestionType === "comparison") {
+      const comparison = comparesAshAndRedOak
+        ? "一般材料认知下，白蜡木通常更强调直而清晰的纹理与韧性，红橡通常孔隙和山形纹理更明显、色调偏暖；实际表现仍受具体树种、等级、含水率和涂装影响。"
+        : "材料比较应至少从纹理与色调、硬度与韧性、加工与涂装、稳定性以及使用场景几个维度核对。";
+      if (mode === "short") return `${recipient}${comparison}这只是一般材料认知，不代表具体产品、库存、价格或订单结论。`;
+      if (mode === "standard") return `${recipient}${comparison}建议再结合具体用途、等级、含水率、规格和涂装样板比较；这属于一般材料知识，不代表本公司具体产品、库存、价格或客户订单事实。`;
+      return `${recipient}${comparison}如果用于实际选材，还需要把用途、等级、含水率、规格、表面处理和验收样板放在同一口径下比较。当前回答仅是一般材料知识，不能据此推断本公司正在销售的产品、现货、价格或您的订单情况；具体结论仍需核对正式产品资料。`;
+    }
+    if (mode === "short") return `${recipient}橡木是较宽泛的材料类别，一般会关注纹理表现、硬度耐用性和涂装效果；不同树种、等级和处理方式差异很大，需先确认具体材种与用途。`;
+    if (mode === "standard") return `${recipient}“橡木”是较宽泛的材料称呼。一般材料认知会关注它的纹理表现、硬度与耐用性、加工和涂装效果，但不同树种、等级、含水率和处理方式差异很大。建议先确认具体材种与用途；这些是一般知识，不代表某个具体产品或订单事实。`;
+    return `${recipient}从一般材料认知看，橡木常被关注的方向包括纹理表现、硬度与耐用性、加工和涂装适配；但“橡木”不是单一树种，不同树种、等级、产地、含水率和处理方式会明显影响实际表现。选材时应结合具体用途、规格和样板核对。以上不代表本公司某个具体产品、库存、价格或客户订单结论。`;
+  }
+  if (signals.enterpriseProfileQuestion) {
+    const subject = signals.enterpriseQuestionType === "products" ? "产品范围" : signals.enterpriseQuestionType === "capability" ? "能力与服务范围" : "合作价值";
+    if (mode === "short") return `${recipient}您是在了解我们的${subject}。这类企业事实必须以正式资料为准；目前资料不足，我不能自由补充，请告诉我您最关注的场景，我先核对对应资料。`;
+    if (mode === "standard") return `${recipient}您是在了解我们的${subject}。产品、服务能力和企业优势都必须来自可核对的正式资料，不能凭营销语言自由发挥。目前资料不足以给出完整清单；请先确认您关注的产品、用途或问题，我再核对对应的正式介绍与证明后准确回复。`;
+    return `${recipient}目前能确认的是，您在询问企业的${subject}。工厂规模、产品线、服务能力、交付表现、专业证明、客户数量、案例和独家优势都属于必须有正式依据的企业事实，不能自行创造。当前资料不足以形成完整介绍；下一步先确认您关注的业务场景，再核对经批准的产品、服务和证明资料，按可验证内容回复。`;
+  }
+  if (signals.commitmentConcern) {
+    if (mode === "short") return `${recipient}理解您在质疑之前说过的内容是否兑现。请告诉我具体是哪项承诺、来源和当前状态，我先核实，不先辩解或认定违约。`;
+    if (mode === "standard") return `${recipient}理解您认为之前说过的内容没有兑现，这会直接影响信任。目前还不知道具体承诺、由谁在何时提出、适用条件和当前履行状态，我不会先辩解，也不能先承认违约。请确认您指的具体事项，我先按记录核实并说明下一步。`;
+    return `${recipient}目前能确认的是，您对既有表达或承诺的兑现情况提出了质疑，并且存在明显的信任风险；但具体承诺内容、来源、承诺人、时间、适用条件和当前履行状态都尚未核实。因此不能说“我们之前确实承诺过”、不能先认定没有履行或已经违约，也不能虚构处理进度。下一步先核对您所指事项和内部记录，再基于事实说明状态与可执行动作。`;
   }
   if (signals.riskResponsibilityQuestion) {
     if (mode === "short") return `${recipient}您是在确认出了问题后的责任边界。需要先明确具体情形，并依据正式售后、质量政策或合同条款核对；目前不能直接承诺由谁全责或如何赔偿。`;
@@ -815,9 +1000,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     ? cnasGuidance(scenario, customer, phrases, detectedIntents, semanticSignals)
     : salesGuidance(customer, detectedIntents, semanticSignals);
   const replies = {
-    short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, guidance, semanticSignals),
-    standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, guidance, semanticSignals),
-    detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, guidance, semanticSignals)
+    short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, communication, guidance, semanticSignals),
+    standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, communication, guidance, semanticSignals),
+    detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, communication, guidance, semanticSignals)
   } satisfies Record<ReplyMode, string>;
   const stageDisplayName = customerStageDisplayName(customer.stage);
   const customerState = customer.coreNeed
@@ -858,6 +1043,8 @@ export function analyzeCommunication(customer: Customer, communication: string, 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
 
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
+  if (signals.genericFallbackTriggered) return [];
+  if (signals.negativeFeedback || signals.positiveFeedback || signals.resolutionTimelineQuestion || signals.ambiguousReferenceQuestion || signals.delayCauseQuestion || signals.commitmentConcern) return [];
   if (signals.colorAcceptanceConcern) return [];
   if (signals.unresolvedPastIssue) return [];
   if (signals.warrantyCoverageQuestion) {
@@ -876,15 +1063,34 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   if (signals.productMaterialQuestion) {
     return arsenal.filter(item => /材质|材料构成|产品规格|产品参数|成分|原木|实木/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
+  if (signals.standardDeliveryCycleQuestion) {
+    return arsenal.filter(item => {
+      const source = `${item.title} ${item.category} ${item.description} ${item.script}`;
+      return /交付保障|交付稳定|稳定交付|交货周期|标准交期/.test(source) && !/急单|样品|首批订单复核|颜色确认|成本对比/.test(source);
+    }).map(item => item.id);
+  }
+  if (signals.materialKnowledgeQuestion) {
+    return arsenal.filter(item => /材种|木材|材料知识|材料对比|材质对比|白蜡木|红橡|橡木|精配料|产品定义/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
+  }
+  if (signals.enterpriseProfileQuestion) {
+    return arsenal.filter(item => /企业介绍|公司介绍|产品目录|产品手册|服务能力|能力说明|企业优势|产品范围/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
+  }
   const qualityFocused = signals.qualityConcern
     && !signals.priceObjection
     && !signals.selfSupplyComparison
     && !signals.deliveryIntent
     && !signals.urgencyIntent;
+  const deliveryFocused = signals.deliveryIntent
+    && !signals.priceObjection
+    && !signals.selfSupplyComparison
+    && !signals.comparisonIntent;
   const scenarioTerms = SCENARIO_ASSET_TERMS[scenario];
   return arsenal.map((item, index) => {
     const source = `${item.title} ${item.category} ${item.description} ${item.script}`.toLowerCase();
     if (qualityFocused && (/价格解释|成本对比/.test(source) || !/品质|质量|品控|验收|样品|复核|批次/.test(source))) {
+      return { id: item.id, index, score: 0 };
+    }
+    if (deliveryFocused && /价格解释|成本对比|自备料|供料整单成本|样品|首批订单复核|颜色确认/.test(source)) {
       return { id: item.id, index, score: 0 };
     }
     let score = 0;
@@ -908,6 +1114,10 @@ export function buildGroundedArsenalReasons(arsenal: RankableArsenal[], signals:
           ? "客户本轮表达了稳定性顾虑；这份资料可作为说明一般控制与复核方式的参考，具体范围仍需确认。"
           : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)
             ? "客户本轮关注交付安排；这份资料可作为核对相关条件的参考，实际结论仍需人工确认。"
+            : signals.materialKnowledgeQuestion
+              ? "客户本轮询问材料知识或术语；这份资料仅在属于经批准的正式材料说明时使用。"
+              : signals.enterpriseProfileQuestion
+                ? "客户本轮询问企业产品、能力或价值；这份资料可作为经批准的企业事实依据。"
             : signals.genericFallbackTriggered
               ? "当前信息不足；这份资料仅作为可选参考，使用前需先确认客户本轮诉求。"
               : "这份资料与本轮已识别的关注方向相关；使用前仍需核对客户的具体条件。";

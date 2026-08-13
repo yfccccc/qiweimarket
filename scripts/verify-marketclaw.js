@@ -19,6 +19,7 @@ const gates = [
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:business-pack-grounding"] },
   { category: "FACTUAL GROUNDING", command: npm, args: ["run", "test:pilot-p0-factual-grounding"] },
   { category: "P0 METADATA BOUNDARY", command: npm, args: ["run", "test:p0-internal-metadata"] },
+  { category: "HOLDOUT GENERALIZATION", command: npm, args: ["run", "test:holdout-generalization"] },
   { category: "BUSINESS PACK", command: npm, args: ["run", "test:fixture-isolation"] },
   { category: "CUSTOMER CONTEXT", command: npm, args: ["run", "test:customer-context"] },
   { category: "PRODUCT MODULES", command: npm, args: ["run", "test:cnas-real-sales"] },
