@@ -169,6 +169,23 @@ async function main() {
     recommendedIds: historicalFactRecommendations
   };
 
+  const serviceComplaint = await analyze(store, "sales-lead-001", "你们的人办事水平真差");
+  const serviceComplaintOutput = currentTurnOutput(serviceComplaint);
+  const serviceComplaintRecommendations = store.rankArsenalForSignals([
+    { id: "price", title: "成本对比表", category: "价格解释", description: "价格说明", script: "核对成本" },
+    { id: "delivery", title: "急单排期清单", category: "交付保障", description: "排期说明", script: "核对交付" }
+  ], serviceComplaint.semanticSignals, "general");
+  const serviceComplaintResult = {
+    pass: serviceComplaint.semanticSignals.serviceComplaint
+      && serviceComplaint.detectedIntents.includes("service_complaint")
+      && containsAny(serviceComplaintOutput, ["不满意", "不争辩", "具体是哪件事", "具体经过"])
+      && serviceComplaintRecommendations.length === 0
+      && !containsAny(serviceComplaintOutput, ["已经调查", "已经处理", "负责人马上联系", "赔偿", "员工的问题", "部门失职"]),
+    intents: serviceComplaint.detectedIntents,
+    realNeed: serviceComplaint.realNeed,
+    recommendedIds: serviceComplaintRecommendations
+  };
+
   const explicitPastColor = await analyze(store, "sales-lead-001", "之前那批颜色差得比较大，我现在有点担心。");
   const explicitPastColorOutput = currentTurnOutput(explicitPastColor);
   const explicitPastColorCaseResult = {
@@ -243,6 +260,7 @@ async function main() {
     colorUniformityArsenalResult,
     crackingQuestionResult,
     historicalFactQuestionResult,
+    serviceComplaintResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,
@@ -296,6 +314,7 @@ async function main() {
     colorUniformityArsenalResult,
     crackingQuestionResult,
     historicalFactQuestionResult,
+    serviceComplaintResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,

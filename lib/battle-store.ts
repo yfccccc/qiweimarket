@@ -213,6 +213,10 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:原来|以前|之前|过去|曾经).{0,10}(?:有没有|是否|有无)/,
     /(?:有没有|是否|有无).{0,10}(?:发生过|出现过|遇到过)/
   ]) && hasAny(text, [/问题|这种|类似|同类|发生过|出现过|遇到过/]);
+  const serviceComplaint = hasAny(text, [
+    /(?:你们的人|你们人员|员工|工作人员|服务|态度|办事|处理).{0,10}(?:真差|太差|很差|不行|不专业|不负责)/,
+    /(?:不满|投诉).{0,8}(?:服务|人员|办事|处理)?/
+  ]);
   const explicitTrustConcern = hasAny(text, [/不信任|不放心|信不过|信任顾虑|踩过坑|失败经历/]);
   const trustConcernInferred = !explicitTrustConcern && explicitPastIssue;
   const trustConcern = explicitTrustConcern || trustConcernInferred;
@@ -252,6 +256,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     replenishmentIntent,
     caseRequest,
     historicalFactQuestion,
+    serviceComplaint,
     trustConcern,
     trustConcernInferred,
     explicitPastIssue,
@@ -267,7 +272,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -293,6 +298,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.replenishmentIntent, "replenishment", ["repeat_or_additional_order"]);
   add(signals.caseRequest, "case_request", ["reference_case"]);
   add(signals.historicalFactQuestion, "historical_fact_question", ["enterprise_history_requires_verified_record"]);
+  add(signals.serviceComplaint, "service_complaint", ["explicit_service_dissatisfaction"]);
   add(signals.trustConcern, "trust_concern", [signals.trustConcernInferred ? "inference_from_explicit_past_issue" : "explicit_trust_concern"]);
   add(signals.existingSupplier, "existing_supplier", ["incumbent_supplier"]);
   add(signals.deferralIntent, "deferral", ["explicit_deferral"]);
@@ -328,6 +334,7 @@ const intentLabels: Record<SalesIntent, string> = {
   replenishment: "补单",
   case_request: "案例需求",
   historical_fact_question: "企业历史记录核实",
+  service_complaint: "服务投诉与强烈不满",
   trust_concern: "信任顾虑",
   existing_supplier: "已有供应商",
   deferral: "暂缓考虑",
@@ -343,7 +350,7 @@ const intentLabels: Record<SalesIntent, string> = {
 
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
-    "urgency", "quality_concern", "delivery_question", "price_objection", "self_supply_comparison",
+    "service_complaint", "urgency", "quality_concern", "delivery_question", "price_objection", "self_supply_comparison",
     "historical_fact_question", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
@@ -434,6 +441,7 @@ function buildCnasReply(mode: ReplyMode, customer: Customer, communication: stri
 function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
   const genericQualityConcern = signals.qualityConcern && !signals.colorConsistency;
   const needs = [
+    signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
@@ -451,7 +459,9 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : intents.length
       ? intents.map(intent => intentLabels[intent]).join("、")
       : "当前输入未提供足够信息，具体诉求待澄清";
-  const possibility = signals.historicalFactQuestion
+  const possibility = signals.serviceComplaint
+    ? "客户本轮明确表达强烈不满；涉及哪位人员、什么事件、哪个环节、发生时间、实际影响和责任归属都尚未确认。"
+    : signals.historicalFactQuestion
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
     : !intents.length
     ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
@@ -475,6 +485,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       ? "客户明确认为当前价格偏高，但比较口径、规格和数量尚未确认；需要先按同一口径核对成本。"
       : `当前输入明确涉及${realNeed}，可以先补齐关键条件，再判断下一步。`;
   const strategy = [
+    signals.serviceComplaint ? "先接住客户情绪，不争辩、不急于解释；请客户说明具体不满意的事项，再基于事实决定后续核实与处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
@@ -487,7 +498,9 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.trustConcern && !signals.trustConcernInferred ? "针对本轮明确表达的信任顾虑提供可核对证明，避免泛泛保证。" : "",
     signals.decisionPending ? "先确认由谁决策、还缺哪些信息以及下一次确认节点，不擅自补充未表达的核心需求。" : ""
   ].filter(Boolean).join("");
-  const action = signals.historicalFactQuestion
+  const action = signals.serviceComplaint
+    ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
+    : signals.historicalFactQuestion
     ? "核对经批准的企业历史记录；确认有可靠依据后，再向客户准确回复是否存在同类记录"
     : !intents.length
     ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
@@ -537,6 +550,11 @@ function salesCommitmentBoundary(signals: SalesSignals) {
 
 function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
   const recipient = salutationPrefix(customer);
+  if (signals.serviceComplaint) {
+    if (mode === "short") return `${recipient}听到了，您对我们的办事表现很不满意。我先不跟您解释，麻烦您说说具体是哪件事没处理好，我先把情况了解清楚。`;
+    if (mode === "standard") return `${recipient}您这样说，说明这次体验让您很不满意。我先不争辩，也不急着解释。麻烦您告诉我具体是哪件事、哪个环节让您不满意，我先把事实了解清楚，再确认怎么处理。`;
+    return `${recipient}我明白您现在对我们的办事表现很不满意。仅凭这句话还不知道是哪位人员、哪件事或哪个环节，也不能先认定责任或承诺处理结果。您方便把具体经过和最不满意的点告诉我吗？我先把事实听清楚，再据此安排后续核实。`;
+  }
   if (signals.historicalFactQuestion) {
     if (mode === "short") return `${recipient}这个情况过去是否有过同类记录，我需要先核实，不能现在替您下结论。确认后我再给您准确回复。`;
     if (mode === "standard") return `${recipient}您问的是我们过去是否发生过同类问题。目前还没有经过核实的企业历史记录支持肯定或否定结论，我先核对内部记录，确认后再准确回复您。`;

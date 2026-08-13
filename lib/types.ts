@@ -20,6 +20,7 @@ export type SalesIntent =
   | "replenishment"
   | "case_request"
   | "historical_fact_question"
+  | "service_complaint"
   | "trust_concern"
   | "existing_supplier"
   | "deferral"
@@ -56,6 +57,7 @@ export type SalesSignals = {
   replenishmentIntent: boolean;
   caseRequest: boolean;
   historicalFactQuestion: boolean;
+  serviceComplaint: boolean;
   trustConcern: boolean;
   trustConcernInferred: boolean;
   explicitPastIssue: boolean;
