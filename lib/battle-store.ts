@@ -195,7 +195,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const actorConcept = hasAny(text, [/谁|哪(?:个|些)人|人员|负责人|质量负责人|主任|老板|管理层|你们|我们|双方|两边/]);
   const responsibilityConcept = hasAny(text, [/负责|牵头|配合|对接|分工|参与|准备|盯进度|跟进|安排|职责|责任|边界/]);
   const ownershipIntent = actorConcept && responsibilityConcept;
-  const riskResponsibilityQuestion = (semantic.subjects.includes("RESPONSIBILITY") && semantic.speechActs.includes("QUESTION")) || hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
+  const riskResponsibilityQuestion = hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
   const warrantyCoverageQuestion = (semantic.subjects.includes("WARRANTY") && (semantic.speechActs.includes("QUESTION") || semantic.speechActs.includes("REQUEST"))) || hasAny(text, [
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,8}(?:有|有没有|是否有|算不算|在不在|属于).{0,5}(?:保障|质保|保修|售后|保)/,
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,18}(?:保障|质保|保修|售后).{0,6}(?:吗|么|是否|覆盖|范围|管|保)/,
