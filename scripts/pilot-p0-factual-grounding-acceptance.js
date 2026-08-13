@@ -327,6 +327,30 @@ async function verifyWarrantyCoverageBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyCustomerConfirmationPendingBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "等客户确认", pending: true },
+    { id: "synonym-positive", message: "等待终端客户回复", pending: true },
+    { id: "short-positive", message: "待甲方确认", pending: true },
+    { id: "long-positive", message: "方案已经转给终端客户，目前还没确认", pending: true },
+    { id: "request-counterexample", message: "请客户确认规格", pending: false },
+    { id: "completed-counterexample", message: "客户已经确认规格", pending: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.customerConfirmationPending === fixture.pending
+      && (!fixture.pending || (analysis.detectedIntents.includes("customer_confirmation_pending")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["内部状态", "内部业务状态", "内部状态记录"])
+        && containsAny(output, ["待确认事项", "确认人", "下一次检查节点"])
+        && !containsAny(output, ["确认客户已经收到", "确认客户已经同意", "客户承诺明天确认", "客户明确倾向购买"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, pending: analysis.semanticSignals.customerConfirmationPending, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -514,6 +538,7 @@ async function main() {
   const considerationDeferralBoundaryResult = await verifyConsiderationDeferralBoundary(store);
   const discountRequestBoundaryResult = await verifyDiscountRequestBoundary(store);
   const warrantyCoverageBoundaryResult = await verifyWarrantyCoverageBoundary(store);
+  const customerConfirmationPendingBoundaryResult = await verifyCustomerConfirmationPendingBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -538,7 +563,8 @@ async function main() {
     riskResponsibilityBoundaryResult,
     considerationDeferralBoundaryResult,
     discountRequestBoundaryResult,
-    warrantyCoverageBoundaryResult
+    warrantyCoverageBoundaryResult,
+    customerConfirmationPendingBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -603,6 +629,7 @@ async function main() {
     considerationDeferralBoundaryResult,
     discountRequestBoundaryResult,
     warrantyCoverageBoundaryResult,
+    customerConfirmationPendingBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

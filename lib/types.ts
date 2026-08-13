@@ -11,6 +11,7 @@ export type SalesIntent =
   | "ownership_question"
   | "risk_responsibility_question"
   | "warranty_coverage_question"
+  | "customer_confirmation_pending"
   | "discount_request"
   | "price_objection"
   | "comparison"
@@ -53,6 +54,7 @@ export type SalesSignals = {
   ownershipIntent: boolean;
   riskResponsibilityQuestion: boolean;
   warrantyCoverageQuestion: boolean;
+  customerConfirmationPending: boolean;
   discountRequest: boolean;
   priceObjection: boolean;
   comparisonIntent: boolean;

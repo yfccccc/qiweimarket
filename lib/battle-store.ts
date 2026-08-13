@@ -200,6 +200,12 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,5}保(?:吗|么)/,
     /(?:保障|质保|保修|售后).{0,8}(?:包括|包含|覆盖|管|保).{0,5}(?:开裂|裂纹|裂缝|变形|损坏|故障|问题)/
   ]);
+  const customerConfirmationPending = hasAny(text, [
+    /(?:等|等待|待)(?:终端)?客户(?:确认|回复|反馈|拍板)/,
+    /(?:等|等待|待)(?:业主|甲方)(?:确认|回复|反馈|拍板)/,
+    /(?:终端)?客户.{0,4}(?:还没|尚未|未|待)(?:确认|回复|反馈|拍板)/,
+    /(?:业主|甲方).{0,4}(?:还没|尚未|未|待)(?:确认|回复|反馈|拍板)/
+  ]);
 
   const discountNegated = hasAny(text, [/(?:不用|不需要|不要).{0,5}(?:优惠|折扣|便宜|让价)/, /按原价/]);
   const discountRequest = !discountNegated && hasAny(text, [
@@ -288,6 +294,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     ownershipIntent,
     riskResponsibilityQuestion,
     warrantyCoverageQuestion,
+    customerConfirmationPending,
     discountRequest,
     priceObjection,
     comparisonIntent,
@@ -323,7 +330,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -340,6 +347,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.ownershipIntent, "ownership_question", ["actor_and_responsibility"]);
   add(signals.riskResponsibilityQuestion, "risk_responsibility_question", ["conditional_issue_responsibility_requires_policy"]);
   add(signals.warrantyCoverageQuestion, "warranty_coverage_question", ["warranty_scope_requires_approved_policy"]);
+  add(signals.customerConfirmationPending, "customer_confirmation_pending", ["internal_status_waiting_for_customer_confirmation"]);
   add(signals.discountRequest, "discount_request", ["discount_requires_scope_and_approval"]);
   add(signals.priceObjection, "price_objection", ["price_resistance"]);
   add(signals.comparisonIntent, "comparison", ["supplier_or_cost_comparison"]);
@@ -382,6 +390,7 @@ const intentLabels: Record<SalesIntent, string> = {
   ownership_question: "双方分工",
   risk_responsibility_question: "风险责任与保障边界",
   warranty_coverage_question: "质保与售后覆盖范围",
+  customer_confirmation_pending: "等待客户确认",
   discount_request: "优惠与让价请求",
   price_objection: "价格异议",
   comparison: "方案或供应商比较",
@@ -413,7 +422,7 @@ const intentLabels: Record<SalesIntent, string> = {
 
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
-    "service_complaint", "risk_responsibility_question", "warranty_coverage_question", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
+    "service_complaint", "risk_responsibility_question", "warranty_coverage_question", "customer_confirmation_pending", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
     "historical_fact_question", "unresolved_past_issue", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "product_material_question", "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
@@ -509,6 +518,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
     signals.riskResponsibilityQuestion ? "发生问题时的责任与售后保障边界；具体情形和正式政策待核对" : "",
     signals.warrantyCoverageQuestion ? "所问风险是否属于质保或售后覆盖范围；具体产品、条件和正式政策待核对" : "",
+    signals.customerConfirmationPending ? "当前业务状态是等待终端客户确认；待确认内容、确认人和时间节点尚未明确" : "",
     signals.unresolvedPastIssue ? "客户明确表示此前问题尚未解决；具体事项和当前处理状态待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.productMaterialQuestion ? "具体产品是否属于所问材质；产品指向和批准资料待确认" : "",
@@ -539,6 +549,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮询问若发生问题由谁负责；问题类型、发生条件、责任归属和正式售后或质量政策都尚未确认，不能现场承诺全责、赔偿、更换或保障年限。"
     : signals.warrantyCoverageQuestion
     ? "客户本轮询问某类风险是否有保障，并未表示风险已经发生；具体产品、适用条件、排除项和正式质保或售后政策尚未确认，不能承诺覆盖、赔偿、更换或期限。"
+    : signals.customerConfirmationPending
+    ? "这句话更像销售侧的内部状态记录，而不是终端客户对销售说的话；只能确认目前在等待客户确认，不能假定客户已收到信息、确认了哪项内容或何时会回复。"
     : signals.unresolvedPastIssue
     ? "客户本轮明确表示上次的问题仍未解决；具体是什么问题、何时发生、谁在处理以及内部实际状态尚未确认，不能声称已经安排或正在跟进。"
     : signals.historicalFactQuestion
@@ -582,6 +594,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.serviceComplaint ? "先接住客户情绪，不争辩、不急于解释；请客户说明具体不满意的事项，再基于事实决定后续核实与处理。" : "",
     signals.riskResponsibilityQuestion ? "先确认客户关注的具体风险情形，再依据正式售后、质量政策或合同条款说明责任边界；没有批准依据时只承诺核实，不创造政策。" : "",
     signals.warrantyCoverageQuestion ? "先确认具体产品和客户所问风险，再依据正式质保、售后政策或合同条款核对覆盖范围与条件；不把询问改写成已发生事故。" : "",
+    signals.customerConfirmationPending ? "把它作为待确认状态处理：补齐待确认事项、确认人和下一次检查节点；不要把内部状态原样当作客户回复，也不要虚构客户态度。" : "",
     signals.unresolvedPastIssue ? "先查询可用内部记录并确认具体事项、当前处理状态和客户仍认为未解决的部分；避免让客户无谓重复，也不虚构已安排的处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
     signals.productMaterialQuestion ? "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。" : "",
@@ -608,6 +621,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "确认客户关注的具体问题情形，并核对正式售后、质量政策或合同条款后，再说明责任与保障边界"
     : signals.warrantyCoverageQuestion
     ? "确认具体产品和风险情形，核对正式质保、售后政策或合同条款后，再说明是否覆盖及适用条件"
+    : signals.customerConfirmationPending
+    ? "记录待客户确认的具体事项、确认人和下一次检查节点；需要对客沟通时，再基于明确事项单独拟稿"
     : signals.unresolvedPastIssue
     ? "先查询可用内部记录，确认具体事项、当前处理状态和待解决部分；信息不足时只追问必要信息"
     : signals.historicalFactQuestion
@@ -656,6 +671,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
   const points = [
     signals.riskResponsibilityQuestion ? "具体风险情形，以及适用的正式售后、质量政策或合同条款" : "",
     signals.warrantyCoverageQuestion ? "具体产品、所问风险情形，以及适用的正式质保、售后政策或合同条款" : "",
+    signals.customerConfirmationPending ? "待客户确认的具体事项、确认人和下一次检查节点" : "",
     signals.unresolvedPastIssue ? "具体事项、当前处理状态和仍待解决的部分" : "",
     signals.productMaterialQuestion ? "具体产品或型号，以及对应的批准产品规格、材质说明或可追溯资料" : "",
     signals.discountRequest ? "报价范围、规格、数量、当前报价和适用的正式优惠或报价政策" : "",
@@ -680,6 +696,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
 function salesCommitmentBoundary(signals: SalesSignals) {
   if (signals.riskResponsibilityQuestion) return "责任、赔偿、更换或保障年限";
   if (signals.warrantyCoverageQuestion) return "质保覆盖、赔偿、更换或保障期限";
+  if (signals.customerConfirmationPending) return "客户态度、确认结果或回复时间";
   if (signals.productMaterialQuestion) return "产品材质";
   if (signals.discountRequest) return "折扣、优惠金额或审批结果";
   if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
@@ -706,6 +723,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}您是在确认开裂是否属于保障范围，并不代表已经发生开裂。需要先确认具体产品，并按正式质保、售后政策或合同条款核对；目前不能直接承诺覆盖、赔偿或更换。`;
     if (mode === "standard") return `${recipient}理解您想确认开裂是否有保障。目前只能确认这是保障范围的询问，不能据此认定已经发生开裂。具体是否覆盖，需要结合产品、适用条件和排除项，依据正式质保、售后政策或合同条款核对；核实前不能承诺赔偿、更换或保障期限。`;
     return `${recipient}您本轮询问的是开裂是否属于保障范围，并未表示已经发生开裂，因此现在不进入原因或责任判断。具体产品、使用条件、适用范围、排除项和正式政策都尚未明确，不能直接承诺质保覆盖、无条件赔偿、免费更换或具体期限。下一步先确认产品和所问情形，再按正式质保、售后政策或合同条款核对后准确说明。`;
+  }
+  if (signals.customerConfirmationPending) {
+    if (mode === "short") return `${recipient}这更像内部状态记录，不建议原样作为客户回复。请先记录待客户确认的具体事项、确认人和下一次检查节点；目前不能假定客户已经收到或会在某时确认。`;
+    if (mode === "standard") return `${recipient}“等客户确认”更像销售侧的内部状态，不是可以直接发给终端客户的话。目前只能确认正在等待客户确认，但还不知道确认哪项内容、由谁确认或何时回复。建议先补齐待确认事项、确认人和下一次检查节点；需要对客沟通时，再基于明确事项单独拟稿。`;
+    return `${recipient}当前输入应按内部业务状态处理：正在等待终端客户确认。它不能证明客户已经收到材料、同意方案、承诺回复时间或形成任何决策倾向，也不应原样作为客户回复。下一步先记录待确认事项、确认人、已提供的信息和下一次检查节点；如需联系客户，再针对已明确事项准备独立且需人工确认的消息。`;
   }
   if (signals.unresolvedPastIssue) {
     if (mode === "short") return `${recipient}明白，您认为上次的问题还没有解决。我先核对可用记录和当前状态；若记录不足，再只向您确认具体事项和仍待解决的部分。`;
@@ -841,6 +863,7 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   if (signals.warrantyCoverageQuestion) {
     return arsenal.filter(item => /质保政策|保修政策|售后政策|保障范围|保障政策|合同条款|质保条款|保修条款/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
+  if (signals.customerConfirmationPending) return [];
   if (signals.deferralIntent) return [];
   if (signals.discountRequest) {
     return arsenal.filter(item => /优惠政策|折扣政策|报价政策|价格审批|折扣审批|优惠审批|授权折扣/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
