@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix } from "@/lib/internal-metadata-guard";
+import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
 export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
@@ -149,6 +150,7 @@ function hasAny(text: string, patterns: RegExp[]) {
 
 export function analyzeSalesSignals(communication: string): SalesSignalAnalysis {
   const text = communication.replace(/\s+/g, "");
+  const semantic = extractSalesSemanticFrame(communication);
   const investmentSubject = hasAny(text, [/预算|成本|费用|报价|投入|花(?:这|一)?笔?钱|资金|开支|账上|现金流/]);
   const costResistance = investmentSubject && hasAny(text, [/高|贵|大|多|紧|不低|超|压力|承担|追加|又(?:做|搞|投|花)/]);
   const timingResistance = investmentSubject && hasAny(text, [/早|现在|目前|今年|暂时|以后|晚些|过段时间|明年/]);
@@ -193,8 +195,8 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const actorConcept = hasAny(text, [/谁|哪(?:个|些)人|人员|负责人|质量负责人|主任|老板|管理层|你们|我们|双方|两边/]);
   const responsibilityConcept = hasAny(text, [/负责|牵头|配合|对接|分工|参与|准备|盯进度|跟进|安排|职责|责任|边界/]);
   const ownershipIntent = actorConcept && responsibilityConcept;
-  const riskResponsibilityQuestion = hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
-  const warrantyCoverageQuestion = hasAny(text, [
+  const riskResponsibilityQuestion = (semantic.subjects.includes("RESPONSIBILITY") && semantic.speechActs.includes("QUESTION")) || hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
+  const warrantyCoverageQuestion = (semantic.subjects.includes("WARRANTY") && (semantic.speechActs.includes("QUESTION") || semantic.speechActs.includes("REQUEST"))) || hasAny(text, [
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,8}(?:有|有没有|是否有|算不算|在不在|属于).{0,5}(?:保障|质保|保修|售后|保)/,
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,18}(?:保障|质保|保修|售后).{0,6}(?:吗|么|是否|覆盖|范围|管|保)/,
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,5}保(?:吗|么)/,
@@ -208,14 +210,14 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   ]);
 
   const discountNegated = hasAny(text, [/(?:不用|不需要|不要).{0,5}(?:优惠|折扣|便宜|让价)/, /按原价/]);
-  const discountRequest = !discountNegated && hasAny(text, [
+  const discountRequest = !discountNegated && ((semantic.subjects.includes("DISCOUNT") && (semantic.speechActs.includes("REQUEST") || semantic.speechActs.includes("QUESTION"))) || hasAny(text, [
     /(?:给|报|来|做|算).{0,6}(?:优惠价|折扣价|优惠|折扣|便宜点|便宜一点)/,
     /(?:优惠|便宜|让).{0,3}(?:一点|点|一些)/,
     /(?:打|给).{0,3}(?:个|一点|点)?折/,
     /能不能.{0,5}(?:优惠|便宜|打折|让价)/,
     /让个价/
-  ]);
-  const priceObjection = hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]);
+  ]));
+  const priceObjection = !discountRequest && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE") || hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]));
   const comparisonNegated = hasAny(text, [/(?:不用|无需|不需要|不要).{0,5}(?:再)?(?:比较|对比|比价)/, /别(?:再)?(?:比较|对比|比价)/, /(?:已经|早就).{0,4}(?:比较|对比).{0,4}(?:完|过)/]);
   const comparisonIntent = !comparisonNegated && hasAny(text, [/比价|对比|别家|其他供应商|哪家更|划算|比较.{0,8}(?:其他|供应商|方案|报价|价格)/, /(?:再|还要|需要|想|先)比较(?:一下|下|看看)?/, /比较(?:一下|下|看看)/]);
   const comparisonTargetKnown = comparisonIntent && hasAny(text, [/比价|别家|其他供应商|哪家更|划算|(?:比较|对比).{0,8}(?:其他|供应商|方案|报价|价格|成本|产品)/, /(?:和|跟|与).{0,8}(?:比较|对比)/]);
@@ -223,12 +225,12 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const explicitPastCue = hasAny(text, [/(?:之前|此前|前面|过去|以前|上次|前一批|那批|曾经)/]);
   const explicitPastColorIssue = explicitPastCue && hasAny(text, [/色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)/]);
   const explicitPastIssue = explicitPastCue && hasAny(text, [/问题|事项|反馈|失败|不稳定|色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)|投诉|返工/]);
-  const qualityConcern = hasAny(text, [/品质|质量|品控/]);
+  const qualityConcern = semantic.subjects.includes("QUALITY") || hasAny(text, [/品质|质量|品控/]);
   const orderContinuationConcern = hasAny(text, [
     /(?:怎么敢|哪敢|还敢|不敢|不放心|信不过|不会|不能|没法).{0,10}(?:继续|再|追加)?(?:下单|采购|订货|合作|购买)/,
     /(?:继续|再|追加)(?:下单|采购|订货|合作|购买).{0,8}(?:怎么敢|哪敢|不敢|不放心|信不过|不会|不能|没法)/
   ]);
-  const crackingConcern = !warrantyCoverageQuestion && hasAny(text, [/开裂|裂纹|裂缝|裂开/]);
+  const crackingConcern = !warrantyCoverageQuestion && semantic.subjects.includes("CRACK");
   const colorAcceptanceConcern = hasAny(text, [
     /(?:颜色|色调|色泽|颜色表现).{0,12}(?:接受不了|不能接受|无法接受|不接受|不喜欢|不满意|不合适|不行|看不上)/,
     /(?:接受不了|不能接受|无法接受|不接受|不喜欢|不满意|不合适|看不上).{0,8}(?:这个|这种|当前)?(?:颜色|色调|色泽)/
@@ -236,13 +238,13 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const colorConsistency = hasAny(text, [/色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀|一致|统一|均匀|稳定)|批次.{0,5}(?:颜色|色差)/]);
   const explicitOperationalStability = hasAny(text, [/稳定交付|交付(?:不)?稳定|批次(?:不)?稳定/]);
   const stabilityConcern = explicitOperationalStability || (!qualityConcern && hasAny(text, [/不稳定|稳定性/]));
-  const deliveryIntent = hasAny(text, [/交期|交货|交付|到货|排期|发货|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
-  const standardDeliveryCycleQuestion = deliveryIntent && hasAny(text, [
+  const deliveryIntent = semantic.deliverySemantics.includes("CURRENT_DELIVERY_DATE") || semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || hasAny(text, [/交期|交货|交付|到货|排期|发货|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
+  const standardDeliveryCycleQuestion = semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || (deliveryIntent && hasAny(text, [
     /(?:你们|贵司|公司).{0,6}(?:通常|一般|正常|标准)?(?:交货|交付).{0,5}(?:周期|多久)/,
     /(?:标准|通常|一般|正常).{0,6}(?:交期|交货|交付).{0,5}(?:周期|多久)/
-  ]);
+  ]));
   const urgencyNegated = hasAny(text, [/不需要.{0,4}(?:加快|提速|加急)|无需.{0,4}(?:加快|提速|加急)|不用.{0,4}(?:加快|提速|加急)|(?:进度|速度).{0,4}正常/]);
-  const urgencyIntent = !urgencyNegated && hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|快点|加急|加快|提速/]);
+  const urgencyIntent = !urgencyNegated && (semantic.deliverySemantics.includes("URGENCY") || hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|快点|加急|加快|提速/]));
   const urgencyTargetKnown = urgencyIntent && (deliveryIntent || hasAny(text, [
     /急单|订单|货物|材料/,
     /项目.{0,8}(?:急|赶|加急|提速|快)/,
@@ -255,30 +257,18 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:有没有|是否|有无).{0,10}(?:发生过|出现过|遇到过)/
   ]) && hasAny(text, [/问题|这种|类似|同类|发生过|出现过|遇到过/]);
   const unresolvedPastIssue = explicitPastIssue && hasAny(text, [/(?:还|仍然|一直|至今).{0,6}(?:没|未)(?:有)?(?:解决|处理|弄好|搞定)/, /(?:没有|没|未)(?:解决|处理|弄好|搞定).{0,6}(?:上次|之前|此前|那个|问题)?/]);
-  const serviceComplaint = hasAny(text, [
+  const serviceComplaint = (semantic.polarity === "NEGATIVE" && semantic.subjects.includes("SERVICE")) || hasAny(text, [
     /(?:你们的人|你们人员|员工|工作人员|服务|态度|办事|处理).{0,10}(?:真差|太差|很差|不行|不专业|不负责)/,
-    /(?:不满|投诉).{0,8}(?:服务|人员|办事|处理)?/
+    /投诉|不满.{0,8}(?:服务|人员|办事|处理|售后)/
   ]);
-  const positiveFeedback = !hasAny(text, [/不(?:好|满意)|没(?:有)?做好/]) && hasAny(text, [
-    /(?:做[得的]?|表现|服务|效果|处理).{0,6}(?:不错|很好|挺好|满意|到位)/,
-    /(?:这次|本次).{0,8}(?:不错|很好|挺好|满意|到位)/,
-    /^(?:不错|很好|挺好|满意|做得好)[了。！!]*$/
-  ]);
-  const negativeFeedback = !positiveFeedback && hasAny(text, [
-    /^(?:真(?:的)?|很|太|非常|特别)?(?:很|太)?(?:差|糟|糟糕|失望|不满意)[了。！!]*$/,
-    /(?:合作|体验|配合|这次|本次).{0,10}(?:糟心|糟糕|很差|太差|不满意|失望)/,
-    /(?:糟心|糟糕|失望|不满意).{0,8}(?:合作|体验|配合)?/
-  ]);
-  const resolutionTimelineQuestion = hasAny(text, [
+  const positiveFeedback = semantic.polarity === "POSITIVE";
+  const negativeFeedback = !positiveFeedback && !serviceComplaint && semantic.polarity === "NEGATIVE" && semantic.subjects.includes("UNKNOWN");
+  const resolutionTimelineQuestion = semantic.deliverySemantics.includes("RESOLUTION_TIME") || hasAny(text, [
     /(?:什么时候|何时|多久).{0,6}(?:能|可以)?(?:好|解决|处理完|弄好|恢复|完成)/,
     /(?:问题|事项|维修|返工|处理).{0,8}(?:什么时候|何时|多久).{0,6}(?:好|解决|完成)?/
   ]);
-  const ambiguousReferenceQuestion = hasAny(text, [
-    /^(?:这|那|它)?到底(?:是)?什么(?:东西|意思|情况)?[？?]*$/,
-    /^(?:这|那|它)?到底(?:是)?怎么回事[？?]*$/,
-    /^(?:这|那|它)(?:是)?什么(?:意思|情况)[？?]*$/
-  ]);
-  const delayCauseQuestion = hasAny(text, [
+  const ambiguousReferenceQuestion = semantic.ambiguousReference;
+  const delayCauseQuestion = semantic.deliverySemantics.includes("DELAY_REASON") || hasAny(text, [
     /为什么.{0,8}(?:耽误|延误|延期|推迟|拖延)/,
     /(?:耽误|延误|延期|推迟|拖延).{0,8}(?:为什么|原因|怎么回事)/
   ]);
@@ -290,7 +280,10 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   ]);
   const materialBenefit = hasAny(text, [/(?:木|木材|材料|材种).{0,12}(?:哪里好|有什么好|优点|特点|优势|适合什么)/]);
   const materialTermDefinition = hasAny(text, [/(?:配料|精配料|材种|木种).{0,8}(?:是什么|什么意思|定义)/]);
-  const materialKnowledgeQuestion = materialComparison || materialBenefit || materialTermDefinition;
+  const semanticMaterialKnowledge = semantic.subjects.includes("MATERIAL")
+    && semantic.groundingRequirement === "GENERAL_KNOWLEDGE_ALLOWED"
+    && !semantic.subjects.includes("PRODUCT");
+  const materialKnowledgeQuestion = !semantic.subjects.includes("PRODUCT") && (semanticMaterialKnowledge || materialComparison || materialBenefit || materialTermDefinition);
   const materialQuestionType = !materialKnowledgeQuestion ? undefined
     : materialComparison ? "comparison" as const
     : materialBenefit ? "general_benefit" as const
@@ -298,17 +291,18 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const enterpriseProducts = hasAny(text, [/你们.{0,8}(?:有什么|有哪些|提供什么).{0,4}(?:产品|品类|材料)/, /你们的产品(?:有|包括|是)/]);
   const enterpriseCapability = hasAny(text, [/你们.{0,8}(?:能做什么|可以做什么|做哪些|提供哪些服务|服务范围|能力范围)/]);
   const enterpriseValue = hasAny(text, [/(?:为什么|凭什么).{0,8}(?:找|选|选择|考虑|合作).{0,4}你们/, /你们.{0,8}(?:优势|价值|值得选择)/]);
-  const enterpriseProfileQuestion = enterpriseProducts || enterpriseCapability || enterpriseValue;
+  const enterpriseProfileQuestion = (semantic.subjects.includes("COMPANY_CAPABILITY") && !semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") && !(semantic.subjects.includes("PRODUCT") && semantic.subjects.includes("MATERIAL"))) || enterpriseProducts || enterpriseCapability || enterpriseValue;
   const enterpriseQuestionType = !enterpriseProfileQuestion ? undefined
     : enterpriseProducts ? "products" as const
     : enterpriseCapability ? "capability" as const
     : "value" as const;
-  const commitmentConcern = hasAny(text, [
+  const commitmentNegated = hasAny(text, [/从未.{0,4}(?:承诺|答应|保证)|没有.{0,4}(?:承诺|答应|保证)|未曾?.{0,4}(?:承诺|答应|保证)|不(?:会|能)?承诺/]);
+  const commitmentConcern = !commitmentNegated && (semantic.trustSemantics.includes("PAST_PROMISE_FULFILLMENT") || hasAny(text, [
     /(?:承诺|答应|保证|说过|讲过|说的|讲的).{0,12}(?:不|没|未)(?:兑现|做到|实现|算数)/,
     /(?:不|没|未)(?:兑现|做到|实现).{0,10}(?:承诺|答应|说过|讲过|说的|讲的)/,
-    /(?:就是说[得的]?好听|光说不做|只说不做|说[得的]好听)/
-  ]);
-  const explicitTrustConcern = orderContinuationConcern || hasAny(text, [/不信任|不放心|信不过|信任顾虑|踩过坑|失败经历/]);
+    /(?:光说不做|只说不做|说[得的]?好听)/
+  ]));
+  const explicitTrustConcern = orderContinuationConcern || semantic.trustSemantics.includes("TRUST_CONCERN") || semantic.trustSemantics.includes("FUTURE_GUARANTEE") || hasAny(text, [/不信任|不放心|信不过|信任顾虑|踩过坑|失败经历/]);
   const trustConcernInferred = !explicitTrustConcern && explicitPastIssue;
   const trustConcern = explicitTrustConcern || trustConcernInferred;
   const existingSupplier = hasAny(text, [/已有供应商|现有供应商|现在的供应商|固定供应商|别家|其他供应商/]);
@@ -321,7 +315,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const quoteRequest = hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
   const sampleRequest = hasAny(text, [/样品|寄样|打样|样板|试样/]);
   const materialRequest = hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
-  const productMaterialQuestion = hasAny(text, [
+  const productMaterialQuestion = (semantic.subjects.includes("PRODUCT") && semantic.subjects.includes("MATERIAL")) || (semantic.subjects.includes("MATERIAL") && hasAny(text, [/材质.{0,6}(?:核实|确认)/])) || hasAny(text, [
     /(?:这个|这种|该|产品|东西|货|板材).{0,12}(?:到底)?(?:是不是|是否|属于|用的是).{0,8}(?:原木|实木|复合材|复合板|板材|木材)/,
     /(?:什么|哪种)(?:材质|材料|木材|板材)/,
     /(?:材质|材料构成|成分).{0,8}(?:是什么|是不是|是否|怎么确认|如何确认)/
@@ -334,6 +328,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const milestoneIntent = hasAny(text, [/时间节点|关键节点|里程碑|月底|年底|上线时间|开业时间|投产时间/]);
 
   const signals: SalesSignals = {
+    semantic,
     investmentResistance,
     investmentResistanceType: roiResistance ? "roi" : costResistance ? "cost" : timingResistance ? "timing" : necessityResistance ? "necessity" : undefined,
     delayIntent,
@@ -447,7 +442,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.decisionMakerIntent, "decision_maker", [signals.decisionPending ? "decision_pending" : "decision_authority"]);
   add(signals.budgetConcern, "budget_concern", ["budget_constraint"]);
   add(signals.milestoneIntent, "milestone", ["explicit_time_milestone"]);
-  return { signals, intents, evidence, confidenceHint: intents.length === 0 ? "none" : intents.length === 1 ? "single" : "combined" };
+  return { signals, semantic, intents, evidence, confidenceHint: intents.length === 0 ? "none" : intents.length === 1 ? "single" : "combined" };
 }
 
 export function detectSalesSignals(communication: string) { return analyzeSalesSignals(communication).signals; }
@@ -1024,6 +1019,8 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     primaryIntent,
     secondaryIntents,
     semanticSignals,
+    semanticFrame: signalAnalysis.semantic,
+    approvedSourceGap: signalAnalysis.semantic.approvedSourceGap,
     signalEvidence: signalAnalysis.evidence,
     signalConfidenceHint: signalAnalysis.confidenceHint,
     summary: communication,
@@ -1047,9 +1044,64 @@ export function analyzeCommunication(customer: Customer, communication: string, 
 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
 
+type RankedArsenal = { id: string; score: number; reasons: string[]; index: number };
+
+const SALES_ASSET_MINIMUM_RELEVANCE = 10;
+
+function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): RankedArsenal[] {
+  const semantic = signals.semantic;
+  const noRecommendation = signals.genericFallbackTriggered
+    || semantic.confidence === "LOW"
+    || semantic.targetSpecificity === "UNKNOWN_TARGET"
+    || signals.negativeFeedback
+    || signals.positiveFeedback
+    || signals.serviceComplaint
+    || signals.resolutionTimelineQuestion
+    || signals.ambiguousReferenceQuestion
+    || signals.delayCauseQuestion
+    || signals.commitmentConcern
+    || signals.unresolvedPastIssue
+    || signals.customerConfirmationPending
+    || signals.deferralIntent
+    || (signals.urgencyIntent && !signals.urgencyTargetKnown)
+    || (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown);
+  if (noRecommendation) return [];
+
+  return arsenal.map((item, index) => {
+    const source = `${item.title} ${item.category} ${item.description} ${item.script}`.toLowerCase();
+    const identity = `${item.title} ${item.category}`.toLowerCase();
+    let score = 0;
+    const reasons: string[] = [];
+    const add = (enabled: boolean, weight: number, reason: string) => {
+      if (!enabled) return;
+      score += weight;
+      reasons.push(reason);
+    };
+
+    add(signals.discountRequest && /优惠|折扣|让价|价格审批|报价政策/.test(source), 14, "discount subject + approved policy metadata");
+    add(signals.priceObjection && !signals.discountRequest && /价格|报价|成本|费用/.test(source) && !/优惠|折扣|审批政策/.test(source), 12, "price objection + pricing metadata");
+    add(signals.standardDeliveryCycleQuestion && /标准交期|交货周期|交付周期|交期政策|交付标准|稳定交付保障/.test(source), 14, "general lead time + approved delivery metadata");
+    add(signals.deliveryIntent && !signals.standardDeliveryCycleQuestion && /交期|交付|交货|排产|发货|到货|急单/.test(source) && !/标准交期|交期政策|交付标准/.test(source), 12, "current delivery + operational delivery metadata");
+    add(signals.productMaterialQuestion && /产品规格|材质说明|材料构成|产品参数|成分|材质/.test(identity) && !/通用|知识|材料对比/.test(identity), 14, "specific product material + approved specification metadata");
+    add(signals.materialKnowledgeQuestion && /材料知识|木材知识|材种|材料对比|材质对比|木材|精配料|产品定义/.test(source) && !/产品规格|材料构成|可追溯/.test(source), 12, "general material knowledge + domain reference metadata");
+    add(signals.enterpriseProfileQuestion && /企业介绍|公司介绍|产品目录|产品手册|服务能力|能力说明|企业优势|产品范围|企业产品|企业.*能力/.test(identity), 14, "enterprise question + approved enterprise metadata");
+    add(signals.warrantyCoverageQuestion && /质保|保修|售后政策|保障范围|保障政策|合同条款/.test(source), 14, "warranty question + approved policy metadata");
+    add(signals.riskResponsibilityQuestion && /责任|售后|质量政策|保修|质保|合同条款/.test(identity), 14, "responsibility question + approved policy metadata");
+    add(signals.colorConsistency && /色差|颜色|样板|批次一致|颜色确认/.test(source), 12, "color concern + color-control metadata");
+    add(signals.qualityConcern && signals.semantic.groundingRequirement !== "GENERAL_KNOWLEDGE_ALLOWED" && !signals.colorConsistency && !signals.crackingConcern && /品质|质量|品控|验收|复核/.test(identity), 12, "quality concern + quality-control metadata");
+    add(signals.crackingConcern && /开裂|裂纹|裂缝/.test(source), 12, "crack concern + diagnostic metadata");
+    add(signals.selfSupplyComparison && /自备料|供料|整单成本|材料责任/.test(source), 12, "supply comparison + comparison metadata");
+    add(signals.caseRequest && /案例|客户实例|成功经验/.test(source), 12, "case request + case metadata");
+    add(signals.sampleRequest && /样品|打样|样板|试样/.test(source), 12, "sample request + sample metadata");
+    add(signals.materialRequest && !signals.productMaterialQuestion && /资料|目录|说明|方案/.test(source), 10, "material request + requested document metadata");
+
+    return { id: item.id, index, score, reasons };
+  }).filter(item => item.score >= SALES_ASSET_MINIMUM_RELEVANCE)
+    .sort((left, right) => right.score - left.score || left.index - right.index);
+}
+
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general", domain: AdvisorDomain = "sales") {
-  if (domain === "sales" && signals.genericFallbackTriggered) return [];
-  if (domain === "sales" && (signals.negativeFeedback || signals.positiveFeedback || signals.resolutionTimelineQuestion || signals.ambiguousReferenceQuestion || signals.delayCauseQuestion || signals.commitmentConcern)) return [];
+  if (domain !== "cnas") return rankSalesArsenal(arsenal, signals).map(item => item.id);
   if (signals.colorAcceptanceConcern) return [];
   if (signals.unresolvedPastIssue) return [];
   if (signals.warrantyCoverageQuestion) {
@@ -1068,34 +1120,15 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   if (signals.productMaterialQuestion) {
     return arsenal.filter(item => /材质|材料构成|产品规格|产品参数|成分|原木|实木/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
-  if (domain === "sales" && signals.standardDeliveryCycleQuestion) {
-    return arsenal.filter(item => {
-      const source = `${item.title} ${item.category} ${item.description} ${item.script}`;
-      return /交付保障|交付稳定|稳定交付|交货周期|标准交期/.test(source) && !/急单|样品|首批订单复核|颜色确认|成本对比/.test(source);
-    }).map(item => item.id);
-  }
-  if (domain === "sales" && signals.materialKnowledgeQuestion) {
-    return arsenal.filter(item => /材种|木材|材料知识|材料对比|材质对比|白蜡木|红橡|橡木|精配料|产品定义/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
-  }
-  if (domain === "sales" && signals.enterpriseProfileQuestion) {
-    return arsenal.filter(item => /企业介绍|公司介绍|产品目录|产品手册|服务能力|能力说明|企业优势|产品范围/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
-  }
   const qualityFocused = signals.qualityConcern
     && !signals.priceObjection
     && !signals.selfSupplyComparison
     && !signals.deliveryIntent
     && !signals.urgencyIntent;
-  const deliveryFocused = domain === "sales" && signals.deliveryIntent
-    && !signals.priceObjection
-    && !signals.selfSupplyComparison
-    && !signals.comparisonIntent;
   const scenarioTerms = SCENARIO_ASSET_TERMS[scenario];
   return arsenal.map((item, index) => {
     const source = `${item.title} ${item.category} ${item.description} ${item.script}`.toLowerCase();
     if (qualityFocused && (/价格解释|成本对比/.test(source) || !/品质|质量|品控|验收|样品|复核|批次/.test(source))) {
-      return { id: item.id, index, score: 0 };
-    }
-    if (deliveryFocused && /价格解释|成本对比|自备料|供料整单成本|样品|首批订单复核|颜色确认/.test(source)) {
       return { id: item.id, index, score: 0 };
     }
     let score = 0;
@@ -1108,7 +1141,11 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   }).filter(item => item.score > 0).sort((left, right) => right.score - left.score || left.index - right.index).map(item => item.id);
 }
 
-export function buildGroundedArsenalReasons(arsenal: RankableArsenal[], signals: SalesSignals) {
+export function buildGroundedArsenalReasons(arsenal: RankableArsenal[], signals: SalesSignals, domain: AdvisorDomain = "sales") {
+  if (domain !== "cnas") {
+    const ranked = new Map(rankSalesArsenal(arsenal, signals).map(item => [item.id, item.reasons.join("; ")]));
+    return Object.fromEntries(arsenal.map(item => [item.id, ranked.get(item.id) || "No recommendation: asset metadata did not meet the minimum relevance threshold."]));
+  }
   const reason = signals.explicitPastColorIssue
     ? "客户在本轮明确提到此前批次存在颜色差异；这份资料可用于说明相关控制与人工复核方式。"
     : signals.colorConsistency
@@ -1157,7 +1194,7 @@ export async function analyzeCustomer(input: { customerId: string; communication
       : SALES_REPLY_PRIORITY[scenario];
   const scopedPhrases = phrasePriority.map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
   const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
-  localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(arsenal, semanticSignals);
+  localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(arsenal.filter(item => recommendedArsenalIds.includes(item.id)), semanticSignals, domain);
   localAnalysis.grounding = {
     enterpriseId: DEFAULT_ENTERPRISE_ID,
     businessPackId,

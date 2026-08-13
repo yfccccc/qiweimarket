@@ -2,6 +2,30 @@ export type CustomerStage = "new" | "deep_following" | "risk_or_stalled";
 export type ReplyMode = "short" | "standard" | "detailed";
 export type Channel = "web" | "wecom";
 export type AdvisorDomain = "cnas" | "sales" | "generic_sales";
+export type SemanticPolarity = "POSITIVE" | "NEGATIVE" | "NEUTRAL" | "UNKNOWN";
+export type SemanticSpeechAct = "QUESTION" | "COMPLAINT" | "REQUEST" | "STATUS" | "PRAISE" | "OBJECTION" | "CONFIRMATION" | "FOLLOW_UP" | "UNKNOWN";
+export type SemanticBusinessSubject = "PRICE" | "DISCOUNT" | "DELIVERY" | "QUALITY" | "COLOR" | "CRACK" | "MATERIAL" | "PRODUCT" | "COMPANY_CAPABILITY" | "RESPONSIBILITY" | "WARRANTY" | "COMMITMENT" | "SERVICE" | "DECISION" | "HISTORY" | "UNKNOWN";
+export type SemanticTemporal = "CURRENT_CASE" | "GENERAL_POLICY" | "PAST_EVENT" | "FUTURE_EXPECTATION" | "UNSPECIFIED";
+export type SemanticConfidence = "HIGH" | "MEDIUM" | "LOW";
+export type GroundingRequirement = "CUSTOMER_CONTEXT_REQUIRED" | "APPROVED_SOURCE_REQUIRED" | "GENERAL_KNOWLEDGE_ALLOWED" | "CLARIFICATION_REQUIRED";
+export type TargetSpecificity = "SPECIFIC_TARGET" | "IMPLIED_TARGET" | "UNKNOWN_TARGET";
+export type DeliverySemantic = "URGENCY" | "CURRENT_DELIVERY_DATE" | "GENERAL_LEAD_TIME" | "DELAY_REASON" | "RESOLUTION_TIME";
+export type TrustSemantic = "TRUST_CONCERN" | "PAST_PROMISE_FULFILLMENT" | "FUTURE_GUARANTEE";
+
+export type SalesSemanticFrame = {
+  polarity: SemanticPolarity;
+  speechActs: SemanticSpeechAct[];
+  subjects: SemanticBusinessSubject[];
+  temporal: SemanticTemporal;
+  confidence: SemanticConfidence;
+  groundingRequirement: GroundingRequirement;
+  targetSpecificity: TargetSpecificity;
+  approvedSourceGap: boolean;
+  ambiguousReference: boolean;
+  deliverySemantics: DeliverySemantic[];
+  trustSemantics: TrustSemantic[];
+  evidence: string[];
+};
 export type SalesIntent =
   | "investment_concern"
   | "delay_impact"
@@ -49,6 +73,7 @@ export type SalesIntent =
   | "milestone";
 
 export type SalesSignals = {
+  semantic: SalesSemanticFrame;
   investmentResistance: boolean;
   investmentResistanceType?: "cost" | "timing" | "necessity" | "roi";
   delayIntent: boolean;
@@ -114,6 +139,7 @@ export type SalesSignals = {
 
 export type SalesSignalAnalysis = {
   signals: SalesSignals;
+  semantic: SalesSemanticFrame;
   intents: SalesIntent[];
   evidence: Partial<Record<SalesIntent, string[]>>;
   confidenceHint: "none" | "single" | "combined";
@@ -151,6 +177,8 @@ export type AdvisorAnalysis = {
   primaryIntent?: SalesIntent;
   secondaryIntents?: SalesIntent[];
   semanticSignals?: SalesSignals;
+  semanticFrame?: SalesSemanticFrame;
+  approvedSourceGap?: boolean;
   signalEvidence?: SalesSignalAnalysis["evidence"];
   signalConfidenceHint?: SalesSignalAnalysis["confidenceHint"];
   summary: string;
