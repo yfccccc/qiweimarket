@@ -74,6 +74,7 @@ const intentLabels: Record<SalesIntent, string> = {
   blocker_question: "主要实施卡点",
   ownership_question: "双方责任分工",
   risk_responsibility_question: "风险责任与保障边界",
+  warranty_coverage_question: "质保与售后覆盖范围",
   discount_request: "优惠与让价请求",
   price_objection: "价格异议",
   comparison: "比价/方案比较",

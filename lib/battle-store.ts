@@ -194,6 +194,12 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const responsibilityConcept = hasAny(text, [/负责|牵头|配合|对接|分工|参与|准备|盯进度|跟进|安排|职责|责任|边界/]);
   const ownershipIntent = actorConcept && responsibilityConcept;
   const riskResponsibilityQuestion = hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
+  const warrantyCoverageQuestion = hasAny(text, [
+    /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,8}(?:有|有没有|是否有|算不算|在不在|属于).{0,5}(?:保障|质保|保修|售后|保)/,
+    /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,18}(?:保障|质保|保修|售后).{0,6}(?:吗|么|是否|覆盖|范围|管|保)/,
+    /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,5}保(?:吗|么)/,
+    /(?:保障|质保|保修|售后).{0,8}(?:包括|包含|覆盖|管|保).{0,5}(?:开裂|裂纹|裂缝|变形|损坏|故障|问题)/
+  ]);
 
   const discountNegated = hasAny(text, [/(?:不用|不需要|不要).{0,5}(?:优惠|折扣|便宜|让价)/, /按原价/]);
   const discountRequest = !discountNegated && hasAny(text, [
@@ -216,7 +222,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:怎么敢|哪敢|还敢|不敢|不放心|信不过|不会|不能|没法).{0,10}(?:继续|再|追加)?(?:下单|采购|订货|合作|购买)/,
     /(?:继续|再|追加)(?:下单|采购|订货|合作|购买).{0,8}(?:怎么敢|哪敢|不敢|不放心|信不过|不会|不能|没法)/
   ]);
-  const crackingConcern = hasAny(text, [/开裂|裂纹|裂缝|裂开/]);
+  const crackingConcern = !warrantyCoverageQuestion && hasAny(text, [/开裂|裂纹|裂缝|裂开/]);
   const colorAcceptanceConcern = hasAny(text, [
     /(?:颜色|色调|色泽|颜色表现).{0,12}(?:接受不了|不能接受|无法接受|不接受|不喜欢|不满意|不合适|不行|看不上)/,
     /(?:接受不了|不能接受|无法接受|不接受|不喜欢|不满意|不合适|看不上).{0,8}(?:这个|这种|当前)?(?:颜色|色调|色泽)/
@@ -281,6 +287,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     blockerFocus,
     ownershipIntent,
     riskResponsibilityQuestion,
+    warrantyCoverageQuestion,
     discountRequest,
     priceObjection,
     comparisonIntent,
@@ -316,7 +323,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -332,6 +339,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.blockerIntent, "blocker_question", [signals.blockerFocus ?? "unknown"]);
   add(signals.ownershipIntent, "ownership_question", ["actor_and_responsibility"]);
   add(signals.riskResponsibilityQuestion, "risk_responsibility_question", ["conditional_issue_responsibility_requires_policy"]);
+  add(signals.warrantyCoverageQuestion, "warranty_coverage_question", ["warranty_scope_requires_approved_policy"]);
   add(signals.discountRequest, "discount_request", ["discount_requires_scope_and_approval"]);
   add(signals.priceObjection, "price_objection", ["price_resistance"]);
   add(signals.comparisonIntent, "comparison", ["supplier_or_cost_comparison"]);
@@ -373,6 +381,7 @@ const intentLabels: Record<SalesIntent, string> = {
   blocker_question: "实施卡点",
   ownership_question: "双方分工",
   risk_responsibility_question: "风险责任与保障边界",
+  warranty_coverage_question: "质保与售后覆盖范围",
   discount_request: "优惠与让价请求",
   price_objection: "价格异议",
   comparison: "方案或供应商比较",
@@ -404,7 +413,7 @@ const intentLabels: Record<SalesIntent, string> = {
 
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
-    "service_complaint", "risk_responsibility_question", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
+    "service_complaint", "risk_responsibility_question", "warranty_coverage_question", "urgency", "quality_concern", "color_acceptance", "delivery_question", "discount_request", "price_objection", "self_supply_comparison",
     "historical_fact_question", "unresolved_past_issue", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "product_material_question", "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
@@ -499,6 +508,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   const needs = [
     signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
     signals.riskResponsibilityQuestion ? "发生问题时的责任与售后保障边界；具体情形和正式政策待核对" : "",
+    signals.warrantyCoverageQuestion ? "所问风险是否属于质保或售后覆盖范围；具体产品、条件和正式政策待核对" : "",
     signals.unresolvedPastIssue ? "客户明确表示此前问题尚未解决；具体事项和当前处理状态待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.productMaterialQuestion ? "具体产品是否属于所问材质；产品指向和批准资料待确认" : "",
@@ -527,6 +537,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮明确表达强烈不满；涉及哪位人员、什么事件、哪个环节、发生时间、实际影响和责任归属都尚未确认。"
     : signals.riskResponsibilityQuestion
     ? "客户本轮询问若发生问题由谁负责；问题类型、发生条件、责任归属和正式售后或质量政策都尚未确认，不能现场承诺全责、赔偿、更换或保障年限。"
+    : signals.warrantyCoverageQuestion
+    ? "客户本轮询问某类风险是否有保障，并未表示风险已经发生；具体产品、适用条件、排除项和正式质保或售后政策尚未确认，不能承诺覆盖、赔偿、更换或期限。"
     : signals.unresolvedPastIssue
     ? "客户本轮明确表示上次的问题仍未解决；具体是什么问题、何时发生、谁在处理以及内部实际状态尚未确认，不能声称已经安排或正在跟进。"
     : signals.historicalFactQuestion
@@ -569,6 +581,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   const strategy = [
     signals.serviceComplaint ? "先接住客户情绪，不争辩、不急于解释；请客户说明具体不满意的事项，再基于事实决定后续核实与处理。" : "",
     signals.riskResponsibilityQuestion ? "先确认客户关注的具体风险情形，再依据正式售后、质量政策或合同条款说明责任边界；没有批准依据时只承诺核实，不创造政策。" : "",
+    signals.warrantyCoverageQuestion ? "先确认具体产品和客户所问风险，再依据正式质保、售后政策或合同条款核对覆盖范围与条件；不把询问改写成已发生事故。" : "",
     signals.unresolvedPastIssue ? "先查询可用内部记录并确认具体事项、当前处理状态和客户仍认为未解决的部分；避免让客户无谓重复，也不虚构已安排的处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
     signals.productMaterialQuestion ? "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。" : "",
@@ -593,6 +606,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
     : signals.riskResponsibilityQuestion
     ? "确认客户关注的具体问题情形，并核对正式售后、质量政策或合同条款后，再说明责任与保障边界"
+    : signals.warrantyCoverageQuestion
+    ? "确认具体产品和风险情形，核对正式质保、售后政策或合同条款后，再说明是否覆盖及适用条件"
     : signals.unresolvedPastIssue
     ? "先查询可用内部记录，确认具体事项、当前处理状态和待解决部分；信息不足时只追问必要信息"
     : signals.historicalFactQuestion
@@ -640,6 +655,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
   const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const points = [
     signals.riskResponsibilityQuestion ? "具体风险情形，以及适用的正式售后、质量政策或合同条款" : "",
+    signals.warrantyCoverageQuestion ? "具体产品、所问风险情形，以及适用的正式质保、售后政策或合同条款" : "",
     signals.unresolvedPastIssue ? "具体事项、当前处理状态和仍待解决的部分" : "",
     signals.productMaterialQuestion ? "具体产品或型号，以及对应的批准产品规格、材质说明或可追溯资料" : "",
     signals.discountRequest ? "报价范围、规格、数量、当前报价和适用的正式优惠或报价政策" : "",
@@ -663,6 +679,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
 
 function salesCommitmentBoundary(signals: SalesSignals) {
   if (signals.riskResponsibilityQuestion) return "责任、赔偿、更换或保障年限";
+  if (signals.warrantyCoverageQuestion) return "质保覆盖、赔偿、更换或保障期限";
   if (signals.productMaterialQuestion) return "产品材质";
   if (signals.discountRequest) return "折扣、优惠金额或审批结果";
   if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
@@ -684,6 +701,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}您是在确认出了问题后的责任边界。需要先明确具体情形，并依据正式售后、质量政策或合同条款核对；目前不能直接承诺由谁全责或如何赔偿。`;
     if (mode === "standard") return `${recipient}理解您关心如果出了问题由谁负责。目前还不知道具体问题情形，责任归属和保障方式也需要以正式售后、质量政策或合同条款为依据。建议先确认您重点担心的风险，再核对适用条款后准确说明，不现场承诺全责、赔偿或更换。`;
     return `${recipient}您本轮是在确认发生问题后的责任与保障边界，这是成交或使用前需要核实的重要事项。但目前问题类型、发生条件、责任归属和适用政策都尚未明确，因此不能直接承诺公司全部负责、无条件赔偿、免费更换或具体保障年限。下一步先确认您关注的风险情形，再核对正式售后、质量政策或合同条款，依据批准内容说明责任和处理边界。`;
+  }
+  if (signals.warrantyCoverageQuestion) {
+    if (mode === "short") return `${recipient}您是在确认开裂是否属于保障范围，并不代表已经发生开裂。需要先确认具体产品，并按正式质保、售后政策或合同条款核对；目前不能直接承诺覆盖、赔偿或更换。`;
+    if (mode === "standard") return `${recipient}理解您想确认开裂是否有保障。目前只能确认这是保障范围的询问，不能据此认定已经发生开裂。具体是否覆盖，需要结合产品、适用条件和排除项，依据正式质保、售后政策或合同条款核对；核实前不能承诺赔偿、更换或保障期限。`;
+    return `${recipient}您本轮询问的是开裂是否属于保障范围，并未表示已经发生开裂，因此现在不进入原因或责任判断。具体产品、使用条件、适用范围、排除项和正式政策都尚未明确，不能直接承诺质保覆盖、无条件赔偿、免费更换或具体期限。下一步先确认产品和所问情形，再按正式质保、售后政策或合同条款核对后准确说明。`;
   }
   if (signals.unresolvedPastIssue) {
     if (mode === "short") return `${recipient}明白，您认为上次的问题还没有解决。我先核对可用记录和当前状态；若记录不足，再只向您确认具体事项和仍待解决的部分。`;
@@ -816,6 +838,9 @@ type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "descript
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
   if (signals.colorAcceptanceConcern) return [];
   if (signals.unresolvedPastIssue) return [];
+  if (signals.warrantyCoverageQuestion) {
+    return arsenal.filter(item => /质保政策|保修政策|售后政策|保障范围|保障政策|合同条款|质保条款|保修条款/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
+  }
   if (signals.deferralIntent) return [];
   if (signals.discountRequest) {
     return arsenal.filter(item => /优惠政策|折扣政策|报价政策|价格审批|折扣审批|优惠审批|授权折扣/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);

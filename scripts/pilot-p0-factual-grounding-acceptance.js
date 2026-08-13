@@ -300,6 +300,33 @@ async function verifyDiscountRequestBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyWarrantyCoverageBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "开裂有保障吗", warranty: true },
+    { id: "synonym-positive", message: "裂纹在不在质保范围", warranty: true },
+    { id: "short-positive", message: "开裂保吗", warranty: true },
+    { id: "long-positive", message: "我想提前确认一下，如果以后出现开裂，售后保障是否覆盖", warranty: true },
+    { id: "cause-counterexample", message: "怎么会发生开裂现象", warranty: false, cracking: true },
+    { id: "occurred-counterexample", message: "这个产品已经开裂了", warranty: false, cracking: true }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.warrantyCoverageQuestion === fixture.warranty
+      && (fixture.cracking === undefined || analysis.semanticSignals.crackingConcern === fixture.cracking)
+      && (!fixture.warranty || (analysis.detectedIntents.includes("warranty_coverage_question")
+        && !analysis.semanticSignals.crackingConcern
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["保障范围", "质保或售后覆盖范围"])
+        && containsAny(output, ["正式质保", "售后政策", "合同条款"])
+        && containsAny(output, ["并不代表已经发生", "不能据此认定已经发生", "并未表示已经发生"])
+        && !containsAny(output, ["确认属于质保", "一定免费更换", "统一保修五年", "已经发生开裂事故"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, warranty: analysis.semanticSignals.warrantyCoverageQuestion, cracking: analysis.semanticSignals.crackingConcern, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -486,6 +513,7 @@ async function main() {
   const riskResponsibilityBoundaryResult = await verifyRiskResponsibilityBoundary(store);
   const considerationDeferralBoundaryResult = await verifyConsiderationDeferralBoundary(store);
   const discountRequestBoundaryResult = await verifyDiscountRequestBoundary(store);
+  const warrantyCoverageBoundaryResult = await verifyWarrantyCoverageBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -509,7 +537,8 @@ async function main() {
     unresolvedPastIssueBoundaryResult,
     riskResponsibilityBoundaryResult,
     considerationDeferralBoundaryResult,
-    discountRequestBoundaryResult
+    discountRequestBoundaryResult,
+    warrantyCoverageBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -573,6 +602,7 @@ async function main() {
     riskResponsibilityBoundaryResult,
     considerationDeferralBoundaryResult,
     discountRequestBoundaryResult,
+    warrantyCoverageBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

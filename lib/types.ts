@@ -10,6 +10,7 @@ export type SalesIntent =
   | "blocker_question"
   | "ownership_question"
   | "risk_responsibility_question"
+  | "warranty_coverage_question"
   | "discount_request"
   | "price_objection"
   | "comparison"
@@ -51,6 +52,7 @@ export type SalesSignals = {
   blockerFocus?: "people" | "equipment" | "method" | "system" | "documentation" | "unknown";
   ownershipIntent: boolean;
   riskResponsibilityQuestion: boolean;
+  warrantyCoverageQuestion: boolean;
   discountRequest: boolean;
   priceObjection: boolean;
   comparisonIntent: boolean;
