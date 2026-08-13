@@ -82,8 +82,10 @@ function startApp(env) {
 
 async function stopApp(child) {
   if (!child || child.exitCode !== null) return;
-  if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
-  else child.kill("SIGTERM");
+  if (process.platform === "win32") {
+    const killed = spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
+    if (killed.status !== 0 && child.exitCode === null) child.kill("SIGTERM");
+  } else child.kill("SIGTERM");
   await Promise.race([new Promise(resolve => child.once("exit", resolve)), delay(3000)]);
   child.stdout?.destroy(); child.stderr?.destroy();
 }
