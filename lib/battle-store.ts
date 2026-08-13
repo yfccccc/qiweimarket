@@ -292,6 +292,11 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const enterpriseCapability = hasAny(text, [/你们.{0,8}(?:能做什么|可以做什么|做哪些|提供哪些服务|服务范围|能力范围)/]);
   const enterpriseValue = hasAny(text, [/(?:为什么|凭什么).{0,8}(?:找|选|选择|考虑|合作).{0,4}你们/, /你们.{0,8}(?:优势|价值|值得选择)/]);
   const enterpriseProfileQuestion = (semantic.subjects.includes("COMPANY_CAPABILITY") && !semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") && !(semantic.subjects.includes("PRODUCT") && semantic.subjects.includes("MATERIAL"))) || enterpriseProducts || enterpriseCapability || enterpriseValue;
+  const genericEnterpriseIntroduction = enterpriseProfileQuestion
+    && semantic.speechActs.includes("REQUEST")
+    && !enterpriseProducts
+    && !enterpriseCapability
+    && !enterpriseValue;
   const enterpriseQuestionType = !enterpriseProfileQuestion ? undefined
     : enterpriseProducts ? "products" as const
     : enterpriseCapability ? "capability" as const
@@ -389,7 +394,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || negativeFeedback || positiveFeedback || resolutionTimelineQuestion || ambiguousReferenceQuestion || delayCauseQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion || commitmentConcern || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: genericEnterpriseIntroduction || !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || negativeFeedback || positiveFeedback || resolutionTimelineQuestion || ambiguousReferenceQuestion || delayCauseQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion || commitmentConcern || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
