@@ -179,6 +179,30 @@ async function verifyOpenDecisionComparisonBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyProductMaterialQuestionBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "这个东西到底是不是原木的", materialQuestion: true },
+    { id: "synonym-positive", message: "这款产品用的是不是实木", materialQuestion: true },
+    { id: "short-positive", message: "什么材质", materialQuestion: true },
+    { id: "long-positive", message: "我想确认一下这个型号的材料构成是什么，需要按正式产品资料核对", materialQuestion: true },
+    { id: "self-supply-counterexample", message: "材料我们想自己备料", materialQuestion: false },
+    { id: "material-document-counterexample", message: "先发产品资料给我", materialQuestion: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.productMaterialQuestion === fixture.materialQuestion
+      && (!fixture.materialQuestion || (analysis.detectedIntents.includes("product_material_question")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["具体产品或型号", "批准的产品规格", "材质说明", "可追溯资料"])
+        && containsAny(output, ["不能直接回答", "不能猜测"])
+        && !containsAny(output, ["确认就是原木", "确认不是原木", "一定是实木", "确认属于实木复合"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, materialQuestion: analysis.semanticSignals.productMaterialQuestion, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -360,6 +384,7 @@ async function main() {
   const colorAcceptanceBoundaryResult = await verifyColorAcceptanceBoundary(store);
   const qualityOrderTrustBoundaryResult = await verifyQualityOrderTrustBoundary(store);
   const openDecisionComparisonBoundaryResult = await verifyOpenDecisionComparisonBoundary(store);
+  const productMaterialQuestionBoundaryResult = await verifyProductMaterialQuestionBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -378,7 +403,8 @@ async function main() {
     contextSafeUrgencyResult,
     colorAcceptanceBoundaryResult,
     qualityOrderTrustBoundaryResult,
-    openDecisionComparisonBoundaryResult
+    openDecisionComparisonBoundaryResult,
+    productMaterialQuestionBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -437,6 +463,7 @@ async function main() {
     colorAcceptanceBoundaryResult,
     qualityOrderTrustBoundaryResult,
     openDecisionComparisonBoundaryResult,
+    productMaterialQuestionBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

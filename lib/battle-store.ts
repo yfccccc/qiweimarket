@@ -242,6 +242,11 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const quoteRequest = hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
   const sampleRequest = hasAny(text, [/样品|寄样|打样|样板|试样/]);
   const materialRequest = hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
+  const productMaterialQuestion = hasAny(text, [
+    /(?:这个|这种|该|产品|东西|货|板材).{0,12}(?:到底)?(?:是不是|是否|属于|用的是).{0,8}(?:原木|实木|复合材|复合板|板材|木材)/,
+    /(?:什么|哪种)(?:材质|材料|木材|板材)/,
+    /(?:材质|材料构成|成分).{0,8}(?:是什么|是不是|是否|怎么确认|如何确认)/
+  ]);
   const meetingInvitation = hasAny(text, [/邀约|约个时间|约一下|见面|到店|上门|电话沟通|开会|会议/]);
   const decisionComparisonPending = comparisonIntent && hasAny(text, [/(?:老板|负责人|决策人|内部|领导).{0,10}(?:再|还要|需要|想|先)?(?:比较|对比)/]);
   const decisionPending = decisionComparisonPending || hasAny(text, [/(?:老板|负责人|决策人|内部).{0,6}(?:还没定|没有定|没决定|未决定|未定|待定|还没拍板|尚未拍板)/]);
@@ -288,12 +293,13 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     quoteRequest,
     sampleRequest,
     materialRequest,
+    productMaterialQuestion,
     meetingInvitation,
     decisionMakerIntent,
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -328,6 +334,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.quoteRequest, "quote_request", ["quote_request"]);
   add(signals.sampleRequest, "sample_request", ["sample_request"]);
   add(signals.materialRequest, "material_request", ["sales_material_request"]);
+  add(signals.productMaterialQuestion, "product_material_question", ["product_material_requires_approved_source"]);
   add(signals.meetingInvitation, "meeting_invitation", ["meeting_or_call"]);
   add(signals.decisionMakerIntent, "decision_maker", [signals.decisionPending ? "decision_pending" : "decision_authority"]);
   add(signals.budgetConcern, "budget_concern", ["budget_constraint"]);
@@ -365,6 +372,7 @@ const intentLabels: Record<SalesIntent, string> = {
   quote_request: "报价需求",
   sample_request: "样品需求",
   material_request: "资料需求",
+  product_material_question: "产品材质核实",
   meeting_invitation: "邀约沟通",
   decision_maker: "决策人",
   budget_concern: "预算顾虑",
@@ -375,7 +383,7 @@ function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
     "service_complaint", "urgency", "quality_concern", "color_acceptance", "delivery_question", "price_objection", "self_supply_comparison",
     "historical_fact_question", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
-    "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
+    "product_material_question", "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
     "investment_concern", "delay_impact", "pilot_start", "timeline_question", "blocker_question", "ownership_question"
   ];
@@ -468,6 +476,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   const needs = [
     signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
+    signals.productMaterialQuestion ? "具体产品是否属于所问材质；产品指向和批准资料待确认" : "",
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
     signals.colorAcceptanceConcern ? "当前颜色表现无法被客户接受；具体是颜色选择还是颜色偏差待确认" : "",
@@ -491,6 +500,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮明确表达强烈不满；涉及哪位人员、什么事件、哪个环节、发生时间、实际影响和责任归属都尚未确认。"
     : signals.historicalFactQuestion
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
+    : signals.productMaterialQuestion
+    ? "客户本轮明确询问某个尚未指明的产品是否为原木或特定材质；没有具体产品、型号和批准资料，不能回答是或不是，也不能混同原木、实木与复合材。"
     : !intents.length
     ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
     : signals.colorAcceptanceConcern
@@ -523,6 +534,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   const strategy = [
     signals.serviceComplaint ? "先接住客户情绪，不争辩、不急于解释；请客户说明具体不满意的事项，再基于事实决定后续核实与处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
+    signals.productMaterialQuestion ? "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。" : "",
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
     signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
@@ -542,6 +554,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
     : signals.historicalFactQuestion
     ? "核对经批准的企业历史记录；确认有可靠依据后，再向客户准确回复是否存在同类记录"
+    : signals.productMaterialQuestion
+    ? "确认具体产品或型号并查验批准的产品规格、材质说明或可追溯资料，再准确回复材质结论"
     : !intents.length
     ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
     : signals.selfSupplyComparison
@@ -578,6 +592,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
   const qualityOrderTrustConcern = signals.qualityConcern && !signals.colorConsistency && signals.orderContinuationConcern;
   const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const points = [
+    signals.productMaterialQuestion ? "具体产品或型号，以及对应的批准产品规格、材质说明或可追溯资料" : "",
     signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
     signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
     signals.colorAcceptanceConcern ? "整体颜色选择、实物与样板偏差、局部色差、深浅或其他视觉问题" : "",
@@ -596,6 +611,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
 }
 
 function salesCommitmentBoundary(signals: SalesSignals) {
+  if (signals.productMaterialQuestion) return "产品材质";
   if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
   if (signals.colorAcceptanceConcern) return "色差原因、质量责任或处理方案";
   if (signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)) return "进度或时间";
@@ -620,6 +636,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}目前能确认的是，您转述客户无法接受这个颜色，但还不能认定是色差或质量问题。请先确认是整体颜色选择、样板偏差、局部色差还是深浅问题。`;
     if (mode === "standard") return `${recipient}目前能确认的是，您转述客户无法接受当前颜色表现，但具体问题还不清楚，不能先认定是色差、发错颜色或质量事故。建议先确认是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再据此核对和处理。`;
     return `${recipient}您转述的是客户无法接受当前颜色表现；这与明确提出“色差太大”不是同一个事实。现在还不知道是整体颜色选择不合适、实物与样板有偏差、局部色差、颜色深浅，还是其他视觉问题，也不能先承诺返工或赔偿。建议先把具体表现、涉及范围和可对照样板确认清楚，再决定核对与处理方向。`;
+  }
+  if (signals.productMaterialQuestion) {
+    if (mode === "short") return `${recipient}需要先确认您指的是哪个具体产品或型号，再按批准的产品规格或材质说明核实；目前不能直接回答是不是原木。`;
+    if (mode === "standard") return `${recipient}您是在确认这个产品是否为原木，但目前还不知道具体产品或型号，也没有对应的批准材质资料，不能直接回答“是”或“不是”。请先确认产品信息，我再依据正式规格、材质说明或可追溯资料准确回复。`;
+    return `${recipient}目前能确认的是，您在询问某个产品是否为原木；具体产品、型号和对应资料都还未明确。原木、实木、实木复合等概念不能凭产品名称、营销话术或行业常识互相替代，因此现在不能猜测“是”或“不是”。建议先确认产品或型号，再核对批准的产品规格、材质说明或可追溯资料，依据明确记录回复。`;
   }
   if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) {
     if (mode === "short") return `${recipient}明白，老板希望再比较一下。请确认这次要比较的对象和维度，以及还缺哪些信息；口径明确后我再准备对应内容。`;
@@ -723,6 +744,9 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   if (signals.colorAcceptanceConcern) return [];
   if (signals.urgencyIntent && !signals.urgencyTargetKnown && !signals.deliveryIntent) return [];
   if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) return [];
+  if (signals.productMaterialQuestion) {
+    return arsenal.filter(item => /材质|材料构成|产品规格|产品参数|成分|原木|实木/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
+  }
   const qualityFocused = signals.qualityConcern
     && !signals.priceObjection
     && !signals.selfSupplyComparison

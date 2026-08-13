@@ -29,6 +29,7 @@ export type SalesIntent =
   | "quote_request"
   | "sample_request"
   | "material_request"
+  | "product_material_question"
   | "meeting_invitation"
   | "decision_maker"
   | "budget_concern"
@@ -73,6 +74,7 @@ export type SalesSignals = {
   quoteRequest: boolean;
   sampleRequest: boolean;
   materialRequest: boolean;
+  productMaterialQuestion: boolean;
   meetingInvitation: boolean;
   decisionMakerIntent: boolean;
   decisionPending: boolean;

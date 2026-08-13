@@ -93,6 +93,7 @@ const intentLabels: Record<SalesIntent, string> = {
   quote_request: "报价需求",
   sample_request: "样品需求",
   material_request: "资料需求",
+  product_material_question: "产品材质核实",
   meeting_invitation: "邀约沟通",
   decision_maker: "决策人",
   budget_concern: "预算顾虑",
