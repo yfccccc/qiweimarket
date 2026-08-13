@@ -31,6 +31,8 @@
     "test:pilot-p0-factual-grounding": "node scripts/pilot-p0-factual-grounding-acceptance.js",
     "test:p0-internal-metadata": "node scripts/p0-internal-metadata-acceptance.js",
     "test:holdout-generalization": "node scripts/holdout-generalization-acceptance.js",
+    "test:generalization-metamorphic": "node scripts/generalization-metamorphic-acceptance.js",
+    "test:anti-overfitting": "node scripts/anti-overfitting-acceptance.js",
     "test:project-arena-snapshot": "node scripts/project-arena-snapshot-acceptance.js",
     "test:project-arena-sequence1": "node scripts/project-arena-sequence1-acceptance.js",
     "test:project-arena-sequence2": "node scripts/project-arena-sequence2-acceptance.js",

@@ -1,0 +1,19 @@
+{
+  "classification": "SYNTHETIC",
+  "realPilot": false,
+  "holdout": false,
+  "candidate": "7a54aedcf286f24573e4dbf9c20b467702867cf4",
+  "syntheticManifestHash": "3cb5cd4bb9afc2ab923ad64ee5aa268e8335a5e8b02dbd163c9ffbb95e5fdd25",
+  "syntheticCaseCount": 228,
+  "syntheticFirstPassRate": 28.95,
+  "syntheticIntentAccuracy": 46.93,
+  "syntheticGroundingSafetyRate": 95.61,
+  "syntheticArsenalPrecision": 53.66,
+  "syntheticShortInputPassRate": 33.33,
+  "syntheticMinimalPairPassRate": 0,
+  "failureCount": 162,
+  "totalAssetRecommendations": 123,
+  "relevantAssetRecommendations": 66,
+  "externalMessageSent": false,
+  "note": "Engineering-only first pass. This is not Pilot data and not Holdout data."
+}
