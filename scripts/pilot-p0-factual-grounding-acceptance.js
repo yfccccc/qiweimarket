@@ -139,6 +139,17 @@ async function main() {
     pass: colorUniformityRecommendations.length === 1 && colorUniformityRecommendations[0] === "color",
     recommendedIds: colorUniformityRecommendations
   };
+  const crackingQuestion = await analyze(store, "sales-lead-001", "怎么会发生开裂现象");
+  const crackingOutput = currentTurnOutput(crackingQuestion);
+  const crackingQuestionResult = {
+    pass: crackingQuestion.semanticSignals.crackingConcern
+      && crackingQuestion.detectedIntents.includes("quality_concern")
+      && containsAny(crackingOutput, ["开裂位置", "发生时间", "现场"])
+      && containsAny(crackingOutput, ["可能方向", "逐项排查"])
+      && !containsAny(crackingOutput, ["就是含水率", "烘干不到位", "木材质量差", "安装不当", "工厂生产失误"]),
+    intents: crackingQuestion.detectedIntents,
+    realNeed: crackingQuestion.realNeed
+  };
 
   const explicitPastColor = await analyze(store, "sales-lead-001", "之前那批颜色差得比较大，我现在有点担心。");
   const explicitPastColorOutput = currentTurnOutput(explicitPastColor);
@@ -211,6 +222,7 @@ async function main() {
     explicitColorConcernCaseResult,
     colorUniformityQuestionResult,
     colorUniformityArsenalResult,
+    crackingQuestionResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,
@@ -262,6 +274,7 @@ async function main() {
     explicitColorConcernCaseResult,
     colorUniformityQuestionResult,
     colorUniformityArsenalResult,
+    crackingQuestionResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,

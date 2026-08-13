@@ -47,6 +47,7 @@ export type SalesSignals = {
   comparisonIntent: boolean;
   selfSupplyComparison: boolean;
   qualityConcern: boolean;
+  crackingConcern: boolean;
   colorConsistency: boolean;
   stabilityConcern: boolean;
   deliveryIntent: boolean;
