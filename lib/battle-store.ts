@@ -1047,9 +1047,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
 
-export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
-  if (signals.genericFallbackTriggered) return [];
-  if (signals.negativeFeedback || signals.positiveFeedback || signals.resolutionTimelineQuestion || signals.ambiguousReferenceQuestion || signals.delayCauseQuestion || signals.commitmentConcern) return [];
+export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general", domain: AdvisorDomain = "sales") {
+  if (domain === "sales" && signals.genericFallbackTriggered) return [];
+  if (domain === "sales" && (signals.negativeFeedback || signals.positiveFeedback || signals.resolutionTimelineQuestion || signals.ambiguousReferenceQuestion || signals.delayCauseQuestion || signals.commitmentConcern)) return [];
   if (signals.colorAcceptanceConcern) return [];
   if (signals.unresolvedPastIssue) return [];
   if (signals.warrantyCoverageQuestion) {
@@ -1068,16 +1068,16 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
   if (signals.productMaterialQuestion) {
     return arsenal.filter(item => /材质|材料构成|产品规格|产品参数|成分|原木|实木/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
-  if (signals.standardDeliveryCycleQuestion) {
+  if (domain === "sales" && signals.standardDeliveryCycleQuestion) {
     return arsenal.filter(item => {
       const source = `${item.title} ${item.category} ${item.description} ${item.script}`;
       return /交付保障|交付稳定|稳定交付|交货周期|标准交期/.test(source) && !/急单|样品|首批订单复核|颜色确认|成本对比/.test(source);
     }).map(item => item.id);
   }
-  if (signals.materialKnowledgeQuestion) {
+  if (domain === "sales" && signals.materialKnowledgeQuestion) {
     return arsenal.filter(item => /材种|木材|材料知识|材料对比|材质对比|白蜡木|红橡|橡木|精配料|产品定义/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
-  if (signals.enterpriseProfileQuestion) {
+  if (domain === "sales" && signals.enterpriseProfileQuestion) {
     return arsenal.filter(item => /企业介绍|公司介绍|产品目录|产品手册|服务能力|能力说明|企业优势|产品范围/.test(`${item.title} ${item.category} ${item.description} ${item.script}`)).map(item => item.id);
   }
   const qualityFocused = signals.qualityConcern
@@ -1085,7 +1085,7 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
     && !signals.selfSupplyComparison
     && !signals.deliveryIntent
     && !signals.urgencyIntent;
-  const deliveryFocused = signals.deliveryIntent
+  const deliveryFocused = domain === "sales" && signals.deliveryIntent
     && !signals.priceObjection
     && !signals.selfSupplyComparison
     && !signals.comparisonIntent;
@@ -1149,7 +1149,7 @@ export async function analyzeCustomer(input: { customerId: string; communication
     prisma.arsenalItem.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
-  const recommendedArsenalIds = rankArsenalForSignals(arsenal, semanticSignals, scenario);
+  const recommendedArsenalIds = rankArsenalForSignals(arsenal, semanticSignals, scenario, domain);
   const phrasePriority = domain === "cnas"
     ? SCENARIO_REPLY_PRIORITY[scenario]
     : semanticSignals.qualityConcern || semanticSignals.colorConsistency || semanticSignals.stabilityConcern || semanticSignals.trustConcern
