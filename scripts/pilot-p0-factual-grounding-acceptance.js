@@ -152,6 +152,33 @@ async function verifyQualityOrderTrustBoundary(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyOpenDecisionComparisonBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "老板说再比较一下", pending: true, targetKnown: false },
+    { id: "synonym-positive", message: "负责人想再对比看看", pending: true, targetKnown: false },
+    { id: "long-positive", message: "领导说还需要比较，具体比什么还没有讲", pending: true, targetKnown: false },
+    { id: "known-target-comparison", message: "老板要比较其他供应商的报价", pending: true, targetKnown: true },
+    { id: "completed-counterexample", message: "老板已经比较完了", pending: false, comparison: false },
+    { id: "negated-counterexample", message: "老板说不用再比较", pending: false, comparison: false }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const recommendedIds = analysis.recommendedArsenalIds || [];
+    const pass = analysis.semanticSignals.decisionPending === fixture.pending
+      && (fixture.comparison === undefined || analysis.semanticSignals.comparisonIntent === fixture.comparison)
+      && (fixture.targetKnown === undefined || analysis.semanticSignals.comparisonTargetKnown === fixture.targetKnown)
+      && (fixture.targetKnown !== false || (analysis.detectedIntents.includes("comparison")
+        && analysis.detectedIntents.includes("decision_maker")
+        && recommendedIds.length === 0
+        && containsAny(output, ["比较对象", "比较维度", "还缺的信息"])
+        && !containsAny(output, ["正在比较价格", "正在比较供应商", "最终会选择", "价格偏高"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, pending: analysis.semanticSignals.decisionPending, targetKnown: analysis.semanticSignals.comparisonTargetKnown, recommendedIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -332,6 +359,7 @@ async function main() {
   const contextSafeUrgencyResult = await verifyContextSafeUrgency(store);
   const colorAcceptanceBoundaryResult = await verifyColorAcceptanceBoundary(store);
   const qualityOrderTrustBoundaryResult = await verifyQualityOrderTrustBoundary(store);
+  const openDecisionComparisonBoundaryResult = await verifyOpenDecisionComparisonBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -349,7 +377,8 @@ async function main() {
     businessPackGenericToCustomerLeakResult,
     contextSafeUrgencyResult,
     colorAcceptanceBoundaryResult,
-    qualityOrderTrustBoundaryResult
+    qualityOrderTrustBoundaryResult,
+    openDecisionComparisonBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -407,6 +436,7 @@ async function main() {
     contextSafeUrgencyResult,
     colorAcceptanceBoundaryResult,
     qualityOrderTrustBoundaryResult,
+    openDecisionComparisonBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

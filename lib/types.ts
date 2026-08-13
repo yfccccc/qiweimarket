@@ -48,6 +48,7 @@ export type SalesSignals = {
   ownershipIntent: boolean;
   priceObjection: boolean;
   comparisonIntent: boolean;
+  comparisonTargetKnown: boolean;
   selfSupplyComparison: boolean;
   qualityConcern: boolean;
   orderContinuationConcern: boolean;

@@ -195,7 +195,9 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const ownershipIntent = actorConcept && responsibilityConcept;
 
   const priceObjection = hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]);
-  const comparisonIntent = hasAny(text, [/比价|对比|别家|其他供应商|哪家更|划算|比较.{0,8}(?:其他|供应商|方案|报价|价格)/]);
+  const comparisonNegated = hasAny(text, [/(?:不用|无需|不需要|不要).{0,5}(?:再)?(?:比较|对比|比价)/, /别(?:再)?(?:比较|对比|比价)/, /(?:已经|早就).{0,4}(?:比较|对比).{0,4}(?:完|过)/]);
+  const comparisonIntent = !comparisonNegated && hasAny(text, [/比价|对比|别家|其他供应商|哪家更|划算|比较.{0,8}(?:其他|供应商|方案|报价|价格)/, /(?:再|还要|需要|想|先)比较(?:一下|下|看看)?/, /比较(?:一下|下|看看)/]);
+  const comparisonTargetKnown = comparisonIntent && hasAny(text, [/比价|别家|其他供应商|哪家更|划算|(?:比较|对比).{0,8}(?:其他|供应商|方案|报价|价格|成本|产品)/, /(?:和|跟|与).{0,8}(?:比较|对比)/]);
   const selfSupplyComparison = hasAny(text, [/自备料|自己备料|自己供料|自供料|材料自己(?:买|做|准备|提供)/]);
   const explicitPastCue = hasAny(text, [/(?:之前|此前|前面|过去|以前|上次|前一批|那批|曾经)/]);
   const explicitPastColorIssue = explicitPastCue && hasAny(text, [/色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)/]);
@@ -241,7 +243,8 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const sampleRequest = hasAny(text, [/样品|寄样|打样|样板|试样/]);
   const materialRequest = hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
   const meetingInvitation = hasAny(text, [/邀约|约个时间|约一下|见面|到店|上门|电话沟通|开会|会议/]);
-  const decisionPending = hasAny(text, [/(?:老板|负责人|决策人|内部).{0,6}(?:还没定|没有定|没决定|未决定|未定|待定|还没拍板|尚未拍板)/]);
+  const decisionComparisonPending = comparisonIntent && hasAny(text, [/(?:老板|负责人|决策人|内部|领导).{0,10}(?:再|还要|需要|想|先)?(?:比较|对比)/]);
+  const decisionPending = decisionComparisonPending || hasAny(text, [/(?:老板|负责人|决策人|内部).{0,6}(?:还没定|没有定|没决定|未决定|未定|待定|还没拍板|尚未拍板)/]);
   const decisionMakerIntent = decisionPending || hasAny(text, [/决策人|谁拍板|谁决定|老板决定|负责人决定|内部审批/]);
   const budgetConcern = hasAny(text, [/预算|预算有限|超预算|成本压力|资金压力/]);
   const milestoneIntent = hasAny(text, [/时间节点|关键节点|里程碑|月底|年底|上线时间|开业时间|投产时间/]);
@@ -260,6 +263,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     ownershipIntent,
     priceObjection,
     comparisonIntent,
+    comparisonTargetKnown,
     selfSupplyComparison,
     qualityConcern,
     orderContinuationConcern,
@@ -460,6 +464,7 @@ function buildCnasReply(mode: ReplyMode, customer: Customer, communication: stri
 function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
   const genericQualityConcern = signals.qualityConcern && !signals.colorConsistency;
   const qualityOrderTrustConcern = genericQualityConcern && signals.orderContinuationConcern;
+  const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const needs = [
     signals.serviceComplaint ? "客户对办事或服务表现表达强烈不满；具体事件待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
@@ -473,7 +478,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     genericQualityConcern && !signals.crackingConcern && !qualityOrderTrustConcern ? "品质能否稳定达到要求；具体品质指标尚未确认" : "",
     signals.colorConsistency ? (signals.explicitPastColorIssue ? "此前批次的颜色差异（本轮明确提到）" : "当前色差顾虑") : "",
     signals.stabilityConcern ? (signals.deliveryIntent ? "稳定交付" : "稳定性范围与验证方式") : "",
-    signals.decisionPending ? "内部决策尚未完成；具体待确认事项尚不明确" : "",
+    openDecisionComparison ? "决策人要求继续比较；比较对象、维度和待补信息尚未明确" : "",
+    signals.decisionPending && !openDecisionComparison ? "内部决策尚未完成；具体待确认事项尚不明确" : "",
     signals.trustConcern && !signals.trustConcernInferred && !qualityOrderTrustConcern ? "明确表达的信任顾虑" : ""
   ].filter(Boolean);
   const realNeed = needs.length
@@ -505,6 +511,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "本轮明确提到过去的问题，可能存在信任顾虑，但这只是判断，需要进一步确认。"
     : signals.trustConcern
     ? "客户本轮明确表达了信任顾虑；可以通过可核对证据和人工复核节点继续确认。"
+    : openDecisionComparison
+    ? "客户本轮只明确转述决策人要求继续比较；尚不能据此认定是在比较价格、供应商、产品或方案，也不能判断最终决策倾向。"
     : signals.decisionPending
     ? "客户本轮明确表示内部决策尚未完成；尚不能据此推断其他核心需求。"
     : signals.selfSupplyComparison
@@ -527,7 +535,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.stabilityConcern ? "先明确本轮所指的稳定性范围，再用可核对指标和复核节点说明。" : "",
     signals.trustConcernInferred ? "将信任顾虑保持为待确认判断，先询问客户希望优先核对的证明，不把过去的问题改写成已经失去信任。" : "",
     signals.trustConcern && !signals.trustConcernInferred && !qualityOrderTrustConcern ? "针对本轮明确表达的信任顾虑提供可核对证明，避免泛泛保证。" : "",
-    signals.decisionPending ? "先确认由谁决策、还缺哪些信息以及下一次确认节点，不擅自补充未表达的核心需求。" : ""
+    openDecisionComparison ? "确认要比较的对象、维度、决策人还缺的信息和下一次确认节点；比较口径不明时不先推送价格或其他资料。" : "",
+    signals.decisionPending && !openDecisionComparison ? "先确认由谁决策、还缺哪些信息以及下一次确认节点，不擅自补充未表达的核心需求。" : ""
   ].filter(Boolean).join("");
   const action = signals.serviceComplaint
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
@@ -555,6 +564,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       ? "追问具体担心的品质指标和验收标准，确认后再提供对应说明供人工确认"
     : signals.stabilityConcern
       ? "确认本轮所指的稳定性范围和复核方式，再提供对应说明供人工确认"
+    : openDecisionComparison
+      ? "确认比较对象、比较维度、决策人还缺的信息和下一次确认节点，再准备对应的可核对内容"
     : signals.decisionPending
       ? "确认决策人、待补信息和下一次内部确认节点，再安排安全的跟进动作"
     : signals.trustConcern
@@ -565,6 +576,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
 
 function salesClarifyingPoints(signals: SalesSignals) {
   const qualityOrderTrustConcern = signals.qualityConcern && !signals.colorConsistency && signals.orderContinuationConcern;
+  const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
   const points = [
     signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
     signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
@@ -577,7 +589,8 @@ function salesClarifyingPoints(signals: SalesSignals) {
     signals.colorConsistency ? "颜色标准、样板和批次复核方式" : "",
     signals.stabilityConcern ? "需要重点核对的稳定性指标和复核节点" : "",
     signals.trustConcern && !qualityOrderTrustConcern ? "希望优先核对的证明和人工复核节点" : "",
-    signals.decisionPending ? "决策人、待补信息和下一次确认节点" : ""
+    openDecisionComparison ? "比较对象、比较维度、决策人还缺的信息和下一次确认节点" : "",
+    signals.decisionPending && !openDecisionComparison ? "决策人、待补信息和下一次确认节点" : ""
   ].filter(Boolean);
   return Array.from(new Set(points)).join("；") || "本轮问题的关键条件和期望结果";
 }
@@ -607,6 +620,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}目前能确认的是，您转述客户无法接受这个颜色，但还不能认定是色差或质量问题。请先确认是整体颜色选择、样板偏差、局部色差还是深浅问题。`;
     if (mode === "standard") return `${recipient}目前能确认的是，您转述客户无法接受当前颜色表现，但具体问题还不清楚，不能先认定是色差、发错颜色或质量事故。建议先确认是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再据此核对和处理。`;
     return `${recipient}您转述的是客户无法接受当前颜色表现；这与明确提出“色差太大”不是同一个事实。现在还不知道是整体颜色选择不合适、实物与样板有偏差、局部色差、颜色深浅，还是其他视觉问题，也不能先承诺返工或赔偿。建议先把具体表现、涉及范围和可对照样板确认清楚，再决定核对与处理方向。`;
+  }
+  if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) {
+    if (mode === "short") return `${recipient}明白，老板希望再比较一下。请确认这次要比较的对象和维度，以及还缺哪些信息；口径明确后我再准备对应内容。`;
+    if (mode === "standard") return `${recipient}明白，目前能确认的是老板希望再比较一下，但还不知道是在比较价格、供应商、产品还是方案，也不能判断最终倾向。建议先确认比较对象、比较维度、还缺的信息和下一次确认节点，再按同一口径准备可核对内容。`;
+    return `${recipient}目前明确的信息是，老板要求继续比较；这说明内部决策尚未完成，但不能据此认定重点一定是价格、供应商、产品或方案，也不能推断最终会选哪一方。建议先确认比较对象、比较维度、决策人还缺的信息和下一次确认节点，再围绕已确认口径准备对应依据，避免提前推送无关资料。`;
   }
   if (signals.genericFallbackTriggered) {
     if (mode === "short") return `${recipient}这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
@@ -704,6 +722,7 @@ type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "descript
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
   if (signals.colorAcceptanceConcern) return [];
   if (signals.urgencyIntent && !signals.urgencyTargetKnown && !signals.deliveryIntent) return [];
+  if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) return [];
   const qualityFocused = signals.qualityConcern
     && !signals.priceObjection
     && !signals.selfSupplyComparison
