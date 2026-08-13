@@ -247,7 +247,9 @@ function customerDealPossibility(customer: Customer, records: BattleRecord[]) {
   }
   return {
     level: "暂无法判断",
-    reason: `当前只看到初始需求「${customer.coreNeed}」，还缺少预算、周期和决策信息。`
+    reason: customer.coreNeed
+      ? `当前只看到初始需求「${customer.coreNeed}」，还缺少预算、周期和决策信息。`
+      : "暂无已确认的客户需求、预算、周期或决策信息。"
   };
 }
 
@@ -257,11 +259,12 @@ function customerPrimaryConcern(customer: Customer) {
   if (/质量|品质|能力|认证|CNAS|CMA|证明/.test(source)) return "品质 / 信任";
   if (/周期|交付|排期|时间|进度/.test(source)) return "交付 / 周期";
   if (/审批|决策|老板|负责人|权限/.test(source)) return "决策 / 审批";
-  return customer.coreNeed;
+  return customer.coreNeed || "暂无已确认信息。";
 }
 
 function recommendedCustomerWeapons(customer: Customer, arsenal: ArsenalItem[]) {
   const source = `${customer.coreNeed} ${customer.obstacle} ${customer.risk} ${customer.nextAction}`;
+  if (!source.trim()) return [];
   const ranked = arsenal
     .map(item => {
       const text = `${item.title} ${item.category} ${item.description} ${item.script}`;
@@ -278,6 +281,8 @@ function recommendedCustomerWeapons(customer: Customer, arsenal: ArsenalItem[]) 
 }
 
 function customerNextActions(customer: Customer, weapons: ArsenalItem[]) {
+  const hasGroundedContext = Boolean(`${customer.coreNeed} ${customer.obstacle} ${customer.risk} ${customer.nextAction} ${customer.lastCommunication}`.trim());
+  if (!hasGroundedContext) return ["先回到参谋部，基于客户本轮原话生成判断；人工确认后再确定下一步。"];
   const actions = [customer.nextAction];
   if (weapons[0]) actions.push(`配合「${cleanWeaponTitle(weapons[0].title)}」解释：${weaponUseCase(weapons[0])}`);
   if (customer.stage === "new") actions.push("追问客户当前最急的产品、数量、交付时间和决策人。");
@@ -385,7 +390,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       const index = ids.indexOf(id);
       return index < 0 ? Number.MAX_SAFE_INTEGER : index;
     };
-    return [...state.arsenal].sort((left, right) => rank(left.id) - rank(right.id)).slice(0, 8);
+    return state.arsenal.filter(item => ids.includes(item.id)).sort((left, right) => rank(left.id) - rank(right.id)).slice(0, 8);
   }, [analysis, state.arsenal]);
   const arsenalWeapons = useMemo(() => {
     const query = arsenalQuery.trim().toLowerCase();
@@ -696,7 +701,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   function renderCustomerContextNav(hideIdentity = false, allowCustomerSwitch = false) {
     return <nav className="customer-context-nav" aria-label="客户作战模块导航" data-current-customer-id={customer?.id || ""}>
       {!hideIdentity ? <div className="customer-context-identity">
-        <div><small>当前客户</small><strong>{customer?.name}</strong><span>{customer?.id}</span></div>
+        <div><small>当前客户</small><strong>{customer?.name}</strong></div>
         {allowCustomerSwitch && customer ? <label className="customer-context-switch"><span>切换客户</span><select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label> : null}
       </div> : null}
       <div className="customer-context-links">
@@ -795,16 +800,16 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       <section className="customer-sandbox-main">
         <section className="work-section sandbox-situation-card">
           <div className="section-heading"><small>当前态势</small><h2>{customerStageDecision(customer)} · {sandboxIntent}意向</h2></div>
-          <p className="sandbox-situation-lead">{customer.coreNeed}</p>
+          <p className="sandbox-situation-lead">{customer.coreNeed || "暂无已确认的客户需求。"}</p>
           <div className="sandbox-meta-line" aria-label="客户基础信息">
-            <span>{customer.contact}</span>
-            <span>{customer.enterprise}</span>
+            {customer.contact ? <span>{customer.contact}</span> : null}
+            {customer.enterprise ? <span>{customer.enterprise}</span> : null}
             <span>最近沟通 {formatSandboxDate(latestRecord?.createdAt || customer.nextFollowUpAt)}</span>
           </div>
           <div className="sandbox-judgement-list">
             <article><small>客户真正关心</small><p>{customerPrimaryConcern(customer)}</p></article>
-            <article><small>当前最大卡点</small><p>{customer.obstacle}</p></article>
-            <article><small>当前风险</small><p>{customer.risk}</p></article>
+            <article><small>当前最大卡点</small><p>{customer.obstacle || "暂无已确认信息。"}</p></article>
+            <article><small>当前风险</small><p>{customer.risk || "暂无已确认信息。"}</p></article>
           </div>
           <div className="sandbox-possibility-row"><small>成交可能性</small><strong>{sandboxDeal?.level}</strong><p>{sandboxDeal?.reason}</p></div>
         </section>

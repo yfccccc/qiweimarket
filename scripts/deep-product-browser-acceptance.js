@@ -102,7 +102,8 @@ async function expectCustomerContext(page, customerId) {
   const navIdentity = customerContextNav.locator(".customer-context-identity");
   if (await navIdentity.count()) {
     const identityText = await navIdentity.innerText();
-    if (!identityText.includes(expected.name) || !identityText.includes(customerId)) throw new Error(`visible customer identity mismatch for ${customerId}`);
+    if (!identityText.includes(expected.name)) throw new Error(`visible customer identity mismatch for ${customerId}`);
+    if (identityText.includes(customerId)) throw new Error(`visible customer identity leaked internal id ${customerId}`);
   } else {
     const customerSummary = page.getByTestId("current-customer-pin");
     await customerSummary.waitFor({ state: "visible", timeout: 15000 });
@@ -219,7 +220,9 @@ async function verifyAdvisorGenerationLifecycle(page, analysisRequests) {
     if (payload.analysis?.summary !== message) throw new Error("Advisor SUCCESS applied a response for another message");
     if (payload.analysis?.grounding?.customerId !== customerId || payload.analysis?.grounding?.businessPackId !== businessPackId) throw new Error("Advisor SUCCESS applied a response for another customer context");
     if (!await page.getByLabel("人工编辑回复").inputValue()) throw new Error("Advisor SUCCESS did not render a recommended reply");
-    if (await page.locator(".advisor-focus-material article").count() !== 3) throw new Error("Advisor SUCCESS did not restore three recommended materials");
+    const expectedMaterialCount = Math.min(3, payload.analysis?.recommendedArsenalIds?.length || 0);
+    const renderedMaterialCount = await page.locator(".advisor-focus-material article").count();
+    if (renderedMaterialCount !== expectedMaterialCount) throw new Error(`Advisor SUCCESS material count mismatch: expected ${expectedMaterialCount}, received ${renderedMaterialCount}`);
     await page.unroute("**/api/battle/analyze");
   }
 }
@@ -588,7 +591,8 @@ async function main() {
     const desktopAdvisorColumns = await page.locator(".advisor-workspace").evaluate(element => getComputedStyle(element).gridTemplateColumns);
     if (!/\s/.test(desktopAdvisorColumns.trim())) throw new Error(`focused Advisor did not use the desktop two-column workspace: ${desktopAdvisorColumns}`);
     if (await page.locator("button.primary-action").count() !== 1) throw new Error("focused Advisor must expose exactly one primary CTA");
-    if (await page.locator(".advisor-focus-material article").count() !== 3) throw new Error("focused Advisor must show exactly three recommended materials");
+    const advisorTopRecommendedMaterials = await page.locator(".advisor-focus-material article").count();
+    if (advisorTopRecommendedMaterials < 1 || advisorTopRecommendedMaterials > 3) throw new Error(`focused Advisor must show one to three grounded materials, received ${advisorTopRecommendedMaterials}`);
     const advisorJudgementText = await page.locator(".advisor-focus-judgement").innerText();
     for (const internalState of ["new:", "new：", "deep_following:", "deep_following：", "risk_or_stalled:", "risk_or_stalled："]) {
       if (advisorJudgementText.includes(internalState)) throw new Error(`focused Advisor exposed internal customer state: ${internalState}`);
@@ -643,7 +647,7 @@ async function main() {
       advisorMobileResponsiveVerified: true,
       advisorDesktopWorkspaceVerified: true,
       advisorPrimaryCtaCount: 1,
-      advisorTopRecommendedMaterials: 3,
+      advisorTopRecommendedMaterials,
       advisorMaterialAddVerified: true,
       ...Object.fromEntries(Object.keys(moduleRoutes).map(key => [key, true])),
       browserConsoleErrors: consoleErrors.length,

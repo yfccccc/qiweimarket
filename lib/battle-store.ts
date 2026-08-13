@@ -61,12 +61,18 @@ function normalizeStage(stage: string): Customer["stage"] {
   return "new";
 }
 
+function customerStageDisplayName(stage: Customer["stage"]) {
+  if (stage === "deep_following") return "持续推进";
+  if (stage === "risk_or_stalled") return "存在风险 / 推进可能停滞";
+  return "初步了解";
+}
+
 function toCustomer(item: CustomerRow): Customer {
   return {
     id: item.id,
     name: item.name,
     contact: item.contact,
-    enterprise: "本地验收企业",
+    enterprise: "",
     stage: normalizeStage(item.stage),
     coreNeed: item.coreNeed,
     obstacle: item.obstacle,
@@ -445,8 +451,10 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮明确表达了信任顾虑；可以通过可核对证据和人工复核节点继续确认。"
     : signals.decisionPending
     ? "客户本轮明确表示内部决策尚未完成；尚不能据此推断其他核心需求。"
-    : signals.priceObjection || signals.selfSupplyComparison
-      ? "客户正在比较总成本和执行风险，并非只看单价；只要把供料边界和真实排期算清楚，仍有推进空间。"
+    : signals.selfSupplyComparison
+      ? "客户正在比较自备料与供料的整单成本；需要先核对两种方案的材料责任、损耗和适配边界。"
+      : signals.priceObjection
+      ? "客户明确认为当前价格偏高，但比较口径、规格和数量尚未确认；需要先按同一口径核对成本。"
       : `当前输入明确涉及${realNeed}，可以先补齐关键条件，再判断下一步。`;
   const strategy = [
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
@@ -461,8 +469,10 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
   ].filter(Boolean).join("");
   const action = !intents.length
     ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
-    : signals.priceObjection || signals.selfSupplyComparison
+    : signals.selfSupplyComparison
     ? "收集规格、数量、用料方式和目标交期，人工核对自备料/供料两套成本与最快可承诺排期"
+    : signals.priceObjection
+      ? "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界"
     : signals.urgencyIntent || signals.deliveryIntent
       ? "收集规格、数量和目标交期，人工核对库存、生产与物流安排后再确认排期"
     : signals.colorConsistency
@@ -481,7 +491,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
 
 function salesClarifyingPoints(signals: SalesSignals) {
   const points = [
-    signals.priceObjection || signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
+    signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
+    signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
     signals.deliveryIntent || signals.urgencyIntent ? "规格、数量、库存、生产安排和目标交期" : "",
     signals.qualityConcern && !signals.colorConsistency ? "具体担心的品质指标和验收标准" : "",
     signals.colorConsistency ? "颜色标准、样板和批次复核方式" : "",
@@ -546,6 +557,16 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, guidance, semanticSignals),
     detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, guidance, semanticSignals)
   } satisfies Record<ReplyMode, string>;
+  const stageDisplayName = customerStageDisplayName(customer.stage);
+  const customerState = customer.coreNeed
+    ? `当前处于${stageDisplayName}阶段；已记录的核心需求：${customer.coreNeed}`
+    : `当前处于${stageDisplayName}阶段；暂无已确认的历史核心需求。`;
+  const relationshipRead = customer.stakeholderRead
+    ? `已记录的关系判断：${customer.stakeholderRead}`
+    : "暂无已确认的关系判断。";
+  const recordedRisk = customer.risk
+    ? `已记录的风险：${customer.risk}`
+    : "暂无已确认的历史风险。";
   const analysis = {
     detectedIntents,
     primaryIntent,
@@ -554,14 +575,14 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     signalEvidence: signalAnalysis.evidence,
     signalConfidenceHint: signalAnalysis.confidenceHint,
     summary: communication,
-    customerState: `根据此前记录，客户阶段为 ${customer.stage}，历史核心需求为：${customer.coreNeed}`,
+    customerState,
     realNeed: guidance.realNeed,
-    relationshipRead: `根据此前记录：${customer.stakeholderRead}`,
+    relationshipRead,
     cooperationStage: customer.stage,
     possibility: guidance.possibility,
     risks: domain === "cnas"
-      ? [`根据此前记录的风险：${customer.risk}`, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"]
-      : [`根据此前记录的风险：${customer.risk}`, "不要自动发送客户消息；价格、品质和交期须经人工核实后再承诺。", "回复和资料必须由销售人工确认后再使用。"],
+      ? [recordedRisk, "不要自动发送客户消息；不要承诺包过、固定费用或固定拿证时间。", "回复和资料必须由销售人工确认后再使用。"]
+      : [recordedRisk, "不要自动发送客户消息；价格、品质和交期须经人工核实后再承诺。", "回复和资料必须由销售人工确认后再使用。"],
     strategy: guidance.strategy,
     recommendedReply: replies.standard,
     replies,
@@ -585,7 +606,7 @@ export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: Sales
     }
     if (signals.genericFallbackTriggered) score += scenarioTerms.reduce((total, term) => total + (source.includes(term) ? 1 : 0), 0);
     return { id: item.id, index, score };
-  }).sort((left, right) => right.score - left.score || left.index - right.index).map(item => item.id);
+  }).filter(item => item.score > 0).sort((left, right) => right.score - left.score || left.index - right.index).map(item => item.id);
 }
 
 export function buildGroundedArsenalReasons(arsenal: RankableArsenal[], signals: SalesSignals) {

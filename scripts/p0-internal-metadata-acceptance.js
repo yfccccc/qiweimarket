@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
@@ -9,6 +10,11 @@ const store = loadTypescriptModule(path.join(root, "lib", "battle-store.ts"), {
   "@/lib/ai/dify-adapter": { runDifyAdvisorEntrypoint: async input => ({ analysis: input.localAnalysis }) }
 });
 const guard = loadTypescriptModule(path.join(root, "lib", "internal-metadata-guard.ts"));
+const consoleSource = fs.readFileSync(path.join(root, "components", "battle-console.tsx"), "utf8");
+const storeSource = fs.readFileSync(path.join(root, "lib", "battle-store.ts"), "utf8");
+
+assert.doesNotMatch(consoleSource, /<span>{customer\?\.id}<\/span>/, "customer workbench must not render an internal customer id as visible identity copy");
+assert.doesNotMatch(storeSource, /enterprise:\s*"本地验收企业"/, "customer state must not fabricate a local acceptance enterprise");
 
 const message = "你们这个价格比我现在拿货的贵不少，差这么多我肯定不好做。";
 const forbidden = ["ANONYMOUS", "LOCAL TEST-ONLY", "canary-c1", "bp-sales-sample", "deep_following"];
@@ -35,6 +41,24 @@ function assertNoMetadata(text, label) {
 const canaryAnalysis = store.analyzeCommunication(baseCustomer, message, ["sales-mat-price-supply"], [], undefined, "sales");
 for (const [mode, reply] of Object.entries(canaryAnalysis.replies)) assertNoMetadata(reply, `${mode} reply`);
 assert.equal(canaryAnalysis.replies.standard.startsWith("关于价格"), true, "reply without a safe salutation must open naturally");
+assert.equal(canaryAnalysis.customerState, "当前处于初步了解阶段；暂无已确认的历史核心需求。", "empty customer history must not be presented as an existing record");
+assert.equal(canaryAnalysis.relationshipRead, "暂无已确认的关系判断。", "empty relationship history must remain explicitly unknown");
+assert.equal(canaryAnalysis.risks[0], "暂无已确认的历史风险。", "empty risk history must remain explicitly unknown");
+assert.equal(canaryAnalysis.customerState.includes("new"), false, "customer state must not expose the lifecycle enum");
+assert.equal(canaryAnalysis.recommendedAction.includes("自备料"), false, "price-only objection must not invent a self-supply comparison");
+assert.equal(canaryAnalysis.recommendedAction.includes("目标交期"), false, "price-only objection must not invent a delivery requirement");
+for (const reply of Object.values(canaryAnalysis.replies)) {
+  assert.equal(reply.includes("自备料/供料"), false, "price-only reply must not invent a self-supply comparison");
+  assert.equal(reply.includes("目标交期"), false, "price-only reply must not invent a delivery requirement");
+}
+const priceOnlyRecommendations = store.rankArsenalForSignals([
+  { id: "price", title: "整单成本对比表", category: "价格", description: "报价成本比较", script: "核对同口径成本" },
+  { id: "delivery", title: "急单排期确认清单", category: "交付", description: "排期与目标交期", script: "核对生产物流" },
+  { id: "quality", title: "批次品质与色差控制说明", category: "品质", description: "色差和批次", script: "品质复核" }
+], canaryAnalysis.semanticSignals, "objection");
+assert.deepEqual(priceOnlyRecommendations, ["price"], "price-only scenario must not pad recommendations with unrelated delivery or quality assets");
+assert.match(consoleSource, /if \(!source\.trim\(\)\) return \[\];/, "empty customer context must not recommend Arsenal materials");
+assert.ok(consoleSource.includes("先回到参谋部，基于客户本轮原话生成判断；人工确认后再确定下一步。"), "empty customer context must use a safe Sandbox next step");
 
 const namedAnalysis = store.analyzeCommunication({ ...baseCustomer, id: "safe-customer", name: "安全客户", contact: "周经理 / 采购负责人" }, message, [], [], undefined, "sales");
 for (const reply of Object.values(namedAnalysis.replies)) assert.equal(reply.startsWith("周经理，"), true, "grounded salutation must be preserved");
