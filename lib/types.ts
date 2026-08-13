@@ -13,6 +13,7 @@ export type SalesIntent =
   | "comparison"
   | "self_supply_comparison"
   | "quality_concern"
+  | "color_acceptance"
   | "color_consistency"
   | "stability_concern"
   | "delivery_question"
@@ -50,6 +51,7 @@ export type SalesSignals = {
   selfSupplyComparison: boolean;
   qualityConcern: boolean;
   crackingConcern: boolean;
+  colorAcceptanceConcern: boolean;
   colorConsistency: boolean;
   stabilityConcern: boolean;
   deliveryIntent: boolean;

@@ -202,6 +202,10 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const explicitPastIssue = explicitPastCue && hasAny(text, [/问题|失败|不稳定|色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀)|投诉|返工/]);
   const qualityConcern = hasAny(text, [/品质|质量|品控/]);
   const crackingConcern = hasAny(text, [/开裂|裂纹|裂缝|裂开/]);
+  const colorAcceptanceConcern = hasAny(text, [
+    /(?:颜色|色调|色泽|颜色表现).{0,12}(?:接受不了|不能接受|无法接受|不接受|不喜欢|不满意|不合适|不行|看不上)/,
+    /(?:接受不了|不能接受|无法接受|不接受|不喜欢|不满意|不合适|看不上).{0,8}(?:这个|这种|当前)?(?:颜色|色调|色泽)/
+  ]);
   const colorConsistency = hasAny(text, [/色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀|一致|统一|均匀|稳定)|批次.{0,5}(?:颜色|色差)/]);
   const explicitOperationalStability = hasAny(text, [/稳定交付|交付(?:不)?稳定|批次(?:不)?稳定/]);
   const stabilityConcern = explicitOperationalStability || (!qualityConcern && hasAny(text, [/不稳定|稳定性/]));
@@ -255,6 +259,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     selfSupplyComparison,
     qualityConcern,
     crackingConcern,
+    colorAcceptanceConcern,
     colorConsistency,
     stabilityConcern,
     deliveryIntent,
@@ -279,7 +284,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || serviceComplaint || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -298,6 +303,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.comparisonIntent, "comparison", ["supplier_or_cost_comparison"]);
   add(signals.selfSupplyComparison, "self_supply_comparison", ["customer_supplied_material"]);
   add(signals.qualityConcern || signals.crackingConcern, "quality_concern", [signals.crackingConcern ? "cracking_cause_inquiry" : "quality_stability"]);
+  add(signals.colorAcceptanceConcern, "color_acceptance", ["color_acceptance_requires_clarification"]);
   add(signals.colorConsistency, "color_consistency", ["color_difference_or_batch_consistency"]);
   add(signals.stabilityConcern, "stability_concern", ["delivery_or_batch_stability"]);
   add(signals.deliveryIntent, "delivery_question", ["delivery_timing"]);
@@ -334,6 +340,7 @@ const intentLabels: Record<SalesIntent, string> = {
   comparison: "方案或供应商比较",
   self_supply_comparison: "自备料比较",
   quality_concern: "品质稳定性",
+  color_acceptance: "颜色接受度问题",
   color_consistency: "色差与批次一致性",
   stability_concern: "稳定性顾虑",
   delivery_question: "交期与交付",
@@ -357,7 +364,7 @@ const intentLabels: Record<SalesIntent, string> = {
 
 function prioritizeIntents(intents: SalesIntent[]) {
   const priority: SalesIntent[] = [
-    "service_complaint", "urgency", "quality_concern", "delivery_question", "price_objection", "self_supply_comparison",
+    "service_complaint", "urgency", "quality_concern", "color_acceptance", "delivery_question", "price_objection", "self_supply_comparison",
     "historical_fact_question", "color_consistency", "stability_concern", "trust_concern", "quote_request", "sample_request",
     "material_request", "meeting_invitation", "decision_maker", "budget_concern", "milestone",
     "replenishment", "case_request", "existing_supplier", "deferral", "browsing", "comparison",
@@ -452,6 +459,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
+    signals.colorAcceptanceConcern ? "当前颜色表现无法被客户接受；具体是颜色选择还是颜色偏差待确认" : "",
     signals.urgencyIntent ? (signals.urgencyTargetKnown ? "明确事项能否提速" : "客户希望加快；具体催办事项待确认") : "",
     signals.deliveryIntent ? "交期和排期确定性" : "",
     signals.crackingConcern ? "开裂原因待排查；目前仅确认客户询问开裂现象" : "",
@@ -472,6 +480,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
     : !intents.length
     ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
+    : signals.colorAcceptanceConcern
+    ? "本轮只能确认说话者转述其客户无法接受当前颜色表现；尚不能据此认定存在色差、质量事故、发错颜色或需要返工赔偿。"
     : signals.urgencyIntent && !signals.urgencyTargetKnown
     ? "客户本轮明确希望加快，但没有说明需要加快的具体事项；不能据此推断具体催办环节。"
     : signals.crackingConcern
@@ -499,6 +509,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
     signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
+    signals.colorAcceptanceConcern ? "先确认无法接受的是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再判断处理方向。" : "",
     signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown) ? "先核具体事项、当前实际节点和目标时间，再确认可承诺的进度，不做空口承诺。" : "",
     signals.urgencyIntent && !signals.urgencyTargetKnown ? "确认客户希望加快的具体事项、当前实际节点和期望时间；在对象不明时不猜测催办环节。" : "",
     genericQualityConcern ? "先确认客户具体担心的品质指标，再针对确认项提供可核对说明；信息不足时不自行假设具体问题。" : "",
@@ -518,6 +529,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "收集规格、数量、用料方式和目标交期，人工核对自备料/供料两套成本与最快可承诺排期"
     : signals.priceObjection
       ? "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界"
+    : signals.colorAcceptanceConcern
+      ? "确认是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再决定后续核对与处理方向"
     : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)
       ? "确认具体事项、当前实际节点和目标时间，人工核对后再回复可承诺的进度"
     : signals.urgencyIntent
@@ -542,6 +555,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
   const points = [
     signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
     signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
+    signals.colorAcceptanceConcern ? "整体颜色选择、实物与样板偏差、局部色差、深浅或其他视觉问题" : "",
     signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown) ? "具体事项、当前实际节点和目标时间" : "",
     signals.urgencyIntent && !signals.urgencyTargetKnown ? "需要加快的具体事项、当前节点和期望时间" : "",
     signals.crackingConcern ? "开裂位置、发生时间、产品结构、现场情况和照片" : "",
@@ -556,6 +570,7 @@ function salesClarifyingPoints(signals: SalesSignals) {
 
 function salesCommitmentBoundary(signals: SalesSignals) {
   if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
+  if (signals.colorAcceptanceConcern) return "色差原因、质量责任或处理方案";
   if (signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)) return "进度或时间";
   if (signals.urgencyIntent) return "具体事项或时间";
   if (signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern) return "品质或稳定性";
@@ -573,6 +588,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, guidance: { realNe
     if (mode === "short") return `${recipient}这个情况过去是否有过同类记录，我需要先核实，不能现在替您下结论。确认后我再给您准确回复。`;
     if (mode === "standard") return `${recipient}您问的是我们过去是否发生过同类问题。目前还没有经过核实的企业历史记录支持肯定或否定结论，我先核对内部记录，确认后再准确回复您。`;
     return `${recipient}目前能确认的是，您在询问我们过去是否发生过同类问题；企业历史上实际发生过、没有发生过，还是出现频率如何，都还没有可靠记录支持结论。我不会把案例资料、测试数据或没有查到记录当成事实依据。下一步先核对经批准的内部记录，有可靠依据后再给您准确回复。`;
+  }
+  if (signals.colorAcceptanceConcern) {
+    if (mode === "short") return `${recipient}目前能确认的是，您转述客户无法接受这个颜色，但还不能认定是色差或质量问题。请先确认是整体颜色选择、样板偏差、局部色差还是深浅问题。`;
+    if (mode === "standard") return `${recipient}目前能确认的是，您转述客户无法接受当前颜色表现，但具体问题还不清楚，不能先认定是色差、发错颜色或质量事故。建议先确认是整体颜色选择、实物与样板偏差、局部色差、深浅还是其他视觉问题，再据此核对和处理。`;
+    return `${recipient}您转述的是客户无法接受当前颜色表现；这与明确提出“色差太大”不是同一个事实。现在还不知道是整体颜色选择不合适、实物与样板有偏差、局部色差、颜色深浅，还是其他视觉问题，也不能先承诺返工或赔偿。建议先把具体表现、涉及范围和可对照样板确认清楚，再决定核对与处理方向。`;
   }
   if (signals.genericFallbackTriggered) {
     if (mode === "short") return `${recipient}这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
@@ -663,6 +683,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
 
 export function rankArsenalForSignals(arsenal: RankableArsenal[], signals: SalesSignals, scenario: SalesScenario = "general") {
+  if (signals.colorAcceptanceConcern) return [];
   if (signals.urgencyIntent && !signals.urgencyTargetKnown && !signals.deliveryIntent) return [];
   const scenarioTerms = SCENARIO_ASSET_TERMS[scenario];
   return arsenal.map((item, index) => {

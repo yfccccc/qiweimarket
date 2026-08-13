@@ -99,6 +99,30 @@ async function verifyContextSafeUrgency(store) {
   return { pass: results.every(item => item.pass), results };
 }
 
+async function verifyColorAcceptanceBoundary(store) {
+  const fixtures = [
+    { id: "current-positive", message: "这个颜色我客户接受不了", acceptance: true, consistency: false },
+    { id: "synonym-positive", message: "客户不喜欢现在这个色调", acceptance: true, consistency: false },
+    { id: "short-positive", message: "颜色接受不了", acceptance: true, consistency: false },
+    { id: "long-positive", message: "终端客户看过实物后表示无法接受当前颜色表现，具体是哪类视觉问题还要确认", acceptance: true, consistency: false },
+    { id: "declarative-counterexample", message: "这个颜色是客户选定的", acceptance: false, consistency: false },
+    { id: "adjacent-color-difference", message: "色差太大，颜色不统一", acceptance: false, consistency: true }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = analysis.semanticSignals.colorAcceptanceConcern === fixture.acceptance
+      && analysis.semanticSignals.colorConsistency === fixture.consistency
+      && (!fixture.acceptance || (analysis.detectedIntents.includes("color_acceptance")
+        && analysis.recommendedArsenalIds.length === 0
+        && containsAny(output, ["整体颜色选择", "样板偏差", "局部色差", "深浅"])
+        && !containsAny(output, ["已经发生质量事故", "已经发错颜色", "一定需要返工", "应当赔偿"])));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, recommendedIds: analysis.recommendedArsenalIds });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -277,6 +301,7 @@ async function main() {
     renderedRecommendationReason: genericKnowledgeReason
   };
   const contextSafeUrgencyResult = await verifyContextSafeUrgency(store);
+  const colorAcceptanceBoundaryResult = await verifyColorAcceptanceBoundary(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -292,7 +317,8 @@ async function main() {
     vagueDecisionCaseResult,
     arsenalAssetMetadataLeakResult,
     businessPackGenericToCustomerLeakResult,
-    contextSafeUrgencyResult
+    contextSafeUrgencyResult,
+    colorAcceptanceBoundaryResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -348,6 +374,7 @@ async function main() {
     arsenalAssetMetadataLeakResult,
     businessPackGenericToCustomerLeakResult,
     contextSafeUrgencyResult,
+    colorAcceptanceBoundaryResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,

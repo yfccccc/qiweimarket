@@ -77,6 +77,7 @@ const intentLabels: Record<SalesIntent, string> = {
   comparison: "比价/方案比较",
   self_supply_comparison: "自备料比较",
   quality_concern: "品质稳定性",
+  color_acceptance: "颜色接受度问题",
   color_consistency: "色差与批次一致性",
   stability_concern: "稳定性顾虑",
   delivery_question: "交期与交付",
