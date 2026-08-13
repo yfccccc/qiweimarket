@@ -282,7 +282,12 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /为什么.{0,8}(?:耽误|延误|延期|推迟|拖延)/,
     /(?:耽误|延误|延期|推迟|拖延).{0,8}(?:为什么|原因|怎么回事)/
   ]);
-  const materialComparison = hasAny(text, [/(?:木|木材|材料|材种).{0,18}(?:和|与|跟|对比|比较|区别)/, /(?:和|与|跟).{0,18}(?:木|木材|材料|材种).{0,8}(?:区别|怎么选)/]);
+  const materialComparison = hasAny(text, [
+    /(?:木|木材|材料|材种|橡木|红橡|白橡|白蜡木).{0,12}(?:和|与|跟).{0,12}(?:木|木材|材料|材种|橡木|红橡|白橡|白蜡木)/,
+    /[\u4e00-\u9fa5]{1,6}木.{0,6}(?:和|与|跟).{0,6}[\u4e00-\u9fa5]{1,6}木/,
+    /(?:木|木材|材料|材种).{0,18}(?:对比|比较|区别)/,
+    /(?:和|与|跟).{0,18}(?:木|木材|材料|材种).{0,8}(?:区别|怎么选)/
+  ]);
   const materialBenefit = hasAny(text, [/(?:木|木材|材料|材种).{0,12}(?:哪里好|有什么好|优点|特点|优势|适合什么)/]);
   const materialTermDefinition = hasAny(text, [/(?:配料|精配料|材种|木种).{0,8}(?:是什么|什么意思|定义)/]);
   const materialKnowledgeQuestion = materialComparison || materialBenefit || materialTermDefinition;

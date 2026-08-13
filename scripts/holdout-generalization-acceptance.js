@@ -90,6 +90,10 @@ const comparison = analyze("白蜡木与红橡怎么比较");
 assert.match(comparison.replies.standard, /白蜡木|红橡/);
 assert.match(comparison.replies.standard, /一般材料认知|具体树种|等级/);
 
+const historicalQuality = analyze("我现在主要担心品质稳定性，之前用别家的材料出现过色差");
+assert.equal(historicalQuality.primaryIntent, "quality_concern");
+assert.equal(historicalQuality.semanticSignals.materialKnowledgeQuestion, false);
+
 const definition = analyze("精配料是什么意思");
 assert.match(definition.replies.standard, /正式产品定义|不能.*下定义|正式资料/);
 
@@ -138,7 +142,7 @@ for (const message of ["太差了", "什么时候能好", "到底是什么", "�
 console.log(JSON.stringify({
   status: "PASS",
   semanticClusters: semanticCases.length,
-  adjacentCounterexamples: 4,
+  adjacentCounterexamples: 5,
   historicalColorAndDeliveryChecks: true,
   forcedIrrelevantAssets: 0,
   externalMessageSent: false
