@@ -54,6 +54,7 @@ export type SalesSignals = {
   stabilityConcern: boolean;
   deliveryIntent: boolean;
   urgencyIntent: boolean;
+  urgencyTargetKnown: boolean;
   replenishmentIntent: boolean;
   caseRequest: boolean;
   historicalFactQuestion: boolean;

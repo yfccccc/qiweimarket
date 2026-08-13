@@ -46,7 +46,7 @@ const SIGNAL_ASSET_RELEVANCE: Array<{ enabled: (signals: SalesSignals) => boolea
   { enabled: signals => signals.qualityConcern && !signals.colorConsistency, weight: 8, terms: ["品质", "质量", "品控", "验收"] },
   { enabled: signals => signals.crackingConcern, weight: 8, terms: ["开裂", "裂纹", "裂缝", "裂开"] },
   { enabled: signals => signals.stabilityConcern && !signals.colorConsistency, weight: 8, terms: ["稳定", "批次", "品质", "质量"] },
-  { enabled: signals => signals.deliveryIntent || signals.urgencyIntent, weight: 7, terms: ["交期", "交付", "急单", "排期", "现货", "进度"] },
+  { enabled: signals => signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown), weight: 7, terms: ["交期", "交付", "急单", "排期", "现货", "进度"] },
   { enabled: signals => signals.caseRequest || signals.trustConcern, weight: 6, terms: ["案例", "证明", "客户", "信任", "保障"] },
   { enabled: signals => signals.sampleRequest, weight: 6, terms: ["样品", "打样", "样板"] },
   { enabled: signals => signals.materialRequest, weight: 5, terms: ["资料", "目录", "说明", "方案"] }
@@ -206,7 +206,13 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const explicitOperationalStability = hasAny(text, [/稳定交付|交付(?:不)?稳定|批次(?:不)?稳定/]);
   const stabilityConcern = explicitOperationalStability || (!qualityConcern && hasAny(text, [/不稳定|稳定性/]));
   const deliveryIntent = hasAny(text, [/交期|交货|交付|到货|排期|发货|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
-  const urgencyIntent = hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|加急/]);
+  const urgencyNegated = hasAny(text, [/不需要.{0,4}(?:加快|提速|加急)|无需.{0,4}(?:加快|提速|加急)|不用.{0,4}(?:加快|提速|加急)|(?:进度|速度).{0,4}正常/]);
+  const urgencyIntent = !urgencyNegated && hasAny(text, [/急单|比较急|很急|着急|赶时间|尽快|马上要|快一点|快点|加急|加快|提速/]);
+  const urgencyTargetKnown = urgencyIntent && (deliveryIntent || hasAny(text, [
+    /急单|订单|货物|材料/,
+    /项目.{0,8}(?:急|赶|加急|提速|快)/,
+    /(?:生产|排产|发货|物流|交货|到货|交付).{0,8}(?:快|急|赶|尽快|加急)/
+  ]));
   const replenishmentIntent = hasAny(text, [/补单|追加订单|返单|加单|续单/]);
   const caseRequest = hasAny(text, [/案例|同类客户|客户实例|成功经验|做过.{0,6}(?:吗|没有)/]);
   const historicalFactQuestion = hasAny(text, [
@@ -253,6 +259,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     stabilityConcern,
     deliveryIntent,
     urgencyIntent,
+    urgencyTargetKnown,
     replenishmentIntent,
     caseRequest,
     historicalFactQuestion,
@@ -445,7 +452,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
-    signals.urgencyIntent ? "急单能否提速" : "",
+    signals.urgencyIntent ? (signals.urgencyTargetKnown ? "明确事项能否提速" : "客户希望加快；具体催办事项待确认") : "",
     signals.deliveryIntent ? "交期和排期确定性" : "",
     signals.crackingConcern ? "开裂原因待排查；目前仅确认客户询问开裂现象" : "",
     genericQualityConcern && !signals.crackingConcern ? "品质能否稳定达到要求；具体品质指标尚未确认" : "",
@@ -465,6 +472,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
     : !intents.length
     ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
+    : signals.urgencyIntent && !signals.urgencyTargetKnown
+    ? "客户本轮明确希望加快，但没有说明需要加快的具体事项；不能据此推断具体催办环节。"
     : signals.crackingConcern
     ? "客户本轮明确询问开裂现象的原因；具体产品、部位、发生时间和现场条件尚未确认，不能判断单一原因。"
     : genericQualityConcern
@@ -490,7 +499,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
     signals.selfSupplyComparison ? "把自备料与供料两种方案的材料责任、损耗、品质和进度风险列清楚。" : "",
-    signals.urgencyIntent || signals.deliveryIntent ? "先核数量、规格、用料和目标交期，再确认库存、生产与物流排期，不做空口承诺。" : "",
+    signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown) ? "先核具体事项、当前实际节点和目标时间，再确认可承诺的进度，不做空口承诺。" : "",
+    signals.urgencyIntent && !signals.urgencyTargetKnown ? "确认客户希望加快的具体事项、当前实际节点和期望时间；在对象不明时不猜测催办环节。" : "",
     genericQualityConcern ? "先确认客户具体担心的品质指标，再针对确认项提供可核对说明；信息不足时不自行假设具体问题。" : "",
     signals.colorConsistency ? "围绕本轮明确的色差顾虑，先确认颜色标准、涉及范围和复核方式，再提供对应的可核对说明。" : "",
     signals.stabilityConcern ? "先明确本轮所指的稳定性范围，再用可核对指标和复核节点说明。" : "",
@@ -508,8 +518,10 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "收集规格、数量、用料方式和目标交期，人工核对自备料/供料两套成本与最快可承诺排期"
     : signals.priceObjection
       ? "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界"
-    : signals.urgencyIntent || signals.deliveryIntent
-      ? "收集规格、数量和目标交期，人工核对库存、生产与物流安排后再确认排期"
+    : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)
+      ? "确认具体事项、当前实际节点和目标时间，人工核对后再回复可承诺的进度"
+    : signals.urgencyIntent
+      ? "追问需要加快的具体事项、当前节点和期望时间，确认后再给出可执行的进度答复"
     : signals.crackingConcern
       ? "确认开裂位置、发生时间、产品结构、现场环境和照片，再按材料、结构、环境与工艺方向逐项排查"
     : signals.colorConsistency
@@ -530,7 +542,8 @@ function salesClarifyingPoints(signals: SalesSignals) {
   const points = [
     signals.selfSupplyComparison ? "报价范围、规格、数量和用料方式" : "",
     signals.priceObjection ? "报价范围、规格、数量和客户当前比较口径" : "",
-    signals.deliveryIntent || signals.urgencyIntent ? "规格、数量、库存、生产安排和目标交期" : "",
+    signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown) ? "具体事项、当前实际节点和目标时间" : "",
+    signals.urgencyIntent && !signals.urgencyTargetKnown ? "需要加快的具体事项、当前节点和期望时间" : "",
     signals.crackingConcern ? "开裂位置、发生时间、产品结构、现场情况和照片" : "",
     signals.qualityConcern && !signals.colorConsistency ? "具体担心的品质指标和验收标准" : "",
     signals.colorConsistency ? "颜色标准、样板和批次复核方式" : "",
@@ -543,7 +556,8 @@ function salesClarifyingPoints(signals: SalesSignals) {
 
 function salesCommitmentBoundary(signals: SalesSignals) {
   if (signals.priceObjection || signals.selfSupplyComparison) return "成本或方案";
-  if (signals.deliveryIntent || signals.urgencyIntent) return "交期";
+  if (signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)) return "进度或时间";
+  if (signals.urgencyIntent) return "具体事项或时间";
   if (signals.qualityConcern || signals.colorConsistency || signals.stabilityConcern) return "品质或稳定性";
   return "结果";
 }
@@ -671,7 +685,7 @@ export function buildGroundedArsenalReasons(arsenal: RankableArsenal[], signals:
         ? "客户本轮明确表达了品质稳定性顾虑；这份资料可用于说明一般品质控制与人工复核方式，具体指标仍需确认。"
         : signals.stabilityConcern
           ? "客户本轮表达了稳定性顾虑；这份资料可作为说明一般控制与复核方式的参考，具体范围仍需确认。"
-          : signals.deliveryIntent || signals.urgencyIntent
+          : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)
             ? "客户本轮关注交付安排；这份资料可作为核对相关条件的参考，实际结论仍需人工确认。"
             : signals.genericFallbackTriggered
               ? "当前信息不足；这份资料仅作为可选参考，使用前需先确认客户本轮诉求。"

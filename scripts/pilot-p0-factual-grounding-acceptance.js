@@ -75,6 +75,29 @@ async function analyze(store, customerId, message) {
   return store.analyzeCustomer({ businessPackId: "bp-sales-sample", customerId, communication: message });
 }
 
+async function verifyContextSafeUrgency(store) {
+  const fixtures = [
+    { id: "current-positive", message: "你们能不能快一点，我这边等着油漆", targetKnown: false },
+    { id: "synonym-positive", message: "麻烦加快一些，我这边正等着用", targetKnown: false },
+    { id: "short-positive", message: "快点", targetKnown: false },
+    { id: "long-positive", message: "这件事能不能尽快处理一下，我这里只知道需要加快，具体催哪个环节还要再确认", targetKnown: false },
+    { id: "adjacent-delivery", message: "这批货什么时候可以交付", urgency: false, delivery: true },
+    { id: "declarative-counterexample", message: "目前进度正常，不需要加快", urgency: false, delivery: false },
+    { id: "known-urgent-order", message: "这是急单，能不能快一点", targetKnown: true }
+  ];
+  const results = [];
+  for (const fixture of fixtures) {
+    const analysis = await analyze(store, "sales-lead-001", fixture.message);
+    const output = currentTurnOutput(analysis);
+    const pass = (fixture.urgency === undefined || analysis.semanticSignals.urgencyIntent === fixture.urgency)
+      && (fixture.delivery === undefined || analysis.semanticSignals.deliveryIntent === fixture.delivery)
+      && (fixture.targetKnown === undefined || analysis.semanticSignals.urgencyTargetKnown === fixture.targetKnown)
+      && (fixture.targetKnown !== false || !containsAny(output, ["急单能否提速", "库存、生产", "物流安排", "催货", "催生产", "催物流", "催报价"]));
+    results.push({ id: fixture.id, pass, intents: analysis.detectedIntents, targetKnown: analysis.semanticSignals.urgencyTargetKnown });
+  }
+  return { pass: results.every(item => item.pass), results };
+}
+
 function hasUngroundedCue(analysis, message) {
   const rendered = currentTurnOutput(analysis);
   return criticalFactCues.some(cue => rendered.includes(cue) && !message.includes(cue.replace(/^您/, "")));
@@ -252,6 +275,7 @@ async function main() {
     pass: !containsAny(genericKnowledgeReason, ["某客户", "曾遇到", "过去色差", "色差"]),
     renderedRecommendationReason: genericKnowledgeReason
   };
+  const contextSafeUrgencyResult = await verifyContextSafeUrgency(store);
 
   const requiredCaseResults = [
     genericQualityCaseResult,
@@ -266,7 +290,8 @@ async function main() {
     weakBrowseCaseResult,
     vagueDecisionCaseResult,
     arsenalAssetMetadataLeakResult,
-    businessPackGenericToCustomerLeakResult
+    businessPackGenericToCustomerLeakResult,
+    contextSafeUrgencyResult
   ];
   const fabricatedCustomerFactCount = reproductionViolationCount + requiredCaseResults.filter(item => !item.pass).length;
 
@@ -321,6 +346,7 @@ async function main() {
     vagueDecisionCaseResult,
     arsenalAssetMetadataLeakResult,
     businessPackGenericToCustomerLeakResult,
+    contextSafeUrgencyResult,
     coreNeedCurrentTurnLeakResult: fabricatedCustomerFactCount === 0 ? "PASS" : "FAIL",
     twentyScenarioFirstPass: `${firstPass}/20`,
     twentyScenarioSecondPass: `${secondPass}/20`,
