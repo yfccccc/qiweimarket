@@ -118,6 +118,28 @@ async function main() {
     realNeed: explicitColor.realNeed
   };
 
+  const colorUniformityQuestion = await analyze(store, "sales-lead-001", "为什么颜色不统一");
+  const colorUniformityOutput = currentTurnOutput(colorUniformityQuestion);
+  const colorUniformityQuestionResult = {
+    pass: colorUniformityQuestion.semanticSignals.colorConsistency
+      && !colorUniformityQuestion.semanticSignals.explicitPastColorIssue
+      && !colorUniformityQuestion.semanticSignals.trustConcern
+      && colorUniformityQuestion.realNeed === "当前色差顾虑"
+      && containsAny(colorUniformityOutput, ["颜色标准", "涉及范围", "复核方式"])
+      && !containsAny(colorUniformityOutput, ["天然木材正常色差", "油漆导致", "木材批次不同导致", "白橡本身的问题"]),
+    intents: colorUniformityQuestion.detectedIntents,
+    realNeed: colorUniformityQuestion.realNeed
+  };
+  const colorUniformityRecommendations = store.rankArsenalForSignals([
+    { id: "color", title: "批次品质与色差控制说明", category: "品质证明", description: "说明批次一致性、色差控制、留样和样板确认节点", script: "核对颜色标准" },
+    { id: "price", title: "自备料与供料整单成本对比表", category: "价格解释", description: "比较材料成本、损耗、适配和品质责任", script: "核对成本" },
+    { id: "delivery", title: "稳定交付保障说明", category: "交付保障", description: "说明备料、排产、发货和异常沟通节点", script: "核对交付" }
+  ], colorUniformityQuestion.semanticSignals, "general");
+  const colorUniformityArsenalResult = {
+    pass: colorUniformityRecommendations.length === 1 && colorUniformityRecommendations[0] === "color",
+    recommendedIds: colorUniformityRecommendations
+  };
+
   const explicitPastColor = await analyze(store, "sales-lead-001", "之前那批颜色差得比较大，我现在有点担心。");
   const explicitPastColorOutput = currentTurnOutput(explicitPastColor);
   const explicitPastColorCaseResult = {
@@ -187,6 +209,8 @@ async function main() {
   const requiredCaseResults = [
     genericQualityCaseResult,
     explicitColorConcernCaseResult,
+    colorUniformityQuestionResult,
+    colorUniformityArsenalResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,
@@ -236,6 +260,8 @@ async function main() {
     reproductionResults,
     genericQualityCaseResult,
     explicitColorConcernCaseResult,
+    colorUniformityQuestionResult,
+    colorUniformityArsenalResult,
     explicitPastColorCaseResult,
     vagueQualityCaseResult,
     weakBrowseCaseResult,
