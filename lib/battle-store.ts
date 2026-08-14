@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
-import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix } from "@/lib/internal-metadata-guard";
+import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
 import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
@@ -126,7 +126,7 @@ export async function getBattleState(requested?: string): Promise<BattleState> {
       customerId: item.customerId,
       operator: item.operator,
       originalCommunication: item.originalCommunication,
-      analysis: JSON.parse(item.analysisJson),
+      analysis: sanitizeAdvisorVisibleOutput(JSON.parse(item.analysisJson)),
       finalReply: item.finalReply,
       arsenalIds: JSON.parse(item.arsenalIdsJson),
       actionTaken: item.actionTaken,
@@ -711,7 +711,7 @@ function meaningDrivenGuidance(signals: SalesSignals) {
   };
   if (hasType("BUSINESS_PRACTICE", "BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "BUSINESS_FACT", "STATUS")) return {
     realNeed: "理解客户陈述的经营事实、习惯与判断",
-    possibility: "这是一条可用于销售判断的经营陈述，即使没有标准 intent，也不能视为信息不足。",
+    possibility: "这是一条可用于销售判断的经营陈述，即使不是标准问句，也不能视为信息不足。",
     strategy: "先区分客户明说的事实与系统推断，再确认它对采购、合作或下一步的实际影响。",
     action: "确认该经营陈述适用的范围、条件和对当前合作的影响"
   };
@@ -922,7 +922,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : !intents.length && meaningGuidance
     ? meaningGuidance.action
     : !intents.length
-    ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
+    ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用既有需求记录代替当前诉求"
     : signals.selfSupplyComparison
     ? "收集规格、数量、用料方式和目标交期，人工核对自备料/供料两套成本与最快可承诺排期"
     : signals.priceObjection
@@ -1231,8 +1231,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     recommendedAction: guidance.action,
     recommendedArsenalIds: arsenalIds
   } satisfies AdvisorAnalysis;
-  assertAdvisorCustomerFacingBoundary(analysis, { customerId: customer.id });
-  return analysis;
+  const visibleSafeAnalysis = sanitizeAdvisorVisibleOutput(analysis);
+  assertAdvisorCustomerFacingBoundary(visibleSafeAnalysis, { customerId: customer.id });
+  return visibleSafeAnalysis;
 }
 
 type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
@@ -1420,7 +1421,7 @@ export async function analyzeCustomer(input: { customerId: string; communication
     localAnalysis
   });
   const providerLeakage = unauthorizedDomainTerms(entrypoint.analysis, input.communication, domain);
-  const selectedAnalysis = providerLeakage.length ? localAnalysis : entrypoint.analysis;
+  const selectedAnalysis = sanitizeAdvisorVisibleOutput(providerLeakage.length ? localAnalysis : entrypoint.analysis);
   assertAdvisorCustomerFacingBoundary(selectedAnalysis, { businessPackId, customerId: customer.id });
   return selectedAnalysis;
 }
@@ -1437,9 +1438,12 @@ export async function saveBattleRecord(input: {
   followUpAt: string;
 }) {
   const businessPackId = await resolveBusinessPackId(input.businessPackId);
-  assertCustomerFacingContent(input.finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
-  assertCustomerFacingContent(input.actionTaken, { businessPackId, customerId: input.customerId }, "Action Log customer-facing action copy");
-  assertCustomerFacingContent(input.nextAction, { businessPackId, customerId: input.customerId }, "Action Log next action copy");
+  const finalReply = sanitizeVisibleSalesOutput(input.finalReply);
+  const actionTaken = sanitizeVisibleSalesOutput(input.actionTaken);
+  const nextAction = sanitizeVisibleSalesOutput(input.nextAction);
+  assertCustomerFacingContent(finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
+  assertCustomerFacingContent(actionTaken, { businessPackId, customerId: input.customerId }, "Action Log customer-facing action copy");
+  assertCustomerFacingContent(nextAction, { businessPackId, customerId: input.customerId }, "Action Log next action copy");
   const analysis = await analyzeCustomer({ customerId: input.customerId, communication: input.originalCommunication, businessPackId });
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {
@@ -1451,13 +1455,13 @@ export async function saveBattleRecord(input: {
       operator: input.operator,
       originalCommunication: input.originalCommunication,
       analysisJson: JSON.stringify(analysis),
-      finalReply: input.finalReply,
+      finalReply,
       arsenalIdsJson: JSON.stringify(allowedArsenal.map(item => item.id)),
-      actionTaken: input.actionTaken,
-      nextAction: input.nextAction,
+      actionTaken,
+      nextAction,
       followUpAt
     } });
-    await tx.customer.update({ where: { id: customer.id }, data: { lastCommunication: input.originalCommunication, nextAction: input.nextAction, nextFollowUpAt: followUpAt } });
+    await tx.customer.update({ where: { id: customer.id }, data: { lastCommunication: input.originalCommunication, nextAction, nextFollowUpAt: followUpAt } });
     return { ...record, analysis, arsenalIds: allowedArsenal.map(item => item.id), followUpAt: record.followUpAt?.toISOString() ?? "", createdAt: record.createdAt.toISOString() };
   });
 }
