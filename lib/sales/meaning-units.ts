@@ -145,7 +145,8 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
     if (/划算|不划算|省.{0,4}(?:钱|料|成本|时间)|废料.{0,6}(?:利用|都用|能用)|利用率|大单|小单|量不大/.test(clause)) add("ECONOMIC_JUDGMENT", subjects.includes("ORDER") ? "ORDER" : subject, clause, "economic logic");
     if (/好处|优势|关键|方便|省事|费.{0,4}时间|差不了太多|最重要|最要紧|优先|主要(?:是|就是)/.test(clause)) add("BUSINESS_JUDGMENT", subject, clause, "customer judgment");
     if (!isQuestion && (PAST_CUES.test(clause) || /(?:做|合作|用).{0,6}(?:这么多|很多|多年)/.test(clause))) add("CUSTOMER_EXPERIENCE", subjects.includes("HISTORY") ? (subjects.find(item => item !== "HISTORY") ?? "HISTORY") : subject, clause, "reported experience", { modality: "ACTUAL_PAST" });
-    if ((FUTURE_CUES.test(clause) || CONDITION_CUES.test(clause) || POSSIBILITY_CUES.test(clause) || /(?:会|就).{0,10}(?:开裂|麻烦|出问题|不稳)/.test(clause)) && !/为什么.*会/.test(clause) && /开裂|裂|麻烦|售后|出售后|风险|问题|不稳/.test(clause)) add("RISK_CONCERN", subjects.includes("CRACK") ? "CRACK" : subjects.includes("WARRANTY") ? "WARRANTY" : subject, clause, "future risk");
+    const causalQuestion = /(?:为什么|为何|怎么|如何).{0,12}(?:会|发生|出现|导致|造成).{0,12}(?:开裂|裂|麻烦|售后|风险|问题|不稳)/.test(clause);
+    if ((FUTURE_CUES.test(clause) || CONDITION_CUES.test(clause) || POSSIBILITY_CUES.test(clause) || /(?:会|就).{0,10}(?:开裂|麻烦|出问题|不稳)/.test(clause)) && !causalQuestion && /开裂|裂|麻烦|售后|出售后|风险|问题|不稳/.test(clause)) add("RISK_CONCERN", subjects.includes("CRACK") ? "CRACK" : subjects.includes("WARRANTY") ? "WARRANTY" : subject, clause, "future risk");
     if (/还没|尚未|未完成|没发齐|没到齐|没到|未到|待确认|还有.{0,8}没(?:到|发|交)/.test(clause)) add("STATUS", subject, clause, "current status", { modality: "ACTUAL_CURRENT" });
     if (/没发齐|未发齐|没到齐|未交齐|没到|未到|还有.{0,8}没(?:到|发|交)/.test(clause)) add("BUSINESS_FACT", "DELIVERY", clause, "delivery completeness", { modality: "ACTUAL_CURRENT" });
     if (/要钱|催款|付款|结款|收款/.test(clause)) add("BUSINESS_FACT", "PAYMENT", clause, "payment request");

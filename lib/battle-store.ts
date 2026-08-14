@@ -695,7 +695,8 @@ function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolea
   if (implications.has("PAYMENT_DELIVERY_MISMATCH") || implications.has("TRIAL_OPENNESS") || implications.has("SELF_PROCESSING_ADVANTAGE")
     || implications.has("INVENTORY_STRATEGY") || implications.has("ORDER_DEPENDENCY") || implications.has("ECONOMIC_THRESHOLD")) return true;
   if (implications.has("PRODUCT_CONSTRAINT")) return !signals.qualityConcern && !signals.discountRequest && !signals.productMaterialQuestion;
-  if (implications.has("AFTERSALES_RISK")) return !signals.semantic.speechActs.includes("QUESTION");
+  if (implications.has("AFTERSALES_RISK")) return (!signals.warrantyCoverageQuestion && !signals.riskResponsibilityQuestion)
+    || !signals.semantic.speechActs.includes("QUESTION");
   if (implications.has("APPROVED_SOURCE_NEEDED")) return !signals.productMaterialQuestion
     && !signals.enterpriseProfileQuestion
     && !signals.warrantyCoverageQuestion
