@@ -49,7 +49,7 @@ const QUESTION_CUES = /[？?]|怎么|如何|为什么|为何|哪个|哪种|多�
 const CONDITION_CUES = /如果|假如|要是|万一|一旦|只要|除非/;
 const POSSIBILITY_CUES = /可能|也许|或许|会不会|不一定|怕|担心/;
 const FUTURE_CUES = /以后|未来|将来|后面|接下来|到时候|一年后|半年后|几个月后|用个.{0,4}(?:月|年)|装个.{0,4}(?:月|年)/;
-const PAST_CUES = /上次|以前|之前|过去|曾经|后来|当时|去年|前年|做过|买了|发生过/;
+const PAST_CUES = /上次|以前|之前|此前|先前|前面|过去|曾经|后来|当时|去年|前年|做过|用过|买了|出现过|发生过/;
 const CURRENT_CUES = /现在|目前|当前|这次|这批|正在|还没|尚未|基本上都是/;
 const GENERAL_CUES = /一般|通常|平时|往往|都是|行业|市场上/;
 const ESTIMATE_CUES = /应该|大概|大约|估计|差不多|左右|上下|也不多吧|来万|多万|[一二三四五六七八九两]{2}十万/;
@@ -118,7 +118,7 @@ function propositionModalityOf(text: string): PropositionModality {
 }
 
 function attributionOf(text: string): PropositionAttribution {
-  if (/他们|别人|人家|经销商/.test(text)) return "THIRD_PARTY";
+  if (/他们|别人|别家|人家|经销商/.test(text)) return "THIRD_PARTY";
   if (/你们|贵司|供应商/.test(text)) return "SUPPLIER";
   if (/我们|我司|本厂/.test(text)) return "CUSTOMER_COMPANY";
   if (/我说|^我(?:再|去|做|拿|懒)/.test(text)) return "CUSTOMER_SELF";
@@ -126,9 +126,15 @@ function attributionOf(text: string): PropositionAttribution {
   return "UNKNOWN";
 }
 
+function isSupplierCapabilityClaim(text: string) {
+  return /你们|贵司|供应商/.test(text)
+    && /不做|不能做|做不了|能做|能力|范围/.test(text)
+    && /材料|材种|产品|加工|业务|服务|能力|范围|小众/.test(text);
+}
+
 function familyOf(text: string, subjects: SemanticBusinessSubject[]): BusinessMeaningFamily {
   if (/对接|沟通|自己聊|懒得/.test(text)) return "RELATIONSHIP_SIGNAL";
-  if (/你们|贵司|供应商/.test(text) && /不做|能做|能力|范围/.test(text) && /材料|材种|产品|加工|业务|服务|能力|范围|小众/.test(text)) return "SUPPLIER_CAPABILITY";
+  if (isSupplierCapabilityClaim(text)) return "SUPPLIER_CAPABILITY";
   if (/烘|工艺|技术|加工/.test(text) && /好|不到位|差|关键|风险/.test(text)) return "PROCESS_JUDGMENT";
   if (/风险|开裂|售后|不稳/.test(text)) return "QUALITY_RISK";
   if (/指定|要求|认可|说清楚/.test(text)) return "PRODUCT_REQUIREMENT";
@@ -166,6 +172,9 @@ function propositionSeeds(communication: string): PropositionSeed[] {
   const clauses = clausesOf(communication).map(compact).filter(Boolean);
   const seeds: PropositionSeed[] = clauses.map(span => ({ span }));
   const document = compact(communication);
+  if (isSupplierCapabilityClaim(document)) {
+    seeds.push({ span: document, subject: "COMPANY_CAPABILITY", family: "SUPPLIER_CAPABILITY", predicate: "CAPABILITY_LIMIT_CLAIM" });
+  }
   if (/(?:合作|交易|下单)之前/.test(document) && /说清楚|讲清楚|确认清楚/.test(document)) {
     seeds.push({ span: document, subject: "ORDER", family: "OPERATING_CONTEXT", predicate: "PRE_COOPERATION_CLARIFICATION", condition: "合作之前" });
   }

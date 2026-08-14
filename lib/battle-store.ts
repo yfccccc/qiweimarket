@@ -774,11 +774,23 @@ function meaningDrivenGuidance(signals: SalesSignals) {
     strategy: "先确认材料、用途和比较维度；一般原理与产品资料、企业保证分层回答。",
     action: "确认具体材料或树种、等级、用途和比较维度，再提供有边界的一般说明"
   };
+  const experienceSpans = units.filter(unit => unit.type === "CUSTOMER_EXPERIENCE").map(unit => unit.textSpan).join("；");
+  const experienceIssues = ["色差", "交付", "开裂", "品质", "质量", "售后"].filter(term => experienceSpans.includes(term));
+  const experienceFocus = experienceIssues.length ? experienceIssues.join("与") : "过往问题";
+  const thirdPartyQualityExperience = units.some(unit => unit.sourceType === "CUSTOMER_REPORTED_THIRD_PARTY"
+    && unit.temporal === "PAST_EVENT"
+    && /色差|交付|品质|质量|稳定/.test(unit.textSpan));
+  if (thirdPartyQualityExperience) return {
+    realNeed: `承接客户提到的第三方材料曾出现${experienceFocus}的经历`,
+    possibility: `客户是在转述既往第三方材料的${experienceFocus}问题；这说明了当前关注点，但不能归因于本企业，也不能补写未经确认的原因或责任。`,
+    strategy: `保留第三方归属和过去时态，确认${experienceFocus}的具体情形，以及客户本次希望控制的验收和交付边界。`,
+    action: `确认既往${experienceFocus}问题的产品、批次、影响和本次验收要求，再依据正式品质与交付资料回应`
+  };
   if (hasType("CUSTOMER_EXPERIENCE")) return {
-    realNeed: "承接客户转述的过往经历及其业务影响",
+    realNeed: `承接客户转述的过往${experienceFocus}经历及其业务影响`,
     possibility: "客户陈述了过去经历；可以保留其原意，但原因、责任和企业内部记录均未因此得到证实。",
-    strategy: "先确认经历造成的实际影响和当前诉求，必要时再查询可用记录，不自行补根因或责任。",
-    action: "确认过去发生了什么、造成什么影响以及客户现在最希望解决什么，再决定是否查记录"
+    strategy: `先确认${experienceFocus}经历造成的实际影响和当前诉求，必要时再查询可用记录，不自行补根因或责任。`,
+    action: `确认过去${experienceFocus}发生在什么产品或批次、造成什么影响以及客户现在最希望解决什么，再决定是否查记录`
   };
   if (hasType("REJECTION")) return {
     realNeed: "客户明确拒绝当前材料、产品或处理方式",
