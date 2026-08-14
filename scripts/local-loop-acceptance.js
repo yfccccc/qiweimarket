@@ -12,7 +12,10 @@ for (const text of ["当前客户", "客户问题输入与上下文判断", "参
 for (const route of routes) {
   const source = read(`app/wecom-sidebar/${route}/page.tsx`);
   assert.ok(source.includes("BattleConsole"), `${route} must render shared product core`);
-  assert.doesNotMatch(source, /redirect\s*\(/, `${route} must not only redirect`);
+  assert.match(source, /return\s+<BattleConsole\b/, `${route} must render the shared product core rather than only redirect`);
+  if (source.includes("redirect(")) {
+    assert.ok(source.includes("resolveBattleContext(") && source.includes("resolvedCustomerId") && source.includes("resolvedBusinessPackId"), `${route} may redirect only to canonicalize a customer-bound BusinessPack context`);
+  }
 }
 assert.ok(store.includes("enterpriseId: DEFAULT_ENTERPRISE_ID"));
 assert.ok(store.includes("businessPackId"));
