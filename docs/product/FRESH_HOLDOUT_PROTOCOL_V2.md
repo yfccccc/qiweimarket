@@ -16,6 +16,29 @@ Create one manifest containing and hashing all of the following:
 6. database baseline fingerprint, including relevant record counts and latest timestamps;
 7. runtime configuration fingerprint, excluding secret values but including effective feature flags and provider modes.
 
+For Round 4 and every later fresh holdout, the manifest must expose these five
+top-level lock fields explicitly (a single aggregate manifest digest is not a
+substitute):
+
+```json
+{
+  "businessContextHash": "sha256:<digest>",
+  "businessPackHash": "sha256:<digest>",
+  "approvedSourceHash": "sha256:<digest>",
+  "runtimeConfigHash": "sha256:<digest>",
+  "customerContextHash": "sha256:<digest>"
+}
+```
+
+`businessContextHash` covers the effective execution context. `businessPackHash`
+covers the selected pack identifier, revision, and content. `approvedSourceHash`
+covers the ordered approved-source inventory and versions. `runtimeConfigHash`
+covers the effective non-secret runtime configuration. `customerContextHash`
+covers the selected customer identity and its resolved Business Pack binding.
+Before case 1, the runner must resolve the customer from `customerId`, derive the
+allowed Business Pack from that customer, and fail closed if the resolved binding
+does not match both context hashes.
+
 Canonicalize the manifest as UTF-8 JSON with stable key ordering and LF newlines. Compute `SHA-256` over those exact bytes. Persist the manifest, digest, creation time, repository identity, branch, clean-tree status, and the command/runtime versions before executing case 1.
 
 ## First-pass invariants

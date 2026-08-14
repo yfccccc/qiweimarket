@@ -17,8 +17,11 @@ for (const route of pageRoutes) {
   assert.ok(source.includes("searchParams"), `${route} must read URL searchParams`);
   assert.ok(source.includes("customerId"), `${route} must read customerId from URL`);
   assert.ok(source.includes("businessPackId"), `${route} must read businessPackId from URL`);
-  assert.ok(source.includes("getBattleState(searchParams?.businessPackId)"), `${route} must load the URL-selected BusinessPack`);
-  assert.ok(source.includes("initialCustomerId={searchParams?.customerId ?? null}"), `${route} must pass initialCustomerId to BattleConsole`);
+  assert.ok(source.includes("resolveBattleContext({ businessPackId: searchParams?.businessPackId, customerId: searchParams?.customerId })"), `${route} must resolve customer and BusinessPack from one canonical context`);
+  assert.ok(source.includes("searchParams?.businessPackId !== context.resolvedBusinessPackId") && source.includes("searchParams?.customerId !== context.resolvedCustomerId"), `${route} must detect a non-canonical URL context`);
+  assert.ok(source.includes("redirect("), `${route} must canonicalize invalid or mismatched URL context`);
+  assert.ok(source.includes("initialState={context.state}"), `${route} must render the canonically resolved BusinessPack state`);
+  assert.ok(source.includes("initialCustomerId={context.resolvedCustomerId}"), `${route} must pass the canonically resolved customer to BattleConsole`);
 }
 
 for (const marker of [
@@ -37,7 +40,7 @@ for (const marker of [
   "usePathname",
   "useSearchParams",
   "hrefWithCustomer",
-  "syncCustomerToUrl",
+  "syncContextToUrl",
   "router.replace",
   "searchParams.get(\"customerId\")",
   "data-current-customer-id",
