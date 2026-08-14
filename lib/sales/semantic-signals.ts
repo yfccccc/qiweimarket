@@ -34,7 +34,7 @@ const SUBJECT_GROUPS: Array<PatternGroup & { subject: SemanticBusinessSubject }>
 ];
 
 const POSITIVE = [/不错|很好|挺好|蛮好|满意|顺畅|到位|放心|达到预期|比预想好|可以的|做得好/];
-const NEGATIVE = [/差劲|很差|太差|糟|失望|不满意|不放心|不太行|不行|不能接受|一塌糊涂|没达到预期|窝火|敷衍|拖拉|不专业|不负责|不上心|有压力|压力太大|承受不了|太贵|偏高|高了不少|超出预算|超过预算|难以接受|投诉/];
+const NEGATIVE = [/差劲|很差|太差|糟|失望|不满意|不放心|不太行|不行|不能接受|不到位|没到位|未到位|一塌糊涂|没达到预期|窝火|敷衍|拖拉|不专业|不负责|不上心|有压力|压力太大|承受不了|太贵|偏高|高了不少|超出预算|超过预算|难以接受|投诉/];
 const NEGATIVE_NEGATION = [/不(?:是|算).{0,4}(?:差|问题)|并非.{0,4}(?:差|问题)|没有不满意|不是在反馈|不是问题|无需担心/];
 const QUESTION = [/[？?]/, /吗(?:$|[？?])/, /么(?:$|[？?])/, /为何|为什么|怎么|怎样|如何|多少|多久|何时|哪天|什么时候|能否|是不是|是否|有没有|能不能|可以不可以/, /(?:什么|哪种|哪个)(?:区别|特点|原因|材料|材质|工艺|产品|更|好|合适|意思)/];
 const REQUEST = [/请|麻烦|帮忙|能否|能不能|可以.{0,5}吗|给.{0,5}(?:优惠|折扣|价格)|申请|抓紧|尽快|加急|提速|催一下|需要确认|需要核实|想了解/];
@@ -72,7 +72,7 @@ export function extractSalesSemanticFrame(communication: string): SalesSemanticF
     evidence.push(group.id);
     return group.subject;
   }));
-  const positive = any(text, POSITIVE) && !any(text, NEGATIVE) && !any(text, NEGATIVE_NEGATION);
+  const positive = any(text, POSITIVE) && !/不(?:到位|好)|没(?:到位|那么好)|未到位/.test(text) && !any(text, NEGATIVE) && !any(text, NEGATIVE_NEGATION);
   const negative = !any(text, NEGATIVE_NEGATION) && any(text, NEGATIVE);
   const polarity = positive ? "POSITIVE" : negative ? "NEGATIVE" : "NEUTRAL";
 

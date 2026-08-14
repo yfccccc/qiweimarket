@@ -31,10 +31,50 @@ export type MeaningUnitType =
   | "COMPLAINT"
   | "FOLLOW_UP"
   | "COMPARISON"
+  | "RELATIONSHIP_SIGNAL"
   | "REQUIREMENT"
   | "KNOWLEDGE_QUERY";
-export type MeaningModality = "ACTUAL_PAST" | "ACTUAL_CURRENT" | "EXPECTED_FUTURE" | "HYPOTHETICAL" | "CONDITIONAL" | "POSSIBILITY" | "UNKNOWN";
+export type MeaningModality = "ACTUAL_PAST" | "ACTUAL_CURRENT" | "EXPECTED_FUTURE" | "HYPOTHETICAL" | "CONDITIONAL" | "POSSIBILITY" | "OPINION" | "ESTIMATE" | "UNKNOWN";
 export type MeaningSourceType = "CUSTOMER_EXPLICIT" | "CUSTOMER_REPORTED_THIRD_PARTY" | "CUSTOMER_CONTEXT" | "GENERAL_KNOWLEDGE" | "APPROVED_SOURCE";
+export type BusinessMeaningFamily =
+  | "COMMERCIAL_ECONOMICS"
+  | "PROCUREMENT_PRACTICE"
+  | "PRODUCTION_PRACTICE"
+  | "PRODUCT_REQUIREMENT"
+  | "SUPPLIER_CAPABILITY"
+  | "QUALITY_RISK"
+  | "PROCESS_JUDGMENT"
+  | "MATERIAL_KNOWLEDGE"
+  | "CUSTOMER_DECISION"
+  | "RELATIONSHIP_SIGNAL"
+  | "OPERATING_CONTEXT"
+  | "DELIVERY_CONTEXT";
+export type PropositionTense = "PAST" | "CURRENT" | "FUTURE" | "GENERAL" | "UNKNOWN";
+export type PropositionModality = "ACTUAL" | "HYPOTHETICAL" | "CONDITIONAL" | "POSSIBLE" | "OPINION" | "ESTIMATE" | "UNKNOWN";
+export type PropositionAttribution = "CUSTOMER_SELF" | "CUSTOMER_COMPANY" | "THIRD_PARTY" | "INDUSTRY" | "SUPPLIER" | "UNKNOWN";
+export type PropositionQuantityKind = "AMOUNT" | "QUANTITY" | "RANGE" | "DURATION" | "PERCENTAGE" | "DIMENSION";
+export type PropositionQuantity = {
+  text: string;
+  kind: PropositionQuantityKind;
+  unit: string;
+  approximate: boolean;
+};
+export type BusinessProposition = {
+  id: string;
+  textSpan: string;
+  subject: SemanticBusinessSubject;
+  predicate: string;
+  object: string;
+  qualifier: string;
+  condition: string;
+  comparison: string;
+  temporal: PropositionTense;
+  modality: PropositionModality;
+  attribution: PropositionAttribution;
+  confidence: SemanticConfidence;
+  family: BusinessMeaningFamily;
+  quantities: PropositionQuantity[];
+};
 export type BusinessImplicationType =
   | "PRICE_RESISTANCE"
   | "PAYMENT_DELIVERY_MISMATCH"
@@ -50,6 +90,11 @@ export type BusinessImplicationType =
   | "TRUST_RISK"
   | "ECONOMIC_THRESHOLD"
   | "CAPABILITY_GAP"
+  | "COMMUNICATION_FATIGUE"
+  | "STRONG_NEGATIVE_STANCE"
+  | "SOURCE_PRICE_VARIATION"
+  | "BATCH_VALIDATION"
+  | "SEPARATE_ACCOUNTING"
   | "APPROVED_SOURCE_NEEDED";
 export type KnowledgeRoute = "NONE" | "GENERAL_DOMAIN_KNOWLEDGE" | "ENTERPRISE_CAPABILITY" | "CURRENT_CUSTOMER_FACT" | "HYBRID";
 
@@ -63,6 +108,9 @@ export type MeaningUnit = {
   modality: MeaningModality;
   certainty: SemanticConfidence;
   sourceType: MeaningSourceType;
+  family: BusinessMeaningFamily;
+  attribution: PropositionAttribution;
+  quantities: PropositionQuantity[];
   textSpan: string;
   groundingRequirement: GroundingRequirement;
 };
@@ -76,6 +124,7 @@ export type BusinessImplication = {
 };
 
 export type MeaningAnalysis = {
+  propositions: BusinessProposition[];
   meaningUnits: MeaningUnit[];
   businessImplications: BusinessImplication[];
   knowledgeRoute: KnowledgeRoute;
@@ -252,6 +301,7 @@ export type AdvisorAnalysis = {
   semanticSignals?: SalesSignals;
   semanticFrame?: SalesSemanticFrame;
   meaningUnits?: MeaningUnit[];
+  propositions?: BusinessProposition[];
   businessImplications?: BusinessImplication[];
   knowledgeRoute?: KnowledgeRoute;
   missingSourceSubjects?: string[];
