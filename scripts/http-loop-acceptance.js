@@ -157,6 +157,17 @@ async function verifyRoutes(child) {
     let response; let html="";
     for (let attempt=0; attempt<20; attempt+=1) {
       response=await fetchWithRetry(`${baseUrl}${route}`,{redirect:"manual"});
+      if ([307, 308].includes(response.status)) {
+        const location = response.headers.get("location");
+        if (!location) throw new Error(`${route} canonical redirect is missing Location`);
+        const canonicalUrl = new URL(location, baseUrl);
+        if (canonicalUrl.origin !== new URL(baseUrl).origin
+          || !canonicalUrl.searchParams.get("businessPackId")
+          || !canonicalUrl.searchParams.get("customerId")) {
+          throw new Error(`${route} redirected outside the canonical customer/BusinessPack context: ${canonicalUrl}`);
+        }
+        response=await fetchWithRetry(canonicalUrl,{redirect:"manual"});
+      }
       html=await response.text();
       if(response.status===200 && html.includes("MarketClaw")) break;
       await delay(500);
