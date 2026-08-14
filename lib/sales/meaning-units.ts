@@ -3,6 +3,8 @@ import type {
   BusinessProposition,
   BusinessImplication,
   BusinessImplicationType,
+  CustomerFactStatus,
+  EventFrame,
   GroundingRequirement,
   KnowledgeRoute,
   MeaningAnalysis,
@@ -25,10 +27,10 @@ type SubjectRule = { subject: SemanticBusinessSubject; patterns: RegExp[] };
 
 const SUBJECT_RULES: SubjectRule[] = [
   { subject: "PRICE", patterns: [/价格|报价|价钱|费用|成本|金额|单价|预算|多少钱|多钱/] },
-  { subject: "DISCOUNT", patterns: [/优惠|折扣|打折|让价|便宜|折\s*\d+/] },
+  { subject: "DISCOUNT", patterns: [/优惠|折扣|打(?:个|点|些)?折|让价|让(?:一|些|点)|便宜|折\s*\d+/] },
   { subject: "PAYMENT", patterns: [/付款|收款|账期|货款|尾款|定金|要钱|结款|付钱|款.{0,4}(?:付|结|收)/] },
   { subject: "QUOTE", patterns: [/报价|报个价|报价单/] },
-  { subject: "DELIVERY", patterns: [/发货|发出|交货|到货|交付|发齐|货没|货未|排产|物流/] },
+  { subject: "DELIVERY", patterns: [/发货|发出|交货|到货|交付|发齐|货没|货未|货物|批货|排产|排期|排到|交期|周期|物流|延期|延误|推迟/] },
   { subject: "ORDER", patterns: [/订单|单子|下单|大单|小单|有单|一单/] },
   { subject: "PURCHASE", patterns: [/采购|买入|购买|去买|买一点/] },
   { subject: "INVENTORY", patterns: [/库存|仓库|备货|囤货|存货|放多少/] },
@@ -36,16 +38,21 @@ const SUBJECT_RULES: SubjectRule[] = [
   { subject: "COLOR", patterns: [/颜色|色差|色泽|色调/] },
   { subject: "APPEARANCE", patterns: [/美观|外观|纹理效果|视觉效果|直纹|山纹|白边/] },
   { subject: "CRACK", patterns: [/开裂|裂纹|裂缝|裂开|裂(?:了|掉)/] },
-  { subject: "MATERIAL", patterns: [/材料|材质|材种|木种|木材|木料|原木|实木|板材|胡桃|橡木|白蜡|含水率|硬度|纹理|直纹|山纹|废料|边角料/] },
+  { subject: "MATERIAL", patterns: [/材料|材质|材种|木种|木材|木料|原木|实木|板材|精配料|胡桃|橡木|白蜡|含水率|硬度|纹理|直纹|山纹|废料|边角料/] },
   { subject: "PROCESS", patterns: [/工艺|加工|自己开|开料|自己拼|拼板|结构工艺|处理工艺|烘干|烘(?:得|得不|不)?到位/] },
   { subject: "PRODUCT", patterns: [/产品|台面|桌面|柜体|型号|货品|这个东西|这个货|这款/] },
-  { subject: "COMPANY_CAPABILITY", patterns: [/你们.{0,8}(?:保证|做到|控制|能做|标准)|贵司|公司.{0,6}(?:能力|标准|保证)/] },
+  { subject: "COMPANY_CAPABILITY", patterns: [
+    /你们.{0,10}(?:保证|做到|控制|能做|提供|产品|服务|能力|优势|承接|选择|合作)/,
+    /(?:选择|考虑|合作).{0,6}你们/,
+    /贵司/,
+    /公司.{0,8}(?:能力|标准|保证|能做|提供|产品|服务|品类|优势|范围)/
+  ] },
   { subject: "WARRANTY", patterns: [/售后|质保|保修|保障|出售后/] },
   { subject: "RESPONSIBILITY", patterns: [/责任|负责|承担|归谁|哪方/] },
   { subject: "HISTORY", patterns: [/上次|以前|之前|过去|曾经|后来/] }
 ];
 
-const QUESTION_CUES = /[？?]|怎么|如何|为什么|为何|哪个|哪种|多少|多久|能否|是否|会不会|能不能|是不是|有没有|有什么|是什么|什么(?:差异|区别|特点|原因|标准|范围|指标|要求|条件|作用|影响)/;
+const QUESTION_CUES = /[？?]|吗(?:$|[。！!])|怎么|如何|为什么|为何|哪个|哪些|哪种|哪天|何时|多少|多久|什么时候|什么时间|能否|是否|会不会|能不能|是不是|有没有|有什么|是什么|什么(?:差异|区别|特点|原因|标准|范围|指标|要求|条件|作用|影响)/;
 const CONDITION_CUES = /如果|假如|要是|万一|一旦|只要|除非/;
 const POSSIBILITY_CUES = /可能|也许|或许|会不会|不一定|怕|担心/;
 const FUTURE_CUES = /以后|未来|将来|后面|接下来|到时候|一年后|半年后|几个月后|用个.{0,4}(?:月|年)|装个.{0,4}(?:月|年)/;
@@ -84,12 +91,12 @@ function subjectsOf(text: string) {
 }
 
 function quantitiesOf(text: string): PropositionQuantity[] {
-  const matches = text.match(/\d+(?:\.\d+)?\s*(?:[-到至~—]\s*\d+(?:\.\d+)?)?\s*(?:来?万|多万|万元?|天|包|件|个|批|%|％|厘米|毫米|米)|[一二三四五六七八九两]{2}(?:十万|百万)|[一二三四五六七八九两]百多万|[一二三四五六七八九两]\s*(?:包|件|个|批)/g) || [];
+  const matches = text.match(/\d+米[零〇一二三四五六七八九]{1,3}|\d+(?:\.\d+)?\s*(?:[-到至~—]\s*\d+(?:\.\d+)?)?\s*(?:来?万|多万|万元?|元|块钱?|天|包|件|个|批|%|％|厘米|毫米|米)|[一二三四五六七八九两]{2}(?:十万|百万)|[一二三四五六七八九两]百多万|[一二三四五六七八九两]\s*(?:包|件|批)/g) || [];
   return unique(matches.map(item => item.replace(/\s+/g, ""))).map(item => {
-    const unit = item.match(/(万元?|万|天|包|件|个|批|%|％|厘米|毫米|米)$/)?.[1] || (/万/.test(item) ? "万" : "");
+    const unit = item.match(/(万元?|万|元|块钱?|天|包|件|个|批|%|％|厘米|毫米|米)(?:[零〇一二三四五六七八九]{1,3})?$/)?.[1] || (/万/.test(item) ? "万" : "");
     const kind = /天$/.test(item) ? "DURATION" as const
       : /%|％/.test(item) ? "PERCENTAGE" as const
-      : /厘米|毫米|米$/.test(item) ? "DIMENSION" as const
+      : /厘米|毫米|米(?:[零〇一二三四五六七八九]{1,3})?$/.test(item) ? "DIMENSION" as const
       : /[-到至~—]|[一二三四五六七八九两]{2}十万/.test(item) ? "RANGE" as const
       : /万/.test(item) ? "AMOUNT" as const
       : "QUANTITY" as const;
@@ -118,7 +125,7 @@ function propositionModalityOf(text: string): PropositionModality {
 }
 
 function attributionOf(text: string): PropositionAttribution {
-  if (/他们|别人|别家|人家|经销商/.test(text)) return "THIRD_PARTY";
+  if (/他们|别人|别家|人家|经销商|(?:^|[，,。！？!?])?他(?:说|表示|认为)/.test(text)) return "THIRD_PARTY";
   if (/你们|贵司|供应商/.test(text)) return "SUPPLIER";
   if (/我们|我司|本厂/.test(text)) return "CUSTOMER_COMPANY";
   if (/我说|^我(?:再|去|做|拿|懒)/.test(text)) return "CUSTOMER_SELF";
@@ -133,7 +140,7 @@ function isSupplierCapabilityClaim(text: string) {
 }
 
 function familyOf(text: string, subjects: SemanticBusinessSubject[]): BusinessMeaningFamily {
-  if (/对接|沟通|自己聊|懒得/.test(text)) return "RELATIONSHIP_SIGNAL";
+  if (/对接|沟通|自己聊|懒得|太差|差劲|糟|失望|不满意|窝火/.test(text)) return "RELATIONSHIP_SIGNAL";
   if (isSupplierCapabilityClaim(text)) return "SUPPLIER_CAPABILITY";
   if (/烘|工艺|技术|加工/.test(text) && /好|不到位|差|关键|风险/.test(text)) return "PROCESS_JUDGMENT";
   if (/风险|开裂|售后|不稳/.test(text)) return "QUALITY_RISK";
@@ -148,7 +155,7 @@ function familyOf(text: string, subjects: SemanticBusinessSubject[]): BusinessMe
 }
 
 function predicateOf(text: string, family: BusinessMeaningFamily) {
-  if (/走多远|滚|离远/.test(text)) return "STRONG_NEGATIVE_STANCE";
+  if (/走多远|滚|离远|太差|差劲|糟|失望|不满意|窝火/.test(text)) return "STRONG_NEGATIVE_STANCE";
   if (/不做|不能做/.test(text) && family === "SUPPLIER_CAPABILITY") return "CAPABILITY_LIMIT_CLAIM";
   if (/核算/.test(text)) return "ACCOUNT_SEPARATELY";
   if (/指定|要求/.test(text)) return "SPECIFY_REQUIREMENT";
@@ -200,6 +207,15 @@ function propositionSeeds(communication: string): PropositionSeed[] {
   return seeds;
 }
 
+function hasInformativePredicate(text: string) {
+  return /是|有|没有|没|未|会|可以|能够|需要|要|来|去|做|拿|给|发|讲|联系|缺少|完成|符合|要求|开始|结束|使用|采用|整理|跟进|支付|收取|报价|下单|交付|取/.test(text)
+    || quantitiesOf(text).length > 0
+    || CONDITION_CUES.test(text)
+    || PAST_CUES.test(text)
+    || CURRENT_CUES.test(text)
+    || FUTURE_CUES.test(text);
+}
+
 export function extractBusinessPropositions(communication: string): BusinessProposition[] {
   const documentSubjects = subjectsOf(compact(communication));
   const propositions: BusinessProposition[] = [];
@@ -209,11 +225,12 @@ export function extractBusinessPropositions(communication: string): BusinessProp
     const attribution = attributionOf(seed.span);
     const modality = propositionModalityOf(seed.span);
     const quantities = quantitiesOf(seed.span);
-    const familySubject: SemanticBusinessSubject | undefined = family === "RELATIONSHIP_SIGNAL" ? "SERVICE"
+    const familySubject: SemanticBusinessSubject | undefined = family === "RELATIONSHIP_SIGNAL" && /服务|客服|售后|对接|沟通/.test(seed.span) ? "SERVICE"
       : family === "SUPPLIER_CAPABILITY" ? "COMPANY_CAPABILITY"
       : family === "PROCESS_JUDGMENT" ? "PROCESS"
       : undefined;
-    const subject = seed.subject ?? familySubject ?? localSubjects[0] ?? documentSubjects[0] ?? "UNKNOWN";
+    const contextualReference = /^(?:这|这个|这种|该|它|其|这些|那些|其中)/.test(seed.span);
+    const subject = seed.subject ?? familySubject ?? localSubjects[0] ?? (contextualReference ? documentSubjects[0] : undefined) ?? "UNKNOWN";
     const predicate = seed.predicate ?? predicateOf(seed.span, family);
     const condition = seed.condition ?? (seed.span.match(/(?:如果|假如|要是|按[^，。；]{0,10}(?:订单|单子)|看(?:订单|单子)|有生意)[^，。；]{0,24}/)?.[0] || "");
     const comparison = seed.comparison ?? (seed.span.match(/[^，。；]{0,16}(?:不一样|不同|对比|比(?!较|如))[^，。；]{0,20}/)?.[0] || "");
@@ -225,7 +242,8 @@ export function extractBusinessPropositions(communication: string): BusinessProp
       : "HIGH";
     const key = `${seed.span}|${subject}|${predicate}`;
     const ungroundedGenericFragment = subject === "UNKNOWN" && family === "OPERATING_CONTEXT" && predicate === "STATEMENT"
-      && !quantities.length && !condition && !comparison;
+      && !quantities.length && !condition && !comparison && !hasInformativePredicate(seed.span)
+      && !QUESTION_CUES.test(seed.span);
     if (ungroundedGenericFragment) continue;
     if (propositions.some(item => `${item.textSpan}|${item.subject}|${item.predicate}` === key)) continue;
     propositions.push({
@@ -289,6 +307,86 @@ function implication(type: BusinessImplicationType, subject: SemanticBusinessSub
   return { type, subject, inference: true, certainty, basedOnMeaningUnitIds: unique(ids) };
 }
 
+function eventActionOf(proposition: BusinessProposition) {
+  if (proposition.predicate !== "STATEMENT") return proposition.predicate;
+  return proposition.textSpan.match(/联系|宣讲|讲|报价|支付|付款|收款|发货|交付|下单|跟进|整理|准备|展示|使用|采用|符合|完成|取|拿|来|做|给|发|问/)?.[0] || "STATE";
+}
+
+function eventTimeOf(proposition: BusinessProposition) {
+  return proposition.textSpan.match(/今天晚上|今晚|明天|今天|昨天|去年|前年|今年|下半年|晚上|白天|现在|目前|当前|以前|之前|过去|以后|未来/)?.[0] || "";
+}
+
+function propositionFactStatus(proposition: BusinessProposition): CustomerFactStatus {
+  if (proposition.confidence === "LOW" || (proposition.subject === "UNKNOWN" && proposition.object === "待确认对象")) return "AMBIGUOUS";
+  if (["OPINION", "ESTIMATE", "POSSIBLE", "HYPOTHETICAL"].includes(proposition.modality)) return "INFERRED_HYPOTHESIS";
+  return "EXPLICIT_FACT";
+}
+
+function buildUnderstanding(communication: string, propositions: BusinessProposition[], units: MeaningUnit[]) {
+  const hasQuestionPunctuation = /[？?]/.test(communication);
+  const linguisticQuestion = QUESTION_CUES.test(communication) && (hasQuestionPunctuation || propositions.length <= 2);
+  const dialogue = hasQuestionPunctuation && /\r?\n/.test(communication) && /(?:^|[\r\n，,。])(?:对|对啊|是|是的|没错)(?:[，,。！!]|$)/.test(communication);
+  const explicitRequest = /(?:请|麻烦|帮(?:我|忙)?|劳驾).{0,12}(?:发|给|拿|做|查|确认|报(?:个)?价|寄)|(?:给我|帮我).{0,8}(?:发|报|寄|查)|发.{0,8}(?:资料|目录|方案).{0,4}(?:给我|给我们)|把.{0,8}(?:资料|目录|方案).{0,4}(?:发|给)|(?:能否|能不能|可不可以).{0,12}(?:发|给|报|寄|查|确认)|(?:想|希望|需要)(?:先|再)?(?:了解|确认|核实|看看)|(?:优惠|便宜|折扣|让价).{0,3}(?:一点|一些|点)?[。！!]*$/.test(communication);
+  const instruction = !hasQuestionPunctuation && /(?:^|[，,。；;])(?:你|让|请|把).{0,14}(?:发|给|拿|做|报|查|确认)/.test(communication);
+  const utteranceType = dialogue ? "DIALOGUE" as const
+    : explicitRequest ? "REQUEST" as const
+    : linguisticQuestion ? "QUESTION" as const
+    : instruction ? "INSTRUCTION" as const
+    : propositions.length ? "STATEMENT" as const
+    : "FRAGMENT" as const;
+  const events: EventFrame[] = propositions.map((proposition, index) => ({
+    id: `event-${String(index + 1).padStart(2, "0")}`,
+    sourcePropositionIds: [proposition.id],
+    textSpan: proposition.textSpan,
+    actor: proposition.attribution === "UNKNOWN" ? "" : proposition.attribution,
+    action: eventActionOf(proposition),
+    object: proposition.object === "待确认对象" ? "" : proposition.object,
+    target: proposition.subject === "UNKNOWN" ? "" : proposition.subject,
+    condition: proposition.condition,
+    time: eventTimeOf(proposition),
+    status: /还没|尚未|未完成|没.{0,6}完/.test(proposition.textSpan) ? "INCOMPLETE" : /符合|认可|完成|好了/.test(proposition.textSpan) ? "CONFIRMED_OR_COMPLETE" : "STATED",
+    attribution: proposition.attribution,
+    factStatus: propositionFactStatus(proposition),
+    confidence: proposition.confidence
+  }));
+  const contentSpans = unique(propositions.map(item => item.textSpan).filter(span => span.length > 1 && !/^(?:比如说|然后|好了|好的|谢谢|对啊)$/.test(span)));
+  const selectedSpans: string[] = [];
+  for (const span of contentSpans) {
+    if (selectedSpans.join("；").length + span.length > 180) break;
+    selectedSpans.push(span);
+    if (selectedSpans.length === 4) break;
+  }
+  const explicitContentSummary = selectedSpans.join("；");
+  const missingInformation = unique([
+    ...(events.some(event => !event.actor) ? ["actor"] : []),
+    ...(events.some(event => !event.object && !event.target) ? ["object"] : []),
+    ...(events.some(event => event.factStatus === "AMBIGUOUS") ? ["reference"] : [])
+  ]);
+  const uncertainty = unique(events.filter(event => event.factStatus !== "EXPLICIT_FACT").map(event => `${event.id}:${event.factStatus}`));
+  const hasPractice = units.some(unit => unit.type === "BUSINESS_PRACTICE");
+  const hasJudgment = units.some(unit => ["BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "RISK_CONCERN"].includes(unit.type));
+  const recommendedBehavior = utteranceType === "FRAGMENT" ? "ASK_CLARIFICATION" as const
+    : utteranceType === "QUESTION" ? (propositions.some(item => item.subject !== "UNKNOWN") ? "ANSWER" as const : "ASK_CLARIFICATION" as const)
+    : utteranceType === "REQUEST" ? "PROPOSE_NEXT_ACTION" as const
+    : utteranceType === "DIALOGUE" || events.length >= 3 ? "STRUCTURE" as const
+    : hasPractice ? "RECORD_PRACTICE" as const
+    : hasJudgment ? "RECORD_JUDGMENT" as const
+    : units.some(unit => ["BUSINESS_FACT", "STATUS", "CUSTOMER_EXPERIENCE", "REQUIREMENT", "CONSTRAINT"].includes(unit.type)) ? "RECORD_FACT" as const
+    : "ACKNOWLEDGE" as const;
+  const explicitNeedUnit = units.find(unit => ["QUESTION", "REQUEST", "KNOWLEDGE_QUERY"].includes(unit.type));
+  const explicitNeed = explicitNeedUnit?.target || (utteranceType === "QUESTION" || utteranceType === "REQUEST" ? unique(propositions.map(item => item.subject).filter(item => item !== "UNKNOWN")).join("、") : "");
+  const factStatuses = unique(events.map(event => event.factStatus));
+  const factStatus: CustomerFactStatus = !events.length ? "UNKNOWN"
+    : factStatuses.includes("AMBIGUOUS") ? "AMBIGUOUS"
+    : factStatuses.includes("INFERRED_HYPOTHESIS") ? "INFERRED_HYPOTHESIS"
+    : "EXPLICIT_FACT";
+  const retrievalAuthorized = ["QUESTION", "REQUEST"].includes(utteranceType)
+    && ["ANSWER", "PROPOSE_NEXT_ACTION"].includes(recommendedBehavior)
+    && Boolean(explicitNeed)
+    && propositions.some(item => item.subject !== "UNKNOWN" && item.confidence !== "LOW");
+  return { utteranceType, events, factStatus, explicitContentSummary, explicitNeed, inferredNeed: "", uncertainty, missingInformation, recommendedBehavior, retrievalAuthorized };
+}
+
 export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
   const text = compact(communication);
   const clauses = clausesOf(communication).map(compact).filter(Boolean);
@@ -301,6 +399,12 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
     const proposition = propositions.find(item => item.textSpan === normalizedSpan && (item.subject === subject || item.subject === "UNKNOWN"));
     const key = `${type}|${subject}|${normalizedSpan}`;
     if (units.some(unit => `${unit.type}|${unit.subject}|${unit.textSpan}` === key)) return;
+    const attribution = overrides.attribution ?? proposition?.attribution ?? attributionOf(normalizedSpan);
+    const factStatus: CustomerFactStatus = ["BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "RISK_CONCERN"].includes(type)
+      || ["ESTIMATE", "OPINION", "POSSIBILITY", "CONDITIONAL", "HYPOTHETICAL"].includes(modality)
+      ? "INFERRED_HYPOTHESIS"
+      : subject === "UNKNOWN" && attribution === "UNKNOWN" ? "AMBIGUOUS"
+      : "EXPLICIT_FACT";
     units.push({
       id: `mu-${String(units.length + 1).padStart(2, "0")}`,
       type,
@@ -312,7 +416,8 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
       certainty: overrides.certainty ?? certaintyOf(type, subject, modality),
       sourceType: overrides.sourceType ?? sourceTypeOf(normalizedSpan),
       family: overrides.family ?? proposition?.family ?? familyOf(normalizedSpan, subjectsOf(normalizedSpan)),
-      attribution: overrides.attribution ?? proposition?.attribution ?? attributionOf(normalizedSpan),
+      attribution,
+      factStatus,
       quantities: overrides.quantities ?? proposition?.quantities ?? quantitiesOf(normalizedSpan),
       textSpan: normalizedSpan,
       groundingRequirement: overrides.groundingRequirement ?? groundingFor(type, subject, normalizedSpan)
@@ -376,15 +481,21 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
     if (contextualSubjects.includes("PRICE") && /有点高|偏高|太高|贵(?:了|不少)?/.test(clause)) add("OBJECTION", "PRICE", clause, "price");
     if (/比.{0,10}(?:贵|高|便宜|划算)|(?:比较|对比).{0,10}(?:价格|成本|方案|产品|材料|供应|对象|差异)|哪个|哪种/.test(clause)) add("COMPARISON", /贵|价格|价钱|钱|报价/.test(clause) ? "PRICE" : subject, clause, "alternative");
     if (/(?:不能|不得|必须|不要|不许|要求).{0,12}(?:带|露|有|用|做|出现|超过|低于|高于)/.test(clause)) add("CONSTRAINT", subject === "UNKNOWN" ? "PRODUCT" : subject, clause, "required boundary");
+    if (/缺少|缺乏|没有.{0,8}(?:人|人员|资料|文件|文字|能力)|(?:还没|尚未).{0,8}(?:完成|建完|做完|准备好|到位)|未完成|没.{0,8}完|除非/.test(clause)) add("CONSTRAINT", subject, clause, "stated constraint");
     if (/(?:^|我|我们)(?:现在)?(?:不做|不买|不要|不考虑|不用)(?!.*(?:以后|再说|暂时))/.test(clause)) add("REJECTION", subject === "UNKNOWN" ? "PRODUCT" : subject, clause, "rejected option");
     if (/(?:有|来|碰到).{0,5}(?:单|订单).{0,5}(?:先)?试|(?:先试|试试|试单|试一单)/.test(clause)) add("TRIAL_INTENT", subjects.includes("ORDER") ? "ORDER" : subject, clause, "trial condition");
     if (/愿意|可以试|先看看效果|有机会再/.test(clause)) add("WILLINGNESS", subject, clause, "conditional continuation");
     if (/按.{0,4}(?:订单|单子).{0,8}(?:采购|买|进货)|(?:有|来|来了).{0,4}(?:订单|单子).{0,5}(?:才|再)(?:采购|买|进货)|(?:不|没|不会|不可能).{0,6}(?:备库存|囤货|放库存)|仓库.{0,8}(?:不放|放不了|放多少)|自己(?:能|会|可以)?(?:加工|采购|配料|拼|开料|开)/.test(clause)) add("BUSINESS_PRACTICE", subjects.includes("INVENTORY") ? "INVENTORY" : subjects.includes("PURCHASE") ? "PURCHASE" : subjects.includes("PROCESS") ? "PROCESS" : subject, clause, "operating practice");
+    if (!/开裂|裂纹|裂缝|售后|质保|保修|责任|投诉|返工|问题/.test(clause)
+      && (/(?:一般|通常|平时|基本|往往|都是|很少|比较少|规矩|习惯|优先|由[^，。]{0,10}(?:负责|报价|处理)|让[^，。]{0,10}(?:负责|报价|处理))/.test(clause)
+        || /(?:如果|需要|有).{0,12}就/.test(clause))) add("BUSINESS_PRACTICE", subject, clause, "stated operating practice");
     if (/按.{0,4}(?:订单|单子)|(?:有|来|来了).{0,4}(?:订单|单子).{0,5}(?:才|再)/.test(clause)) add("BUSINESS_PRACTICE", "ORDER", clause, "order-triggered practice");
     if (/划算|不划算|省.{0,4}(?:钱|料|成本|时间)|(?:废料|边角料).{0,6}(?:利用|都用|能用)|利用率|大单|小单|量不大/.test(clause)) add("ECONOMIC_JUDGMENT", subjects.includes("ORDER") ? "ORDER" : subject, clause, "economic logic");
     if (/好处|优势|关键|方便|省事|费.{0,4}时间|差不了太多|最重要|最要紧|优先|主要(?:是|就是)/.test(clause)) add("BUSINESS_JUDGMENT", subject, clause, "customer judgment");
+    if (/认为|觉得|判断|符合.{0,8}要求|要求.{0,6}(?:高|低)|能够?.{0,8}满足|可以.{0,8}(?:卖|满足)/.test(clause)) add("BUSINESS_JUDGMENT", subject, clause, "stated judgment");
     const pastExperienceCue = PAST_CUES.test(clause) && !/(?:合作|开始|下单|采购)之前/.test(clause);
-    if (!isQuestion && (pastExperienceCue || /(?:做|合作|用).{0,6}(?:这么多|很多|多年)/.test(clause))) add("CUSTOMER_EXPERIENCE", subjects.includes("HISTORY") ? (subjects.find(item => item !== "HISTORY") ?? "HISTORY") : subject, clause, "reported experience", { modality: "ACTUAL_PAST" });
+    const experienceEventCue = /出现|发生|遇到|经历|问题|色差|开裂|投诉|返工|失败|用过|买过|做过|合作过|没弄明白|弄不清|另外买|自己.{0,8}买/.test(clause);
+    if (!isQuestion && ((pastExperienceCue && experienceEventCue) || /(?:做|合作|用).{0,6}(?:这么多|很多|多年)/.test(clause))) add("CUSTOMER_EXPERIENCE", subjects.includes("HISTORY") ? (subjects.find(item => item !== "HISTORY") ?? "HISTORY") : subject, clause, "reported experience", { modality: "ACTUAL_PAST" });
     const causalQuestion = /(?:为什么|为何|怎么|如何).{0,12}(?:会|发生|出现|导致|造成).{0,12}(?:开裂|裂|麻烦|售后|风险|问题|不稳)/.test(clause);
     if ((FUTURE_CUES.test(clause) || CONDITION_CUES.test(clause) || POSSIBILITY_CUES.test(clause) || /(?:会|就).{0,10}(?:开裂|麻烦|出问题|不稳)/.test(clause)) && !causalQuestion && /开裂|裂|麻烦|售后|出售后|风险|问题|不稳/.test(clause)) add("RISK_CONCERN", subjects.includes("CRACK") ? "CRACK" : subjects.includes("WARRANTY") ? "WARRANTY" : subject, clause, "future risk");
     if (/还没|尚未|未完成|没发齐|没到齐|没到|未到|待确认|还有.{0,8}没(?:到|发|交)/.test(clause)) add("STATUS", subject, clause, "current status", { modality: "ACTUAL_CURRENT" });
@@ -404,7 +515,7 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
         : /我的|我们这|当前|现在|上次|为什么这样/.test(clause) ? "CUSTOMER_CONTEXT_REQUIRED"
         : "GENERAL_KNOWLEDGE_ALLOWED";
       add("KNOWLEDGE_QUERY", querySubject, clause, "knowledge or capability", { groundingRequirement: queryGrounding });
-    } else if (isQuestion && (/[？?]/.test(clause) || !units.some(unit => unit.textSpan === clause))) add("QUESTION", subject, clause, "question target");
+    } else if (isQuestion && !units.some(unit => unit.textSpan === clause && ["QUESTION", "KNOWLEDGE_QUERY"].includes(unit.type))) add("QUESTION", subject, clause, "question target");
     const negatedActualEvent = /(?:不是|并非)(?:说)?(?:现在|目前|已经|已经发生|真的)|没有(?:说|表示).{0,8}(?:已经|现在)/.test(clause);
     if (!isQuestion && !negatedActualEvent && !units.some(unit => unit.textSpan === clause) && subjects.length > 0) add("BUSINESS_FACT", subject, clause, "stated subject");
   }
@@ -456,8 +567,9 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
     if (unit.subject === "WARRANTY") return "售后与保障政策";
     return "企业批准能力资料";
   }));
-  const hasActionableMeaning = units.some(unit => unit.subject !== "UNKNOWN" || !["QUESTION", "STATUS"].includes(unit.type));
-  return { propositions, meaningUnits: units, businessImplications: implications, knowledgeRoute, missingSourceSubjects, hasActionableMeaning };
+  const understanding = buildUnderstanding(communication, propositions, units);
+  const hasActionableMeaning = understanding.events.length > 0 || units.some(unit => unit.subject !== "UNKNOWN" || !["QUESTION", "STATUS"].includes(unit.type));
+  return { propositions, meaningUnits: units, businessImplications: implications, understanding, knowledgeRoute, missingSourceSubjects, hasActionableMeaning };
 }
 
 export function enrichSemanticFrameWithMeaning(frame: SalesSemanticFrame, meaning: MeaningAnalysis): SalesSemanticFrame {
@@ -475,6 +587,7 @@ export function enrichSemanticFrameWithMeaning(frame: SalesSemanticFrame, meanin
     : frame.temporal;
   const polarity: SemanticPolarity = meaning.meaningUnits.some(unit => unit.polarity === "NEGATIVE") ? "NEGATIVE" : frame.polarity;
   const meaningHasSpecificTarget = meaning.propositions.some(item => item.subject !== "UNKNOWN" && item.confidence !== "LOW");
+  const explicitTransactionalTarget = meaning.propositions.some(item => ["ORDER", "DELIVERY"].includes(item.subject) && item.confidence === "HIGH");
   const preserveUnknownTarget = frame.speechActs.includes("PRAISE")
     || (frame.deliverySemantics.length === 1 && frame.deliverySemantics[0] === "URGENCY" && frame.subjects.every(subject => subject === "UNKNOWN"));
   return {
@@ -485,7 +598,9 @@ export function enrichSemanticFrameWithMeaning(frame: SalesSemanticFrame, meanin
     groundingRequirement,
     approvedSourceGap,
     confidence: meaning.hasActionableMeaning && frame.confidence === "LOW" ? "MEDIUM" : frame.confidence,
-    targetSpecificity: meaningHasSpecificTarget && frame.targetSpecificity === "UNKNOWN_TARGET" && !preserveUnknownTarget ? "IMPLIED_TARGET" : frame.targetSpecificity,
+    targetSpecificity: explicitTransactionalTarget && frame.targetSpecificity === "IMPLIED_TARGET"
+      ? "SPECIFIC_TARGET"
+      : meaningHasSpecificTarget && frame.targetSpecificity === "UNKNOWN_TARGET" && !preserveUnknownTarget ? "IMPLIED_TARGET" : frame.targetSpecificity,
     evidence: unique([...frame.evidence, ...meaning.meaningUnits.map(unit => `meaning:${unit.type.toLowerCase()}`)])
   };
 }

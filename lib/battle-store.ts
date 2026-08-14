@@ -153,6 +153,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const text = communication.replace(/\s+/g, "");
   const meaning = extractMeaningAnalysis(communication);
   const semantic = enrichSemanticFrameWithMeaning(extractSalesSemanticFrame(communication), meaning);
+  const requestLikeUtterance = ["QUESTION", "REQUEST"].includes(meaning.understanding.utteranceType);
   const investmentSubject = hasAny(text, [/预算|成本|费用|报价|投入|花(?:这|一)?笔?钱|资金|开支|账上|现金流/]);
   const costResistance = investmentSubject && hasAny(text, [/高|贵|大|多|紧|不低|超|压力|承担|追加|又(?:做|搞|投|花)/]);
   const timingResistance = investmentSubject && hasAny(text, [/早|现在|目前|今年|暂时|以后|晚些|过段时间|明年/]);
@@ -198,8 +199,12 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const actorConcept = hasAny(text, [/谁|哪(?:个|些)人|人员|负责人|质量负责人|主任|老板|管理层|你们|我们|双方|两边/]);
   const responsibilityConcept = hasAny(text, [/负责|牵头|配合|对接|分工|参与|准备|盯进度|跟进|安排|职责|责任|边界/]);
   const ownershipIntent = actorConcept && responsibilityConcept;
-  const riskResponsibilityQuestion = hasAny(text, [/(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/, /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/]);
-  const warrantyCoverageQuestion = (semantic.subjects.includes("WARRANTY") && (semantic.speechActs.includes("QUESTION") || semantic.speechActs.includes("REQUEST"))) || hasAny(text, [
+  const riskResponsibilityQuestion = hasAny(text, [
+    /(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/,
+    /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/,
+    /(?:色差|质量|品质|开裂|裂纹|裂缝|问题|异常|损坏).{0,12}(?:后续)?责任.{0,5}(?:怎么算|怎么界定|如何界定|归谁|谁负责)/
+  ]);
+  const warrantyCoverageQuestion = (requestLikeUtterance && semantic.subjects.includes("WARRANTY") && (semantic.speechActs.includes("QUESTION") || semantic.speechActs.includes("REQUEST"))) || hasAny(text, [
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,8}(?:有|有没有|是否有|算不算|在不在|属于).{0,5}(?:保障|质保|保修|售后|保)/,
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,18}(?:保障|质保|保修|售后).{0,6}(?:吗|么|是否|覆盖|范围|管|保)/,
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,5}保(?:吗|么)/,
@@ -242,7 +247,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const colorConsistency = hasAny(text, [/色差|颜色.{0,8}(?:差|偏|不一致|不统一|不均匀|一致|统一|均匀|稳定)|批次.{0,5}(?:颜色|色差)/]);
   const explicitOperationalStability = hasAny(text, [/稳定交付|交付(?:不)?稳定|批次(?:不)?稳定/]);
   const stabilityConcern = explicitOperationalStability || (!qualityConcern && hasAny(text, [/不稳定|稳定性/]));
-  const deliveryIntent = semantic.deliverySemantics.includes("CURRENT_DELIVERY_DATE") || semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || hasAny(text, [/交期|交货|交付|到货|排期|发货|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
+  const deliveryIntent = semantic.deliverySemantics.includes("CURRENT_DELIVERY_DATE") || semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || hasAny(text, [/交期|交货|交付|到货|排期|发货|延期|延误|推迟|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
   const standardDeliveryCycleQuestion = semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || (deliveryIntent && hasAny(text, [
     /(?:你们|贵司|公司).{0,6}(?:通常|一般|正常|标准)?(?:交货|交付).{0,5}(?:周期|多久)/,
     /(?:标准|通常|一般|正常).{0,6}(?:交期|交货|交付).{0,5}(?:周期|多久)/
@@ -254,7 +259,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /项目.{0,8}(?:急|赶|加急|提速|快)/,
     /(?:生产|排产|发货|物流|交货|到货|交付).{0,8}(?:快|急|赶|尽快|加急)/
   ]));
-  const replenishmentIntent = hasAny(text, [/补单|追加订单|返单|加单|续单/]);
+  const replenishmentIntent = requestLikeUtterance && hasAny(text, [/补单|追加订单|返单|加单|续单/]);
   const caseRequest = hasAny(text, [/案例|同类客户|客户实例|成功经验|做过.{0,6}(?:吗|没有)/]);
   const historicalFactQuestion = hasAny(text, [
     /(?:原来|以前|之前|过去|曾经).{0,10}(?:有没有|是否|有无)/,
@@ -321,9 +326,9 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:^|[，,。！？!?]\s*)容我(?:再)?考虑(?:一下|下)?(?:吧|哈)?[。！？!?\s]*$/
   ]);
   const browseIntent = hasAny(text, [/先看看|先了解|了解一下|随便看看|先发来看看/]);
-  const quoteRequest = hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
-  const sampleRequest = hasAny(text, [/样品|寄样|打样|样板|试样/]);
-  const materialRequest = hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
+  const quoteRequest = requestLikeUtterance && hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
+  const sampleRequest = requestLikeUtterance && hasAny(text, [/样品|寄样|打样|样板|试样/]);
+  const materialRequest = requestLikeUtterance && hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
   const explicitMaterialQuestion = hasAny(text, [/[？?]/, /(?:是不是|是否|属于|用的是).{0,8}(?:原木|实木|复合材|复合板|板材|木材)/, /(?:材质|材料构成|成分).{0,8}(?:是什么|怎么确认|如何确认)/]);
   const materialOperatingStatement = !explicitMaterialQuestion && meaning.meaningUnits.some(unit => ["BUSINESS_PRACTICE", "REQUIREMENT"].includes(unit.type) && ["ORDER", "PURCHASE", "MATERIAL"].includes(unit.subject));
   const productMaterialQuestion = !materialOperatingStatement && ((semantic.subjects.includes("PRODUCT") && semantic.subjects.includes("MATERIAL")) || (semantic.subjects.includes("MATERIAL") && hasAny(text, [/材质.{0,6}(?:核实|确认)/])) || hasAny(text, [
@@ -638,7 +643,8 @@ function meaningDrivenGuidance(signals: SalesSignals) {
   const hasEstimatedQuantity = signals.meaning.propositions.some(item => item.quantities.length > 0 && item.modality === "ESTIMATE");
   const hasPastCurrentContrast = signals.meaning.propositions.some(item => item.temporal === "PAST") && signals.meaning.propositions.some(item => item.temporal === "CURRENT");
   const hasRequirementAndCommercialMeaning = units.some(unit => unit.type === "REQUIREMENT")
-    && units.some(unit => unit.family === "COMMERCIAL_ECONOMICS");
+    && signals.meaning.propositions.some(item => item.family === "COMMERCIAL_ECONOMICS"
+      && (/采购|体量|数量|规模|大单|小单|成本|优势/.test(item.textSpan) || item.quantities.some(quantity => ["AMOUNT", "RANGE"].includes(quantity.kind))));
 
   if (hasRequirementAndCommercialMeaning) return {
     realNeed: "理解不同要求、采购体量与潜在价格优势之间的关系",
@@ -774,6 +780,15 @@ function meaningDrivenGuidance(signals: SalesSignals) {
     strategy: "先确认材料、用途和比较维度；一般原理与产品资料、企业保证分层回答。",
     action: "确认具体材料或树种、等级、用途和比较维度，再提供有边界的一般说明"
   };
+  const structuralBehavior = ["ACKNOWLEDGE", "SUMMARIZE", "STRUCTURE", "RECORD_FACT", "RECORD_PRACTICE", "RECORD_JUDGMENT"].includes(signals.meaning.understanding.recommendedBehavior);
+  if (structuralBehavior && implications.size === 0 && signals.meaning.understanding.explicitContentSummary) return {
+    realNeed: "准确保留并结构化客户明确陈述的事实、实践、判断与条件",
+    possibility: `客户明确提到“${signals.meaning.understanding.explicitContentSummary}”。未明确的主体、对象、原因或结果仍保持未知。`,
+    strategy: "先按原意区分事实、实践、判断、条件和时间；只对会影响下一步的缺口做最小澄清，不把陈述改写成新请求。",
+    action: signals.meaning.understanding.missingInformation.length
+      ? "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围"
+      : "先按客户原意记录已明确的事实、条件和时间，再确认它是否需要形成下一步动作"
+  };
   const experienceSpans = units.filter(unit => unit.type === "CUSTOMER_EXPERIENCE").map(unit => unit.textSpan).join("；");
   const experienceIssues = ["色差", "交付", "开裂", "品质", "质量", "售后"].filter(term => experienceSpans.includes(term));
   const experienceFocus = experienceIssues.length ? experienceIssues.join("与") : "过往问题";
@@ -840,6 +855,20 @@ function meaningDrivenGuidance(signals: SalesSignals) {
 
 function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolean, intentCount: number) {
   if (!hasMeaningGuidance) return false;
+  const futureRisk = signals.meaning.meaningUnits.some(unit => unit.type === "RISK_CONCERN"
+    && ["EXPECTED_FUTURE", "HYPOTHETICAL", "CONDITIONAL", "POSSIBILITY"].includes(unit.modality));
+  if (futureRisk && !signals.riskResponsibilityQuestion && !signals.warrantyCoverageQuestion) return true;
+  const explicitSpecialHandling = signals.serviceComplaint || signals.negativeFeedback || signals.positiveFeedback
+    || signals.resolutionTimelineQuestion || signals.ambiguousReferenceQuestion || signals.delayCauseQuestion
+    || signals.materialKnowledgeQuestion || signals.enterpriseProfileQuestion || signals.commitmentConcern
+    || signals.riskResponsibilityQuestion || signals.warrantyCoverageQuestion || signals.customerConfirmationPending
+    || signals.unresolvedPastIssue || signals.historicalFactQuestion || signals.productMaterialQuestion
+    || signals.discountRequest || signals.priceObjection || signals.selfSupplyComparison || signals.colorAcceptanceConcern
+    || signals.crackingConcern || signals.qualityConcern || signals.stabilityConcern
+    || signals.colorConsistency || signals.decisionPending || signals.deferralIntent || signals.trustConcern;
+  if (["ACKNOWLEDGE", "SUMMARIZE", "STRUCTURE", "RECORD_FACT", "RECORD_PRACTICE", "RECORD_JUDGMENT", "NO_ACTION"].includes(signals.meaning.understanding.recommendedBehavior)
+    && !explicitSpecialHandling) return true;
+  if (explicitSpecialHandling) return false;
   if (intentCount === 0) return true;
   if (signals.priceObjection) return false;
   if (signals.qualityConcern && signals.orderContinuationConcern) return false;
@@ -1139,9 +1168,12 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
       : isStatement
         ? "您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。"
         : "我先按您本轮明确表达的事实、条件或判断来理解，不补充未确认的原因、责任或结果。";
-    if (mode === "short") return `${recipient}${factBoundary}${meaningGuidance.action}；核实前不做额外承诺。`;
-    if (mode === "standard") return `${recipient}${factBoundary}这对销售意味着需要${meaningGuidance.realNeed}。现在最值得确认的是：${meaningGuidance.action}；涉及企业标准、价格、品质、交付或售后边界的内容，仍需依据正式资料人工核实后再确认。`;
-    return `${recipient}${factBoundary}${meaningGuidance.possibility}${meaningGuidance.strategy}下一步先做：${meaningGuidance.action}。这里对客户表达的分析只是销售判断，不会被当成已经发生的客户事实，也不会自动形成跟进、发送或其他已执行动作。`;
+    const contentAcknowledgement = signals.meaning.understanding.explicitContentSummary
+      ? `我理解您明确提到：${signals.meaning.understanding.explicitContentSummary}。`
+      : "";
+    if (mode === "short") return `${recipient}${contentAcknowledgement}${factBoundary}${meaningGuidance.action}；核实前不做额外承诺。`;
+    if (mode === "standard") return `${recipient}${contentAcknowledgement}${factBoundary}这对销售意味着需要${meaningGuidance.realNeed}。现在最值得确认的是：${meaningGuidance.action}；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。`;
+    return `${recipient}${contentAcknowledgement}${factBoundary}${meaningGuidance.possibility}${meaningGuidance.strategy}下一步先做：${meaningGuidance.action}。这里对客户表达的分析只是销售判断，不会被当成已经发生的客户事实，也不会自动形成跟进、发送或其他已执行动作。`;
   }
   if (signals.serviceComplaint) {
     if (mode === "short") return `${recipient}听到了，您对我们的办事表现很不满意。我先不跟您解释，麻烦您说说具体是哪件事没处理好，我先把情况了解清楚。`;
@@ -1332,11 +1364,13 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     propositions: signalAnalysis.meaning.propositions,
     meaningUnits: signalAnalysis.meaning.meaningUnits,
     businessImplications: signalAnalysis.meaning.businessImplications,
+    understanding: signalAnalysis.meaning.understanding,
     knowledgeRoute: signalAnalysis.meaning.knowledgeRoute,
     missingSourceSubjects: signalAnalysis.meaning.missingSourceSubjects,
     customerSandboxSignals: {
       customerFacts: signalAnalysis.meaning.meaningUnits.filter(unit => ["BUSINESS_FACT", "STATUS", "CUSTOMER_EXPERIENCE"].includes(unit.type)
         && !["ESTIMATE", "OPINION", "POSSIBILITY", "CONDITIONAL", "HYPOTHETICAL"].includes(unit.modality)
+        && unit.factStatus === "EXPLICIT_FACT"
         && unit.sourceType === "CUSTOMER_EXPLICIT"),
       customerPreferences: signalAnalysis.meaning.meaningUnits.filter(unit => unit.type === "PREFERENCE"),
       customerConstraints: signalAnalysis.meaning.meaningUnits.filter(unit => ["CONSTRAINT", "REQUIREMENT"].includes(unit.type)),
@@ -1380,12 +1414,37 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
   const semantic = signals.semantic;
   const lowMeaningConfidence = signals.meaning.propositions.some(item => item.confidence === "LOW")
     && !signals.meaning.propositions.some(item => item.confidence === "HIGH");
-  const meaningNegatesAction = signals.meaning.meaningUnits.some(unit => /不是|不用|无需|从未|不在|不再/.test(unit.textSpan.replace(/是不是/g, "")));
+  const meaningNegatesAction = signals.meaning.meaningUnits.some(unit => {
+    const assertionText = unit.textSpan.replace(/是不是|能不能|会不会|有没有|可不可以/g, "");
+    return /不是|不用|无需|从未|不在|不再/.test(assertionText);
+  });
   const hasArsenalDriver = signals.discountRequest || signals.priceObjection || signals.standardDeliveryCycleQuestion || signals.deliveryIntent
     || signals.productMaterialQuestion || signals.materialKnowledgeQuestion || signals.enterpriseProfileQuestion || signals.warrantyCoverageQuestion
     || signals.riskResponsibilityQuestion || signals.colorConsistency || signals.qualityConcern || signals.crackingConcern
     || signals.selfSupplyComparison || signals.caseRequest || signals.sampleRequest || signals.materialRequest;
-  const noRecommendation = signals.genericFallbackTriggered
+  const validatedRetrievalNeed = signals.meaning.understanding.retrievalAuthorized
+    || signals.discountRequest
+    || signals.priceObjection
+    || signals.selfSupplyComparison
+    || signals.warrantyCoverageQuestion
+    || signals.riskResponsibilityQuestion
+    || signals.productMaterialQuestion
+    || signals.materialKnowledgeQuestion
+    || signals.enterpriseProfileQuestion
+    || signals.standardDeliveryCycleQuestion
+    || signals.qualityConcern
+    || signals.colorConsistency
+    || signals.crackingConcern
+    || signals.stabilityConcern
+    || (signals.deliveryIntent
+      && signals.meaning.understanding.utteranceType !== "DIALOGUE"
+      && signals.meaning.understanding.recommendedBehavior !== "STRUCTURE"
+      && signals.semantic.targetSpecificity !== "UNKNOWN_TARGET")
+    || (signals.qualityConcern && signals.orderContinuationConcern)
+    || (signals.semantic.speechActs.some(act => ["QUESTION", "REQUEST"].includes(act))
+      && (signals.deliveryIntent || signals.colorConsistency || signals.qualityConcern || signals.crackingConcern || signals.selfSupplyComparison || signals.caseRequest || signals.sampleRequest || signals.materialRequest));
+  const noRecommendation = !validatedRetrievalNeed
+    || signals.genericFallbackTriggered
     || semantic.confidence === "LOW"
     || lowMeaningConfidence
     || semantic.targetSpecificity === "UNKNOWN_TARGET"

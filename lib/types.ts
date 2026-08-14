@@ -59,6 +59,20 @@ export type PropositionQuantity = {
   unit: string;
   approximate: boolean;
 };
+export type CustomerFactStatus = "EXPLICIT_FACT" | "CONTEXT_BOUND_FACT" | "INFERRED_HYPOTHESIS" | "AMBIGUOUS" | "UNKNOWN";
+export type RecommendedBehavior =
+  | "ANSWER"
+  | "ACKNOWLEDGE"
+  | "SUMMARIZE"
+  | "STRUCTURE"
+  | "ASK_CLARIFICATION"
+  | "RECORD_FACT"
+  | "RECORD_PRACTICE"
+  | "RECORD_JUDGMENT"
+  | "PROPOSE_NEXT_ACTION"
+  | "NO_ACTION"
+  | "ARSENAL_RETRIEVAL"
+  | "FAIL_CLOSED";
 export type BusinessProposition = {
   id: string;
   textSpan: string;
@@ -74,6 +88,33 @@ export type BusinessProposition = {
   confidence: SemanticConfidence;
   family: BusinessMeaningFamily;
   quantities: PropositionQuantity[];
+};
+export type EventFrame = {
+  id: string;
+  sourcePropositionIds: string[];
+  textSpan: string;
+  actor: string;
+  action: string;
+  object: string;
+  target: string;
+  condition: string;
+  time: string;
+  status: string;
+  attribution: PropositionAttribution;
+  factStatus: CustomerFactStatus;
+  confidence: SemanticConfidence;
+};
+export type UtteranceUnderstanding = {
+  utteranceType: "QUESTION" | "REQUEST" | "STATEMENT" | "INSTRUCTION" | "DIALOGUE" | "FRAGMENT";
+  events: EventFrame[];
+  factStatus: CustomerFactStatus;
+  explicitContentSummary: string;
+  explicitNeed: string;
+  inferredNeed: string;
+  uncertainty: string[];
+  missingInformation: string[];
+  recommendedBehavior: RecommendedBehavior;
+  retrievalAuthorized: boolean;
 };
 export type BusinessImplicationType =
   | "PRICE_RESISTANCE"
@@ -110,6 +151,7 @@ export type MeaningUnit = {
   sourceType: MeaningSourceType;
   family: BusinessMeaningFamily;
   attribution: PropositionAttribution;
+  factStatus: CustomerFactStatus;
   quantities: PropositionQuantity[];
   textSpan: string;
   groundingRequirement: GroundingRequirement;
@@ -127,6 +169,7 @@ export type MeaningAnalysis = {
   propositions: BusinessProposition[];
   meaningUnits: MeaningUnit[];
   businessImplications: BusinessImplication[];
+  understanding: UtteranceUnderstanding;
   knowledgeRoute: KnowledgeRoute;
   missingSourceSubjects: string[];
   hasActionableMeaning: boolean;
@@ -303,6 +346,7 @@ export type AdvisorAnalysis = {
   meaningUnits?: MeaningUnit[];
   propositions?: BusinessProposition[];
   businessImplications?: BusinessImplication[];
+  understanding?: UtteranceUnderstanding;
   knowledgeRoute?: KnowledgeRoute;
   missingSourceSubjects?: string[];
   customerSandboxSignals?: {
