@@ -7,6 +7,10 @@ const port = process.env.BROWSER_ACCEPTANCE_PORT || "3215";
 const baseUrl = `http://127.0.0.1:${port}`;
 const artifactDir = path.join(root, "acceptance-artifacts");
 const expectedCustomers = {
+  "canary-c1": {
+    businessPackId: "bp-sales-sample",
+    name: "匿名客户一"
+  },
   "lead-001": {
     businessPackId: "bp-cnas-sample",
     name: "苏州衡准医疗器械检测中心",
@@ -121,6 +125,21 @@ async function expectCustomerContext(page, customerId) {
     if (selectedCustomerId !== customerId) throw new Error(`selected customer mismatch: expected ${customerId}, received ${selectedCustomerId}`);
     await expectVisible(page, expected.name);
   }
+}
+
+async function expectResolvedContextConsistency(page, businessPackId) {
+  const currentUrl = new URL(page.url());
+  const customerId = currentUrl.searchParams.get("customerId");
+  if (!customerId) throw new Error(`canonical URL is missing customerId: ${currentUrl}`);
+  if (currentUrl.searchParams.get("businessPackId") !== businessPackId) throw new Error(`canonical URL BusinessPack mismatch: ${currentUrl}`);
+  const customerContextNav = page.locator("nav.customer-context-nav");
+  await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
+  if (await customerContextNav.getAttribute("data-current-customer-id") !== customerId) throw new Error(`URL/UI customer mismatch after canonical resolution: ${currentUrl}`);
+  const productShell = page.locator("main.shell").first();
+  if (await productShell.getAttribute("data-business-pack-id") !== businessPackId) throw new Error(`URL/UI BusinessPack mismatch after canonical resolution: ${currentUrl}`);
+  const customerSelect = page.getByLabel("切换客户");
+  if (await customerSelect.count() && await customerSelect.inputValue() !== customerId) throw new Error(`URL/select customer mismatch after canonical resolution: ${currentUrl}`);
+  return customerId;
 }
 
 async function generateAndVerifyAdvisorAnalysis(page, customerId, communication, analysisRequests) {
@@ -424,7 +443,7 @@ async function traverseFocusedModules(page, customerId) {
   }
 }
 
-async function verifyMissingCustomerContextFailsClosed(page, mutationRequests) {
+async function verifyCanonicalContextFallbacks(page, mutationRequests) {
   const routes = [
     ["advisor", ".advisor-focus-main"],
     ["customer-sandbox", ".customer-sandbox-main"],
@@ -432,24 +451,24 @@ async function verifyMissingCustomerContextFailsClosed(page, mutationRequests) {
     ["action-log", ".action-log-main"]
   ];
   const mutationCount = mutationRequests.length;
-  for (const [route, forbiddenContent] of routes) {
+  let defaultCustomerId = "";
+  for (const [route, expectedContent] of routes) {
     await page.goto(`${baseUrl}/wecom-sidebar/${route}?businessPackId=bp-sales-sample`, { waitUntil: "networkidle" });
-    await page.getByTestId("missing-customer-context").waitFor({ state: "visible", timeout: 15000 });
-    await expectVisible(page, "无法确认当前客户");
-    await expectVisible(page, "请选择客户");
-    if (await page.locator(forbiddenContent).count()) throw new Error(`${route} rendered customer module content without customerId`);
-    if (await page.locator("nav.customer-context-nav").count()) throw new Error(`${route} rendered customer navigation without customerId`);
-    if (await page.getByLabel("选择当前客户").inputValue() !== "") throw new Error(`${route} silently selected a customer`);
+    const resolvedCustomerId = await expectResolvedContextConsistency(page, "bp-sales-sample");
+    if (defaultCustomerId && resolvedCustomerId !== defaultCustomerId) throw new Error(`${route} resolved a different default customer: ${resolvedCustomerId}`);
+    defaultCustomerId = resolvedCustomerId;
+    if (!await page.locator(expectedContent).count()) throw new Error(`${route} did not render after canonical default-context resolution`);
   }
-  if (mutationRequests.length !== mutationCount) throw new Error("missing customerId triggered Advisor, draft, or Action Log mutation");
+  if (mutationRequests.length !== mutationCount) throw new Error("canonical context resolution triggered Advisor, draft, or Action Log mutation");
 
   await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=not-a-customer`, { waitUntil: "networkidle" });
-  await page.getByTestId("invalid-customer-context").waitFor({ state: "visible", timeout: 15000 });
+  if (await expectResolvedContextConsistency(page, "bp-sales-sample") !== defaultCustomerId) throw new Error("invalid customerId did not use the explicit default fallback");
   await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=sales-lead-001`, { waitUntil: "networkidle" });
-  await page.getByTestId("invalid-customer-context").waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001" && url.searchParams.get("businessPackId") === "bp-sales-sample");
+  await expectCustomerContext(page, "sales-lead-001");
 
   await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample`, { waitUntil: "networkidle" });
-  await page.getByLabel("选择当前客户").selectOption("sales-lead-001");
+  await page.getByLabel("切换客户").selectOption("sales-lead-001");
   await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001");
   await expectCustomerContext(page, "sales-lead-001");
 }
@@ -474,7 +493,7 @@ async function main() {
       if (!request.url().endsWith("/api/battle/analyze") || request.method() !== "POST") return;
       analysisRequests.push(request.postDataJSON());
     });
-    await verifyMissingCustomerContextFailsClosed(page, mutationRequests);
+    await verifyCanonicalContextFallbacks(page, mutationRequests);
     const crossPackDraft = await page.request.post(`${baseUrl}/api/channel/draft`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-cnas-sample", customerId: "customer-deep", content: "cross pack draft must be rejected" } });
     if (crossPackDraft.status() !== 400) throw new Error(`cross-BusinessPack draft context was not rejected: ${crossPackDraft.status()}`);
     const invalidPackAnalysis = await page.request.post(`${baseUrl}/api/battle/analyze`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-invalid", customerId: "lead-001", communication: "invalid pack must not fall back" } });
@@ -633,13 +652,10 @@ async function main() {
       saveRecordRequestCustomerBindingVerified: true,
       crossBusinessPackDraftRejected: true,
       invalidBusinessPackFallbackRejected: true,
-      missingCustomerAdvisorFailsClosed: true,
-      missingCustomerSandboxFailsClosed: true,
-      missingCustomerArsenalFailsClosed: true,
-      missingCustomerActionLogFailsClosed: true,
+      missingCustomerCanonicalFallbackVerified: true,
       missingCustomerMutationCount: 0,
-      invalidCustomerFailsClosed: true,
-      crossPackCustomerFailsClosed: true,
+      invalidCustomerCanonicalFallbackVerified: true,
+      crossPackCustomerCanonicalizedFromCustomerBinding: true,
       legalCustomerSelectionPreserved: true,
       replyEditStatePreserved: true,
       dirtyReplyOverwriteGuarded: true,
