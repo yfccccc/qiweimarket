@@ -454,6 +454,36 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   return { signals, semantic, meaning, intents, evidence, confidenceHint: intents.length === 0 ? (meaning.hasActionableMeaning ? "single" : "none") : intents.length === 1 ? "single" : "combined" };
 }
 
+export type ResolvedBattleContext = {
+  state: BattleState;
+  resolvedCustomerId: string;
+  resolvedBusinessPackId: string;
+  requestedCustomerValid: boolean;
+};
+
+export async function resolveBattleContext(input: { businessPackId?: string; customerId?: string }): Promise<ResolvedBattleContext> {
+  const requestedCustomerId = input.customerId?.trim() || "";
+  const requestedCustomer = requestedCustomerId
+    ? await prisma.customer.findFirst({
+        where: {
+          id: requestedCustomerId,
+          enterpriseId: DEFAULT_ENTERPRISE_ID,
+          businessPack: { enabled: true, enterpriseId: DEFAULT_ENTERPRISE_ID }
+        },
+        select: { id: true, businessPackId: true }
+      })
+    : null;
+  const resolvedBusinessPackId = requestedCustomer?.businessPackId ?? await resolveBusinessPackId(input.businessPackId);
+  const state = await getBattleState(resolvedBusinessPackId);
+  const resolvedCustomerId = requestedCustomer?.id ?? state.customers[0]?.id ?? "";
+  return {
+    state,
+    resolvedCustomerId,
+    resolvedBusinessPackId,
+    requestedCustomerValid: Boolean(requestedCustomer)
+  };
+}
+
 export function detectSalesSignals(communication: string) { return analyzeSalesSignals(communication).signals; }
 export function detectSalesIntents(communication: string) { return analyzeSalesSignals(communication).intents; }
 

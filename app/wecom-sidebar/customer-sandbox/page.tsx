@@ -1,5 +1,11 @@
 import { BattleConsole } from "@/components/battle-console";
-import { getBattleState } from "@/lib/battle-store";
+import { resolveBattleContext } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
-export default async function CustomerSandboxPage({ searchParams }: { searchParams?: { businessPackId?: string; customerId?: string } }) { await requireApplicationIdentity(); return <BattleConsole initialModule="customer" initialState={await getBattleState(searchParams?.businessPackId)} channel="wecom" customerSandboxFocus initialCustomerId={searchParams?.customerId ?? null} />; }
+export default async function CustomerSandboxPage({ searchParams }: { searchParams?: { businessPackId?: string; customerId?: string } }) {
+  await requireApplicationIdentity();
+  const context = await resolveBattleContext({ businessPackId: searchParams?.businessPackId, customerId: searchParams?.customerId });
+  if (searchParams?.businessPackId !== context.resolvedBusinessPackId || searchParams?.customerId !== context.resolvedCustomerId) redirect(`/wecom-sidebar/customer-sandbox?businessPackId=${encodeURIComponent(context.resolvedBusinessPackId)}&customerId=${encodeURIComponent(context.resolvedCustomerId)}`);
+  return <BattleConsole initialModule="customer" initialState={context.state} channel="wecom" customerSandboxFocus initialCustomerId={context.resolvedCustomerId} />;
+}

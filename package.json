@@ -30,6 +30,7 @@
     "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js",
     "test:pilot-p0-factual-grounding": "node scripts/pilot-p0-factual-grounding-acceptance.js",
     "test:p0-internal-metadata": "node scripts/p0-internal-metadata-acceptance.js",
+    "test:workbench-context": "node scripts/root-workbench-context-persistence-acceptance.js",
     "test:holdout-generalization": "node scripts/holdout-generalization-acceptance.js",
     "test:generalization-metamorphic": "node scripts/generalization-metamorphic-acceptance.js",
     "test:anti-overfitting": "node scripts/anti-overfitting-acceptance.js",

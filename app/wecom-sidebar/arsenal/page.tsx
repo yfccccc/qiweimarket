@@ -1,5 +1,11 @@
 import { BattleConsole } from "@/components/battle-console";
-import { getBattleState } from "@/lib/battle-store";
+import { resolveBattleContext } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
-export default async function ArsenalPage({ searchParams }: { searchParams?: { businessPackId?: string; customerId?: string } }) { await requireApplicationIdentity(); return <BattleConsole initialModule="arsenal" initialState={await getBattleState(searchParams?.businessPackId)} channel="wecom" arsenalFocus initialCustomerId={searchParams?.customerId ?? null} />; }
+export default async function ArsenalPage({ searchParams }: { searchParams?: { businessPackId?: string; customerId?: string } }) {
+  await requireApplicationIdentity();
+  const context = await resolveBattleContext({ businessPackId: searchParams?.businessPackId, customerId: searchParams?.customerId });
+  if (searchParams?.businessPackId !== context.resolvedBusinessPackId || searchParams?.customerId !== context.resolvedCustomerId) redirect(`/wecom-sidebar/arsenal?businessPackId=${encodeURIComponent(context.resolvedBusinessPackId)}&customerId=${encodeURIComponent(context.resolvedCustomerId)}`);
+  return <BattleConsole initialModule="arsenal" initialState={context.state} channel="wecom" arsenalFocus initialCustomerId={context.resolvedCustomerId} />;
+}

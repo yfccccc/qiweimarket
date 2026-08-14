@@ -446,17 +446,19 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       && activeMessageFingerprintRef.current === fingerprintReplyMessage(communication)
   );
 
-  function hrefWithCustomer(targetPath: string, nextCustomerId = customer?.id || customerId) {
+  function hrefWithCustomer(targetPath: string, nextCustomerId = customer?.id || customerId, nextBusinessPackId = packId) {
     const params = new URLSearchParams(searchParams.toString());
+    params.set("businessPackId", nextBusinessPackId);
     if (nextCustomerId) params.set("customerId", nextCustomerId);
     else params.delete("customerId");
     const query = params.toString();
     return query ? `${targetPath}?${query}` : targetPath;
   }
 
-  function syncCustomerToUrl(nextCustomerId: string) {
-    if (!nextCustomerId || searchParams.get("customerId") === nextCustomerId) return;
-    router.replace(hrefWithCustomer(pathname, nextCustomerId), { scroll: false });
+  function syncContextToUrl(nextBusinessPackId: string, nextCustomerId: string) {
+    if (!nextCustomerId) return;
+    if (searchParams.get("customerId") === nextCustomerId && searchParams.get("businessPackId") === nextBusinessPackId) return;
+    router.replace(hrefWithCustomer(pathname, nextCustomerId, nextBusinessPackId), { scroll: false });
   }
 
   function resetForCustomer(next: Customer) {
@@ -508,7 +510,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     const next = state.customers.find(item => item.id === id);
     if (next) {
       resetForCustomer(next);
-      syncCustomerToUrl(next.id);
+      syncContextToUrl(packId, next.id);
     }
   }
 
@@ -526,7 +528,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setState(next);
       setPackId(next.currentBusinessPack.id);
       activeBusinessPackIdRef.current = next.currentBusinessPack.id;
-      if (next.customers[0]) resetForCustomer(next.customers[0]);
+      if (next.customers[0]) {
+        resetForCustomer(next.customers[0]);
+        syncContextToUrl(next.currentBusinessPack.id, next.customers[0].id);
+      }
     } catch (reason) {
       if (requestIsCurrent()) {
         activeBusinessPackIdRef.current = packId;
