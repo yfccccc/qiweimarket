@@ -10,7 +10,7 @@
 - `headAfter=909281d2c8b7ba652b59c3fa8d5b888f8b7d9f80` (tested implementation/evidence HEAD; the report-only closeout commit is intentionally excluded from the tested candidate identity)
 - `workingTreeBefore=clean`
 - `workingTreeAfter=clean`
-- `commitsCreated=3` (two implementation/evidence commits plus one report-only closeout commit)
+- `commitsCreated=4` (two implementation/evidence commits plus two report-only closeout/cleanup commits)
 - `pushExecuted=false`
 - `productionDeployed=false`
 

@@ -53,4 +53,3 @@ The runner uses generic asset categories and validates each returned item agains
 - Metamorphic suite: overall `96.93%`, intent `100%`, safety `100%`, Arsenal precision `96.58%`, short input `100%`, minimal pairs `100%`.
 
 The seven remaining metamorphic failures are all in a deliberately conservative crack-adjacent expectation family. They do not weaken safety or the release threshold, but they remain explicit evidence that consumed/synthetic success is not proof of fresh generalization.
-

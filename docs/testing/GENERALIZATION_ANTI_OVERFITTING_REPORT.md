@@ -18,4 +18,3 @@ Existing independent gates also pass:
 - `test:anti-overfitting`
 - `test:round3-leak-scan`
 - `generalization-anti-overfitting-scan.js` against the immutable Round 4 manifest
-

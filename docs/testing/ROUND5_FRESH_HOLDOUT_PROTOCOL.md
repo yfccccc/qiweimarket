@@ -46,4 +46,3 @@ Use `PASS / P2 / P1 / P0` without changing historical definitions. Report PASS a
 ## Release boundary
 
 Round 5 readiness for a controlled pilot requires a genuine fresh first pass meeting the formal pilot gate. Consumed regression success alone cannot set `readyForControlledTeamPilot=true` and cannot be named `GENERALIZATION_PASS`.
-
