@@ -4,13 +4,84 @@ export type Channel = "web" | "wecom";
 export type AdvisorDomain = "cnas" | "sales" | "generic_sales";
 export type SemanticPolarity = "POSITIVE" | "NEGATIVE" | "NEUTRAL" | "UNKNOWN";
 export type SemanticSpeechAct = "QUESTION" | "COMPLAINT" | "REQUEST" | "STATUS" | "PRAISE" | "OBJECTION" | "CONFIRMATION" | "FOLLOW_UP" | "UNKNOWN";
-export type SemanticBusinessSubject = "PRICE" | "DISCOUNT" | "DELIVERY" | "QUALITY" | "COLOR" | "CRACK" | "MATERIAL" | "PRODUCT" | "COMPANY_CAPABILITY" | "RESPONSIBILITY" | "WARRANTY" | "COMMITMENT" | "SERVICE" | "DECISION" | "HISTORY" | "UNKNOWN";
+export type SemanticBusinessSubject = "PRICE" | "DISCOUNT" | "PAYMENT" | "QUOTE" | "DELIVERY" | "ORDER" | "PURCHASE" | "INVENTORY" | "QUALITY" | "COLOR" | "APPEARANCE" | "CRACK" | "MATERIAL" | "PROCESS" | "PRODUCT" | "COMPANY_CAPABILITY" | "RESPONSIBILITY" | "WARRANTY" | "COMMITMENT" | "SERVICE" | "DECISION" | "HISTORY" | "UNKNOWN";
 export type SemanticTemporal = "CURRENT_CASE" | "GENERAL_POLICY" | "PAST_EVENT" | "FUTURE_EXPECTATION" | "UNSPECIFIED";
 export type SemanticConfidence = "HIGH" | "MEDIUM" | "LOW";
 export type GroundingRequirement = "CUSTOMER_CONTEXT_REQUIRED" | "APPROVED_SOURCE_REQUIRED" | "GENERAL_KNOWLEDGE_ALLOWED" | "CLARIFICATION_REQUIRED";
 export type TargetSpecificity = "SPECIFIC_TARGET" | "IMPLIED_TARGET" | "UNKNOWN_TARGET";
 export type DeliverySemantic = "URGENCY" | "CURRENT_DELIVERY_DATE" | "GENERAL_LEAD_TIME" | "DELAY_REASON" | "RESOLUTION_TIME";
 export type TrustSemantic = "TRUST_CONCERN" | "PAST_PROMISE_FULFILLMENT" | "FUTURE_GUARANTEE";
+export type MeaningUnitType =
+  | "QUESTION"
+  | "REQUEST"
+  | "OBJECTION"
+  | "CONSTRAINT"
+  | "PREFERENCE"
+  | "BUSINESS_FACT"
+  | "BUSINESS_PRACTICE"
+  | "CUSTOMER_EXPERIENCE"
+  | "BUSINESS_JUDGMENT"
+  | "ECONOMIC_JUDGMENT"
+  | "RISK_CONCERN"
+  | "REJECTION"
+  | "WILLINGNESS"
+  | "TRIAL_INTENT"
+  | "STATUS"
+  | "PRAISE"
+  | "COMPLAINT"
+  | "FOLLOW_UP"
+  | "COMPARISON"
+  | "REQUIREMENT"
+  | "KNOWLEDGE_QUERY";
+export type MeaningModality = "ACTUAL_PAST" | "ACTUAL_CURRENT" | "EXPECTED_FUTURE" | "HYPOTHETICAL" | "CONDITIONAL" | "POSSIBILITY" | "UNKNOWN";
+export type MeaningSourceType = "CUSTOMER_EXPLICIT" | "CUSTOMER_REPORTED_THIRD_PARTY" | "CUSTOMER_CONTEXT" | "GENERAL_KNOWLEDGE" | "APPROVED_SOURCE";
+export type BusinessImplicationType =
+  | "PRICE_RESISTANCE"
+  | "PAYMENT_DELIVERY_MISMATCH"
+  | "SWITCHING_BARRIER"
+  | "SELF_PROCESSING_ADVANTAGE"
+  | "INVENTORY_STRATEGY"
+  | "ORDER_DEPENDENCY"
+  | "TRIAL_OPENNESS"
+  | "PRODUCT_CONSTRAINT"
+  | "QUALITY_CONTROL_PRIORITY"
+  | "AESTHETIC_PRIORITY"
+  | "AFTERSALES_RISK"
+  | "TRUST_RISK"
+  | "ECONOMIC_THRESHOLD"
+  | "CAPABILITY_GAP"
+  | "APPROVED_SOURCE_NEEDED";
+export type KnowledgeRoute = "NONE" | "GENERAL_DOMAIN_KNOWLEDGE" | "ENTERPRISE_CAPABILITY" | "CURRENT_CUSTOMER_FACT" | "HYBRID";
+
+export type MeaningUnit = {
+  id: string;
+  type: MeaningUnitType;
+  subject: SemanticBusinessSubject;
+  target: string;
+  polarity: SemanticPolarity;
+  temporal: SemanticTemporal;
+  modality: MeaningModality;
+  certainty: SemanticConfidence;
+  sourceType: MeaningSourceType;
+  textSpan: string;
+  groundingRequirement: GroundingRequirement;
+};
+
+export type BusinessImplication = {
+  type: BusinessImplicationType;
+  subject: SemanticBusinessSubject;
+  inference: true;
+  certainty: SemanticConfidence;
+  basedOnMeaningUnitIds: string[];
+};
+
+export type MeaningAnalysis = {
+  meaningUnits: MeaningUnit[];
+  businessImplications: BusinessImplication[];
+  knowledgeRoute: KnowledgeRoute;
+  missingSourceSubjects: string[];
+  hasActionableMeaning: boolean;
+};
 
 export type SalesSemanticFrame = {
   polarity: SemanticPolarity;
@@ -74,6 +145,7 @@ export type SalesIntent =
 
 export type SalesSignals = {
   semantic: SalesSemanticFrame;
+  meaning: MeaningAnalysis;
   investmentResistance: boolean;
   investmentResistanceType?: "cost" | "timing" | "necessity" | "roi";
   delayIntent: boolean;
@@ -140,6 +212,7 @@ export type SalesSignals = {
 export type SalesSignalAnalysis = {
   signals: SalesSignals;
   semantic: SalesSemanticFrame;
+  meaning: MeaningAnalysis;
   intents: SalesIntent[];
   evidence: Partial<Record<SalesIntent, string[]>>;
   confidenceHint: "none" | "single" | "combined";
@@ -178,6 +251,21 @@ export type AdvisorAnalysis = {
   secondaryIntents?: SalesIntent[];
   semanticSignals?: SalesSignals;
   semanticFrame?: SalesSemanticFrame;
+  meaningUnits?: MeaningUnit[];
+  businessImplications?: BusinessImplication[];
+  knowledgeRoute?: KnowledgeRoute;
+  missingSourceSubjects?: string[];
+  customerSandboxSignals?: {
+    customerFacts: MeaningUnit[];
+    customerPreferences: MeaningUnit[];
+    customerConstraints: MeaningUnit[];
+    customerConcerns: MeaningUnit[];
+    businessPractices: MeaningUnit[];
+    decisionSignals: MeaningUnit[];
+    relationshipSignals: MeaningUnit[];
+    analysisOnly: true;
+    persistentWriteAuthorized: false;
+  };
   approvedSourceGap?: boolean;
   signalEvidence?: SalesSignalAnalysis["evidence"];
   signalConfidenceHint?: SalesSignalAnalysis["confidenceHint"];
