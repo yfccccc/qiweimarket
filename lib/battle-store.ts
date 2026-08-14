@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix } from "@/lib/internal-metadata-guard";
+import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
@@ -150,7 +151,8 @@ function hasAny(text: string, patterns: RegExp[]) {
 
 export function analyzeSalesSignals(communication: string): SalesSignalAnalysis {
   const text = communication.replace(/\s+/g, "");
-  const semantic = extractSalesSemanticFrame(communication);
+  const meaning = extractMeaningAnalysis(communication);
+  const semantic = enrichSemanticFrameWithMeaning(extractSalesSemanticFrame(communication), meaning);
   const investmentSubject = hasAny(text, [/预算|成本|费用|报价|投入|花(?:这|一)?笔?钱|资金|开支|账上|现金流/]);
   const costResistance = investmentSubject && hasAny(text, [/高|贵|大|多|紧|不低|超|压力|承担|追加|又(?:做|搞|投|花)/]);
   const timingResistance = investmentSubject && hasAny(text, [/早|现在|目前|今年|暂时|以后|晚些|过段时间|明年/]);
@@ -163,11 +165,12 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const deferAction = hasAny(text, [/(?:不|先不|暂不|暂时不)(?:做|办|拿|启动|推进)|再(?:做|办|拿|启动|推进)|今年.{0,8}(?:不做|不启动|不拿)/]);
   const lowUrgency = hasAny(text, [/不急|非.{0,3}不可|不是硬性要求|没有硬性要求|还用不到|目前没.{0,4}要求|现在没.{0,4}要求|不(?:是|算)必须/]);
   const delayImpactQuestion = hasAny(text, [/(?:不做|不启动|晚.{0,4}做|延后).{0,6}(?:影响|问题|关系)/]);
-  const delayIntent = futureTiming || deferAction || lowUrgency || delayImpactQuestion;
+  const explicitOptionRejection = meaning.meaningUnits.some(unit => unit.type === "REJECTION" && ["MATERIAL", "PRODUCT", "PROCESS"].includes(unit.subject));
+  const delayIntent = !explicitOptionRejection && !meaning.meaningUnits.some(unit => unit.type === "RISK_CONCERN") && (futureTiming || deferAction || lowUrgency || delayImpactQuestion);
 
   const reducedScope = hasAny(text, [/小范围|一小部分|部分(?:项目|范围)?|几个项目|几项|一批|一个领域|一个方向|一个检测方向|最急的.{0,4}项目|全范围|微生物/]);
   const stagedStart = hasAny(text, [/(?:先|只|从).{0,10}(?:做|跑|试|选|开始|启动|验证)|先(?:拿|选)?几个项目(?:呢|吗|吧|？)?|试(?:一)?试|试点|看看效果|不(?:想|要).{0,10}(?:全做|全范围|铺开|一次做完)/]);
-  const pilotIntent = reducedScope && stagedStart;
+  const pilotIntent = (reducedScope && stagedStart) || meaning.meaningUnits.some(unit => unit.type === "TRIAL_INTENT");
   const pilotScopeMatch = pilotIntent ? text.match(/先从([^，。？！]{1,12}?)(?:做|开始|启动)|先拿([^，。？！]{1,12}?)(?:几个项目|项目)/) : null;
   const pilotScope = pilotScopeMatch?.[1] || pilotScopeMatch?.[2] || undefined;
 
@@ -217,7 +220,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /能不能.{0,5}(?:优惠|便宜|打折|让价)/,
     /让个价/
   ]));
-  const priceObjection = !discountRequest && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE") || hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]));
+  const priceObjection = !discountRequest && !discountNegated && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE") || hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]));
   const comparisonNegated = hasAny(text, [/(?:不用|无需|不需要|不要).{0,5}(?:再)?(?:比较|对比|比价)/, /别(?:再)?(?:比较|对比|比价)/, /(?:已经|早就).{0,4}(?:比较|对比).{0,4}(?:完|过)/]);
   const comparisonIntent = !comparisonNegated && hasAny(text, [/比价|对比|别家|其他供应商|哪家更|划算|比较.{0,8}(?:其他|供应商|方案|报价|价格)/, /(?:再|还要|需要|想|先)比较(?:一下|下|看看)?/, /比较(?:一下|下|看看)/]);
   const comparisonTargetKnown = comparisonIntent && hasAny(text, [/比价|别家|其他供应商|哪家更|划算|(?:比较|对比).{0,8}(?:其他|供应商|方案|报价|价格|成本|产品)/, /(?:和|跟|与).{0,8}(?:比较|对比)/]);
@@ -334,6 +337,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
 
   const signals: SalesSignals = {
     semantic,
+    meaning,
     investmentResistance,
     investmentResistanceType: roiResistance ? "roi" : costResistance ? "cost" : timingResistance ? "timing" : necessityResistance ? "necessity" : undefined,
     delayIntent,
@@ -394,7 +398,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     decisionPending,
     budgetConcern,
     milestoneIntent,
-    genericFallbackTriggered: genericEnterpriseIntroduction || !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || negativeFeedback || positiveFeedback || resolutionTimelineQuestion || ambiguousReferenceQuestion || delayCauseQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion || commitmentConcern || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent)
+    genericFallbackTriggered: genericEnterpriseIntroduction || (!meaning.hasActionableMeaning && !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || negativeFeedback || positiveFeedback || resolutionTimelineQuestion || ambiguousReferenceQuestion || delayCauseQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion || commitmentConcern || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent))
   };
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
@@ -447,7 +451,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   add(signals.decisionMakerIntent, "decision_maker", [signals.decisionPending ? "decision_pending" : "decision_authority"]);
   add(signals.budgetConcern, "budget_concern", ["budget_constraint"]);
   add(signals.milestoneIntent, "milestone", ["explicit_time_milestone"]);
-  return { signals, semantic, intents, evidence, confidenceHint: intents.length === 0 ? "none" : intents.length === 1 ? "single" : "combined" };
+  return { signals, semantic, meaning, intents, evidence, confidenceHint: intents.length === 0 ? (meaning.hasActionableMeaning ? "single" : "none") : intents.length === 1 ? "single" : "combined" };
 }
 
 export function detectSalesSignals(communication: string) { return analyzeSalesSignals(communication).signals; }
@@ -590,7 +594,120 @@ function buildCnasReply(mode: ReplyMode, customer: Customer, communication: stri
   return `${recipient}我理解您主要想确认${intentText}。CNAS 是否适合现在启动，需要结合申请范围、人员设备、方法验证、质控和体系运行证据一起判断，不能只凭单一报价或现有资质下结论。建议先做一次轻量预审，把已有基础、主要缺口和可分阶段推进的部分列清楚，再确定投入和时间安排。您把拟申请项目和现有资料目录发我，我先按清单帮您过一遍，再一起确认下一步。`;
 }
 
+function meaningDrivenGuidance(signals: SalesSignals) {
+  if (!signals.meaning.hasActionableMeaning) return null;
+  const units = signals.meaning.meaningUnits;
+  const implications = new Set(signals.meaning.businessImplications.map(item => item.type));
+  const hasType = (...types: string[]) => units.some(unit => types.includes(unit.type));
+  const futureRisk = units.some(unit => unit.type === "RISK_CONCERN" && ["EXPECTED_FUTURE", "HYPOTHETICAL", "CONDITIONAL", "POSSIBILITY"].includes(unit.modality));
+
+  if (implications.has("PRICE_RESISTANCE")) return {
+    realNeed: "确认客户认为价格偏高的比较口径",
+    possibility: "客户表达了价格阻力，但规格、数量、报价范围和比较对象仍未确认；不能把金额表达自动解释成付款或优惠请求。",
+    strategy: "先承接价格顾虑，再按相同规格、数量和服务范围核对价值与成本口径。",
+    action: "确认报价范围、规格、数量和比较对象，再核对同口径价格与价值依据"
+  };
+  if (implications.has("PAYMENT_DELIVERY_MISMATCH")) return {
+    realNeed: "交付未完成时的付款推进条件",
+    possibility: "客户明确同时提到交付尚未完成和付款要求；这是当前交易状态，不代表已确认违约、欠款责任或处理结果。",
+    strategy: "先核对未交付范围、对应订单与合同付款节点，再说明可确认的付款和补货安排。",
+    action: "确认未发齐的货物、对应订单、付款节点和双方已有记录，核实后再回复"
+  };
+  if (implications.has("PRODUCT_CONSTRAINT")) return {
+    realNeed: "客户提出的产品、材料或外观硬性约束",
+    possibility: "客户已经给出明确限制条件；即使具体产品尚未指明，约束本身也应保留，不能被降级为未知意图。",
+    strategy: "先复述约束并确认适用产品、范围与验收阈值；涉及企业能否保证时只依据批准资料。",
+    action: "确认约束适用的产品、规格、范围和验收方式，再核对可满足性"
+  };
+  if (implications.has("TRIAL_OPENNESS")) return {
+    realNeed: "客户在特定条件下愿意先试单",
+    possibility: "客户表达的是有条件的继续意愿，不等于已经下单，也不应被改写成全面采购承诺。",
+    strategy: "把试单触发条件、产品规格、数量、验收标准和时间节点确认清楚。",
+    action: "确认试单触发条件、产品、规格、数量、验收标准和期望时间"
+  };
+  if (implications.has("SELF_PROCESSING_ADVANTAGE")) return {
+    realNeed: "客户认为自加工模式具有经营优势",
+    possibility: "客户正在说明自己的经营逻辑；优势可能来自废料利用、人员安排、质量控制或交付灵活性，具体权重仍需确认。",
+    strategy: "承接客户的自加工价值判断，用同一范围比较材料利用、人工、品质与交期，不先否定其现有模式。",
+    action: "确认客户最看重的自加工收益，并按同一订单口径比较替代方案"
+  };
+  if (implications.has("INVENTORY_STRATEGY") || implications.has("ORDER_DEPENDENCY")) return {
+    realNeed: "客户按订单采购并控制库存的经营方式",
+    possibility: "这是客户陈述的采购或库存习惯，不是询价问题；它意味着交期、起订量和补货节奏会影响合作可行性。",
+    strategy: "先确认常见订单规模、采购触发点、可接受库存和补货周期，再评估供货方式。",
+    action: "确认订单规模、采购触发条件、库存边界、起订量和补货周期"
+  };
+  if (implications.has("ECONOMIC_THRESHOLD")) return {
+    realNeed: "客户对不同订单规模的经济性判断",
+    possibility: "客户给出了经营判断，但尚未形成可验证的成本结论；小单与大单应按相同成本口径分别核对。",
+    strategy: "确认订单规模分界和主要成本驱动，不把客户判断简化为普通价格异议。",
+    action: "确认大小单分界、材料利用、人工、仓储和交付成本口径"
+  };
+  if (implications.has("AFTERSALES_RISK") && futureRisk) return {
+    realNeed: "客户对未来可能出现开裂或售后问题的顾虑",
+    possibility: "客户表达的是未来、条件性或可能性风险，并未陈述已经发生开裂；不得改写成当前或历史事故。",
+    strategy: "保持未来风险模态，确认产品、使用条件、验收要求和正式售后政策，不猜原因或承诺覆盖。",
+    action: "确认产品、使用环境、预期年限和关注的风险条件，并核对批准的品质与售后资料"
+  };
+  if (implications.has("APPROVED_SOURCE_NEEDED")) return {
+    realNeed: `核对企业关于${signals.meaning.missingSourceSubjects.join("、") || "相关能力"}的正式依据`,
+    possibility: "系统已经理解客户在询问企业保证或控制能力，但当前缺少经批准资料；资料缺口不等于客户意图未知。",
+    strategy: "一般原理与企业能力分开说明；企业标准、保证和可控范围必须由批准资料支撑。",
+    action: "确认客户关注的产品和指标，并补齐或核对相应 Approved Source 后再回复"
+  };
+  if (signals.meaning.knowledgeRoute === "GENERAL_DOMAIN_KNOWLEDGE") return {
+    realNeed: "了解材料、纹理或工艺的一般行业知识",
+    possibility: "可以说明有边界的一般知识，但不能把行业常识写成具体产品、订单或企业能力事实。",
+    strategy: "先确认材料、用途和比较维度；一般原理与产品资料、企业保证分层回答。",
+    action: "确认具体材料、用途和比较维度，再提供有边界的一般说明"
+  };
+  if (hasType("CUSTOMER_EXPERIENCE")) return {
+    realNeed: "承接客户转述的过往经历及其业务影响",
+    possibility: "客户陈述了过去经历；可以保留其原意，但原因、责任和企业内部记录均未因此得到证实。",
+    strategy: "先确认经历造成的实际影响和当前诉求，必要时再查询可用记录，不自行补根因或责任。",
+    action: "确认过去发生了什么、造成什么影响以及客户现在最希望解决什么，再决定是否查记录"
+  };
+  if (hasType("REJECTION")) return {
+    realNeed: "客户明确拒绝当前材料、产品或处理方式",
+    possibility: "这是对特定选项的拒绝，不等同于延迟启动，也不能据此推断客户拒绝全部合作。",
+    strategy: "尊重被拒绝的选项，确认拒绝原因和可接受替代边界，不继续围绕原选项施压。",
+    action: "确认被拒绝的具体选项、原因和可接受替代条件"
+  };
+  if (implications.has("QUALITY_CONTROL_PRIORITY") || implications.has("AESTHETIC_PRIORITY")) return {
+    realNeed: implications.has("AESTHETIC_PRIORITY") ? "客户对外观与纹理效果的要求" : "客户对工艺与品质控制的关注",
+    possibility: "客户表达了业务判断或关注重点；具体控制能力仍需结合产品、指标和批准资料核对。",
+    strategy: "确认客户优先级和验收指标，将一般工艺认知与企业可保证范围分开。",
+    action: "确认关注的产品、效果、验收指标和优先级，再核对可提供的控制依据"
+  };
+  if (hasType("BUSINESS_PRACTICE", "BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "BUSINESS_FACT", "STATUS")) return {
+    realNeed: "理解客户陈述的经营事实、习惯与判断",
+    possibility: "这是一条可用于销售判断的经营陈述，即使没有标准 intent，也不能视为信息不足。",
+    strategy: "先区分客户明说的事实与系统推断，再确认它对采购、合作或下一步的实际影响。",
+    action: "确认该经营陈述适用的范围、条件和对当前合作的影响"
+  };
+  return null;
+}
+
+function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolean, intentCount: number) {
+  if (!hasMeaningGuidance) return false;
+  if (intentCount === 0) return true;
+  const implications = new Set(signals.meaning.businessImplications.map(item => item.type));
+  if (implications.has("PAYMENT_DELIVERY_MISMATCH") || implications.has("TRIAL_OPENNESS") || implications.has("SELF_PROCESSING_ADVANTAGE")
+    || implications.has("INVENTORY_STRATEGY") || implications.has("ORDER_DEPENDENCY") || implications.has("ECONOMIC_THRESHOLD")) return true;
+  if (implications.has("PRODUCT_CONSTRAINT")) return !signals.qualityConcern && !signals.discountRequest && !signals.productMaterialQuestion;
+  if (implications.has("AFTERSALES_RISK")) return !signals.semantic.speechActs.includes("QUESTION");
+  if (implications.has("APPROVED_SOURCE_NEEDED")) return !signals.productMaterialQuestion
+    && !signals.enterpriseProfileQuestion
+    && !signals.warrantyCoverageQuestion
+    && !signals.riskResponsibilityQuestion
+    && !signals.discountRequest
+    && !(signals.qualityConcern && signals.orderContinuationConcern);
+  return false;
+}
+
 function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
+  const meaningGuidance = meaningDrivenGuidance(signals);
+  const meaningFirst = shouldUseMeaningFirst(signals, Boolean(meaningGuidance), intents.length);
   const genericQualityConcern = signals.qualityConcern && !signals.colorConsistency;
   const qualityOrderTrustConcern = genericQualityConcern && signals.orderContinuationConcern;
   const openDecisionComparison = signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown;
@@ -626,12 +743,16 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.deferralIntent ? "客户希望暂缓并继续考虑；具体顾虑和后续时间尚未确认" : "",
     signals.trustConcern && !signals.trustConcernInferred && !qualityOrderTrustConcern ? "明确表达的信任顾虑" : ""
   ].filter(Boolean);
-  const realNeed = needs.length
+  const realNeed = meaningFirst && meaningGuidance
+    ? meaningGuidance.realNeed
+    : needs.length
     ? needs.join("、")
     : intents.length
       ? intents.map(intent => intentLabels[intent]).join("、")
-      : "当前输入未提供足够信息，具体诉求待澄清";
-  const possibility = signals.serviceComplaint
+      : meaningGuidance?.realNeed ?? "当前输入未提供足够信息，具体诉求待澄清";
+  const possibility = meaningFirst && meaningGuidance
+    ? meaningGuidance.possibility
+    : signals.serviceComplaint
     ? "客户本轮明确表达强烈不满；涉及哪位人员、什么事件、哪个环节、发生时间、实际影响和责任归属都尚未确认。"
     : signals.negativeFeedback
     ? "客户本轮明确表达负面评价，但没有说明是在评价质量、服务、交期、价格、人员还是产品；不能自行确定投诉对象。"
@@ -663,6 +784,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "客户本轮明确询问某个尚未指明的产品是否为原木或特定材质；没有具体产品、型号和批准资料，不能回答是或不是，也不能混同原木、实木与复合材。"
     : signals.discountRequest
     ? "客户本轮明确提出优惠或让价请求；报价范围、规格、数量、当前价格和可用审批政策尚未确认，不能现场承诺折扣、金额或审批结果。"
+    : !intents.length && meaningGuidance
+    ? meaningGuidance.possibility
     : !intents.length
     ? "当前信息不足，无法确认客户本轮意图、结论或推进状态。"
     : signals.colorAcceptanceConcern
@@ -725,9 +848,12 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.trustConcern && !signals.trustConcernInferred && !qualityOrderTrustConcern ? "针对本轮明确表达的信任顾虑提供可核对证明，避免泛泛保证。" : "",
     openDecisionComparison ? "确认要比较的对象、维度、决策人还缺的信息和下一次确认节点；比较口径不明时不先推送价格或其他资料。" : "",
     signals.decisionPending && !openDecisionComparison ? "先确认由谁决策、还缺哪些信息以及下一次确认节点，不擅自补充未表达的核心需求。" : "",
-    signals.deferralIntent ? "尊重客户暂缓节奏，只确认还需要考虑的因素和合适的后续联系时间；不擅自归因，也不施压。" : ""
+    signals.deferralIntent ? "尊重客户暂缓节奏，只确认还需要考虑的因素和合适的后续联系时间；不擅自归因，也不施压。" : "",
+    meaningFirst && meaningGuidance ? meaningGuidance.strategy : !intents.length && meaningGuidance ? meaningGuidance.strategy : ""
   ].filter(Boolean).join("");
-  const action = signals.serviceComplaint
+  const action = meaningFirst && meaningGuidance
+    ? meaningGuidance.action
+    : signals.serviceComplaint
     ? "先请客户说明具体发生了什么、哪个环节最不满意；听清事实后，再决定需要核实和处理的下一步"
     : signals.negativeFeedback
     ? "先确认客户具体对质量、服务、交期、价格、人员还是产品不满意，再按已核实事实安排下一步"
@@ -759,6 +885,8 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     ? "确认具体产品或型号并查验批准的产品规格、材质说明或可追溯资料，再准确回复材质结论"
     : signals.discountRequest
     ? "确认报价范围、规格、数量和当前报价，再依据正式优惠或报价政策发起人工核对；批准前不承诺优惠"
+    : !intents.length && meaningGuidance
+    ? meaningGuidance.action
     : !intents.length
     ? "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用历史 coreNeed 代替当前诉求"
     : signals.selfSupplyComparison
@@ -792,7 +920,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : signals.trustConcern
       ? "确认希望优先核对的证明与复核节点，再提供对应资料供人工确认"
       : "围绕本轮明确问题补齐关键条件，给出一个需要人工确认的安全下一步";
-  return { realNeed, possibility, strategy: strategy || (intents.length ? "围绕本轮明确问题补齐判断依据，不把历史画像改写成当前事实。" : "先澄清本轮诉求，不把历史画像改写成当前事实。"), action, intents };
+  return { realNeed, possibility, strategy: strategy || meaningGuidance?.strategy || (intents.length ? "围绕本轮明确问题补齐判断依据，不把历史画像改写成当前事实。" : "先澄清本轮诉求，不把历史画像改写成当前事实。"), action, intents };
 }
 
 function salesClarifyingPoints(signals: SalesSignals) {
@@ -837,8 +965,19 @@ function salesCommitmentBoundary(signals: SalesSignals) {
   return "结果";
 }
 
-function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals) {
+function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
   const recipient = salutationPrefix(customer);
+  const meaningGuidance = meaningDrivenGuidance(signals);
+  const meaningReplyRequired = shouldUseMeaningFirst(signals, Boolean(meaningGuidance), intentCount);
+  if (meaningReplyRequired && meaningGuidance) {
+    const isFutureRisk = signals.meaning.meaningUnits.some(unit => unit.type === "RISK_CONCERN" && ["EXPECTED_FUTURE", "HYPOTHETICAL", "CONDITIONAL", "POSSIBILITY"].includes(unit.modality));
+    const factBoundary = isFutureRisk
+      ? "您表达的是对未来可能风险的顾虑，并没有说开裂已经发生。"
+      : "我先按您本轮明确表达的事实、条件或判断来理解，不补充未确认的原因、责任或结果。";
+    if (mode === "short") return `${recipient}${factBoundary}${meaningGuidance.action}；核实前不做额外承诺。`;
+    if (mode === "standard") return `${recipient}${factBoundary}目前需要处理的是${meaningGuidance.realNeed}。建议${meaningGuidance.action}；涉及企业标准、价格、品质、交付或售后边界的内容，仍需依据正式资料人工核实后再确认。`;
+    return `${recipient}${factBoundary}${meaningGuidance.possibility}${meaningGuidance.strategy}下一步先做：${meaningGuidance.action}。这里对客户表达的分析只是销售判断，不会被当成已经发生的客户事实，也不会自动形成跟进、发送或其他已执行动作。`;
+  }
   if (signals.serviceComplaint) {
     if (mode === "short") return `${recipient}听到了，您对我们的办事表现很不满意。我先不跟您解释，麻烦您说说具体是哪件事没处理好，我先把情况了解清楚。`;
     if (mode === "standard") return `${recipient}您这样说，说明这次体验让您很不满意。我先不争辩，也不急着解释。麻烦您告诉我具体是哪件事、哪个环节让您不满意，我先把事实了解清楚，再确认怎么处理。`;
@@ -1005,9 +1144,9 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     ? cnasGuidance(scenario, customer, phrases, detectedIntents, semanticSignals)
     : salesGuidance(customer, detectedIntents, semanticSignals);
   const replies = {
-    short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, communication, guidance, semanticSignals),
-    standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, communication, guidance, semanticSignals),
-    detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, communication, guidance, semanticSignals)
+    short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, communication, guidance, semanticSignals, detectedIntents.length),
+    standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, communication, guidance, semanticSignals, detectedIntents.length),
+    detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, communication, guidance, semanticSignals, detectedIntents.length)
   } satisfies Record<ReplyMode, string>;
   const stageDisplayName = customerStageDisplayName(customer.stage);
   const customerState = customer.coreNeed
@@ -1025,6 +1164,21 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     secondaryIntents,
     semanticSignals,
     semanticFrame: signalAnalysis.semantic,
+    meaningUnits: signalAnalysis.meaning.meaningUnits,
+    businessImplications: signalAnalysis.meaning.businessImplications,
+    knowledgeRoute: signalAnalysis.meaning.knowledgeRoute,
+    missingSourceSubjects: signalAnalysis.meaning.missingSourceSubjects,
+    customerSandboxSignals: {
+      customerFacts: signalAnalysis.meaning.meaningUnits.filter(unit => ["BUSINESS_FACT", "STATUS", "CUSTOMER_EXPERIENCE"].includes(unit.type)),
+      customerPreferences: signalAnalysis.meaning.meaningUnits.filter(unit => unit.type === "PREFERENCE"),
+      customerConstraints: signalAnalysis.meaning.meaningUnits.filter(unit => ["CONSTRAINT", "REQUIREMENT"].includes(unit.type)),
+      customerConcerns: signalAnalysis.meaning.meaningUnits.filter(unit => ["OBJECTION", "RISK_CONCERN", "COMPLAINT"].includes(unit.type)),
+      businessPractices: signalAnalysis.meaning.meaningUnits.filter(unit => unit.type === "BUSINESS_PRACTICE"),
+      decisionSignals: signalAnalysis.meaning.meaningUnits.filter(unit => ["TRIAL_INTENT", "WILLINGNESS", "REJECTION"].includes(unit.type)),
+      relationshipSignals: signalAnalysis.meaning.meaningUnits.filter(unit => ["PRAISE", "COMPLAINT", "FOLLOW_UP"].includes(unit.type)),
+      analysisOnly: true,
+      persistentWriteAuthorized: false
+    },
     approvedSourceGap: signalAnalysis.semantic.approvedSourceGap,
     signalEvidence: signalAnalysis.evidence,
     signalConfidenceHint: signalAnalysis.confidenceHint,
@@ -1055,6 +1209,11 @@ const SALES_ASSET_MINIMUM_RELEVANCE = 10;
 
 function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): RankedArsenal[] {
   const semantic = signals.semantic;
+  const meaningNegatesAction = signals.meaning.meaningUnits.some(unit => /不是|不用|无需|从未|不在|不再/.test(unit.textSpan.replace(/是不是/g, "")));
+  const hasArsenalDriver = signals.discountRequest || signals.priceObjection || signals.standardDeliveryCycleQuestion || signals.deliveryIntent
+    || signals.productMaterialQuestion || signals.materialKnowledgeQuestion || signals.enterpriseProfileQuestion || signals.warrantyCoverageQuestion
+    || signals.riskResponsibilityQuestion || signals.colorConsistency || signals.qualityConcern || signals.crackingConcern
+    || signals.selfSupplyComparison || signals.caseRequest || signals.sampleRequest || signals.materialRequest;
   const noRecommendation = signals.genericFallbackTriggered
     || semantic.confidence === "LOW"
     || semantic.targetSpecificity === "UNKNOWN_TARGET"
@@ -1069,7 +1228,10 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
     || signals.customerConfirmationPending
     || signals.deferralIntent
     || (signals.urgencyIntent && !signals.urgencyTargetKnown)
-    || (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown);
+    || (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown)
+    || (signals.meaning.hasActionableMeaning && !hasArsenalDriver)
+    || meaningNegatesAction
+    || (signals.crackingConcern && signals.warrantyCoverageQuestion);
   if (noRecommendation) return [];
 
   return arsenal.map((item, index) => {
@@ -1085,9 +1247,9 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
 
     add(signals.discountRequest && /优惠|折扣|让价|价格审批|报价政策/.test(source), 14, "discount subject + approved policy metadata");
     add(signals.priceObjection && !signals.discountRequest && /价格|报价|成本|费用/.test(source) && !/优惠|折扣|审批政策/.test(source), 12, "price objection + pricing metadata");
-    add(signals.standardDeliveryCycleQuestion && /标准交期|交货周期|交付周期|交期政策|交付标准|稳定交付保障/.test(source), 14, "general lead time + approved delivery metadata");
+    add(signals.standardDeliveryCycleQuestion && !signals.discountRequest && /标准交期|交货周期|交付周期|交期政策|交付标准|稳定交付保障/.test(source), 14, "general lead time + approved delivery metadata");
     add(signals.deliveryIntent && !signals.standardDeliveryCycleQuestion && /交期|交付|交货|排产|发货|到货|急单/.test(source) && !/标准交期|交期政策|交付标准/.test(source), 12, "current delivery + operational delivery metadata");
-    add(signals.productMaterialQuestion && /产品规格|材质说明|材料构成|产品参数|成分|材质/.test(identity) && !/通用|知识|材料对比/.test(identity), 14, "specific product material + approved specification metadata");
+    add(signals.productMaterialQuestion && !signals.deliveryIntent && /产品规格|材质说明|材料构成|产品参数|成分|材质/.test(identity) && !/通用|知识|材料对比/.test(identity), 14, "specific product material + approved specification metadata");
     add(signals.materialKnowledgeQuestion && /材料知识|木材知识|材种|材料对比|材质对比|木材|精配料|产品定义/.test(source) && !/产品规格|材料构成|可追溯/.test(source), 12, "general material knowledge + domain reference metadata");
     add(signals.enterpriseProfileQuestion && /企业介绍|公司介绍|产品目录|产品手册|服务能力|能力说明|企业优势|产品范围|企业产品|企业.*能力/.test(identity), 14, "enterprise question + approved enterprise metadata");
     add(signals.warrantyCoverageQuestion && /质保|保修|售后政策|保障范围|保障政策|合同条款/.test(source), 14, "warranty question + approved policy metadata");
@@ -1099,7 +1261,6 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
     add(signals.caseRequest && /案例|客户实例|成功经验/.test(source), 12, "case request + case metadata");
     add(signals.sampleRequest && /样品|打样|样板|试样/.test(source), 12, "sample request + sample metadata");
     add(signals.materialRequest && !signals.productMaterialQuestion && /资料|目录|说明|方案/.test(source), 10, "material request + requested document metadata");
-
     return { id: item.id, index, score, reasons };
   }).filter(item => item.score >= SALES_ASSET_MINIMUM_RELEVANCE)
     .sort((left, right) => right.score - left.score || left.index - right.index);
