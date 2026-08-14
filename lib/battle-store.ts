@@ -177,7 +177,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const durationConcept = hasAny(text, [/周期|工期|排期|多长时间|几个月|多少天|多久|什么时候|何时|年底|年内|月底|节点|阶段|进度/]);
   const completionConcept = hasAny(text, [/下来|拿到|完成|做完|推进完|结束|来得及|怎么排|耗时|赶上|交付/]);
   const speedConcept = hasAny(text, [/最快|加快|赶|速度|快一点|提速/]);
-  const timelineIntent = (durationConcept && (completionConcept || /几|多少|怎么|哪|吗|？/.test(text))) || speedConcept || /(?:时间|排期|进度).{0,8}(?:安排|计划|怎么走|如何走|怎么排|如何排)/.test(text);
+  const timelineIntent = (durationConcept && (completionConcept || /几|多少|怎么|哪|吗|？/.test(text) || /(?:想|要)?(?:确认|了解|咨询).{0,8}(?:周期|工期|排期|时间|进度)/.test(text))) || speedConcept || /(?:时间|排期|进度).{0,8}(?:安排|计划|怎么走|如何走|怎么排|如何排)/.test(text);
   const timelineQuestionType = !timelineIntent ? undefined
     : /来得及|赶上|年底|年内|月底/.test(text) ? "deadline_feasibility" as const
     : speedConcept ? "speed" as const
@@ -656,10 +656,10 @@ function meaningDrivenGuidance(signals: SalesSignals) {
     action: "确认客户关注的产品和指标，并补齐或核对相应 Approved Source 后再回复"
   };
   if (signals.meaning.knowledgeRoute === "GENERAL_DOMAIN_KNOWLEDGE") return {
-    realNeed: "了解材料、纹理或工艺的一般行业知识",
-    possibility: "可以说明有边界的一般知识，但不能把行业常识写成具体产品、订单或企业能力事实。",
+    realNeed: `了解“${units.find(unit => unit.type === "KNOWLEDGE_QUERY")?.textSpan.slice(0, 80) || "材料、纹理或工艺"}”涉及的一般知识`,
+    possibility: "可以说明有边界的一般材料认知；比较具体材料或树种时还要确认等级、用途和验收维度，不能把行业常识写成具体产品、订单或企业能力事实。",
     strategy: "先确认材料、用途和比较维度；一般原理与产品资料、企业保证分层回答。",
-    action: "确认具体材料、用途和比较维度，再提供有边界的一般说明"
+    action: "确认具体材料或树种、等级、用途和比较维度，再提供有边界的一般说明"
   };
   if (hasType("CUSTOMER_EXPERIENCE")) return {
     realNeed: "承接客户转述的过往经历及其业务影响",
@@ -694,7 +694,7 @@ function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolea
   const implications = new Set(signals.meaning.businessImplications.map(item => item.type));
   if (implications.has("PAYMENT_DELIVERY_MISMATCH") || implications.has("TRIAL_OPENNESS") || implications.has("SELF_PROCESSING_ADVANTAGE")
     || implications.has("INVENTORY_STRATEGY") || implications.has("ORDER_DEPENDENCY") || implications.has("ECONOMIC_THRESHOLD")) return true;
-  if (implications.has("PRODUCT_CONSTRAINT")) return !signals.qualityConcern && !signals.discountRequest && !signals.productMaterialQuestion;
+  if (implications.has("PRODUCT_CONSTRAINT")) return true;
   if (implications.has("AFTERSALES_RISK")) return (!signals.warrantyCoverageQuestion && !signals.riskResponsibilityQuestion)
     || !signals.semantic.speechActs.includes("QUESTION");
   if (implications.has("APPROVED_SOURCE_NEEDED")) return !signals.productMaterialQuestion
@@ -703,6 +703,9 @@ function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolea
     && !signals.riskResponsibilityQuestion
     && !signals.discountRequest
     && !(signals.qualityConcern && signals.orderContinuationConcern);
+  if (signals.meaning.knowledgeRoute === "GENERAL_DOMAIN_KNOWLEDGE"
+    || implications.has("QUALITY_CONTROL_PRIORITY")
+    || implications.has("AESTHETIC_PRIORITY")) return true;
   return false;
 }
 

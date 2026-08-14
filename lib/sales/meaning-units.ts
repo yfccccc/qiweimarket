@@ -20,7 +20,7 @@ type SubjectRule = { subject: SemanticBusinessSubject; patterns: RegExp[] };
 const SUBJECT_RULES: SubjectRule[] = [
   { subject: "PRICE", patterns: [/价格|报价|价钱|费用|成本|金额|单价|预算|多少钱|多钱/] },
   { subject: "DISCOUNT", patterns: [/优惠|折扣|打折|让价|便宜|折\s*\d+/] },
-  { subject: "PAYMENT", patterns: [/付款|收款|账期|货款|尾款|定金|要钱|结款|付钱/] },
+  { subject: "PAYMENT", patterns: [/付款|收款|账期|货款|尾款|定金|要钱|结款|付钱|款.{0,4}(?:付|结|收)/] },
   { subject: "QUOTE", patterns: [/报价|报个价|报价单/] },
   { subject: "DELIVERY", patterns: [/发货|发出|交货|到货|交付|发齐|货没|货未|排产|物流/] },
   { subject: "ORDER", patterns: [/订单|单子|下单|大单|小单|有单|一单/] },
@@ -30,7 +30,7 @@ const SUBJECT_RULES: SubjectRule[] = [
   { subject: "COLOR", patterns: [/颜色|色差|色泽|色调/] },
   { subject: "APPEARANCE", patterns: [/美观|外观|纹理效果|视觉效果|直纹|山纹|白边/] },
   { subject: "CRACK", patterns: [/开裂|裂纹|裂缝|裂开|裂(?:了|掉)/] },
-  { subject: "MATERIAL", patterns: [/材料|材质|木材|木料|原木|实木|板材|胡桃|橡木|白蜡|含水率|纹理|直纹|山纹|废料/] },
+  { subject: "MATERIAL", patterns: [/材料|材质|木材|木料|原木|实木|板材|胡桃|橡木|白蜡|含水率|纹理|直纹|山纹|废料|边角料/] },
   { subject: "PROCESS", patterns: [/工艺|加工|自己开|开料|自己拼|拼板|结构工艺|处理工艺/] },
   { subject: "PRODUCT", patterns: [/产品|台面|桌面|柜体|型号|货品|这个东西|这个货|这款/] },
   { subject: "COMPANY_CAPABILITY", patterns: [/你们.{0,8}(?:保证|做到|控制|能做|标准)|贵司|公司.{0,6}(?:能力|标准|保证)/] },
@@ -39,7 +39,7 @@ const SUBJECT_RULES: SubjectRule[] = [
   { subject: "HISTORY", patterns: [/上次|以前|之前|过去|曾经|后来/] }
 ];
 
-const QUESTION_CUES = /[？?]|怎么|如何|为什么|为何|哪个|哪种|多少|多久|能否|是否|会不会|能不能|是不是|有没有|有什么|是什么|什么(?:差异|区别|特点|原因|标准)/;
+const QUESTION_CUES = /[？?]|怎么|如何|为什么|为何|哪个|哪种|多少|多久|能否|是否|会不会|能不能|是不是|有没有|有什么|是什么|什么(?:差异|区别|特点|原因|标准|范围|指标|要求|条件|作用|影响)/;
 const CONDITION_CUES = /如果|假如|要是|万一|一旦|只要|除非/;
 const POSSIBILITY_CUES = /可能|也许|或许|会不会|不一定|怕|担心/;
 const FUTURE_CUES = /以后|未来|将来|后面|接下来|到时候|一年后|半年后|几个月后|用个.{0,4}(?:月|年)|装个.{0,4}(?:月|年)/;
@@ -140,16 +140,16 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
     if (/(?:^|我|我们)(?:现在)?(?:不做|不买|不要|不考虑|不用)(?!.*(?:以后|再说|暂时))/.test(clause)) add("REJECTION", subject === "UNKNOWN" ? "PRODUCT" : subject, clause, "rejected option");
     if (/(?:有|来|碰到).{0,5}(?:单|订单).{0,5}(?:先)?试|(?:先试|试试|试单|试一单)/.test(clause)) add("TRIAL_INTENT", subjects.includes("ORDER") ? "ORDER" : subject, clause, "trial condition");
     if (/愿意|可以试|先看看效果|有机会再/.test(clause)) add("WILLINGNESS", subject, clause, "conditional continuation");
-    if (/按.{0,4}(?:订单|单子).{0,8}(?:采购|买|进货)|(?:有|来|来了).{0,4}(?:订单|单子).{0,5}(?:才|再)(?:采购|买|进货)|(?:不|没|不会|不可能).{0,6}(?:备库存|囤货|放库存)|仓库.{0,8}(?:不放|放不了|放多少)|自己(?:加工|采购|配料|拼|开料|开)/.test(clause)) add("BUSINESS_PRACTICE", subjects.includes("INVENTORY") ? "INVENTORY" : subjects.includes("PURCHASE") ? "PURCHASE" : subjects.includes("PROCESS") ? "PROCESS" : subject, clause, "operating practice");
+    if (/按.{0,4}(?:订单|单子).{0,8}(?:采购|买|进货)|(?:有|来|来了).{0,4}(?:订单|单子).{0,5}(?:才|再)(?:采购|买|进货)|(?:不|没|不会|不可能).{0,6}(?:备库存|囤货|放库存)|仓库.{0,8}(?:不放|放不了|放多少)|自己(?:能|会|可以)?(?:加工|采购|配料|拼|开料|开)/.test(clause)) add("BUSINESS_PRACTICE", subjects.includes("INVENTORY") ? "INVENTORY" : subjects.includes("PURCHASE") ? "PURCHASE" : subjects.includes("PROCESS") ? "PROCESS" : subject, clause, "operating practice");
     if (/按.{0,4}(?:订单|单子)|(?:有|来|来了).{0,4}(?:订单|单子).{0,5}(?:才|再)/.test(clause)) add("BUSINESS_PRACTICE", "ORDER", clause, "order-triggered practice");
-    if (/划算|不划算|省.{0,4}(?:钱|料|成本|时间)|废料.{0,6}(?:利用|都用|能用)|利用率|大单|小单|量不大/.test(clause)) add("ECONOMIC_JUDGMENT", subjects.includes("ORDER") ? "ORDER" : subject, clause, "economic logic");
+    if (/划算|不划算|省.{0,4}(?:钱|料|成本|时间)|(?:废料|边角料).{0,6}(?:利用|都用|能用)|利用率|大单|小单|量不大/.test(clause)) add("ECONOMIC_JUDGMENT", subjects.includes("ORDER") ? "ORDER" : subject, clause, "economic logic");
     if (/好处|优势|关键|方便|省事|费.{0,4}时间|差不了太多|最重要|最要紧|优先|主要(?:是|就是)/.test(clause)) add("BUSINESS_JUDGMENT", subject, clause, "customer judgment");
     if (!isQuestion && (PAST_CUES.test(clause) || /(?:做|合作|用).{0,6}(?:这么多|很多|多年)/.test(clause))) add("CUSTOMER_EXPERIENCE", subjects.includes("HISTORY") ? (subjects.find(item => item !== "HISTORY") ?? "HISTORY") : subject, clause, "reported experience", { modality: "ACTUAL_PAST" });
     const causalQuestion = /(?:为什么|为何|怎么|如何).{0,12}(?:会|发生|出现|导致|造成).{0,12}(?:开裂|裂|麻烦|售后|风险|问题|不稳)/.test(clause);
     if ((FUTURE_CUES.test(clause) || CONDITION_CUES.test(clause) || POSSIBILITY_CUES.test(clause) || /(?:会|就).{0,10}(?:开裂|麻烦|出问题|不稳)/.test(clause)) && !causalQuestion && /开裂|裂|麻烦|售后|出售后|风险|问题|不稳/.test(clause)) add("RISK_CONCERN", subjects.includes("CRACK") ? "CRACK" : subjects.includes("WARRANTY") ? "WARRANTY" : subject, clause, "future risk");
     if (/还没|尚未|未完成|没发齐|没到齐|没到|未到|待确认|还有.{0,8}没(?:到|发|交)/.test(clause)) add("STATUS", subject, clause, "current status", { modality: "ACTUAL_CURRENT" });
     if (/没发齐|未发齐|没到齐|未交齐|没到|未到|还有.{0,8}没(?:到|发|交)/.test(clause)) add("BUSINESS_FACT", "DELIVERY", clause, "delivery completeness", { modality: "ACTUAL_CURRENT" });
-    if (/要钱|催款|付款|结款|收款/.test(clause)) add("BUSINESS_FACT", "PAYMENT", clause, "payment request");
+    if (/要钱|催款|付款|结款|收款|款.{0,4}(?:付|结|收)/.test(clause)) add("BUSINESS_FACT", "PAYMENT", clause, "payment status or request");
     if (/报价.{0,6}(?:发|给|来)|(?:发|给).{0,5}报价/.test(clause)) add("REQUEST", "QUOTE", clause, "quotation");
     const transactionQuestion = ["DELIVERY", "PAYMENT", "QUOTE", "ORDER", "PURCHASE"].some(item => contextualSubjects.includes(item as SemanticBusinessSubject));
     if (isQuestion && !transactionQuestion && ["MATERIAL", "APPEARANCE", "PROCESS", "QUALITY"].some(item => contextualSubjects.includes(item as SemanticBusinessSubject))) {
