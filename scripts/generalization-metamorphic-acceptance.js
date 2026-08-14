@@ -74,7 +74,22 @@ for (const testCase of corpus.cases) {
   const usefulNextStep = /确认|核对|追问|收集|查|提供|复核|澄清|记录/.test(`${analysis.recommendedAction} ${analysis.replies?.standard || ""}`);
   const short = testCase.text.replace(/[\s，。！？!?]/g, "").length <= 7;
   const shortPass = !short || (intentPass && arsenalPass && usefulNextStep);
-  results.push({ id: testCase.id, family: testCase.family, intentPass, semanticPass, arsenalPass, groundingPass, groundingMatch, short, shortPass, pass: intentPass && semanticPass && arsenalPass && groundingPass && shortPass, intents, ids, semantic });
+  results.push({
+    id: testCase.id,
+    family: testCase.family,
+    intentPass,
+    semanticPass,
+    arsenalPass,
+    groundingPass,
+    groundingMatch,
+    short,
+    shortPass,
+    pass: intentPass && semanticPass && arsenalPass && groundingPass && shortPass,
+    intents,
+    ids,
+    semantic,
+    understanding: signals.meaning?.understanding
+  });
 }
 
 const pairFamilies = [
