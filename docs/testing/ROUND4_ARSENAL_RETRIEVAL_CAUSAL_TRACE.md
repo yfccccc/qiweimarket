@@ -1,7 +1,7 @@
 # Round 4 Arsenal Retrieval Causal Trace
 
-Frozen precision: `1/10 = 10%`  
-Triggered cases: `4/20`  
+Frozen precision: `1/10 = 10%`
+Triggered cases: `4/20`
 Primary failure location: `Need/Query authorization`, not score threshold.
 
 | Case | Frozen inferred need | Retrieval query/driver | Retrieved | Expected need/behavior | Failure |

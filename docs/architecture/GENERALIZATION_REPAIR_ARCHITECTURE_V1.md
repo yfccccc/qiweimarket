@@ -1,6 +1,6 @@
 # Generalization Repair Architecture V1
 
-Status: `APPROVED_FOR_MINIMAL_IMPLEMENTATION`  
+Status: `APPROVED_FOR_MINIMAL_IMPLEMENTATION`
 Scope: deterministic local meaning pipeline, behavior selection, fact safety, retrieval authorization. No schema or migration.
 
 ## Minimal model

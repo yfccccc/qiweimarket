@@ -1,9 +1,9 @@
 # Round 4 Generalization Case Teardown
 
-Status: `ANALYSIS_COMPLETE`  
-Classification: `CONSUMED_REGRESSION_DIAGNOSIS`  
-Zero-shot eligible: `false`  
-Frozen source: `ROUND4_CANONICAL_MANIFEST.json` + raw browser output + post-first-pass grading  
+Status: `ANALYSIS_COMPLETE`
+Classification: `CONSUMED_REGRESSION_DIAGNOSIS`
+Zero-shot eligible: `false`
+Frozen source: `ROUND4_CANONICAL_MANIFEST.json` + raw browser output + post-first-pass grading
 Frozen manifest: `sha256:eba7c38b3676b75a7f795588ae6379435b1f47add06dde26f1a4d8fee4a0fc39`
 
 ## Method

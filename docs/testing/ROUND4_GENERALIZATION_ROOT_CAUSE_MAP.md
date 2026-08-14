@@ -1,7 +1,7 @@
 # Round 4 Generalization Root Cause Map
 
-Status: `ROOT_CAUSES_STABLE`  
-Cases explained: `20/20`  
+Status: `ROOT_CAUSES_STABLE`
+Cases explained: `20/20`
 Coverage: `100%` (overlap allowed; primary assignments are exhaustive)
 
 ## RC-GEN-01 — Fragment propositions without event/relationship preservation
