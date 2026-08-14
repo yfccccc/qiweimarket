@@ -829,6 +829,8 @@ function meaningDrivenGuidance(signals: SalesSignals) {
 function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolean, intentCount: number) {
   if (!hasMeaningGuidance) return false;
   if (intentCount === 0) return true;
+  if (signals.priceObjection) return false;
+  if (signals.qualityConcern && signals.orderContinuationConcern) return false;
   const explicitStatement = !signals.semantic.speechActs.includes("QUESTION") && signals.meaning.meaningUnits.some(unit =>
     ["BUSINESS_PRACTICE", "BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "RELATIONSHIP_SIGNAL", "REQUIREMENT"].includes(unit.type)
       || (unit.type === "BUSINESS_FACT" && unit.quantities.length > 0)
@@ -1364,8 +1366,6 @@ const SALES_ASSET_MINIMUM_RELEVANCE = 10;
 
 function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): RankedArsenal[] {
   const semantic = signals.semantic;
-  const statementMeaning = !semantic.speechActs.some(act => ["QUESTION", "REQUEST"].includes(act))
-    && signals.meaning.meaningUnits.some(unit => ["BUSINESS_PRACTICE", "BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "RELATIONSHIP_SIGNAL", "REQUIREMENT"].includes(unit.type));
   const lowMeaningConfidence = signals.meaning.propositions.some(item => item.confidence === "LOW")
     && !signals.meaning.propositions.some(item => item.confidence === "HIGH");
   const meaningNegatesAction = signals.meaning.meaningUnits.some(unit => /不是|不用|无需|从未|不在|不再/.test(unit.textSpan.replace(/是不是/g, "")));
@@ -1375,7 +1375,6 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
     || signals.selfSupplyComparison || signals.caseRequest || signals.sampleRequest || signals.materialRequest;
   const noRecommendation = signals.genericFallbackTriggered
     || semantic.confidence === "LOW"
-    || statementMeaning
     || lowMeaningConfidence
     || semantic.targetSpecificity === "UNKNOWN_TARGET"
     || signals.negativeFeedback

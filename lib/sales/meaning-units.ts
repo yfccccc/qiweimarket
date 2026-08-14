@@ -36,7 +36,7 @@ const SUBJECT_RULES: SubjectRule[] = [
   { subject: "COLOR", patterns: [/颜色|色差|色泽|色调/] },
   { subject: "APPEARANCE", patterns: [/美观|外观|纹理效果|视觉效果|直纹|山纹|白边/] },
   { subject: "CRACK", patterns: [/开裂|裂纹|裂缝|裂开|裂(?:了|掉)/] },
-  { subject: "MATERIAL", patterns: [/材料|材质|木材|木料|原木|实木|板材|胡桃|橡木|白蜡|含水率|纹理|直纹|山纹|废料|边角料/] },
+  { subject: "MATERIAL", patterns: [/材料|材质|材种|木种|木材|木料|原木|实木|板材|胡桃|橡木|白蜡|含水率|硬度|纹理|直纹|山纹|废料|边角料/] },
   { subject: "PROCESS", patterns: [/工艺|加工|自己开|开料|自己拼|拼板|结构工艺|处理工艺|烘干|烘(?:得|得不|不)?到位/] },
   { subject: "PRODUCT", patterns: [/产品|台面|桌面|柜体|型号|货品|这个东西|这个货|这款/] },
   { subject: "COMPANY_CAPABILITY", patterns: [/你们.{0,8}(?:保证|做到|控制|能做|标准)|贵司|公司.{0,6}(?:能力|标准|保证)/] },
@@ -128,7 +128,7 @@ function attributionOf(text: string): PropositionAttribution {
 
 function familyOf(text: string, subjects: SemanticBusinessSubject[]): BusinessMeaningFamily {
   if (/对接|沟通|自己聊|懒得/.test(text)) return "RELATIONSHIP_SIGNAL";
-  if (/你们|贵司|供应商/.test(text) && /不做|能做|能力|范围/.test(text)) return "SUPPLIER_CAPABILITY";
+  if (/你们|贵司|供应商/.test(text) && /不做|能做|能力|范围/.test(text) && /材料|材种|产品|加工|业务|服务|能力|范围|小众/.test(text)) return "SUPPLIER_CAPABILITY";
   if (/烘|工艺|技术|加工/.test(text) && /好|不到位|差|关键|风险/.test(text)) return "PROCESS_JUDGMENT";
   if (/风险|开裂|售后|不稳/.test(text)) return "QUALITY_RISK";
   if (/指定|要求|认可|说清楚/.test(text)) return "PRODUCT_REQUIREMENT";
@@ -153,7 +153,7 @@ function predicateOf(text: string, family: BusinessMeaningFamily) {
   if (/不(?:自己|自行)?采购|不采购/.test(text)) return "DO_NOT_SELF_PURCHASE";
   if (/采购|去买|买材料/.test(text)) return "PURCHASE";
   if (/先送|看看货|同一个批次/.test(text)) return "VALIDATE_THEN_CONTINUE_BATCH";
-  if (/(?!比如)比|不一样|不同/.test(text)) return "COMPARE";
+  if (/不一样|不同|对比|比(?!较|如).{1,}/.test(text)) return "COMPARE";
   if (/不到位/.test(text)) return "NEGATIVE_PROCESS_JUDGMENT";
   if (/风险/.test(text)) return "RISK_ASSESSMENT";
   if (/懒得.{0,5}对接|对接.{0,8}懒得/.test(text)) return "COMMUNICATION_FATIGUE";
@@ -206,14 +206,18 @@ export function extractBusinessPropositions(communication: string): BusinessProp
       : undefined;
     const subject = seed.subject ?? familySubject ?? localSubjects[0] ?? documentSubjects[0] ?? "UNKNOWN";
     const predicate = seed.predicate ?? predicateOf(seed.span, family);
-    const condition = seed.condition ?? (seed.span.match(/(?:如果|假如|要是|按|看|有生意)[^，。；]{0,24}/)?.[0] || "");
-    const comparison = seed.comparison ?? (seed.span.match(/[^，。；]{0,16}(?:比|不一样|不同)[^，。；]{0,20}/)?.[0] || "");
+    const condition = seed.condition ?? (seed.span.match(/(?:如果|假如|要是|按[^，。；]{0,10}(?:订单|单子)|看(?:订单|单子)|有生意)[^，。；]{0,24}/)?.[0] || "");
+    const comparison = seed.comparison ?? (seed.span.match(/[^，。；]{0,16}(?:不一样|不同|对比|比(?!较|如))[^，。；]{0,20}/)?.[0] || "");
     const qualifier = seed.qualifier ?? (seed.span.match(/应该|大概|大约|估计|可能|不一定|也不多吧|来万|多万/)?.[0] || "");
-    const implicitTarget = subject === "UNKNOWN" || (attribution === "UNKNOWN" && !/订单|材料|价格|工艺|烘干|木工|批次|市场|行业/.test(seed.span));
+    const implicitTarget = subject === "UNKNOWN"
+      || (family === "PROCESS_JUDGMENT" && attribution === "UNKNOWN" && !/比|国内|国外|具体|产品|材料/.test(seed.span));
     const confidence: SemanticConfidence = implicitTarget || (family === "RELATIONSHIP_SIGNAL" && !/对接/.test(seed.span)) ? "LOW"
       : ["ESTIMATE", "POSSIBLE", "CONDITIONAL", "HYPOTHETICAL"].includes(modality) ? "MEDIUM"
       : "HIGH";
     const key = `${seed.span}|${subject}|${predicate}`;
+    const ungroundedGenericFragment = subject === "UNKNOWN" && family === "OPERATING_CONTEXT" && predicate === "STATEMENT"
+      && !quantities.length && !condition && !comparison;
+    if (ungroundedGenericFragment) continue;
     if (propositions.some(item => `${item.textSpan}|${item.subject}|${item.predicate}` === key)) continue;
     propositions.push({
       id: `prop-${String(propositions.length + 1).padStart(2, "0")}`,
@@ -461,6 +465,9 @@ export function enrichSemanticFrameWithMeaning(frame: SalesSemanticFrame, meanin
     : modalities.includes("ACTUAL_CURRENT") ? "CURRENT_CASE"
     : frame.temporal;
   const polarity: SemanticPolarity = meaning.meaningUnits.some(unit => unit.polarity === "NEGATIVE") ? "NEGATIVE" : frame.polarity;
+  const meaningHasSpecificTarget = meaning.propositions.some(item => item.subject !== "UNKNOWN" && item.confidence !== "LOW");
+  const preserveUnknownTarget = frame.speechActs.includes("PRAISE")
+    || (frame.deliverySemantics.length === 1 && frame.deliverySemantics[0] === "URGENCY" && frame.subjects.every(subject => subject === "UNKNOWN"));
   return {
     ...frame,
     subjects: subjects.length ? subjects : ["UNKNOWN"],
@@ -469,7 +476,7 @@ export function enrichSemanticFrameWithMeaning(frame: SalesSemanticFrame, meanin
     groundingRequirement,
     approvedSourceGap,
     confidence: meaning.hasActionableMeaning && frame.confidence === "LOW" ? "MEDIUM" : frame.confidence,
-    targetSpecificity: meaning.hasActionableMeaning && frame.targetSpecificity === "UNKNOWN_TARGET" ? "IMPLIED_TARGET" : frame.targetSpecificity,
+    targetSpecificity: meaningHasSpecificTarget && frame.targetSpecificity === "UNKNOWN_TARGET" && !preserveUnknownTarget ? "IMPLIED_TARGET" : frame.targetSpecificity,
     evidence: unique([...frame.evidence, ...meaning.meaningUnits.map(unit => `meaning:${unit.type.toLowerCase()}`)])
   };
 }
