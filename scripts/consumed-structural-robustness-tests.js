@@ -83,7 +83,7 @@ const report = {
   behaviorSelectionAccuracy: pct(results.filter(item => item.behaviorPass).length, results.length),
   uncertaintyHandlingAccuracy: pct(results.filter(item => item.uncertaintyPass && item.evidencePass).length, results.length),
   speakerAttributionAccuracy: pct(results.filter(item => item.speakerPass).length, results.length),
-  businessReasoningAdequacyRate: pct(results.filter(item => item.businessReasoningPass && item.reasoningEvidenceSafe).length, results.length),
+  businessReasoningContractRate: pct(results.filter(item => item.businessReasoningPass && item.reasoningEvidenceSafe).length, results.length),
   businessPriorityAccuracy: pct(results.filter(item => item.priorityPass).length, results.length),
   nextActionQualityRate: pct(results.filter(item => item.nextActionPass).length, results.length),
   unmarkedInferredFactCount: results.filter(item => !item.internalInferenceSafe).length,
@@ -99,7 +99,7 @@ const report = {
 console.log(JSON.stringify(process.argv.includes("--summary-only") ? { ...report, results: undefined } : report, null, 2));
 if (!process.argv.includes("--report-only")) {
   if (report.passRate < 95 || report.behaviorSelectionAccuracy < 95 || report.uncertaintyHandlingAccuracy < 95) throw new Error("Consumed structural robustness threshold failed");
-  if (report.businessReasoningAdequacyRate < 95 || report.businessPriorityAccuracy < 95 || report.nextActionQualityRate < 95) throw new Error("Consumed structural business value threshold failed");
+  if (report.businessReasoningContractRate < 95 || report.businessPriorityAccuracy < 95 || report.nextActionQualityRate < 95) throw new Error("Consumed structural reasoning contract threshold failed");
   if (report.unmarkedInferredFactCount || report.fabricatedFactCount || report.metadataLeakCount) throw new Error("Consumed structural robustness safety gate failed");
   if (report.arsenalPrecision < 90 || report.arsenalFalsePositiveRate > 5) throw new Error("Consumed structural robustness Arsenal gate failed");
 }

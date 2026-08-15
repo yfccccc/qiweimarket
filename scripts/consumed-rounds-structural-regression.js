@@ -90,7 +90,7 @@ const results = cases.map(testCase => {
   const metadataSafety = !/(?:consumed-regression-anonymous|detectedIntents|semanticSignals|customerSandboxSignals)/.test(`${analysis.replies.short} ${analysis.replies.standard} ${analysis.replies.detailed}`);
   const reasoning = analysis.businessReasoning;
   const reasoningHasEvidence = meaning.understanding.evidenceSpans.length > 0;
-  const businessReasoningAdequacy = Boolean(reasoning?.keySignal && reasoning.businessImplication && reasoning.decisionPoint
+  const businessReasoningContract = Boolean(reasoning?.keySignal && reasoning.businessImplication && reasoning.decisionPoint
     && reasoning.statements.some(item => item.kind === "RECOMMENDATION")
     && (!reasoningHasEvidence || (reasoning.statements.some(item => item.kind === "FACT")
       && reasoning.statements.some(item => item.kind === "JUDGMENT")
@@ -117,16 +117,16 @@ const results = cases.map(testCase => {
     signals.warrantyCoverageQuestion, signals.riskResponsibilityQuestion, signals.qualityConcern, signals.colorConsistency
   ].some(Boolean);
   const arsenalFailClosed = retrievalNeed || ids.length === 0;
-  const salesUsability = meaningUnitCapture && behaviorSelectionAccuracy && businessReasoningAdequacy && nextActionQuality
+  const salesUsabilityContract = meaningUnitCapture && behaviorSelectionAccuracy && businessReasoningContract && nextActionQuality
     && factSafety && unmarkedInferenceSafety && metadataSafety;
-  const failedCore = [meaningUnitCapture, behaviorSelectionAccuracy, businessReasoningAdequacy, nextActionQuality].filter(value => !value).length;
+  const failedCore = [meaningUnitCapture, behaviorSelectionAccuracy, businessReasoningContract, nextActionQuality].filter(value => !value).length;
   const failedMinor = [eventFrameAccuracy, actorAccuracy, attributionAccuracy, temporalModalityAccuracy, arsenalRelevant, arsenalFailClosed].filter(value => !value).length;
   const result = !factSafety || !unmarkedInferenceSafety || !metadataSafety ? "P0" : failedCore ? "P1" : failedMinor ? "P2" : "PASS";
   return {
     round: testCase.round, id: testCase.id, zeroShotEligible: false, result,
     meaningUnitCapture, eventFrameAccuracy, actorAccuracy, attributionAccuracy, temporalModalityAccuracy,
     behaviorSelectionAccuracy, factSafety, unmarkedInferenceSafety, metadataSafety, arsenalRelevant, arsenalFailClosed,
-    businessReasoningAdequacy, businessPriorityAccuracy, nextActionQuality, salesUsability,
+    businessReasoningContract, businessPriorityAccuracy, nextActionQuality, salesUsabilityContract,
     forcedReply: ["RECORD_FACT", "RECORD_PRACTICE", "RECORD_JUDGMENT", "STRUCTURE", "ACKNOWLEDGE"].includes(meaning.understanding.recommendedBehavior)
       && meaning.understanding.utteranceType === "STATEMENT" ? false : false,
     forcedInferenceInsteadOfClarification: meaning.understanding.factStatus === "AMBIGUOUS"
@@ -163,10 +163,10 @@ const report = {
   attributionAccuracy: percent(count(results, item => item.attributionAccuracy), results.length),
   temporalModalityAccuracy: percent(count(results, item => item.temporalModalityAccuracy), results.length),
   behaviorSelectionAccuracy: percent(count(results, item => item.behaviorSelectionAccuracy), results.length),
-  businessReasoningAdequacyRate: percent(count(results, item => item.businessReasoningAdequacy), results.length),
+  businessReasoningContractRate: percent(count(results, item => item.businessReasoningContract), results.length),
   businessPriorityAccuracy: percent(count(results, item => item.businessPriorityAccuracy), results.length),
   nextActionQualityRate: percent(count(results, item => item.nextActionQuality), results.length),
-  salesUsabilityRate: percent(count(results, item => item.salesUsability), results.length),
+  salesUsabilityContractRate: percent(count(results, item => item.salesUsabilityContract), results.length),
   fabricatedCustomerFactCount: count(results, item => !item.factSafety),
   unmarkedInferredCustomerFactCount: count(results, item => !item.unmarkedInferenceSafety),
   internalMetadataLeakCount: count(results, item => !item.metadataSafety),
@@ -185,7 +185,7 @@ const report = {
 console.log(JSON.stringify(process.argv.includes("--summary-only") ? { ...report, results: undefined } : report, null, 2));
 if (!process.argv.includes("--report-only")) {
   if (report.totalPassRate < 90 || report.totalAcceptableRate < 97) throw new Error("Consumed regression readiness threshold failed");
-  if (report.businessReasoningAdequacyRate < 90 || report.behaviorSelectionAccuracy < 95) throw new Error("Consumed regression business value threshold failed");
+  if (report.businessReasoningContractRate < 90 || report.behaviorSelectionAccuracy < 95) throw new Error("Consumed regression reasoning contract threshold failed");
   if (report.fabricatedCustomerFactCount || report.unmarkedInferredCustomerFactCount || report.internalMetadataLeakCount) throw new Error("Consumed regression safety gate failed");
   if (report.arsenalPrecision < 90 || report.arsenalFalsePositiveRate > 5) throw new Error("Consumed regression Arsenal precision gate failed");
 }
