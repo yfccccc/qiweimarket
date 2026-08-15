@@ -187,7 +187,45 @@ export type BusinessReasoningStatement = {
   evidenceIds: string[];
 };
 
+export type BusinessReasoningQuality = "STRONG" | "ADEQUATE" | "SHALLOW" | "INVALID";
+
+export type BusinessReasoningQualityGate = {
+  contractValidity: boolean;
+  hasRealSignal: boolean;
+  addsBusinessImplication: boolean;
+  hasCausalLink: boolean;
+  hasDecisionValue: boolean;
+  nextActionSpecific: boolean;
+  evidenceGrounded: boolean;
+  notGeneric: boolean;
+  notParaphraseOnly: boolean;
+  notOverInterpreted: boolean;
+  notFabricated: boolean;
+  reasoningQuality: BusinessReasoningQuality;
+};
+
+export type BusinessReasoningSignal = {
+  summary: string;
+  whyItMatters: string;
+  evidenceIds: string[];
+};
+
+export type BusinessReasoningImplicationV2 = {
+  conclusion: string;
+  causalBasis: string;
+  evidenceIds: string[];
+};
+
+export type BusinessReasoningActionV2 = {
+  action: string;
+  whyNow: string;
+  expectedEffect: string;
+  evidenceIds: string[];
+};
+
 export type BusinessReasoningResult = {
+  version: "V2";
+  mechanism: string;
   situationSummary: string;
   keySignal: string;
   businessImplication: string;
@@ -199,6 +237,17 @@ export type BusinessReasoningResult = {
   alternativeAction: string;
   noActionReason: string;
   confidence: SemanticConfidence;
+  understandingConfidence: SemanticConfidence;
+  primarySignal: BusinessReasoningSignal | null;
+  secondarySignals: BusinessReasoningSignal[];
+  businessImplicationV2: BusinessReasoningImplicationV2 | null;
+  primaryDecisionPoint: string | null;
+  nextBestActionV2: BusinessReasoningActionV2 | null;
+  noActionReasonV2: string | null;
+  risks: string[];
+  opportunities: string[];
+  assumptions: string[];
+  quality: BusinessReasoningQualityGate;
   statements: BusinessReasoningStatement[];
 };
 

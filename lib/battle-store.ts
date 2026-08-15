@@ -1400,9 +1400,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
   const businessReasoning = buildBusinessReasoning(signalAnalysis.meaning);
   const guidance = domain === "cnas"
     ? baseGuidance
-    : detectedIntents.length === 0
-      ? applyBusinessReasoningGuidance(baseGuidance, businessReasoning, signalAnalysis.meaning)
-      : baseGuidance;
+    : applyBusinessReasoningGuidance(baseGuidance, businessReasoning, signalAnalysis.meaning);
   const replies = {
     short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, communication, guidance, semanticSignals, detectedIntents.length),
     standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, communication, guidance, semanticSignals, detectedIntents.length),
