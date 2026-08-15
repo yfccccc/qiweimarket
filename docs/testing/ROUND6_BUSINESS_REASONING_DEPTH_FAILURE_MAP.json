@@ -1,0 +1,198 @@
+{
+  "status": "ROUND6_CONSUMED_REASONING_DEPTH_FAILURE_MAP_COMPLETE",
+  "classification": "CONSUMED_POST_REPAIR_ANALYSIS",
+  "zeroShotEligible": false,
+  "frozenHistoryModified": false,
+  "round6CaseCount": 20,
+  "reasoningSufficientBefore": 4,
+  "reasoningInsufficientCount": 16,
+  "primaryFailureCoverage": "16/16",
+  "primaryFailureDistribution": {
+    "R1_PARAPHRASE_ONLY": 0,
+    "R2_GENERIC_ADVICE": 0,
+    "R3_MISSED_KEY_SIGNAL": 7,
+    "R4_MISSED_CAUSAL_IMPLICATION": 6,
+    "R5_WRONG_PRIORITY": 1,
+    "R6_WEAK_DECISION_FRAME": 2,
+    "R7_WEAK_NEXT_ACTION": 0,
+    "R8_OVER_CAUTION": 0,
+    "R9_OVER_ANALYSIS": 0,
+    "R10_CONTEXT_NOT_USED": 0,
+    "R11_DOMAIN_JUDGMENT_MISSING": 0,
+    "R12_TOO_MANY_POINTS_NO_FOCUS": 0,
+    "R13_OTHER": 0
+  },
+  "topMechanisms": [
+    {
+      "mechanism": "R3_MISSED_KEY_SIGNAL",
+      "count": 7,
+      "rate": 43.75,
+      "caseIds": ["R6-02", "R6-09", "R6-11", "R6-12", "R6-15", "R6-18", "R6-20"]
+    },
+    {
+      "mechanism": "R4_MISSED_CAUSAL_IMPLICATION",
+      "count": 6,
+      "rate": 37.5,
+      "caseIds": ["R6-03", "R6-04", "R6-08", "R6-10", "R6-14", "R6-17"]
+    },
+    {
+      "mechanism": "R6_WEAK_DECISION_FRAME",
+      "count": 2,
+      "rate": 12.5,
+      "caseIds": ["R6-13", "R6-16"]
+    },
+    {
+      "mechanism": "R5_WRONG_PRIORITY",
+      "count": 1,
+      "rate": 6.25,
+      "caseIds": ["R6-19"]
+    }
+  ],
+  "topTwoCoverageRate": 81.25,
+  "cases": [
+    {
+      "caseId": "R6-02",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Selected PRODUCT plus multi-event as the signal instead of decision authority.",
+      "requiredSignal": "A specific decision maker has greater authority for a category whose reference remains unknown.",
+      "requiredCausalChain": "decision authority concentration -> contact-level persuasion is insufficient -> decision criteria must be learned",
+      "requiredDecision": "whether the opportunity has access to the real decision standard",
+      "requiredAction": "clarify the category reference and the decision maker's criteria before preparing evidence"
+    },
+    {
+      "caseId": "R6-03",
+      "primaryReasoningFailure": "R4_MISSED_CAUSAL_IMPLICATION",
+      "v1Failure": "Recognized multiple events but not that two operational defects caused relationship loss.",
+      "requiredSignal": "Non-cooperation followed repeated rework and process damage.",
+      "requiredCausalChain": "appearance/rework cost plus handling damage -> failed delivery experience -> cooperation loss",
+      "requiredDecision": "which failure mechanism must be controlled before pursuing the account again",
+      "requiredAction": "separate the two failure paths and verify the first controllable point in each"
+    },
+    {
+      "caseId": "R6-04",
+      "primaryReasoningFailure": "R4_MISSED_CAUSAL_IMPLICATION",
+      "v1Failure": "V1 emitted generic multi-event reasoning despite an explicit longer-cycle/lower-success relation.",
+      "requiredSignal": "A multi-hop quote and confirmation chain is longer than before and converts worse.",
+      "requiredCausalChain": "additional handoffs and waits -> slower response -> lower conversion",
+      "requiredDecision": "which handoff or wait should be removed first",
+      "requiredAction": "map elapsed time by handoff and remove the longest avoidable wait"
+    },
+    {
+      "caseId": "R6-08",
+      "primaryReasoningFailure": "R4_MISSED_CAUSAL_IMPLICATION",
+      "v1Failure": "Detected price events but did not connect quote delay to the fixed deadline.",
+      "requiredSignal": "A fixed delivery deadline coexists with an already delayed quote.",
+      "requiredCausalChain": "quote delay -> reduced decision and delivery buffer -> increased deadline risk",
+      "requiredDecision": "whether the opportunity still has enough executable time buffer",
+      "requiredAction": "calculate remaining decision/delivery buffer and clear the next quote blocker first"
+    },
+    {
+      "caseId": "R6-09",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Used generic operating-context reasoning instead of identifying the stated conversion gate.",
+      "requiredSignal": "Price acceptance is described as the main condition separating quote from close.",
+      "requiredCausalChain": "unacceptable price -> no close; accepted comparable price -> high close probability",
+      "requiredDecision": "whether the gap is a comparable-price issue or an uneconomic opportunity",
+      "requiredAction": "validate like-for-like price scope and the acceptable boundary before any other sales work"
+    },
+    {
+      "caseId": "R6-10",
+      "primaryReasoningFailure": "R4_MISSED_CAUSAL_IMPLICATION",
+      "v1Failure": "Did not turn long service duration independent of order value into an account-selection rule.",
+      "requiredSignal": "Small retail work consumes months of attention similar to much larger work.",
+      "requiredCausalChain": "high fixed service cost plus low value -> poor opportunity economics",
+      "requiredDecision": "whether this segment should be served at all or only under a standard low-touch model",
+      "requiredAction": "apply a channel/service-cost admission rule and default the uneconomic segment to no-action"
+    },
+    {
+      "caseId": "R6-11",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Reduced a specific proof-chain request to generic multi-event context.",
+      "requiredSignal": "The counterpart lacks familiarity and requests recurring process photos for a complete presentation trail.",
+      "requiredCausalChain": "knowledge gap -> demand for continuous proof -> trust depends on an evidence chain",
+      "requiredDecision": "whether the proof deliverable can be produced consistently and by whom",
+      "requiredAction": "define photo subject, cadence, owner, format, and completion standard"
+    },
+    {
+      "caseId": "R6-12",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Missed the combination of missing quote table and required intermediary margin.",
+      "requiredSignal": "The commercial offer is incomplete and must preserve the intermediary's margin space.",
+      "requiredCausalChain": "no complete price structure or margin room -> intermediary cannot quote sustainably -> deal stalls",
+      "requiredDecision": "what price architecture leaves viable margin while remaining sellable",
+      "requiredAction": "complete one quote table with an explicit intermediary-margin basis"
+    },
+    {
+      "caseId": "R6-13",
+      "primaryReasoningFailure": "R6_WEAK_DECISION_FRAME",
+      "v1Failure": "Did not frame organizational restructuring as a reason to suspend active investment.",
+      "requiredSignal": "Active pursuit stopped because the counterparty is restructuring.",
+      "requiredCausalChain": "organizational uncertainty -> unclear authority/timing -> low return on active pursuit",
+      "requiredDecision": "monitor with low cost or resume active pursuit",
+      "requiredAction": "set a restructuring-status review point and take no active sales action before it"
+    },
+    {
+      "caseId": "R6-14",
+      "primaryReasoningFailure": "R4_MISSED_CAUSAL_IMPLICATION",
+      "v1Failure": "Saw price/history terms but not the learned referral boundary.",
+      "requiredSignal": "Repeated referrals became unproductive because the downstream price was usually unaffordable.",
+      "requiredCausalChain": "high supplier price -> weak end-customer affordability -> wasted referral effort",
+      "requiredDecision": "which prospects meet the affordability threshold for referral",
+      "requiredAction": "screen end-customer affordability before referral and stop referrals that fail the threshold"
+    },
+    {
+      "caseId": "R6-15",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Selected product requirement while the important contrast is specification agreement versus service friction and future order loss.",
+      "requiredSignal": "The specification is accepted, but the counterpart still prefers another supplier because this supplier is troublesome.",
+      "requiredCausalChain": "no specification dispute plus poor operating experience -> orders shift for service/reliability reasons",
+      "requiredDecision": "which operating-friction point is recoverable before the next order",
+      "requiredAction": "preserve the specification agreement and isolate the concrete troublesome delivery/service step"
+    },
+    {
+      "caseId": "R6-16",
+      "primaryReasoningFailure": "R6_WEAK_DECISION_FRAME",
+      "v1Failure": "Forced a generic decision despite unresolved references and no current action requirement.",
+      "requiredSignal": "A conditional positive-use judgment is present, but actors and objects are not reliably bound.",
+      "requiredCausalChain": "insufficient reference binding -> any active recommendation would be unstable",
+      "requiredDecision": null,
+      "requiredAction": "NO_ACTION unless this judgment becomes material to a current decision; then clarify the references"
+    },
+    {
+      "caseId": "R6-17",
+      "primaryReasoningFailure": "R4_MISSED_CAUSAL_IMPLICATION",
+      "v1Failure": "Listed channels but did not identify channel-mix performance as the decision.",
+      "requiredSignal": "Leads originate from exhibitions, referrals, and direct prospecting.",
+      "requiredCausalChain": "multiple acquisition sources -> unknown relative conversion/cost -> resource allocation cannot be optimized",
+      "requiredDecision": "which source deserves more acquisition effort",
+      "requiredAction": "record source-level lead and close outcomes before reallocating effort"
+    },
+    {
+      "caseId": "R6-18",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Generic context missed a historical absolute commitment and personal guarantee.",
+      "requiredSignal": "An absolute guarantee and personal reputation pledge were made in response to a requirement.",
+      "requiredCausalChain": "unbounded promise -> expectation and liability risk -> future communication must be controlled",
+      "requiredDecision": "what was promised, under which conditions, and whether it is still active",
+      "requiredAction": "record source, scope, conditions, and current status internally; do not repeat an absolute guarantee"
+    },
+    {
+      "caseId": "R6-19",
+      "primaryReasoningFailure": "R5_WRONG_PRIORITY",
+      "v1Failure": "Visible guidance prioritizes customer dissatisfaction although the evidence is an internal low-confidence attendance forecast.",
+      "requiredSignal": "The responsible operator has low confidence in invitee attendance.",
+      "requiredCausalChain": "low attendance confidence -> event yield and outreach allocation risk",
+      "requiredDecision": "whether more invitation effort is justified by a credible attendee list",
+      "requiredAction": "treat it as an internal forecast and review list quality or historical attendance before adding effort"
+    },
+    {
+      "caseId": "R6-20",
+      "primaryReasoningFailure": "R3_MISSED_KEY_SIGNAL",
+      "v1Failure": "Visible guidance invents a commitment concern instead of reading a funnel-conversion observation.",
+      "requiredSignal": "Verbal interest and quote requests occur more often than actual closes.",
+      "requiredCausalChain": "interest/quote activity without closes -> funnel leakage -> top-of-funnel volume overstates opportunity quality",
+      "requiredDecision": "which transition loses the highest share of opportunities",
+      "requiredAction": "separate verbal interest, quote request, and close stages and measure the largest drop"
+    }
+  ]
+}
