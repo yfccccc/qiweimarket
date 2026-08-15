@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
 import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
+import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sales/business-reasoning";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
@@ -1393,9 +1394,13 @@ export function analyzeCommunication(customer: Customer, communication: string, 
   const detectedIntents = signalAnalysis.intents;
   const { primaryIntent, secondaryIntents } = prioritizeIntents(detectedIntents);
   const scenario = identifySalesScenario(communication, detectedIntents);
-  const guidance = domain === "cnas"
+  const baseGuidance = domain === "cnas"
     ? cnasGuidance(scenario, customer, phrases, detectedIntents, semanticSignals)
     : salesGuidance(customer, detectedIntents, semanticSignals);
+  const businessReasoning = buildBusinessReasoning(signalAnalysis.meaning);
+  const guidance = domain === "cnas"
+    ? baseGuidance
+    : applyBusinessReasoningGuidance(baseGuidance, businessReasoning, signalAnalysis.meaning);
   const replies = {
     short: domain === "cnas" ? buildCnasReply("short", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("short", customer, communication, guidance, semanticSignals, detectedIntents.length),
     standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, communication, guidance, semanticSignals, detectedIntents.length),
@@ -1420,6 +1425,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     propositions: signalAnalysis.meaning.propositions,
     meaningUnits: signalAnalysis.meaning.meaningUnits,
     businessImplications: signalAnalysis.meaning.businessImplications,
+    businessReasoning,
     understanding: signalAnalysis.meaning.understanding,
     knowledgeRoute: signalAnalysis.meaning.knowledgeRoute,
     missingSourceSubjects: signalAnalysis.meaning.missingSourceSubjects,

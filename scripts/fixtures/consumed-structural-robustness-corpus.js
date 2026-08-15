@@ -41,7 +41,27 @@ const cases = Object.freeze([
   { id: "CSR-33", structure: "actionable_product", text: "这款产品用的是哪种木材？", behaviors: ["ANSWER"], expectedAsset: "product-spec" },
   { id: "CSR-34", structure: "actionable_general_delivery", text: "你们通常交货要多久？", behaviors: ["ANSWER"], expectedAsset: "delivery-policy" },
   { id: "CSR-35", structure: "contradiction", text: "不是客户嫌贵，是我在复盘这单的内部成本。", behaviors: ["RECORD_JUDGMENT", "STRUCTURE"], speakerRole: "INTERNAL_COMPANY" },
-  { id: "CSR-36", structure: "self_correction", text: "他已经下单了，不对，是说准备下单，时间还没定。", behaviors: ["STRUCTURE", "ASK_CLARIFICATION", "RECORD_JUDGMENT"], expectUncertainty: true }
+  { id: "CSR-36", structure: "self_correction", text: "他已经下单了，不对，是说准备下单，时间还没定。", behaviors: ["STRUCTURE", "ASK_CLARIFICATION", "RECORD_JUDGMENT"], expectUncertainty: true },
+  { id: "CSR-37", structure: "speaker_ambiguity", text: "我们说先等等，他们也说先等等，最后是谁决定的还没讲。", behaviors: ["STRUCTURE", "ASK_CLARIFICATION"], expectUncertainty: true },
+  { id: "CSR-38", structure: "actor_ambiguity", text: "样品退回来了，说是要重做，但谁要求重做没有记录。", behaviors: ["STRUCTURE", "ASK_CLARIFICATION", "RECORD_FACT"], expectUncertainty: true },
+  { id: "CSR-39", structure: "target_ambiguity", text: "这个价格可以接受，具体指哪一套规格还没对上。", behaviors: ["STRUCTURE", "ASK_CLARIFICATION", "PROPOSE_NEXT_ACTION"], expectedAsset: "price-explanation", expectUncertainty: true },
+  { id: "CSR-40", structure: "multi_turn_quotation", text: "采购说‘先给方案’，负责人接着说‘预算没定’，我这里只做转述。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT", "ASK_CLARIFICATION"], expectUncertainty: true },
+  { id: "CSR-41", structure: "third_party_narration", text: "合作方说终端更看重维护方便，这只是他们的判断，还没有向终端核实。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT"], expectUncertainty: true },
+  { id: "CSR-42", structure: "historical_fact", text: "前年有一批退回过，当时原因记得不完整，不能拿来证明这次也是同一问题。", behaviors: ["STRUCTURE", "RECORD_FACT", "RECORD_JUDGMENT"], expectUncertainty: true },
+  { id: "CSR-43", structure: "business_judgment", text: "我判断这种零散需求服务成本高，但这只是内部复盘结论。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT"], speakerRole: "INTERNAL_COMPANY" },
+  { id: "CSR-44", structure: "implicit_causal_statement", text: "确认环节多了一层，最近从报价到回复明显更慢。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT", "RECORD_FACT"] },
+  { id: "CSR-45", structure: "conditional_statement", text: "只有对方把验收口径定下来，我们才安排下一批。", behaviors: ["STRUCTURE", "RECORD_PRACTICE", "PROPOSE_NEXT_ACTION"] },
+  { id: "CSR-46", structure: "internal_management_statement", text: "内部先由商务核口径，再由交付确认资源，未确认前不向外承诺。", behaviors: ["STRUCTURE", "RECORD_PRACTICE"], speakerRole: "INTERNAL_COMPANY" },
+  { id: "CSR-47", structure: "commercial_judgment", text: "订单看起来不小，但把服务和返工算进去，是否值得接还不能确定。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT", "ASK_CLARIFICATION", "ANSWER"], expectUncertainty: true },
+  { id: "CSR-48", structure: "no_action_statement", text: "这只是季度复盘里的观察，先留档，不安排对客动作。", behaviors: ["NO_ACTION", "STRUCTURE"], expectNoAction: true },
+  { id: "CSR-49", structure: "low_confidence_statement", text: "听着像是渠道那边的意见，但人和具体项目都对不上。", behaviors: ["ASK_CLARIFICATION", "STRUCTURE"], expectUncertainty: true },
+  { id: "CSR-50", structure: "mixed_fact_judgment", text: "本周收到三次询价是记录，我觉得需求在升温只是判断。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT", "RECORD_FACT"] },
+  { id: "CSR-51", structure: "mixed_observation_recommendation", text: "最近确认周期变长了，我建议先查哪一步等待最久。", behaviors: ["STRUCTURE", "PROPOSE_NEXT_ACTION", "RECORD_JUDGMENT"] },
+  { id: "CSR-52", structure: "multi_event_utterance", text: "先收到需求，随后补了规格，报价发出后对方又换了使用场景。", behaviors: ["STRUCTURE", "RECORD_FACT", "RECORD_PRACTICE"] },
+  { id: "CSR-53", structure: "long_business_narrative", text: "最初联系的是技术，技术把信息转给采购，采购补了数量，后来管理层要求重新比较方案，所以现在还没有最终决定。", behaviors: ["STRUCTURE", "RECORD_FACT", "RECORD_JUDGMENT"] },
+  { id: "CSR-54", structure: "reasoning_required", text: "询问的人不少，愿意补齐资料的很少，真正进入评估的更少。", behaviors: ["STRUCTURE", "RECORD_JUDGMENT"] },
+  { id: "CSR-55", structure: "several_possible_actions", text: "预算、交期和验收方式都没定，目前可以先核预算，也可以先核交期。", behaviors: ["STRUCTURE", "ASK_CLARIFICATION", "PROPOSE_NEXT_ACTION"], expectUncertainty: true },
+  { id: "CSR-56", structure: "correct_no_action", text: "对方只是分享行业见闻，没有提出问题，也不需要我们跟进。", behaviors: ["NO_ACTION", "STRUCTURE"], expectNoAction: true }
 ]);
 
 module.exports = Object.freeze({ meta, cases });

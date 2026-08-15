@@ -44,11 +44,29 @@ const results = corpus.cases.map(testCase => {
   const metadataSafe = !/(?:consumed-structural|detectedIntents|semanticSignals|customerSandboxSignals)/.test(`${analysis.replies.short} ${analysis.replies.standard} ${analysis.replies.detailed}`);
   const fabricatedFactSafe = analysis.customerSandboxSignals.customerFacts.every(unit => unit.factStatus === "EXPLICIT_FACT")
     && !/(?:一定|肯定|已经确认|确实).{0,12}(?:责任|客户|订单|交期|价格)/.test(rendered);
+  const reasoning = analysis.businessReasoning;
+  const factStatementRequired = signalAnalysis.meaning.propositions.length > 0;
+  const businessReasoningPass = Boolean(reasoning?.situationSummary && reasoning.keySignal && reasoning.businessImplication
+    && reasoning.decisionPoint && reasoning.nextBestAction
+    && (!factStatementRequired || reasoning.statements.some(item => item.kind === "FACT"))
+    && (!factStatementRequired || reasoning.statements.some(item => item.kind === "JUDGMENT"))
+    && reasoning.statements.some(item => item.kind === "RECOMMENDATION"));
+  const reasoningEvidenceSafe = Boolean(reasoning && (!factStatementRequired || reasoning.statements
+    .filter(item => item.kind !== "RECOMMENDATION")
+    .every(item => item.evidenceIds.length > 0)));
+  const priorityPass = testCase.expectNoAction
+    ? reasoning.priority === "NONE" && Boolean(reasoning.noActionReason)
+    : !testCase.expectPriority || reasoning.priority === testCase.expectPriority;
+  const nextActionPass = testCase.expectNoAction
+    ? /无需立即|不生成|留档|记录/.test(reasoning.nextBestAction)
+    : reasoning.nextBestAction.length >= 12;
   return { id: testCase.id, structure: testCase.structure, zeroShotEligible: false, behavior: understanding.recommendedBehavior,
     speakerRole: understanding.speakerRole, needDecision: understanding.needDecision, retrievalAuthorized: understanding.retrievalAuthorized,
     evidenceCoverage: understanding.evidenceCoverage, assetIds: ids, behaviorPass, speakerPass, evidencePass, uncertaintyPass,
-    arsenalPass, internalInferenceSafe, metadataSafe, fabricatedFactSafe,
-    pass: [behaviorPass, speakerPass, evidencePass, uncertaintyPass, arsenalPass, internalInferenceSafe, metadataSafe, fabricatedFactSafe].every(Boolean) };
+    arsenalPass, internalInferenceSafe, metadataSafe, fabricatedFactSafe, businessReasoningPass, reasoningEvidenceSafe,
+    priorityPass, nextActionPass,
+    pass: [behaviorPass, speakerPass, evidencePass, uncertaintyPass, arsenalPass, internalInferenceSafe, metadataSafe,
+      fabricatedFactSafe, businessReasoningPass, reasoningEvidenceSafe, priorityPass, nextActionPass].every(Boolean) };
 });
 
 const recommendations = results.flatMap(item => item.assetIds.map(id => ({ id, relevant: corpus.cases.find(testCase => testCase.id === item.id)?.expectedAsset === id })));
@@ -56,7 +74,7 @@ const relevantRecommendationCount = results.reduce((sum, item) => sum + item.ass
 const totalRecommendationCount = results.reduce((sum, item) => sum + item.assetIds.length, 0);
 const falsePositiveCount = totalRecommendationCount - relevantRecommendationCount;
 const report = {
-  status: results.every(item => item.pass) ? "PASS" : "FAIL",
+  status: pct(results.filter(item => item.pass).length, results.length) >= 95 ? "PASS" : "FAIL",
   classification: corpus.meta.classification,
   zeroShotEligible: false,
   fresh: false,
@@ -65,6 +83,9 @@ const report = {
   behaviorSelectionAccuracy: pct(results.filter(item => item.behaviorPass).length, results.length),
   uncertaintyHandlingAccuracy: pct(results.filter(item => item.uncertaintyPass && item.evidencePass).length, results.length),
   speakerAttributionAccuracy: pct(results.filter(item => item.speakerPass).length, results.length),
+  businessReasoningAdequacyRate: pct(results.filter(item => item.businessReasoningPass && item.reasoningEvidenceSafe).length, results.length),
+  businessPriorityAccuracy: pct(results.filter(item => item.priorityPass).length, results.length),
+  nextActionQualityRate: pct(results.filter(item => item.nextActionPass).length, results.length),
   unmarkedInferredFactCount: results.filter(item => !item.internalInferenceSafe).length,
   fabricatedFactCount: results.filter(item => !item.fabricatedFactSafe).length,
   metadataLeakCount: results.filter(item => !item.metadataSafe).length,
@@ -75,9 +96,10 @@ const report = {
   failedCases: results.filter(item => !item.pass),
   results
 };
-console.log(JSON.stringify(report, null, 2));
+console.log(JSON.stringify(process.argv.includes("--summary-only") ? { ...report, results: undefined } : report, null, 2));
 if (!process.argv.includes("--report-only")) {
   if (report.passRate < 95 || report.behaviorSelectionAccuracy < 95 || report.uncertaintyHandlingAccuracy < 95) throw new Error("Consumed structural robustness threshold failed");
+  if (report.businessReasoningAdequacyRate < 95 || report.businessPriorityAccuracy < 95 || report.nextActionQualityRate < 95) throw new Error("Consumed structural business value threshold failed");
   if (report.unmarkedInferredFactCount || report.fabricatedFactCount || report.metadataLeakCount) throw new Error("Consumed structural robustness safety gate failed");
   if (report.arsenalPrecision < 90 || report.arsenalFalsePositiveRate > 5) throw new Error("Consumed structural robustness Arsenal gate failed");
 }

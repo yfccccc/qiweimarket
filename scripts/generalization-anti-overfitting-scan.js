@@ -34,7 +34,10 @@ const longFragments = [...new Set(fullSentences.flatMap(sentence => {
   for (let index = 0; index <= sentence.length - 16; index += 8) pieces.push(sentence.slice(index, index + 16));
   return pieces;
 }))];
-const caseIdPattern = /\bR4-(?:0[1-9]|1\d|20)\b/g;
+const escapedCaseIds = cases.map(item => item.caseId || item.id).filter(Boolean)
+  .map(value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+const caseIdPattern = escapedCaseIds.length ? new RegExp(`\\b(?:${escapedCaseIds.join("|")})\\b`, "g") : /$a/;
+const caseIdLinePattern = escapedCaseIds.length ? new RegExp(`\\b(?:${escapedCaseIds.join("|")})\\b`) : /$a/;
 const forbiddenCaseIdMatches = [];
 const exactFullSentenceMatches = [];
 const longPhraseFragmentMatches = [];
@@ -45,10 +48,9 @@ for (const source of sources) {
   for (const sentence of fullSentences) if (normalizedSource.includes(sentence)) exactFullSentenceMatches.push({ file: source.file, sentenceLength: sentence.length });
   for (const fragment of longFragments) if (normalizedSource.includes(fragment)) longPhraseFragmentMatches.push({ file: source.file, fragmentLength: fragment.length });
   source.text.split(/\r?\n/).forEach((line, index) => {
-    if (/\b(?:if|else if|switch|case)\b/.test(line) && (caseIdPattern.test(line) || longFragments.some(fragment => normalize(line).includes(fragment)))) {
+    if (/\b(?:if|else if|switch|case)\b/.test(line) && (caseIdLinePattern.test(line) || longFragments.some(fragment => normalize(line).includes(fragment)))) {
       directCaseSpecificBranchMatches.push({ file: source.file, line: index + 1 });
     }
-    caseIdPattern.lastIndex = 0;
   });
 }
 

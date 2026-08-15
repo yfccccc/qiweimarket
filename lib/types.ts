@@ -181,6 +181,27 @@ export type MeaningAnalysis = {
   hasActionableMeaning: boolean;
 };
 
+export type BusinessReasoningStatement = {
+  kind: "FACT" | "JUDGMENT" | "RECOMMENDATION";
+  text: string;
+  evidenceIds: string[];
+};
+
+export type BusinessReasoningResult = {
+  situationSummary: string;
+  keySignal: string;
+  businessImplication: string;
+  risk: string;
+  opportunity: string;
+  decisionPoint: string;
+  priority: "HIGH" | "MEDIUM" | "LOW" | "NONE";
+  nextBestAction: string;
+  alternativeAction: string;
+  noActionReason: string;
+  confidence: SemanticConfidence;
+  statements: BusinessReasoningStatement[];
+};
+
 export type SalesSemanticFrame = {
   polarity: SemanticPolarity;
   speechActs: SemanticSpeechAct[];
@@ -352,6 +373,7 @@ export type AdvisorAnalysis = {
   meaningUnits?: MeaningUnit[];
   propositions?: BusinessProposition[];
   businessImplications?: BusinessImplication[];
+  businessReasoning?: BusinessReasoningResult;
   understanding?: UtteranceUnderstanding;
   knowledgeRoute?: KnowledgeRoute;
   missingSourceSubjects?: string[];
