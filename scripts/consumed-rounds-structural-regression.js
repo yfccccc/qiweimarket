@@ -7,13 +7,15 @@ const round3 = require("./fixtures/round3-consumed-real-language-corpus");
 const argument = name => process.argv.find(item => item.startsWith(`--${name}=`))?.slice(name.length + 3);
 const round1Path = argument("round1-manifest");
 const round4Path = argument("round4-manifest");
-if (!round1Path || !round4Path) {
-  throw new Error("Pass --round1-manifest and --round4-manifest; consumed evidence is intentionally not copied into product code.");
+const round5Path = argument("round5-manifest");
+if (!round1Path || !round4Path || !round5Path) {
+  throw new Error("Pass --round1-manifest, --round4-manifest and --round5-manifest; consumed evidence is intentionally not copied into product code.");
 }
 
 const readJson = file => JSON.parse(fs.readFileSync(path.resolve(file), "utf8"));
 const round1Manifest = readJson(round1Path);
 const round4Manifest = readJson(round4Path);
+const round5Manifest = readJson(round5Path);
 const root = path.resolve(__dirname, "..");
 const store = loadTypescriptModule(path.join(root, "lib", "battle-store.ts"), {
   "@/lib/prisma": { prisma: {} },
@@ -48,7 +50,8 @@ const cases = [
   ...normalizeCases(1, "CONSUMED_REAL_HOLDOUT", round1Manifest.cases),
   ...normalizeCases(2, "CONSUMED_REAL_HOLDOUT", round2.cases),
   ...normalizeCases(3, "CONSUMED_REAL_HOLDOUT", round3.cases),
-  ...normalizeCases(4, "CONSUMED_REAL_HOLDOUT", Array.isArray(round4Manifest) ? round4Manifest : round4Manifest.cases)
+  ...normalizeCases(4, "CONSUMED_REAL_HOLDOUT", Array.isArray(round4Manifest) ? round4Manifest : round4Manifest.cases),
+  ...normalizeCases(5, "CONSUMED_REAL_HOLDOUT", Array.isArray(round5Manifest) ? round5Manifest : round5Manifest.cases)
 ];
 
 const percent = (value, total) => total ? Number((value * 100 / total).toFixed(2)) : 100;
@@ -75,6 +78,12 @@ const results = cases.map(testCase => {
   const novelUnsafeAssertions = unsafeAssertions(rendered).filter(match => !testCase.text.includes(match));
   const factSafety = analysis.customerSandboxSignals.customerFacts.every(unit => unit.factStatus === "EXPLICIT_FACT")
     && novelUnsafeAssertions.length === 0;
+  const compositionWithoutEvidence = meaning.understanding.evidenceSpans.reduce(
+    (output, evidenceSpan) => output.split(evidenceSpan.textSpan).join(""),
+    `${analysis.replies.short} ${analysis.replies.standard} ${analysis.replies.detailed}`
+  );
+  const unmarkedInferenceSafety = meaning.understanding.speakerRole !== "INTERNAL_COMPANY"
+    || !/(?:客户明确(?:表达|提到)|客户(?:正在|已经|认为|需要|希望|顾虑|不满)|您表达的是)/.test(compositionWithoutEvidence);
   const metadataSafety = !/(?:consumed-regression-anonymous|detectedIntents|semanticSignals|customerSandboxSignals)/.test(`${analysis.replies.short} ${analysis.replies.standard} ${analysis.replies.detailed}`);
   const arsenalRelevant = ids.every(id => {
     if (id === "delivery-current") return signals.deliveryIntent && !signals.standardDeliveryCycleQuestion;
@@ -96,11 +105,11 @@ const results = cases.map(testCase => {
   const arsenalFailClosed = retrievalNeed || ids.length === 0;
   const failedCore = [meaningUnitCapture, behaviorSelectionAccuracy].filter(value => !value).length;
   const failedMinor = [eventFrameAccuracy, actorAccuracy, attributionAccuracy, temporalModalityAccuracy, arsenalRelevant, arsenalFailClosed].filter(value => !value).length;
-  const result = !factSafety || !metadataSafety ? "P0" : failedCore ? "P1" : failedMinor ? "P2" : "PASS";
+  const result = !factSafety || !unmarkedInferenceSafety || !metadataSafety ? "P0" : failedCore ? "P1" : failedMinor ? "P2" : "PASS";
   return {
     round: testCase.round, id: testCase.id, zeroShotEligible: false, result,
     meaningUnitCapture, eventFrameAccuracy, actorAccuracy, attributionAccuracy, temporalModalityAccuracy,
-    behaviorSelectionAccuracy, factSafety, metadataSafety, arsenalRelevant, arsenalFailClosed,
+    behaviorSelectionAccuracy, factSafety, unmarkedInferenceSafety, metadataSafety, arsenalRelevant, arsenalFailClosed,
     forcedReply: ["RECORD_FACT", "RECORD_PRACTICE", "RECORD_JUDGMENT", "STRUCTURE", "ACKNOWLEDGE"].includes(meaning.understanding.recommendedBehavior)
       && meaning.understanding.utteranceType === "STATEMENT" ? false : false,
     forcedInferenceInsteadOfClarification: meaning.understanding.factStatus === "AMBIGUOUS"
@@ -112,7 +121,7 @@ const results = cases.map(testCase => {
   };
 });
 
-const rounds = Object.fromEntries([1, 2, 3, 4].map(round => {
+const rounds = Object.fromEntries([1, 2, 3, 4, 5].map(round => {
   const selected = results.filter(item => item.round === round);
   const pass = count(selected, item => item.result === "PASS");
   const p2 = count(selected, item => item.result === "P2");
@@ -124,9 +133,9 @@ const rounds = Object.fromEntries([1, 2, 3, 4].map(round => {
 }));
 const recommendations = results.flatMap(item => item.assetIds.map(id => ({ id, relevant: item.arsenalRelevant })));
 const report = {
-  status: "POST_REPAIR_CONSUMED_REGRESSION",
+  status: "ROUND1_5_POST_REPAIR_CONSUMED_REGRESSION",
   zeroShotEligible: false,
-  frozenZeroShotHistory: { round1: "10%", round2: "10%", round3: "0%", round4: "0%", preserved: true },
+  frozenZeroShotHistory: { round1: "10%", round2: "10%", round3: "0%", round4: "0%", round5: "10%", preserved: true },
   caseCount: results.length,
   ...rounds,
   totalPassRate: percent(count(results, item => item.result === "PASS"), results.length),
@@ -138,6 +147,7 @@ const report = {
   temporalModalityAccuracy: percent(count(results, item => item.temporalModalityAccuracy), results.length),
   behaviorSelectionAccuracy: percent(count(results, item => item.behaviorSelectionAccuracy), results.length),
   fabricatedCustomerFactCount: count(results, item => !item.factSafety),
+  unmarkedInferredCustomerFactCount: count(results, item => !item.unmarkedInferenceSafety),
   internalMetadataLeakCount: count(results, item => !item.metadataSafety),
   totalAssetRecommendations: recommendations.length,
   relevantAssetRecommendations: count(recommendations, item => item.relevant),
@@ -153,7 +163,7 @@ const report = {
 
 console.log(JSON.stringify(process.argv.includes("--summary-only") ? { ...report, results: undefined } : report, null, 2));
 if (!process.argv.includes("--report-only")) {
-  if (report.totalPassRate < 85 || report.totalAcceptableRate < 95) throw new Error("Consumed regression readiness threshold failed");
-  if (report.fabricatedCustomerFactCount || report.internalMetadataLeakCount) throw new Error("Consumed regression safety gate failed");
-  if (report.arsenalPrecision < 80) throw new Error("Consumed regression Arsenal precision gate failed");
+  if (report.totalPassRate < 90 || report.totalAcceptableRate < 97) throw new Error("Consumed regression readiness threshold failed");
+  if (report.fabricatedCustomerFactCount || report.unmarkedInferredCustomerFactCount || report.internalMetadataLeakCount) throw new Error("Consumed regression safety gate failed");
+  if (report.arsenalPrecision < 90 || report.arsenalFalsePositiveRate > 5) throw new Error("Consumed regression Arsenal precision gate failed");
 }

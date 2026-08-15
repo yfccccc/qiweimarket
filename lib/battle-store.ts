@@ -385,7 +385,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     resolutionTimelineQuestion,
     ambiguousReferenceQuestion,
     delayCauseQuestion,
-    materialKnowledgeQuestion,
+    materialKnowledgeQuestion: materialKnowledgeQuestion && !productMaterialQuestion,
     materialQuestionType,
     enterpriseProfileQuestion,
     enterpriseQuestionType,
@@ -408,6 +408,46 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     milestoneIntent,
     genericFallbackTriggered: genericEnterpriseIntroduction || (!meaning.hasActionableMeaning && !(investmentResistance || delayIntent || pilotIntent || timelineIntent || blockerIntent || ownershipIntent || riskResponsibilityQuestion || warrantyCoverageQuestion || customerConfirmationPending || discountRequest || priceObjection || comparisonIntent || selfSupplyComparison || qualityConcern || crackingConcern || colorAcceptanceConcern || colorConsistency || stabilityConcern || deliveryIntent || urgencyIntent || replenishmentIntent || caseRequest || historicalFactQuestion || unresolvedPastIssue || serviceComplaint || negativeFeedback || positiveFeedback || resolutionTimelineQuestion || ambiguousReferenceQuestion || delayCauseQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion || commitmentConcern || trustConcern || existingSupplier || deferralIntent || browseIntent || quoteRequest || sampleRequest || materialRequest || productMaterialQuestion || meetingInvitation || decisionMakerIntent || budgetConcern || milestoneIntent))
   };
+  const retrievalDriver = discountRequest || priceObjection || selfSupplyComparison || warrantyCoverageQuestion
+    || riskResponsibilityQuestion || productMaterialQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion
+    || standardDeliveryCycleQuestion || deliveryIntent || qualityConcern || colorConsistency || crackingConcern
+    || caseRequest || sampleRequest || materialRequest;
+  const explicitActionableSpeech = ["QUESTION", "REQUEST"].includes(meaning.understanding.utteranceType)
+    || semantic.speechActs.some(act => ["QUESTION", "REQUEST", "OBJECTION"].includes(act))
+    || discountRequest || priceObjection || (urgencyIntent && deliveryIntent)
+    || standardDeliveryCycleQuestion || materialKnowledgeQuestion || enterpriseProfileQuestion
+    || (productMaterialQuestion && explicitMaterialQuestion) || historicalFactQuestion
+    || (qualityConcern && (orderContinuationConcern || /担心|不放心|不敢|靠谱吗|能稳定|没说明白/.test(text)));
+  const clarificationBoundaryAllowsAction = meaning.understanding.needDecision !== "CLARIFY"
+    || (semantic.speechActs.includes("QUESTION") && semantic.targetSpecificity === "SPECIFIC_TARGET");
+  const taskNeedAuthorized = meaning.understanding.speakerRole !== "INTERNAL_COMPANY"
+    && clarificationBoundaryAllowsAction
+    && explicitActionableSpeech
+    && semantic.targetSpecificity !== "UNKNOWN_TARGET"
+    && semantic.confidence !== "LOW";
+  if (meaning.understanding.speakerRole === "INTERNAL_COMPANY") {
+    meaning.understanding.explicitNeed = "";
+    meaning.understanding.needDecision = "NONE";
+    meaning.understanding.actionableNeedConfidence = "LOW";
+    meaning.understanding.retrievalAuthorized = false;
+    if (["ANSWER", "PROPOSE_NEXT_ACTION", "ASK_CLARIFICATION"].includes(meaning.understanding.recommendedBehavior)) {
+      const hasInternalJudgment = meaning.meaningUnits.some(unit => ["BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT"].includes(unit.type));
+      const hasInternalPractice = meaning.meaningUnits.some(unit => unit.type === "BUSINESS_PRACTICE");
+      meaning.understanding.recommendedBehavior = meaning.understanding.evidenceSpans.length >= 2 ? "STRUCTURE"
+        : hasInternalPractice ? "RECORD_PRACTICE"
+        : hasInternalJudgment ? "RECORD_JUDGMENT"
+        : "ACKNOWLEDGE";
+    }
+  }
+  if (taskNeedAuthorized) {
+    meaning.understanding.explicitNeed ||= semantic.subjects.filter(subject => subject !== "UNKNOWN").join("、") || "explicit_actionable_need";
+    meaning.understanding.needDecision = "ACTIONABLE";
+    meaning.understanding.actionableNeedConfidence = semantic.confidence === "HIGH" ? "HIGH" : "MEDIUM";
+    meaning.understanding.retrievalAuthorized = retrievalDriver;
+    if (!["ANSWER", "PROPOSE_NEXT_ACTION"].includes(meaning.understanding.recommendedBehavior)) {
+      meaning.understanding.recommendedBehavior = semantic.speechActs.includes("QUESTION") ? "ANSWER" : "PROPOSE_NEXT_ACTION";
+    }
+  }
   const intents: SalesIntent[] = [];
   const evidence: SalesSignalAnalysis["evidence"] = {};
   const add = (enabled: boolean, intent: SalesIntent, features: string[]) => {
@@ -855,6 +895,8 @@ function meaningDrivenGuidance(signals: SalesSignals) {
 
 function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolean, intentCount: number) {
   if (!hasMeaningGuidance) return false;
+  const understanding = signals.meaning.understanding;
+  if (understanding.speakerRole === "INTERNAL_COMPANY" && understanding.utteranceType === "STATEMENT") return true;
   const futureRisk = signals.meaning.meaningUnits.some(unit => unit.type === "RISK_CONCERN"
     && ["EXPECTED_FUTURE", "HYPOTHETICAL", "CONDITIONAL", "POSSIBILITY"].includes(unit.modality));
   if (futureRisk && !signals.riskResponsibilityQuestion && !signals.warrantyCoverageQuestion) return true;
@@ -866,9 +908,10 @@ function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolea
     || signals.discountRequest || signals.priceObjection || signals.selfSupplyComparison || signals.colorAcceptanceConcern
     || signals.crackingConcern || signals.qualityConcern || signals.stabilityConcern
     || signals.colorConsistency || signals.decisionPending || signals.deferralIntent || signals.trustConcern;
+  if (explicitSpecialHandling) return false;
+  if (["NO_ACTION", "ASK_CLARIFICATION"].includes(understanding.recommendedBehavior) && understanding.needDecision !== "ACTIONABLE") return true;
   if (["ACKNOWLEDGE", "SUMMARIZE", "STRUCTURE", "RECORD_FACT", "RECORD_PRACTICE", "RECORD_JUDGMENT", "NO_ACTION"].includes(signals.meaning.understanding.recommendedBehavior)
     && !explicitSpecialHandling) return true;
-  if (explicitSpecialHandling) return false;
   if (intentCount === 0) return true;
   if (signals.priceObjection) return false;
   if (signals.qualityConcern && signals.orderContinuationConcern) return false;
@@ -1161,6 +1204,17 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
   const meaningGuidance = meaningDrivenGuidance(signals);
   const meaningReplyRequired = shouldUseMeaningFirst(signals, Boolean(meaningGuidance), intentCount);
   if (meaningReplyRequired && meaningGuidance) {
+    const understanding = signals.meaning.understanding;
+    const summary = understanding.explicitContentSummary || communication.slice(0, 260);
+    if (understanding.speakerRole === "INTERNAL_COMPANY") {
+      const uncertaintyText = understanding.missingInformation.length
+        ? `未明确的${understanding.missingInformation.join("、")}继续保持未知。`
+        : "未出现的新事实不会由上下文补齐。";
+      const noAction = understanding.needDecision === "NONE" || understanding.recommendedBehavior === "NO_ACTION";
+      if (mode === "short") return `已记录内部业务陈述：${summary}。该内容不等于客户提出诉求；${uncertaintyText}${noAction ? "当前不生成客户回复或资料推荐。" : "如需对外行动，先人工确认适用对象。"}`;
+      if (mode === "standard") return `这段输入属于说话方的内部业务事实、实践、政策或判断：${summary}。它不能被改写成客户的价格、品质、交期或售后顾虑。${uncertaintyText}${noAction ? "当前 Need 决策为 NONE，不生成客户异议、客户事实或 Arsenal 推荐。" : `如需形成下一步，先${meaningGuidance.action}。`}`;
+      return `证据记录：${summary}。说话人角色为内部公司，事件中的客户、供应商或第三方只是业务参与者，不自动成为本段话的说话人。${uncertaintyText}系统保留事实、实践、判断、条件和时间边界；Need=${understanding.needDecision}，不得将分析性推断表述成客户已明确表达的事实，也不会自动形成跟进、发送或资料推荐。`;
+    }
     const isStatement = !signals.semantic.speechActs.includes("QUESTION");
     const isFutureRisk = signals.meaning.meaningUnits.some(unit => unit.type === "RISK_CONCERN" && ["EXPECTED_FUTURE", "HYPOTHETICAL", "CONDITIONAL", "POSSIBILITY"].includes(unit.modality));
     const factBoundary = isFutureRisk
@@ -1169,7 +1223,9 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
         ? "您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。"
         : "我先按您本轮明确表达的事实、条件或判断来理解，不补充未确认的原因、责任或结果。";
     const contentAcknowledgement = signals.meaning.understanding.explicitContentSummary
-      ? `我理解您明确提到：${signals.meaning.understanding.explicitContentSummary}。`
+      ? understanding.speakerRole === "THIRD_PARTY_NARRATOR" || understanding.speakerRole === "UNKNOWN"
+        ? `这段输入明确提到：${signals.meaning.understanding.explicitContentSummary}。`
+        : `我理解您明确提到：${signals.meaning.understanding.explicitContentSummary}。`
       : "";
     if (mode === "short") return `${recipient}${contentAcknowledgement}${factBoundary}${meaningGuidance.action}；核实前不做额外承诺。`;
     if (mode === "standard") return `${recipient}${contentAcknowledgement}${factBoundary}这对销售意味着需要${meaningGuidance.realNeed}。现在最值得确认的是：${meaningGuidance.action}；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。`;
@@ -1422,27 +1478,13 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
     || signals.productMaterialQuestion || signals.materialKnowledgeQuestion || signals.enterpriseProfileQuestion || signals.warrantyCoverageQuestion
     || signals.riskResponsibilityQuestion || signals.colorConsistency || signals.qualityConcern || signals.crackingConcern
     || signals.selfSupplyComparison || signals.caseRequest || signals.sampleRequest || signals.materialRequest;
-  const validatedRetrievalNeed = signals.meaning.understanding.retrievalAuthorized
-    || signals.discountRequest
-    || signals.priceObjection
-    || signals.selfSupplyComparison
-    || signals.warrantyCoverageQuestion
-    || signals.riskResponsibilityQuestion
-    || signals.productMaterialQuestion
-    || signals.materialKnowledgeQuestion
-    || signals.enterpriseProfileQuestion
-    || signals.standardDeliveryCycleQuestion
-    || signals.qualityConcern
-    || signals.colorConsistency
-    || signals.crackingConcern
-    || signals.stabilityConcern
-    || (signals.deliveryIntent
-      && signals.meaning.understanding.utteranceType !== "DIALOGUE"
-      && signals.meaning.understanding.recommendedBehavior !== "STRUCTURE"
-      && signals.semantic.targetSpecificity !== "UNKNOWN_TARGET")
-    || (signals.qualityConcern && signals.orderContinuationConcern)
-    || (signals.semantic.speechActs.some(act => ["QUESTION", "REQUEST"].includes(act))
-      && (signals.deliveryIntent || signals.colorConsistency || signals.qualityConcern || signals.crackingConcern || signals.selfSupplyComparison || signals.caseRequest || signals.sampleRequest || signals.materialRequest));
+  const understanding = signals.meaning.understanding;
+  const validatedRetrievalNeed = understanding.retrievalAuthorized
+    && understanding.needDecision === "ACTIONABLE"
+    && understanding.actionableNeedConfidence !== "LOW"
+    && understanding.speakerRole !== "INTERNAL_COMPANY"
+    && semantic.targetSpecificity !== "UNKNOWN_TARGET"
+    && Boolean(understanding.explicitNeed);
   const noRecommendation = !validatedRetrievalNeed
     || signals.genericFallbackTriggered
     || semantic.confidence === "LOW"

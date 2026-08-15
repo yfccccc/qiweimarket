@@ -34,6 +34,7 @@
     "test:workbench-context": "node scripts/root-workbench-context-persistence-acceptance.js",
     "test:holdout-generalization": "node scripts/holdout-generalization-acceptance.js",
     "test:generalization-metamorphic": "node scripts/generalization-metamorphic-acceptance.js",
+    "test:consumed-structural-robustness": "node scripts/consumed-structural-robustness-tests.js",
     "test:anti-overfitting": "node scripts/anti-overfitting-acceptance.js",
     "test:real-language-regression": "node scripts/real-language-regression-acceptance.js",
     "test:round3-post-repair": "node scripts/round3-post-repair-real-language-acceptance.js",

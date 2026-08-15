@@ -24,6 +24,7 @@ const gates = [
   { category: "HOLDOUT GENERALIZATION", command: npm, args: ["run", "test:holdout-generalization"] },
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:real-language-regression"] },
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:generalization-metamorphic"] },
+  { category: "MEANING-FIRST V2", command: npm, args: ["run", "test:consumed-structural-robustness"] },
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:meaning-synthetic"] },
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:modality-regression"] },
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:approved-source-gap"] },

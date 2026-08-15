@@ -20,7 +20,8 @@ import type {
   SemanticBusinessSubject,
   SemanticConfidence,
   SemanticPolarity,
-  SemanticTemporal
+  SemanticTemporal,
+  SpeakerRole
 } from "@/lib/types";
 
 type SubjectRule = { subject: SemanticBusinessSubject; patterns: RegExp[] };
@@ -52,7 +53,7 @@ const SUBJECT_RULES: SubjectRule[] = [
   { subject: "HISTORY", patterns: [/上次|以前|之前|过去|曾经|后来/] }
 ];
 
-const QUESTION_CUES = /[？?]|吗(?:$|[。！!])|怎么|如何|为什么|为何|哪个|哪些|哪种|哪天|何时|多少|多久|什么时候|什么时间|能否|是否|会不会|能不能|是不是|有没有|有什么|是什么|什么(?:差异|区别|特点|原因|标准|范围|指标|要求|条件|作用|影响)/;
+const QUESTION_CUES = /[？?]|吗(?:$|[。！!])|怎么|怎样|如何|为什么|为何|哪个|哪些|哪种|哪天|何时|多少|多长|多久|什么时候|什么时间|能否|是否|会不会|能不能|是不是|有没有|有什么|是什么|以什么为准|还是|什么(?:差异|区别|特点|原因|标准|范围|指标|要求|条件|作用|影响|周期|材质|材料|成分|节点)/;
 const CONDITION_CUES = /如果|假如|要是|万一|一旦|只要|除非/;
 const POSSIBILITY_CUES = /可能|也许|或许|会不会|不一定|怕|担心/;
 const FUTURE_CUES = /以后|未来|将来|后面|接下来|到时候|一年后|半年后|几个月后|用个.{0,4}(?:月|年)|装个.{0,4}(?:月|年)/;
@@ -84,6 +85,19 @@ function compact(text: string) {
 function clausesOf(input: string) {
   const clauses = input.split(/[。！？!?；;]/).flatMap(part => part.split(/[，,]/)).map(item => item.trim()).filter(Boolean);
   return clauses.length ? clauses : [input.trim()].filter(Boolean);
+}
+
+function speakerRoleOf(input: string): SpeakerRole {
+  const text = compact(input);
+  const companySelf = /我司|本厂|我们公司|我们(?:的)?(?:销售|客服|生产|品质|质检|团队|员工|制度|流程)|(?:销售|客服|生产|品质|质检|团队|员工|制度|流程).{0,12}我们/.test(text)
+    || /我们.{0,24}(?:规定|原则|碰到|例外|会审|审批|补发|核算|管理|监管)|(?:向|给)客户/.test(text);
+  const supplierToCustomer = /(?:我们|我).{0,20}(?:客户|老客户|给到你|承诺|提供|服务|建议).{0,20}(?:退|换|报告|报关|订单|不做|服务)?/.test(text);
+  const internalManagement = /(?:工资|提成|产前会|内部|管理|监管|互检|巡检|成品检|换了人|创造价值|老客户).{0,24}(?:我们|我|销售|客服|生产|人员|制度|流程|做|建议)?/.test(text);
+  if (companySelf || supplierToCustomer || internalManagement) return "INTERNAL_COMPANY";
+  if (/(?:别家|别人|他们|供应商).{0,20}(?:说|表示|认为).{0,30}(?:转述|未核实|没有核实|还没核实)/.test(text)) return "THIRD_PARTY_NARRATOR";
+  if (/他们|别人|别家|人家|其他工厂|经销商|供应商/.test(text) && !/(?:^|[，,。！？!?])我(?:们)?/.test(text)) return "THIRD_PARTY_NARRATOR";
+  if (/我|我们|我的|我们的|您|你/.test(text)) return "CUSTOMER";
+  return "UNKNOWN";
 }
 
 function subjectsOf(text: string) {
@@ -334,6 +348,15 @@ function buildUnderstanding(communication: string, propositions: BusinessProposi
     : instruction ? "INSTRUCTION" as const
     : propositions.length ? "STATEMENT" as const
     : "FRAGMENT" as const;
+  const speakerRole = speakerRoleOf(communication);
+  const evidenceClauses = clausesOf(communication).map(compact).filter(Boolean);
+  const evidenceSpans = evidenceClauses.map((textSpan, index) => {
+    const propositionIds = propositions.filter(item => item.textSpan === textSpan || item.textSpan.includes(textSpan) || textSpan.includes(item.textSpan)).map(item => item.id);
+    return { id: `evidence-${String(index + 1).padStart(2, "0")}`, textSpan, propositionIds, confidence: propositionIds.length ? "HIGH" as const : "LOW" as const };
+  });
+  const coveredCharacters = evidenceSpans.filter(item => item.propositionIds.length).reduce((total, item) => total + item.textSpan.length, 0);
+  const evidenceCharacters = evidenceSpans.reduce((total, item) => total + item.textSpan.length, 0);
+  const evidenceCoverage = evidenceCharacters ? Number((coveredCharacters * 100 / evidenceCharacters).toFixed(2)) : 0;
   const events: EventFrame[] = propositions.map((proposition, index) => ({
     id: `event-${String(index + 1).padStart(2, "0")}`,
     sourcePropositionIds: [proposition.id],
@@ -349,14 +372,7 @@ function buildUnderstanding(communication: string, propositions: BusinessProposi
     factStatus: propositionFactStatus(proposition),
     confidence: proposition.confidence
   }));
-  const contentSpans = unique(propositions.map(item => item.textSpan).filter(span => span.length > 1 && !/^(?:比如说|然后|好了|好的|谢谢|对啊)$/.test(span)));
-  const selectedSpans: string[] = [];
-  for (const span of contentSpans) {
-    if (selectedSpans.join("；").length + span.length > 180) break;
-    selectedSpans.push(span);
-    if (selectedSpans.length === 4) break;
-  }
-  const explicitContentSummary = selectedSpans.join("；");
+  const explicitContentSummary = evidenceSpans.map(item => item.textSpan).join("；").slice(0, 260);
   const missingInformation = unique([
     ...(events.some(event => !event.actor) ? ["actor"] : []),
     ...(events.some(event => !event.object && !event.target) ? ["object"] : []),
@@ -365,26 +381,46 @@ function buildUnderstanding(communication: string, propositions: BusinessProposi
   const uncertainty = unique(events.filter(event => event.factStatus !== "EXPLICIT_FACT").map(event => `${event.id}:${event.factStatus}`));
   const hasPractice = units.some(unit => unit.type === "BUSINESS_PRACTICE");
   const hasJudgment = units.some(unit => ["BUSINESS_JUDGMENT", "ECONOMIC_JUDGMENT", "RISK_CONCERN"].includes(unit.type));
-  const recommendedBehavior = utteranceType === "FRAGMENT" ? "ASK_CLARIFICATION" as const
+  const explicitNeedUnit = units.find(unit => ["QUESTION", "REQUEST", "KNOWLEDGE_QUERY", "OBJECTION"].includes(unit.type));
+  const internalStatement = speakerRole === "INTERNAL_COMPANY" && utteranceType === "STATEMENT";
+  const internalPracticeCue = internalStatement && /流程|制度|规定|原则|管理|监管|审批|会审|检验|质检|负责|服务|提供|建议|核算|团队|例外|补发/.test(communication);
+  const uncertaintyCue = /不清|不明确|不知道|还不知道|没确认|未确认|待确认|待查|还要核对|还得查|没讲清|说不准|没定|未定|不确定|究竟.*(?:还|待)|到底.*(?:还|待)/.test(communication);
+  const unresolvedReference = /(?:按|照|还是|就是|那个|这个|之前说的).{0,8}(?:那个|这个|来|办|做)?/.test(communication)
+    && !propositions.some(item => item.subject !== "UNKNOWN" && item.confidence === "HIGH");
+  const bareReference = /^(?:还是|就|按|照)?(?:之前说的)?(?:那个|这个|那件事|这件事)(?:来|办|做)?[。！!？?]*$/.test(communication.trim());
+  const explicitNoAction = /不用处理|无需处理|不用跟进|无需跟进|不需要回复|只(?:是)?记录|先记录|暂时不用动作|不需要动作/.test(communication);
+  const actionableObjection = speakerRole !== "INTERNAL_COMPANY" && explicitNeedUnit?.type === "OBJECTION" && explicitNeedUnit.certainty !== "LOW";
+  const recommendedBehavior = explicitNoAction ? "NO_ACTION" as const
+    : utteranceType === "FRAGMENT" ? "ASK_CLARIFICATION" as const
+    : (uncertaintyCue || unresolvedReference || bareReference) && evidenceSpans.length <= 2 ? "ASK_CLARIFICATION" as const
     : utteranceType === "QUESTION" ? (propositions.some(item => item.subject !== "UNKNOWN") ? "ANSWER" as const : "ASK_CLARIFICATION" as const)
     : utteranceType === "REQUEST" ? "PROPOSE_NEXT_ACTION" as const
-    : utteranceType === "DIALOGUE" || events.length >= 3 ? "STRUCTURE" as const
+    : actionableObjection ? "PROPOSE_NEXT_ACTION" as const
+    : utteranceType === "DIALOGUE" || evidenceSpans.length >= 2 || events.length >= 3 ? "STRUCTURE" as const
+    : internalPracticeCue ? "RECORD_PRACTICE" as const
     : hasPractice ? "RECORD_PRACTICE" as const
     : hasJudgment ? "RECORD_JUDGMENT" as const
     : units.some(unit => ["BUSINESS_FACT", "STATUS", "CUSTOMER_EXPERIENCE", "REQUIREMENT", "CONSTRAINT"].includes(unit.type)) ? "RECORD_FACT" as const
     : "ACKNOWLEDGE" as const;
-  const explicitNeedUnit = units.find(unit => ["QUESTION", "REQUEST", "KNOWLEDGE_QUERY"].includes(unit.type));
-  const explicitNeed = explicitNeedUnit?.target || (utteranceType === "QUESTION" || utteranceType === "REQUEST" ? unique(propositions.map(item => item.subject).filter(item => item !== "UNKNOWN")).join("、") : "");
+  const explicitNeed = internalStatement || explicitNoAction ? ""
+    : explicitNeedUnit?.target || (utteranceType === "QUESTION" || utteranceType === "REQUEST" ? unique(propositions.map(item => item.subject).filter(item => item !== "UNKNOWN")).join("、") : "");
   const factStatuses = unique(events.map(event => event.factStatus));
   const factStatus: CustomerFactStatus = !events.length ? "UNKNOWN"
     : factStatuses.includes("AMBIGUOUS") ? "AMBIGUOUS"
     : factStatuses.includes("INFERRED_HYPOTHESIS") ? "INFERRED_HYPOTHESIS"
     : "EXPLICIT_FACT";
-  const retrievalAuthorized = ["QUESTION", "REQUEST"].includes(utteranceType)
+  const needDecision = recommendedBehavior === "ASK_CLARIFICATION" ? "CLARIFY" as const
+    : explicitNeed && (["QUESTION", "REQUEST"].includes(utteranceType) || actionableObjection) ? "ACTIONABLE" as const
+    : "NONE" as const;
+  const actionableNeedConfidence: SemanticConfidence = needDecision !== "ACTIONABLE" ? "LOW"
+    : missingInformation.includes("reference") || evidenceCoverage < 70 ? "MEDIUM"
+    : "HIGH";
+  const retrievalAuthorized = needDecision === "ACTIONABLE"
+    && actionableNeedConfidence !== "LOW"
     && ["ANSWER", "PROPOSE_NEXT_ACTION"].includes(recommendedBehavior)
     && Boolean(explicitNeed)
     && propositions.some(item => item.subject !== "UNKNOWN" && item.confidence !== "LOW");
-  return { utteranceType, events, factStatus, explicitContentSummary, explicitNeed, inferredNeed: "", uncertainty, missingInformation, recommendedBehavior, retrievalAuthorized };
+  return { utteranceType, speakerRole, evidenceSpans, evidenceCoverage, events, factStatus, explicitContentSummary, explicitNeed, inferredNeed: "", uncertainty, missingInformation, recommendedBehavior, needDecision, actionableNeedConfidence, retrievalAuthorized };
 }
 
 export function extractMeaningAnalysis(communication: string): MeaningAnalysis {

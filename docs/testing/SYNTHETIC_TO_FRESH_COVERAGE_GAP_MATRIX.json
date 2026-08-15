@@ -1,0 +1,28 @@
+{
+  "status":"COMPLETE",
+  "syntheticBenchmark":{"caseCount":228,"familyCount":19,"averageCharacters":9.42,"maximumCharacters":19,"questionPunctuationCount":0,"newlineCount":0,"commaDenseCount":0,"explicitFirstPersonCompanyCount":7,"thirdPartyNarrationCount":0,"conditionalCueCount":2,"policyCueCount":7,"asrFillerCount":0},
+  "conclusion":"The benchmark strongly covers short intent-classification neighbors but materially under-covers discourse structure. It overestimates fresh generalization.",
+  "matrix":[
+    {"structure":"utterance completeness","synthetic":"HIGH/clean complete short sentence","round5":"MIXED/long and fragmentary","gap":"HIGH","failureCases":["R5-01","R5-08","R5-18"]},
+    {"structure":"ASR corruption","synthetic":"NONE","round5":"PRESENT","gap":"CRITICAL","failureCases":["R5-08","R5-18"]},
+    {"structure":"ellipsis","synthetic":"LOW","round5":"HIGH","gap":"HIGH","failureCases":["R5-06","R5-08","R5-13","R5-18"]},
+    {"structure":"speaker ambiguity","synthetic":"VERY_LOW","round5":"HIGH","gap":"CRITICAL","failureCases":["R5-02","R5-05","R5-07","R5-15","R5-16","R5-19","R5-20"]},
+    {"structure":"actor ambiguity","synthetic":"LOW","round5":"HIGH","gap":"CRITICAL","failureCases":["R5-03","R5-06","R5-11","R5-16"]},
+    {"structure":"target ambiguity","synthetic":"EXPLICITLY LABELED BUT SHORT","round5":"LONG-DISTANCE/RELATIONAL","gap":"HIGH","failureCases":["R5-01","R5-08","R5-13","R5-18"]},
+    {"structure":"temporal ambiguity","synthetic":"LOW","round5":"MIXED","gap":"HIGH","failureCases":["R5-03","R5-11","R5-13"]},
+    {"structure":"fact/judgment mixing","synthetic":"LOW","round5":"HIGH","gap":"CRITICAL","failureCases":["R5-01","R5-05","R5-10","R5-14","R5-15"]},
+    {"structure":"practice/requirement mixing","synthetic":"LOW","round5":"HIGH","gap":"CRITICAL","failureCases":["R5-02","R5-09","R5-17","R5-19","R5-20"]},
+    {"structure":"multi-event density","synthetic":"LOW","round5":"HIGH","gap":"CRITICAL","failureCases":["R5-01","R5-03","R5-08","R5-17","R5-18"]},
+    {"structure":"implicit business logic","synthetic":"LOW","round5":"HIGH","gap":"HIGH","failureCases":["R5-05","R5-10","R5-13","R5-15","R5-19"]},
+    {"structure":"non-question statement","synthetic":"PRESENT BUT MOSTLY SINGLE-INTENT","round5":"DOMINANT AND MULTI-LAYERED","gap":"HIGH","failureCases":["R5-01","R5-02","R5-05","R5-06","R5-07","R5-09","R5-15","R5-16","R5-19","R5-20"]},
+    {"structure":"no-action statement","synthetic":"ABSENT AS BEHAVIOR TARGET","round5":"COMMON","gap":"CRITICAL","failureCases":["R5-02","R5-07","R5-09","R5-15","R5-16","R5-19","R5-20"]},
+    {"structure":"internal-management speech","synthetic":"ABSENT","round5":"HIGH","gap":"CRITICAL","failureCases":["R5-07","R5-15","R5-16","R5-17","R5-19","R5-20"]},
+    {"structure":"third-party narration","synthetic":"0 direct cases","round5":"PRESENT","gap":"CRITICAL","failureCases":["R5-01","R5-06","R5-11"]},
+    {"structure":"historical experience","synthetic":"NARROW","round5":"MIXED WITH POLICY/JUDGMENT","gap":"HIGH","failureCases":["R5-05","R5-11","R5-16"]},
+    {"structure":"conditional statement","synthetic":"2 cue cases","round5":"POLICY/QUANTITY/EXCEPTION CONDITIONS","gap":"CRITICAL","failureCases":["R5-02","R5-13","R5-17","R5-19"]},
+    {"structure":"policy statement","synthetic":"7 lexical mentions, mostly questions","round5":"INTERNAL DECLARATIONS","gap":"CRITICAL","failureCases":["R5-02","R5-09","R5-19","R5-20"]},
+    {"structure":"contradiction/self-correction/disfluency","synthetic":"NEAR ZERO","round5":"PRESENT","gap":"HIGH","failureCases":["R5-01","R5-08","R5-18"]},
+    {"structure":"long-distance reference","synthetic":"NONE","round5":"PRESENT","gap":"CRITICAL","failureCases":["R5-01","R5-08","R5-17","R5-18"]},
+    {"structure":"business-domain dependency","synthetic":"TOPIC LEXICON","round5":"RELATIONAL PROCESS/POLICY KNOWLEDGE","gap":"HIGH","failureCases":["R5-01","R5-05","R5-09","R5-15","R5-19","R5-20"]}
+  ]
+}

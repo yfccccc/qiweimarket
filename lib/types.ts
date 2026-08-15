@@ -52,6 +52,7 @@ export type BusinessMeaningFamily =
 export type PropositionTense = "PAST" | "CURRENT" | "FUTURE" | "GENERAL" | "UNKNOWN";
 export type PropositionModality = "ACTUAL" | "HYPOTHETICAL" | "CONDITIONAL" | "POSSIBLE" | "OPINION" | "ESTIMATE" | "UNKNOWN";
 export type PropositionAttribution = "CUSTOMER_SELF" | "CUSTOMER_COMPANY" | "THIRD_PARTY" | "INDUSTRY" | "SUPPLIER" | "UNKNOWN";
+export type SpeakerRole = "CUSTOMER" | "INTERNAL_COMPANY" | "THIRD_PARTY_NARRATOR" | "UNKNOWN";
 export type PropositionQuantityKind = "AMOUNT" | "QUANTITY" | "RANGE" | "DURATION" | "PERCENTAGE" | "DIMENSION";
 export type PropositionQuantity = {
   text: string;
@@ -106,6 +107,9 @@ export type EventFrame = {
 };
 export type UtteranceUnderstanding = {
   utteranceType: "QUESTION" | "REQUEST" | "STATEMENT" | "INSTRUCTION" | "DIALOGUE" | "FRAGMENT";
+  speakerRole: SpeakerRole;
+  evidenceSpans: Array<{ id: string; textSpan: string; propositionIds: string[]; confidence: SemanticConfidence }>;
+  evidenceCoverage: number;
   events: EventFrame[];
   factStatus: CustomerFactStatus;
   explicitContentSummary: string;
@@ -114,6 +118,8 @@ export type UtteranceUnderstanding = {
   uncertainty: string[];
   missingInformation: string[];
   recommendedBehavior: RecommendedBehavior;
+  needDecision: "ACTIONABLE" | "NONE" | "CLARIFY";
+  actionableNeedConfidence: SemanticConfidence;
   retrievalAuthorized: boolean;
 };
 export type BusinessImplicationType =

@@ -1,0 +1,14 @@
+{
+  "status": "COMPLETE",
+  "round4RootCauseCount": 5,
+  "fullyTransferredCount": 0,
+  "freshRecurrenceCount": 5,
+  "assessment": "Round 4 repairs passed consumed/synthetic neighbors but did not transfer to Round 5's structural distribution.",
+  "items": [
+    {"round4RootCauseId":"RC-GEN-01","round4RepairMechanism":"meaning units and proposition/event representation","round4ConsumedResult":"PASS","round5FreshEvidence":["R5-01","R5-03","R5-05","R5-08","R5-10","R5-13","R5-17","R5-18"],"transferStatus":"OLD_ROOT_CAUSE_RECURRED","reason":"comma-level proposition extraction and four-span response selection still lose event participants, causal edges and earlier clauses in long oral narratives"},
+    {"round4RootCauseId":"RC-GEN-02","round4RepairMechanism":"retain UNKNOWN actor and limit contextual subject inheritance","round4ConsumedResult":"PASS","round5FreshEvidence":["R5-02","R5-06","R5-07","R5-11","R5-15","R5-16","R5-19","R5-20"],"transferStatus":"OLD_ROOT_CAUSE_RECURRED","reason":"UNKNOWN retention exists, but speaker company, mentioned customer, supplier and third party are still collapsed into customer-centric attribution"},
+    {"round4RootCauseId":"RC-GEN-03","round4RepairMechanism":"meaning-unit fact/practice/judgment classification","round4ConsumedResult":"PASS","round5FreshEvidence":["R5-02","R5-06","R5-07","R5-09","R5-14","R5-15","R5-16","R5-19","R5-20"],"transferStatus":"OLD_ROOT_CAUSE_RECURRED","reason":"topic and sentiment cues still outrank discourse function for internal policy, experience and mixed fact/judgment speech"},
+    {"round4RootCauseId":"RC-GEN-04","round4RepairMechanism":"Meaning-First routing before legacy intent templates","round4ConsumedResult":"PASS","round5FreshEvidence":["R5-05","R5-06","R5-07","R5-09","R5-15","R5-16","R5-19","R5-20"],"transferStatus":"OLD_ROOT_CAUSE_PARTIALLY_FIXED","reason":"Meaning-First handles known structural families, but shouldUseMeaningFirst explicitly yields to legacy price/quality/discount/service flags"},
+    {"round4RootCauseId":"RC-GEN-05","round4RepairMechanism":"retrieval authorization and fail-closed ranking","round4ConsumedResult":"PASS","round5FreshEvidence":["R5-19","R5-20"],"transferStatus":"OLD_ROOT_CAUSE_RECURRED","reason":"rankSalesArsenal allows legacy price/quality/delivery flags to independently bypass understanding.retrievalAuthorized"}
+  ]
+}

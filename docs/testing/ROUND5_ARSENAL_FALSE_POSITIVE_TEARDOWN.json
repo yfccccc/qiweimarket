@@ -1,0 +1,11 @@
+{
+  "status":"COMPLETE",
+  "freshBefore":{"retrievalEligibleCaseCount":0,"retrievalTriggeredCount":2,"recommendationCount":3,"relevantCount":0,"precision":"0%","falsePositiveRate":"100%"},
+  "items":[
+    {"caseId":"R5-19","rawInput":"internal small-order/multi-spec/old-customer exception policy","validatedMeaning":"record internal practice and judgment; clarify thresholds if needed","actualNeedInference":"customer price/supply objection","actualRetrievalDecision":"RETRIEVE","actualQuery":"surface price/supply topic signals","retrievedItem":"sales-mat-price-supply","whyIrrelevant":"no explicit actionable customer need","failureTypes":["SHOULD_NOT_RETRIEVE","WRONG_NEED","LEXICAL_OVERMATCH","FAIL_CLOSED_FAILURE"],"expectedBehavior":"NO_RECOMMENDATION"},
+    {"caseId":"R5-20","rawInput":"internal organization/quality/inspection practice","validatedMeaning":"record internal quality practice; no customer request","actualNeedInference":"customer quality concern/sample check need","actualRetrievalDecision":"RETRIEVE","actualQuery":"quality/inspection lexical topic","retrievedItem":"sales-mat-quality-consistency","whyIrrelevant":"internal practice is not a customer quality concern","failureTypes":["SHOULD_NOT_RETRIEVE","WRONG_NEED","LEXICAL_OVERMATCH","FAIL_CLOSED_FAILURE"],"expectedBehavior":"NO_RECOMMENDATION"},
+    {"caseId":"R5-20","rawInput":"internal organization/quality/inspection practice","validatedMeaning":"record internal quality practice; no sample request","actualNeedInference":"sample-check need","actualRetrievalDecision":"RETRIEVE","actualQuery":"inspection/sample lexical topic","retrievedItem":"sales-mat-sample-check","whyIrrelevant":"no explicit sample request or actionable need","failureTypes":["SHOULD_NOT_RETRIEVE","WRONG_QUERY","LEXICAL_OVERMATCH","FAIL_CLOSED_FAILURE"],"expectedBehavior":"NO_RECOMMENDATION"}
+  ],
+  "requiredInvocation":"validated actionable need + high-enough confidence + business applicability",
+  "defaultWithoutNeed":"NO_RECOMMENDATION"
+}
