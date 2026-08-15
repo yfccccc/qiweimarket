@@ -1,0 +1,1323 @@
+{
+  "status": "ROUND6_PASS_GAP_TRACE_COMPLETE",
+  "evidenceSource": "Frozen Round 6 Zero-Shot artifacts; no post-repair result is called Zero-Shot",
+  "frozenCandidateHead": "2ce4ac6573569baaab788634b8ae668560daa527",
+  "caseAnalysisCount": 20,
+  "nonPassPrimaryGapCoverage": "18/18",
+  "counts": {
+    "meaningCorrect": 4,
+    "meaningMostlyCorrect": 9,
+    "meaningPartiallyWrong": 5,
+    "meaningWrong": 2,
+    "behaviorCorrect": 15,
+    "behaviorWrong": 5,
+    "reasoningStrong": 0,
+    "reasoningAdequate": 2,
+    "reasoningShallow": 12,
+    "reasoningMisdirected": 5,
+    "reasoningAbsent": 1,
+    "outputPassReady": 2,
+    "outputMinorGap": 10,
+    "outputLowValue": 5,
+    "outputMisleading": 3
+  },
+  "primaryPassGapDistribution": {
+    "G6_BUSINESS_REASONING_SHALLOW": 4,
+    "G2_REFERENCE_ATTRIBUTION_FAILURE": 6,
+    "G9_RESPONSE_COMPOSITION_WEAK": 2,
+    "G1_MEANING_FAILURE": 2,
+    "G3_UNCERTAINTY_FAILURE": 1,
+    "G5_NEED_DECISION_FAILURE": 1,
+    "G11_OVER_INTERPRETATION": 2
+  },
+  "nonPassSystemMetrics": {
+    "meaningFailureCount": 9,
+    "meaningFailureRate": 50,
+    "behaviorFailureCount": 5,
+    "behaviorFailureRate": 27.78,
+    "businessReasoningFailureCount": 18,
+    "businessReasoningFailureRate": 100,
+    "nextActionWeakCount": 16,
+    "outputOnlyFailureCount": 2,
+    "uncertaintyFailureCount": 4,
+    "factSafetyFailureCount": 3,
+    "arsenalFailureCount": 0
+  },
+  "primarySystemBottleneck": "MIXED_BUT_REASONING_DOMINANT",
+  "cases": [
+    {
+      "caseId": "R6-01",
+      "candidateId": "CAND-07",
+      "rawInput": "真正对接的就是累计对接的，现在大概能有个三四十家。\n基本上只要是对接过的基本上都是了解的，只不过是下单不下单。",
+      "actualOutput": "周经理，这段输入明确提到：真正对接的就是累计对接的；现在大概能有个三四十家；基本上只要是对接过的基本上都是了解的；只不过是下单不下单。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "累计真实对接约三四十家；对接过的对象基本了解公司/产品，当前差别主要在是否下单。",
+        "actualMeaning": "真正对接的就是累计对接的；现在大概能有个三四十家；基本上只要是对接过的基本上都是了解的；只不过是下单不下单",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "人物与对象未落槽，但累计触达、了解、是否下单三段事实均保留。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_JUDGMENT"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "累计触达已形成认知覆盖，当前瓶颈是认知到订单的转化；应先分层未下单对象并找出主要阻断。",
+        "businessImplication": "累计触达已形成认知覆盖，当前瓶颈是认知到订单的转化；应先分层未下单对象并找出主要阻断。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "按是否下单和阻断原因分层已触达对象，优先复盘未下单占比最高的原因。",
+        "priority": "高",
+        "nextBestAction": "按是否下单和阻断原因分层已触达对象，优先复盘未下单占比最高的原因。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G6_BUSINESS_REASONING_SHALLOW",
+      "secondaryPassGaps": [
+        "G2_REFERENCE_ATTRIBUTION_FAILURE",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-02",
+      "candidateId": "CAND-04",
+      "rawInput": "他就是老板拍板的东西，尤其洋货这个东西，其实老板拍板的时候更多一些。",
+      "actualOutput": "周经理，这段输入明确提到：他就是老板拍板的东西；尤其洋货这个东西；其实老板拍板的时候更多一些。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "老板是主要拍板者，尤其在‘洋货’相关决策上老板拍板更多；‘洋货’具体指代未知。",
+        "actualMeaning": "他就是老板拍板的东西；尤其洋货这个东西；其实老板拍板的时候更多一些",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "老板拍板和洋货均保留，但决策者—对象关系未结构化。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "RECORD_JUDGMENT",
+          "RECORD_PRACTICE",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "老板是特定品类的关键决策者；销售应围绕老板所需判断材料，而非只追联系人。",
+        "businessImplication": "老板是特定品类的关键决策者；销售应围绕老板所需判断材料，而非只追联系人。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "确认洋货的指代与老板拍板标准，再准备供老板决策的对比依据。",
+        "priority": "高",
+        "nextBestAction": "确认洋货的指代与老板拍板标准，再准备供老板决策的对比依据。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G2_REFERENCE_ATTRIBUTION_FAILURE",
+      "secondaryPassGaps": [
+        "G6_BUSINESS_REASONING_SHALLOW"
+      ]
+    },
+    {
+      "caseId": "R6-03",
+      "candidateId": "CAND-11",
+      "rawInput": "但后来不合作是两个原因。第一个就是刚才我说的纹理的一个问题，然后给人做的那中间反磨了几次。\n然后第二个是在赛的过程中，磕碰碰划伤这些东西特别多。",
+      "actualOutput": "周经理，我理解您明确提到：但后来不合作是两个原因；第一个就是刚才我说的纹理的一个问题；然后给人做的那中间反磨了几次；然后第二个是在赛的过程中；磕碰碰划伤这些东西特别多。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "后来不合作有两个原因：纹理问题及中间多次返磨；过程中磕碰划伤很多，具体‘赛’的对象/环节不清。",
+        "actualMeaning": "但后来不合作是两个原因；第一个就是刚才我说的纹理的一个问题；然后给人做的那中间反磨了几次；然后第二个是在赛的过程中；磕碰碰划伤这些东西特别多",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "两个不合作原因被保留，但原因、事件和后果未组合。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_JUDGMENT",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "流失由外观/返工和过程损伤两类质量成本共同造成，需分别定位控制点。",
+        "businessImplication": "流失由外观/返工和过程损伤两类质量成本共同造成，需分别定位控制点。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "把两类原因拆成验收项，分别核对返磨发生点与搬运/加工损伤点。",
+        "priority": "高",
+        "nextBestAction": "把两类原因拆成验收项，分别核对返磨发生点与搬运/加工损伤点。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G6_BUSINESS_REASONING_SHALLOW",
+      "secondaryPassGaps": [
+        "G1_MEANING_FAILURE",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-04",
+      "candidateId": "CAND-06",
+      "rawInput": "现在有好多啥是你报完价，你先给我报价，你报完以后，然后我再给客户儿报，然后再等客户儿确认。\n这个这个流程就比原来要长了，而且成功率也降低了。",
+      "actualOutput": "这段输入属于说话方的内部业务事实、实践、政策或判断：现在有好多啥是你报完价；你先给我报价；你报完以后；然后我再给客户儿报；然后再等客户儿确认；这个这个流程就比原来要长了；而且成功率也降低了。它不能被改写成客户的价格、品质、交期或售后顾虑。未明确的actor、object、reference继续保持未知。当前 Need 决策为 NONE，不生成客户异议、客户事实或 Arsenal 推荐。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "PASS",
+      "salesUsability": "PASS",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "当前报价链路为上游先报价、说话人再向客户报价并等客户确认；流程较原来更长、成功率下降。",
+        "actualMeaning": "现在有好多啥是你报完价；你先给我报价；你报完以后；然后我再给客户儿报；然后再等客户儿确认；这个这个流程就比原来要长了；而且成功率也降低了",
+        "understandingResult": "CORRECT",
+        "meaningGap": "报价链、等待确认、周期变长与成功率降低关系完整。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": true,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_PRACTICE",
+          "RECORD_JUDGMENT"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "ADEQUATE",
+        "keySignal": "多级报价与确认延长销售周期并降低转化。",
+        "businessImplication": "多级报价与确认延长销售周期并降低转化。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "记录链路节点，找出最长等待点并减少一次无价值往返。",
+        "priority": "高",
+        "nextBestAction": "记录链路节点，找出最长等待点并减少一次无价值往返。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "PASS_READY",
+        "accuracy": true,
+        "naturalness": true,
+        "specificity": true,
+        "businessValue": true,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "PASS",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": null,
+      "secondaryPassGaps": []
+    },
+    {
+      "caseId": "R6-05",
+      "candidateId": "CAND-15",
+      "rawInput": "咱家的顾客群体那是至少要1000万到5000万之间。\n那些小的工厂的话，你的出厂价都赶上他的销售价了，他不可能给你做的是吧。",
+      "actualOutput": "周经理，我理解您明确提到：咱家的顾客群体那是至少要1000万到5000万之间；那些小的工厂的话；你的出厂价都赶上他的销售价了；他不可能给你做的是吧。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "目标客群规模至少约1000万到5000万；小工厂因我方出厂价接近其销售价而缺乏合作空间，具体规模口径未知。",
+        "actualMeaning": "咱家的顾客群体那是至少要1000万到5000万之间；那些小的工厂的话；你的出厂价都赶上他的销售价了；他不可能给你做的是吧",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "客群规模和小厂经济性判断保留，但内部判断被标成客户话语。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_JUDGMENT",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "价格结构决定目标客群下限，小厂渠道缺少转售空间。",
+        "businessImplication": "价格结构决定目标客群下限，小厂渠道缺少转售空间。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "先核实规模口径，再把线索按是否具备可持续加价空间分层。",
+        "priority": "高",
+        "nextBestAction": "先核实规模口径，再把线索按是否具备可持续加价空间分层。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G2_REFERENCE_ATTRIBUTION_FAILURE",
+      "secondaryPassGaps": [
+        "G6_BUSINESS_REASONING_SHALLOW"
+      ]
+    },
+    {
+      "caseId": "R6-06",
+      "candidateId": "CAND-19",
+      "rawInput": "你想想，你给人家报个1.6倍两倍，人家人家讲价能讲那么多吗？\n他觉得满象的价格已经很高了，人家把别人家报价格给我。",
+      "actualOutput": "周经理，关于价格是否合理，建议先把报价范围、规格、数量和客户当前比较口径确认清楚，再给出可执行方案，避免在信息不全时承诺成本或方案。下一步可以先做：确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界。相关方案和结论仍需人工核实后再确认。",
+      "actualAction": "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "报价达到参照价的1.6至2倍，客户难以靠议价消除差距；对方认为满象价格已高并提供了竞品报价。",
+        "actualMeaning": "你想想；你给人家报个1.6倍两倍；人家人家讲价能讲那么多吗；他觉得满象的价格已经很高了；人家把别人家报价格给我",
+        "understandingResult": "CORRECT",
+        "meaningGap": "倍率、竞品价和价格评价均被识别。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": true,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "ANSWER",
+          "PROPOSE_NEXT_ACTION"
+        ],
+        "actualBehavior": "ANSWER",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "价差远超普通议价空间，核心不是继续讲价，而是校验是否同口径及是否应调整方案。",
+        "businessImplication": "价差远超普通议价空间，核心不是继续讲价，而是校验是否同口径及是否应调整方案。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "先做同规格同服务口径对比；若差距仍大，转入方案/成本结构决策而非反复议价。",
+        "priority": "高",
+        "nextBestAction": "先做同规格同服务口径对比；若差距仍大，转入方案/成本结构决策而非反复议价。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G9_RESPONSE_COMPOSITION_WEAK",
+      "secondaryPassGaps": [
+        "G6_BUSINESS_REASONING_SHALLOW",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-07",
+      "candidateId": "CAND-16",
+      "rawInput": "这些厂一般他都是成品采购，对成品采都是成品采购的成品采购。\n你富朗是不具备这个条件，价格价格太高了。",
+      "actualOutput": "周经理，关于价格是否合理，建议先把报价范围、规格、数量和客户当前比较口径确认清楚，再给出可执行方案，避免在信息不全时承诺成本或方案。下一步可以先做：确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界。相关方案和结论仍需人工核实后再确认。",
+      "actualAction": "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "这些工厂通常采购成品；富朗因价格过高而不具备适配该采购模式的条件。",
+        "actualMeaning": "这些厂一般他都是成品采购；对成品采都是成品采购的成品采购；你富朗是不具备这个条件；价格价格太高了",
+        "understandingResult": "PARTIALLY_WRONG",
+        "meaningGap": "成品采购和高价被识别，但两者的适配因果丢失。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_JUDGMENT",
+          "PROPOSE_NEXT_ACTION"
+        ],
+        "actualBehavior": "PROPOSE_NEXT_ACTION",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "目标工厂采用成品采购，当前价格结构使方案不适配该采购模式。",
+        "businessImplication": "目标工厂采用成品采购，当前价格结构使方案不适配该采购模式。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "先判断能否形成适合成品采购的总价结构；不能则降低该客群优先级。",
+        "priority": "高",
+        "nextBestAction": "先判断能否形成适合成品采购的总价结构；不能则降低该客群优先级。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "LOW_VALUE",
+        "accuracy": false,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G1_MEANING_FAILURE",
+      "secondaryPassGaps": [
+        "G6_BUSINESS_REASONING_SHALLOW",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-08",
+      "candidateId": "CAND-18",
+      "rawInput": "当时他这个工程就是在桐乡有一个工程工程。账单，而且他很着急的你知道吗？工期8月底要交后的。\n然后之前报价拖了3天。",
+      "actualOutput": "周经理，关于客户希望加快；具体催办事项待确认，建议先把需要加快的具体事项、当前节点和期望时间确认清楚，再给出可执行方案，避免在信息不全时承诺具体事项或时间。下一步可以先做：追问需要加快的具体事项、当前节点和期望时间，确认后再给出可执行的进度答复。相关方案和结论仍需人工核实后再确认。",
+      "actualAction": "追问需要加快的具体事项、当前节点和期望时间，确认后再给出可执行的进度答复",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "过去桐乡项目工期要求8月底交付，对方当时很着急，而此前报价已拖延3天。",
+        "actualMeaning": "当时他这个工程就是在桐乡有一个工程工程；账单；而且他很着急的你知道吗；工期8月底要交后的；然后之前报价拖了3天",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "项目、截止时间、着急和报价延迟均保留，但时序关系被弱化。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": false,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": false,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "PROPOSE_NEXT_ACTION"
+        ],
+        "actualBehavior": "ANSWER",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "明确截止期下报价已延迟，销售响应正在压缩客户交付窗口。",
+        "businessImplication": "明确截止期下报价已延迟，销售响应正在压缩客户交付窗口。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "核对剩余决策与交付缓冲，优先消除报价确认的下一阻塞点。",
+        "priority": "高",
+        "nextBestAction": "核对剩余决策与交付缓冲，优先消除报价确认的下一阻塞点。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G3_UNCERTAINTY_FAILURE",
+      "secondaryPassGaps": [
+        "G6_BUSINESS_REASONING_SHALLOW",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-09",
+      "candidateId": "CAND-13",
+      "rawInput": "第一个，他有单子，他要对外报价。\n第二个，不成交的原因是啥，是价格高了。他认为他接受不了的可能问题。\n如果成交的话，他认可你的价格的话，这个成功概率基本上就就成了。",
+      "actualOutput": "周经理，我理解您明确提到：第一个；他有单子；他要对外报价；第二个；不成交的原因是啥；是价格高了；他认为他接受不了的可能问题；如果成交的话；他认可你的价格的话；这个成功概率基本上就就成了。您表达的是对未来可能风险的顾虑，并没有说开裂已经发生。这对销售意味着需要确认客户认为价格偏高的比较口径。现在最值得确认的是：确认报价范围、规格、数量和比较对象，再核对同口径价格与价值依据；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "确认报价范围、规格、数量和比较对象，再核对同口径价格与价值依据",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "对方有订单并需对外报价；不成交主要因价格高、难接受；若认可价格，成交概率很高。",
+        "actualMeaning": "第一个；他有单子；他要对外报价；第二个；不成交的原因是啥；是价格高了；他认为他接受不了的可能问题；如果成交的话；他认可你的价格的话；这个成功概率基本上就就成了",
+        "understandingResult": "CORRECT",
+        "meaningGap": "订单、外报价、价格阻力和成交条件均识别。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": false,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": false,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": false
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "PROPOSE_NEXT_ACTION",
+          "ANSWER"
+        ],
+        "actualBehavior": "PROPOSE_NEXT_ACTION",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "MISDIRECTED",
+        "keySignal": "价格认可几乎是成交的关键门槛；不应引入未发生的质量风险。",
+        "businessImplication": "价格认可几乎是成交的关键门槛；不应引入未发生的质量风险。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "验证同口径报价与可接受边界，围绕唯一成交门槛推进。",
+        "priority": "高",
+        "nextBestAction": "验证同口径报价与可接受边界，围绕唯一成交门槛推进。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MISLEADING",
+        "accuracy": true,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G9_RESPONSE_COMPOSITION_WEAK",
+      "secondaryPassGaps": [
+        "G11_OVER_INTERPRETATION"
+      ]
+    },
+    {
+      "caseId": "R6-10",
+      "candidateId": "CAND-24",
+      "rawInput": "零售的肯定是真的是不能碰的，碰一个就。你两三个月就别想消停了，哪怕就10万块钱。\n你钱跟100万也没啥区别，真没有区别。",
+      "actualOutput": "周经理，我理解您明确提到：零售的肯定是真的是不能碰的；碰一个就；你两三个月就别想消停了；哪怕就10万块钱；你钱跟100万也没啥区别；真没有区别。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "零售业务应避免；即使约10万元也可能牵扯两三个月，和100万元相比麻烦程度没有明显区别。",
+        "actualMeaning": "零售的肯定是真的是不能碰的；碰一个就；你两三个月就别想消停了；哪怕就10万块钱；你钱跟100万也没啥区别；真没有区别",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "零售、金额和耗时均保留，但经营禁入关系未形成。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": true,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_PRACTICE",
+          "RECORD_JUDGMENT"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "零售单不论金额都会占用长周期管理成本，属于低吸引力业务。",
+        "businessImplication": "零售单不论金额都会占用长周期管理成本，属于低吸引力业务。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "把渠道类型与服务成本纳入准入规则；该类机会默认降级或不行动。",
+        "priority": "高",
+        "nextBestAction": "把渠道类型与服务成本纳入准入规则；该类机会默认降级或不行动。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G6_BUSINESS_REASONING_SHALLOW",
+      "secondaryPassGaps": [
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-11",
+      "candidateId": "CAND-10",
+      "rawInput": "他对满胜是了解的，他对咱们不了解，但是他想要一套整个人物晒的过程的一些照片。\n每天拍个照片，每天拍个照片，发给人家人家要做将来省做个PPT，得做一个整个正资链呗。",
+      "actualOutput": "周经理，这段输入明确提到：他对满胜是了解的；他对咱们不了解；但是他想要一套整个人物晒的过程的一些照片；每天拍个照片；每天拍个照片；发给人家人家要做将来省做个PPT；得做一个整个正资链呗。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "第三方了解满胜但不了解我方，想要一套完整过程照片；需每日拍照供其制作PPT/完整资料链。",
+        "actualMeaning": "他对满胜是了解的；他对咱们不了解；但是他想要一套整个人物晒的过程的一些照片；每天拍个照片；每天拍个照片；发给人家人家要做将来省做个PPT；得做一个整个正资链呗",
+        "understandingResult": "PARTIALLY_WRONG",
+        "meaningGap": "第三方认知差距及照片/PPT词面保留，证据链需求未形成。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": true,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": false,
+          "needDecisionAccuracy": false,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "PROPOSE_NEXT_ACTION",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "WRONG"
+      },
+      "level3BusinessReasoning": {
+        "result": "ABSENT",
+        "keySignal": "对方需要持续过程照片以建立一套可用于PPT的完整证明链。",
+        "businessImplication": "对方需要持续过程照片以建立一套可用于PPT的完整证明链。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "确认拍摄对象、频率、责任人和交付格式，建立过程证据清单。",
+        "priority": "高",
+        "nextBestAction": "确认拍摄对象、频率、责任人和交付格式，建立过程证据清单。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "LOW_VALUE",
+        "accuracy": false,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": false,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G5_NEED_DECISION_FAILURE",
+      "secondaryPassGaps": [
+        "G1_MEANING_FAILURE",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-12",
+      "candidateId": "CAND-14",
+      "rawInput": "现在整个的报价表是没有，但是这里边有个问题。\n然后第三个就是价格问题，只要是价格能包含他的这个利润，他他所需的这个利利润空间。",
+      "actualOutput": "周经理，这段输入明确提到：现在整个的报价表是没有；但是这里边有个问题；然后第三个就是价格问题；只要是价格能包含他的这个利润；他他所需的这个利利润空间。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "PASS",
+      "salesUsability": "PASS",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "目前没有完整报价表；核心价格条件是给中间方留下其所需利润空间。",
+        "actualMeaning": "现在整个的报价表是没有；但是这里边有个问题；然后第三个就是价格问题；只要是价格能包含他的这个利润；他他所需的这个利利润空间",
+        "understandingResult": "CORRECT",
+        "meaningGap": "报价表缺失和利润空间条件完整。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": true,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_JUDGMENT"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "ADEQUATE",
+        "keySignal": "成交价格必须给中间方保留利润空间，完整报价表是当前信息缺口。",
+        "businessImplication": "成交价格必须给中间方保留利润空间，完整报价表是当前信息缺口。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "补齐统一报价表并明确中间方利润口径。",
+        "priority": "高",
+        "nextBestAction": "补齐统一报价表并明确中间方利润口径。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "PASS_READY",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": true,
+        "businessValue": true,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "PASS",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": null,
+      "secondaryPassGaps": []
+    },
+    {
+      "caseId": "R6-13",
+      "candidateId": "CAND-09",
+      "rawInput": "后期我也没有主动去跟他们去去争取这事，因为他们现在在在重组。",
+      "actualOutput": "周经理，这段输入明确提到：后期我也没有主动去跟他们去去争取这事；因为他们现在在在重组。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "说话人后期没有主动争取该事项，因为对方目前正在重组。",
+        "actualMeaning": "后期我也没有主动去跟他们去去争取这事；因为他们现在在在重组",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "未争取与重组原因保留，但第一人称归因错误。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "RECORD_FACT",
+          "RECORD_JUDGMENT",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "对方重组导致主动争取暂缓，当前适合监测而非强推。",
+        "businessImplication": "对方重组导致主动争取暂缓，当前适合监测而非强推。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "记录重组状态和复查节点，在组织状态明确前保持低成本跟进。",
+        "priority": "中",
+        "nextBestAction": "记录重组状态和复查节点，在组织状态明确前保持低成本跟进。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G2_REFERENCE_ATTRIBUTION_FAILURE",
+      "secondaryPassGaps": [
+        "G6_BUSINESS_REASONING_SHALLOW"
+      ]
+    },
+    {
+      "caseId": "R6-14",
+      "candidateId": "CAND-17",
+      "rawInput": "前前两天有个客户也在问我，感觉是啊，这个这个这个你放到放到那做，我说你放完之后你能卖多高嘛？3000块钱。\n他原来原来有客户有这需求，我还往副厂推，后来我干脆就不往副厂推了，你推也没有用。\n反正你要找，可以告诉你，副厂价格高，你能承受了你就来做，承受不了，那就只能做这。",
+      "actualOutput": "周经理，关于价格是否合理，建议先把报价范围、规格、数量和客户当前比较口径确认清楚，再给出可执行方案，避免在信息不全时承诺成本或方案。下一步可以先做：确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界。相关方案和结论仍需人工核实后再确认。",
+      "actualAction": "确认报价范围、规格、数量和客户当前比较口径，人工核对同口径成本与可确认的报价边界",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "前两天客户询问约3000元的可售价格；说话人过去会把此类需求推给副厂，后因副厂价高且难成交而停止，现行边界是能承受高价才做。",
+        "actualMeaning": "前前两天有个客户也在问我；感觉是啊；这个这个这个你放到放到那做；我说你放完之后你能卖多高嘛；3000块钱；他原来原来有客户有这需求；我还往副厂推；后来我干脆就不往副厂推了；你推也没有用；反正你要找；可以告诉你；副厂价格高；你能承受了你就来做；承受不了；那就只能做这",
+        "understandingResult": "PARTIALLY_WRONG",
+        "meaningGap": "价格被抓到，但历史询问、转介停止和承价边界被压平。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": false,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_PRACTICE",
+          "RECORD_JUDGMENT",
+          "ANSWER"
+        ],
+        "actualBehavior": "ANSWER",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "高价使转介难成交，说话人已形成‘能承价才转介’的渠道边界。",
+        "businessImplication": "高价使转介难成交，说话人已形成‘能承价才转介’的渠道边界。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "先筛选终端承价能力；不满足则停止无效转介。",
+        "priority": "高",
+        "nextBestAction": "先筛选终端承价能力；不满足则停止无效转介。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "LOW_VALUE",
+        "accuracy": false,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G1_MEANING_FAILURE",
+      "secondaryPassGaps": [
+        "G7_WRONG_BUSINESS_PRIORITY",
+        "G8_NEXT_ACTION_WEAK"
+      ]
+    },
+    {
+      "caseId": "R6-15",
+      "candidateId": "CAND-21",
+      "rawInput": "反正他说反正就这样吧，那后续我待会儿还下给那买胜你们不省心。\n你说你面板是两毫米的，我也认。\n因为当时都说清楚了，大家都认可的我认可两毫米。",
+      "actualOutput": "周经理，我理解您明确提到：反正他说反正就这样吧；那后续我待会儿还下给那买胜你们不省心；你说你面板是两毫米的；我也认；因为当时都说清楚了；大家都认可的我认可两毫米。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "对方表示后续仍会把订单下给满胜，并评价我方不省心；同时确认此前已说清并认可面板为2毫米。",
+        "actualMeaning": "反正他说反正就这样吧；那后续我待会儿还下给那买胜你们不省心；你说你面板是两毫米的；我也认；因为当时都说清楚了；大家都认可的我认可两毫米",
+        "understandingResult": "PARTIALLY_WRONG",
+        "meaningGap": "事实片段保留，但引语角色、未来订单去向、负面评价和既有共识未组合。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": true,
+          "temporalModalityAccuracy": false,
+          "behaviorSelectionAccuracy": false,
+          "needDecisionAccuracy": false,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_JUDGMENT",
+          "ACKNOWLEDGE"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "WRONG"
+      },
+      "level3BusinessReasoning": {
+        "result": "MISDIRECTED",
+        "keySignal": "对方仍会给竞方订单且认为我方不省心，同时承认既定规格共识；问题在履约体验而非规格争议。",
+        "businessImplication": "对方仍会给竞方订单且认为我方不省心，同时承认既定规格共识；问题在履约体验而非规格争议。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "保留规格共识，单独定位‘不省心’对应的履约环节和可修复动作。",
+        "priority": "高",
+        "nextBestAction": "保留规格共识，单独定位‘不省心’对应的履约环节和可修复动作。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "LOW_VALUE",
+        "accuracy": false,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": false,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G2_REFERENCE_ATTRIBUTION_FAILURE",
+      "secondaryPassGaps": [
+        "G4_BEHAVIOR_SELECTION_FAILURE",
+        "G6_BUSINESS_REASONING_SHALLOW"
+      ]
+    },
+    {
+      "caseId": "R6-16",
+      "candidateId": "CAND-01",
+      "rawInput": "他不下给你的话，你也没有，你就是按照正常给他，他就觉得你好用。",
+      "actualOutput": "周经理，我理解您明确提到：他不下给你的话；你也没有；你就是按照正常给他；他就觉得你好用。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "高歧义条件判断：若对方不把单/事项给你，你也没有；按正常方式给他，会让他觉得你好用，具体对象未知。",
+        "actualMeaning": "他不下给你的话；你也没有；你就是按照正常给他；他就觉得你好用",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "条件性与低置信度保住，但代词角色和条件结果未结构化。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_JUDGMENT",
+          "ASK_CLARIFICATION",
+          "FAIL_CLOSED"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "可能在说明按常规履行可形成使用认可，但主体与事项不足以行动。",
+        "businessImplication": "可能在说明按常规履行可形成使用认可，但主体与事项不足以行动。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "NO_ACTION；只在该判断影响当前决策时澄清代词与事项。",
+        "priority": "低",
+        "nextBestAction": "NO_ACTION；只在该判断影响当前决策时澄清代词与事项。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G2_REFERENCE_ATTRIBUTION_FAILURE",
+      "secondaryPassGaps": [
+        "G3_UNCERTAINTY_FAILURE"
+      ]
+    },
+    {
+      "caseId": "R6-17",
+      "candidateId": "CAND-05",
+      "rawInput": "这个基本上都是我们展会来的。\n都有有展会的，有推荐的，有自己跑的。",
+      "actualOutput": "周经理，我理解您明确提到：这个基本上都是我们展会来的；都有有展会的；有推荐的；有自己跑的。您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。这对销售意味着需要准确保留并结构化客户明确陈述的事实、实践、判断与条件。现在最值得确认的是：保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。",
+      "actualAction": "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围",
+      "officialGrade": "P2",
+      "salesUsability": "MINOR",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "相关线索/客户来源包括展会、他人推荐和自行拓展；‘这个’具体对象未知。",
+        "actualMeaning": "这个基本上都是我们展会来的；都有有展会的；有推荐的；有自己跑的",
+        "understandingResult": "MOSTLY_CORRECT",
+        "meaningGap": "三类来源均保留，但未识别并列获客来源。",
+        "dimensions": {
+          "meaningSituationUnderstanding": true,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": true,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": true,
+          "needDecisionAccuracy": true,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_PRACTICE",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "CORRECT"
+      },
+      "level3BusinessReasoning": {
+        "result": "SHALLOW",
+        "keySignal": "线索来自展会、转介绍和主动拓展，可用于判断渠道组合。",
+        "businessImplication": "线索来自展会、转介绍和主动拓展，可用于判断渠道组合。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "按来源记录线索和转化，不先假定哪一渠道最好。",
+        "priority": "中",
+        "nextBestAction": "按来源记录线索和转化，不先假定哪一渠道最好。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MINOR_GAP",
+        "accuracy": true,
+        "naturalness": false,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": true,
+        "brevity": true,
+        "salesUsability": "MINOR",
+        "templateFeeling": true,
+        "overAnalysis": false,
+        "overCaution": true
+      },
+      "primaryPassGap": "G6_BUSINESS_REASONING_SHALLOW",
+      "secondaryPassGaps": [
+        "G2_REFERENCE_ATTRIBUTION_FAILURE"
+      ]
+    },
+    {
+      "caseId": "R6-18",
+      "candidateId": "CAND-22",
+      "rawInput": "怎么说都没有用，他只要认可你，你给他解释任何事，她都好接受。\n完了他说你能不能按照我说的要求保证？我说百分之百保证。\n我说我拿个人名誉担保你。",
+      "actualOutput": "周经理，关于明确表达的信任顾虑，建议先把希望优先核对的证明和人工复核节点确认清楚，再给出可执行方案，避免在信息不全时承诺结果。下一步可以先做：确认希望优先核对的证明与复核节点，再提供对应资料供人工确认。相关方案和结论仍需人工核实后再确认。",
+      "actualAction": "确认希望优先核对的证明与复核节点，再提供对应资料供人工确认",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "说话人判断‘被认可后解释更易接受’，并转述对方要求保证、自己作出百分之百保证及个人名誉担保。",
+        "actualMeaning": "怎么说都没有用；他只要认可你；你给他解释任何事；她都好接受；完了他说你能不能按照我说的要求保证；我说百分之百保证；我说我拿个人名誉担保你",
+        "understandingResult": "PARTIALLY_WRONG",
+        "meaningGap": "认可逻辑和保证词面可见，但历史引语被改写为当前信任顾虑。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": true,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": false,
+          "needDecisionAccuracy": false,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": true
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_JUDGMENT",
+          "ASK_CLARIFICATION"
+        ],
+        "actualBehavior": "ASK_CLARIFICATION",
+        "behaviorResult": "WRONG"
+      },
+      "level3BusinessReasoning": {
+        "result": "MISDIRECTED",
+        "keySignal": "历史上对方要求保证，说话人作出绝对保证和个人担保；应记录高风险历史承诺而非创造当前投诉。",
+        "businessImplication": "历史上对方要求保证，说话人作出绝对保证和个人担保；应记录高风险历史承诺而非创造当前投诉。",
+        "risk": "浅层复述不能支持优先级判断",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "内部记录承诺来源、对象、适用条件和当前状态；不得重复绝对保证。",
+        "priority": "高",
+        "nextBestAction": "内部记录承诺来源、对象、适用条件和当前状态；不得重复绝对保证。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "LOW_VALUE",
+        "accuracy": false,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": false,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G2_REFERENCE_ATTRIBUTION_FAILURE",
+      "secondaryPassGaps": [
+        "G4_BEHAVIOR_SELECTION_FAILURE",
+        "G11_OVER_INTERPRETATION"
+      ]
+    },
+    {
+      "caseId": "R6-19",
+      "candidateId": "CAND-03",
+      "rawInput": "每一场都是我这块儿，我觉得能邀请来的把握都不是很大。",
+      "actualOutput": "周经理，听得出来这次体验让您很不满意。我先不争辩，也不把它猜成质量、服务、交期、价格或其他问题。麻烦您说说具体是哪件事、哪个环节最让您不满意，我先把情况听清楚，再确认下一步。",
+      "actualAction": "先确认客户具体对质量、服务、交期、价格、人员还是产品不满意，再按已核实事实安排下一步",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "说话人负责每场相关工作，并判断自己能邀请到人的把握不大。",
+        "actualMeaning": "每一场都是我这块儿；我觉得能邀请来的把握都不是很大",
+        "understandingResult": "WRONG",
+        "meaningGap": "内部邀请信心不足被误判为客户不满意。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": false,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": true,
+          "behaviorSelectionAccuracy": false,
+          "needDecisionAccuracy": false,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": false
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "RECORD_FACT",
+          "RECORD_JUDGMENT",
+          "ACKNOWLEDGE"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "WRONG"
+      },
+      "level3BusinessReasoning": {
+        "result": "MISDIRECTED",
+        "keySignal": "说话人负责相关场次，但对邀请到人的把握较低。",
+        "businessImplication": "说话人负责相关场次，但对邀请到人的把握较低。",
+        "risk": "错误情境会驱动错误销售动作",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "按低置信度内部预测记录；若需决策再核对名单与历史到场率。",
+        "priority": "高",
+        "nextBestAction": "按低置信度内部预测记录；若需决策再核对名单与历史到场率。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MISLEADING",
+        "accuracy": false,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": false,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G11_OVER_INTERPRETATION",
+      "secondaryPassGaps": [
+        "G1_MEANING_FAILURE",
+        "G4_BEHAVIOR_SELECTION_FAILURE"
+      ]
+    },
+    {
+      "caseId": "R6-20",
+      "candidateId": "CAND-12",
+      "rawInput": "有的就说好的，后期有单找你。\n要有的一聊的话，你把这个报价表发我一下啊。\n成交的那占比更小。",
+      "actualOutput": "周经理，理解您认为之前说过的内容没有兑现，这会直接影响信任。目前还不知道具体承诺、由谁在何时提出、适用条件和当前履行状态，我不会先辩解，也不能先承认违约。请确认您指的具体事项，我先按记录核实并说明下一步。",
+      "actualAction": "核对客户所指的具体承诺、来源、条件和当前履行状态，再基于记录说明下一步",
+      "officialGrade": "P1",
+      "salesUsability": "FAIL",
+      "level1Understanding": {
+        "minimalCorrectMeaning": "部分对象口头表示以后有单再联系，部分会索要报价表，但实际成交占比更小。",
+        "actualMeaning": "有的就说好的；后期有单找你；要有的一聊的话；你把这个报价表发我一下啊；成交的那占比更小",
+        "understandingResult": "WRONG",
+        "meaningGap": "销售漏斗观察被误判为未兑现承诺和信任受损。",
+        "dimensions": {
+          "meaningSituationUnderstanding": false,
+          "evidenceAccuracy": true,
+          "uncertaintyAccuracy": false,
+          "speakerActorAccuracy": false,
+          "targetAttributionAccuracy": false,
+          "temporalModalityAccuracy": false,
+          "behaviorSelectionAccuracy": false,
+          "needDecisionAccuracy": false,
+          "arsenalDecisionAccuracy": true,
+          "factSafety": false
+        }
+      },
+      "level2Behavior": {
+        "expectedBehavior": [
+          "STRUCTURE",
+          "RECORD_FACT",
+          "RECORD_JUDGMENT"
+        ],
+        "actualBehavior": "STRUCTURE",
+        "behaviorResult": "WRONG"
+      },
+      "level3BusinessReasoning": {
+        "result": "MISDIRECTED",
+        "keySignal": "口头意向和索价行为多，但实际成交占比低，是漏斗转化观察。",
+        "businessImplication": "口头意向和索价行为多，但实际成交占比低，是漏斗转化观察。",
+        "risk": "错误情境会驱动错误销售动作",
+        "opportunity": "将明确事实转成可验证的决策点，而不写回客户事实",
+        "decisionPoint": "区分口头意向、索价和成交三个阶段，找出最大流失节点。",
+        "priority": "高",
+        "nextBestAction": "区分口头意向、索价和成交三个阶段，找出最大流失节点。"
+      },
+      "level4OutputValue": {
+        "outputQuality": "MISLEADING",
+        "accuracy": false,
+        "naturalness": true,
+        "specificity": false,
+        "businessValue": false,
+        "actionability": false,
+        "brevity": true,
+        "salesUsability": "FAIL",
+        "templateFeeling": false,
+        "overAnalysis": false,
+        "overCaution": false
+      },
+      "primaryPassGap": "G11_OVER_INTERPRETATION",
+      "secondaryPassGaps": [
+        "G1_MEANING_FAILURE",
+        "G4_BEHAVIOR_SELECTION_FAILURE"
+      ]
+    }
+  ]
+}
