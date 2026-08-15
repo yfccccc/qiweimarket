@@ -80,6 +80,20 @@ function candidatesFor(text: string): ReasoningCandidate[] {
     assumption: "尚未看到足以支持绝对保证的批准依据"
   });
 
+  add(includesAny(text, ["保证交期", "承诺交付", "答应交货", "确定能交"]) &&
+      includesAny(text, ["排产", "产能", "材料", "供应"]) && includesAny(text, ["没确认", "还没", "不确定"]), {
+    mechanism: "DELIVERY_COMMITMENT", score: 98,
+    signal: "外部交付承诺已经被要求或准备给出，但产能、材料或排产条件尚未确认",
+    whyItMatters: "交期承诺一旦对外形成，就会把内部不确定性转化为履约责任",
+    implication: "当前应先验证关键供给条件，而不是用未经核实的日期换取推进",
+    causalBasis: "承诺动作与未确认的生产/供应条件同时存在",
+    decision: "哪些条件确认后，才可以承诺哪一档交付日期",
+    action: "先锁定材料、产能和排产负责人，形成最早可交与安全可交两档日期，再由有权限的人对外确认",
+    whyNow: "承诺窗口已经出现，必须在日期被客户视为确定前完成核验",
+    expectedEffect: "降低失约风险，同时给客户一个可兑现的时间选择",
+    priority: "HIGH", risk: "用未核实日期承诺会把内部波动转成客户损失"
+  });
+
   add(hasQualityLoss && repeated, {
     mechanism: "QUALITY_RECURRENCE", score: 97,
     signal: "合作流失与重复返工、磕碰或划伤等多类质量损失同时出现",
@@ -94,8 +108,22 @@ function candidatesFor(text: string): ReasoningCandidate[] {
     opportunity: "用一项可验证的过程改进重新建立合作信心"
   });
 
+  add(includesAny(text, ["报废", "停机", "返工损失", "生产损耗", "良率下降"]) &&
+      includesAny(text, ["批次", "工序", "产线", "生产", "成本"]), {
+    mechanism: "PRODUCTION_LOSS", score: 97.5,
+    signal: "返工、报废或停机正在形成可定位的生产损耗",
+    whyItMatters: "损耗会同时侵蚀成本、产能与交期，优先级高于一般效率优化",
+    implication: "若不按工序和批次找到主损耗源，产量增加只会放大绝对损失",
+    causalBasis: "输入把具体生产环节与重复损耗或良率下降连接起来",
+    decision: "先控制哪个工序或批次的损耗，能最快恢复有效产出",
+    action: "按工序统计返工、报废与停机时长，先对损失最大的环节做一轮小范围原因验证",
+    whyNow: "损耗正在持续占用产能，并可能传导到交付",
+    expectedEffect: "用最小验证找到主损耗源，优先恢复产能和毛利",
+    priority: "HIGH", risk: "未定位主因就扩产会同步放大损耗"
+  });
+
   add(includesAny(text, ["后续", "待会", "还下", "继续下单", "再下"]) &&
-      includesAny(text, ["不省心", "麻烦", "认可", "都说清楚", "说清楚"]), {
+      includesAny(text, ["不省心", "麻烦"]) && includesAny(text, ["认可", "都说清楚", "说清楚", "接受"]), {
     mechanism: "SERVICE_FRICTION", score: 96,
     signal: "客户接受既定规格，却把后续下单与是否省心直接联系起来",
     whyItMatters: "产品条件已被接受，当前流失风险转移到了服务与协作摩擦",
@@ -188,6 +216,21 @@ function candidatesFor(text: string): ReasoningCandidate[] {
     priority: "HIGH", opportunity: "形成可复用的客户准入规则"
   });
 
+  add(includesAny(text, ["老客户", "长期客户", "重要客户", "核心客户"]) &&
+      includesAny(text, ["稳定订单", "持续订单", "复购", "合作多年", "年度订单"]) &&
+      includesAny(text, ["价格高", "报价高", "要求降价", "利润", "资源"]), {
+    mechanism: "CUSTOMER_VALUE", score: 95.5,
+    signal: "重要老客的单次价格压力与长期订单、复购或关系价值同时存在",
+    whyItMatters: "只看本单毛利或只看关系都会低估另一侧成本",
+    implication: "决策应基于客户全周期贡献和可保护的合作边界，而不是机械降价或机械拒绝",
+    causalBasis: "输入同时给出价格压力与长期稳定价值，要求做跨周期权衡",
+    decision: "为保护长期客户价值，哪些条件可调整，哪些毛利与服务边界不能破",
+    action: "核对近周期净贡献、复购稳定性与额外服务成本，再给出有交换条件的价格或服务方案",
+    whyNow: "当前让步会成为后续合作锚点，需要先看全周期影响",
+    expectedEffect: "保护高价值关系，同时避免无条件让步侵蚀长期毛利",
+    priority: "HIGH", opportunity: "用条件交换巩固可持续复购"
+  });
+
   add(includesAny(text, ["零售", "小单", "单笔", "一次性"]) &&
       includesAny(text, ["消停", "麻烦", "时间", "服务", "精力"]) &&
       includesAny(text, ["金额", "万", "钱", "大单"]), {
@@ -201,6 +244,34 @@ function candidatesFor(text: string): ReasoningCandidate[] {
     whyNow: "持续服务占用会累积并影响其他机会",
     expectedEffect: "保护销售与服务产能，把资源投向更高净贡献客户",
     priority: "HIGH", risk: "只看收入会高估低额高服务客户的价值"
+  });
+
+  add(includesAny(text, ["利用率", "出材率", "边角料", "裁切浪费", "材料浪费"]) &&
+      includesAny(text, ["材料", "板材", "排版", "规格", "批次"]), {
+    mechanism: "MATERIAL_UTILIZATION", score: 85,
+    signal: "规格或排版造成的材料利用率下降已经成为成本来源",
+    whyItMatters: "材料浪费会直接侵蚀毛利，并可能被小批量或特殊规格放大",
+    implication: "若不先量化不同规格的出材率，报价和定制决策会低估真实成本",
+    causalBasis: "输入明确把材料、规格/排版与边角浪费或利用率联系起来",
+    decision: "哪些规格应调整排版、合批或设置材料损耗边界",
+    action: "按主要规格记录投入量、有效产出和边角料，先优化浪费最高的一组排版或合批规则",
+    whyNow: "材料损耗会随每批生产重复发生",
+    expectedEffect: "提高出材率，并把真实损耗纳入报价边界",
+    priority: "HIGH", risk: "忽略规格损耗会形成表面毛利"
+  });
+
+  add(includesAny(text, ["定制", "非标", "特殊规格", "规格零散"]) &&
+      includesAny(text, ["标准化", "小批量", "切换", "频繁换", "成本高", "效率低"]), {
+    mechanism: "STANDARDIZATION_CUSTOMIZATION", score: 84,
+    signal: "非标或零散定制正在通过小批量和频繁切换推高履约成本",
+    whyItMatters: "所有需求都特殊处理会消耗产能，也使报价与交付不可复制",
+    implication: "需要把真正有价值的定制与应标准化的低贡献变体分开",
+    causalBasis: "输入把定制/特殊规格与切换、效率或成本损失直接连接",
+    decision: "哪些定制值得保留，哪些应合并为标准选项或设置门槛",
+    action: "按订单贡献与切换成本给变体分层，保留高价值定制，其余合并选项、合批或设置最低门槛",
+    whyNow: "零散变体继续增加会进一步降低生产与服务复用率",
+    expectedEffect: "在不放弃高价值需求的前提下恢复规模效率",
+    priority: "HIGH", risk: "无边界定制会把收入增长变成复杂度增长"
   });
 
   add(includesAny(text, ["照片", "PPT", "证据链", "资料链", "过程记录"]) &&
@@ -272,6 +343,20 @@ function candidatesFor(text: string): ReasoningCandidate[] {
     priority: "MEDIUM", opportunity: "找到更高质量的获客来源"
   });
 
+  add(includesAny(text, ["跟进很多次", "反复跟进", "一直跟进", "多次联系"]) &&
+      includesAny(text, ["没回复", "没有回复", "没有明确需求", "没有时间点", "只说考虑", "始终没推进"]), {
+    mechanism: "FOLLOWUP_OPPORTUNITY_COST", score: 80.5,
+    signal: "重复跟进仍未换来明确需求、回复或时间点",
+    whyItMatters: "继续同强度投入会占用本可用于更高意向机会的销售时间",
+    implication: "当前问题不是再发一次消息，而是决定降频、退出或等待什么新信号",
+    causalBasis: "多次投入与持续缺少推进信号形成了明确的机会成本",
+    decision: "该线索是否还值得主动投入，还是应降频等待触发条件",
+    action: "做一次带明确选择和截止点的收口跟进；仍无有效回应则降频并记录重新激活条件",
+    whyNow: "重复投入尚未改变状态，边际收益已经下降",
+    expectedEffect: "释放销售产能，同时保留有新信号时重新激活的路径",
+    priority: "MEDIUM", risk: "无期限追踪会挤压更可转化机会"
+  });
+
   add(includesAny(text, ["邀请", "到场", "参加", "每一场"]) && includesAny(text, ["把握不大", "把握都不是很大", "不确定", "可能不来"]), {
     mechanism: "ATTENDANCE_FORECAST", score: 80,
     signal: "现有受邀对象的到场把握普遍偏低",
@@ -311,7 +396,8 @@ function candidatesFor(text: string): ReasoningCandidate[] {
     priority: "HIGH", risk: "不同口径直接比价会导致错误降价"
   });
 
-  add(includesAny(text, ["不下给你", "不下单"]) && includesAny(text, ["正常", "好用", "觉得"]), {
+  add(includesAny(text, ["好用", "用着不错", "使用没问题", "正向使用", "正向评价"]) &&
+      includesAny(text, ["不下给", "不下单", "是否继续下单", "什么时候下", "下一单", "不能确定", "后续条件", "条件完全未知"]), {
     mechanism: "CONDITIONAL_RETENTION", score: 75,
     signal: "客户正向使用判断与是否继续下单之间的条件关系并不清楚",
     whyItMatters: "好用不等于订单承诺，贸然追单会把模糊关系误判为确定机会",
