@@ -196,7 +196,7 @@ export function buildBusinessReasoning(meaning: MeaningAnalysis): BusinessReason
 
 export function applyBusinessReasoningGuidance(guidance: Guidance, reasoning: BusinessReasoningResult, meaning: MeaningAnalysis): Guidance {
   const genericStructuralGuidance = guidance.realNeed === "准确保留并结构化客户明确陈述的事实、实践、判断与条件"
-    || guidance.action === "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围";
+    && guidance.action === "保留已明确内容，并只确认仍会影响下一步的主体、对象或适用范围";
   if (!genericStructuralGuidance || reasoning.confidence === "LOW") return guidance;
   const noAction = reasoning.priority === "NONE";
   return {
