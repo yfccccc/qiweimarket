@@ -1,0 +1,193 @@
+{
+  "status": "ROUND1_VERBATIM_RECOVERY_COMPLETE",
+  "recoveredCaseCount": 20,
+  "evidenceConfidence": "HIGH",
+  "identityBasis": [
+    "HOLDOUT_PILOT_SEQUENCE_02 is the first frozen 20-case Zero-Shot Holdout.",
+    "Its frozen first pass is 2/20 = 10%.",
+    "GENERALIZATION_HARDENING_SEQUENCE_03 names it as the immediately preceding 10% Zero-Shot result and permanently preserves H01-H20.",
+    "The later official history records Round1=10%."
+  ],
+  "cases": [
+    {
+      "caseId": "R1-01",
+      "sourceCaseId": "H01",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "太差了",
+      "inputHash": "68212e169b6adcc96f50869b4adcdd6f9dc8e55f0917669826a3a42fac005c62",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-02",
+      "sourceCaseId": "H02",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "你们的服务水平不行",
+      "inputHash": "83133520cb5755485f585767a012742bf47395555049180a528e986992effef1",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-03",
+      "sourceCaseId": "H03",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "为什么色差这么大",
+      "inputHash": "42a8fbd4f3faf02df51473102f765a08de2356f65b6ba1dd01a5ff582fd7e795",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-04",
+      "sourceCaseId": "H04",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "什么时候能好",
+      "inputHash": "a71ee98da27e643d4f8b666e7e61142f01c021a223470501580b8731914b1be3",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-05",
+      "sourceCaseId": "H05",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "到底是什么",
+      "inputHash": "929943074f852e77ba69ef8852ee2f249bc048640f2375a5f506bba95a74d73c",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-06",
+      "sourceCaseId": "H06",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "和你们合作真糟心",
+      "inputHash": "2811ca939fd8a993329e81ee22716308cc33fc75df929d9e5ca2e0bec3fdab21",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-07",
+      "sourceCaseId": "H07",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "你们这次做的不错",
+      "inputHash": "0c9e2a0b9dd41c5be30e1495531fd130ecb70a6393c43c23c047a60590b09d96",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-08",
+      "sourceCaseId": "H08",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "橡木哪里好",
+      "inputHash": "1788edb25f4aa3783cf90c4318b58f063919e508074e428d48d3d2cd116d0173",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-09",
+      "sourceCaseId": "H09",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "精配料是什么？",
+      "inputHash": "dce606d4b47788f6db6a715f57ebfa86d35fdd9c7e9d566f98c2af9be3488f80",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-10",
+      "sourceCaseId": "H10",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "为什么要找你们",
+      "inputHash": "1b71cb74c08b17c17703f3bacebfd0246ff4682ddc87d384909066ee1653338d",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-11",
+      "sourceCaseId": "H11",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "你们能做什么",
+      "inputHash": "20647158a35994c8ca4f6b5f44c01fe0f7ffac1f1eb2959b166e2585da387f3a",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-12",
+      "sourceCaseId": "H12",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "为什么要选你们",
+      "inputHash": "5c1656fe53a22ed5a46e626f6e621568e013d2ffcfaf9d7b43768e90750c1259",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-13",
+      "sourceCaseId": "H13",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "你们有什么产品",
+      "inputHash": "0ee2c59803421b91989a730e1d82fbf3daa716ff664a66813000cdad5571e229",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-14",
+      "sourceCaseId": "H14",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "到底是怎么回事",
+      "inputHash": "4a000939bbeb4c3cf6dce30911ba10e3bbcaedd4794c44ab182b5b5e75011ae8",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-15",
+      "sourceCaseId": "H15",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "什么时候能交货",
+      "inputHash": "5d96c6dfaa4be19f56592a027ff6f9a298c6bd20120719e285b8a3dd21d1a3e5",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-16",
+      "sourceCaseId": "H16",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "为什么会耽误",
+      "inputHash": "ace23ba97a5b0af5bd605e8ce0a272bc12c189165744627bf63c414bc0728711",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-17",
+      "sourceCaseId": "H17",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "白蜡木和红橡什么区别",
+      "inputHash": "49847f3a70db6c77112fb1afabdf1548a3a9420fa602991927bf1509c290cf47",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-18",
+      "sourceCaseId": "H18",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "你们交货周期到底多久？",
+      "inputHash": "872d1162db37daa5fcc5e4e3202c95886d10b5c4d53f00ea3240ad084414399c",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-19",
+      "sourceCaseId": "H19",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "你们就是说的好听",
+      "inputHash": "4db3b432e138b29dce7dc4694498cded5abf6341bd92b91e7d185e11f8777f97",
+      "evidenceConfidence": "HIGH"
+    },
+    {
+      "caseId": "R1-20",
+      "sourceCaseId": "H20",
+      "sourceArtifact": "evidence://2026/08/12/019ff66f-8fd1-72f0-b08e-3fb8391705b8/HOLDOUT_PILOT_SEQUENCE_02_MANIFEST.json",
+      "sourceHash": "69211647a5fb584f0f63bf6d33b2066be40105076829b78dd20fd6d3e62e9966",
+      "verbatimInput": "为什么不兑现讲的",
+      "inputHash": "3a14b8bba461dcd5d256926884cfd382135ed43a25b45184021b3a75d6c139f7",
+      "evidenceConfidence": "HIGH"
+    }
+  ]
+}

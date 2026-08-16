@@ -1,0 +1,130 @@
+{
+  "status": "ROUND7_CONSUMED_FIRST_PASS_20_FROZEN",
+  "classification": "CONSUMED_REGRESSION_ONLY_NOT_FRESH",
+  "sourceEventId": "R7SRC-CFA32205-MEETING-20260816T100900P0800",
+  "sourceArtifact": "evidence://2026/08/13/019ffbe3-f650-7863-aa20-43f737a8aef8/ROUND7_FRESH_HOLDOUT_PREP/ROUND7_CANONICAL_MANIFEST.json",
+  "sourceHash": "692b7f05bf2d435df1f20a7b077abc7ee8573aea7b173cbec432a6af657ede22",
+  "caseCount": 20,
+  "cases": [
+    {
+      "caseId": "R7-01",
+      "sourceCaseId": "R7-01",
+      "verbatimInput": "那入了门之后，他一定最后要变成辅导就好。然后我给他提供相应的供应链，其他的其他东西，我不需要在这个上面赚钱。你这个辅导。",
+      "inputHash": "f8b290a6287109a683242fede2101f4f58a07546be102a937722412dbc274a83"
+    },
+    {
+      "caseId": "R7-02",
+      "sourceCaseId": "R7-02",
+      "verbatimInput": "实际他是不思进取。",
+      "inputHash": "cc06e2f93828df77473509502960751b1632ec3d407b4a314936654028a235f6"
+    },
+    {
+      "caseId": "R7-03",
+      "sourceCaseId": "R7-03",
+      "verbatimInput": "因为我做这个市场可以承接一部分。孵化一个持持续的东西出来。并且这个东西我现在做的是我整个机制，我设计得很好的，我全部是开放式的，谁牛逼谁来干。就打个实验田，发现实验权是我的，也可以将你可以在其他号来干，这个也行，也是你的，是不是我这个谁牛逼，将来谁来干，所有的交付全部，每个人只干自己擅长的东西，不要去工人去负责交付，专门将来我得找一个专门负责做落地交付。你干楠木必须有直销的。是不是？直接交出谁能我今天我这个我里面我要提供什么呢，我的质量标准。",
+      "inputHash": "ec9c9d1d0ef1bd54897cbaef07a7363ac7ff7e0a051c26833b47044f0059ba31"
+    },
+    {
+      "caseId": "R7-04",
+      "sourceCaseId": "R7-04",
+      "verbatimInput": "不搞不赚钱，挣其有不赚钱就不用钱了吗？心态都搞崩掉了一天到晚菜。",
+      "inputHash": "1ef1dcbc3a6e91b762ec62b2415993444a6cb2b69903be3ab40ba77ecedf3992"
+    },
+    {
+      "caseId": "R7-05",
+      "sourceCaseId": "R7-05",
+      "verbatimInput": "到第个钱一看就是我们现在有这种情况下，我今天为什么这车货没发？我需要付10万出去。我在等着另外一笔钱，20万。他妈等三天了还没等到货已经做好了，还没发呀。",
+      "inputHash": "ad261b9b57782e66405e548f0d17561b3d78e2252ed4a69c86adaf78a933a6ef"
+    },
+    {
+      "caseId": "R7-06",
+      "sourceCaseId": "R7-06",
+      "verbatimInput": "这我是另外一个号，就是几个作业。",
+      "inputHash": "d4136f8e5ac1513425f473dc2846fe31aa279b0972034ce72992752dcf691ade"
+    },
+    {
+      "caseId": "R7-07",
+      "sourceCaseId": "R7-07",
+      "verbatimInput": "交付就是正常交付嘛。",
+      "inputHash": "707bebe8970e76641c62db796c64b3af5599c023c93bba09037bbc5e1106f426"
+    },
+    {
+      "caseId": "R7-08",
+      "sourceCaseId": "R7-08",
+      "verbatimInput": "大理石胶上面要简单一点，大理石简单一点。",
+      "inputHash": "37d023e26a33d12a97e1c13d5e81781cc73e5d776cd102edb4962136bd5ed1f6"
+    },
+    {
+      "caseId": "R7-09",
+      "sourceCaseId": "R7-09",
+      "verbatimInput": "我现在就想着，如果真的不搞也轻松了，你搞它干嘛呢？外面三四十万出售，然后外面差别人的30万不厉想的这个事。",
+      "inputHash": "8debe70eb1b6906b050c8d0abaf40cd0b901f3b496f228f9a72b9039768bd866"
+    },
+    {
+      "caseId": "R7-10",
+      "sourceCaseId": "R7-10",
+      "verbatimInput": "嗯，要看下那个号了。",
+      "inputHash": "44f84c8cf95efc212c10c15ad5b832d6427c2195204c5142424b66b713d1a57c"
+    },
+    {
+      "caseId": "R7-11",
+      "sourceCaseId": "R7-11",
+      "verbatimInput": "这个当然方案就是给经销商，这个赚钱的方案完全都没人做。我们就是基本上就是在三四上下功夫，在二上带一点。我给你讲个事情，比如说这个售后的这个问题，南区没有一家搞的。除了恒利米兰，我俩就跟小城现在合作这个事情，没有一家再去做的。为啥不做呢？每一个经销商是个经销商，他都知道去搞搞售后。是连接客情很好的方式，但是为啥他不做呢？第一，他怕他出问题了，去解决不了。第二，去了之后，他拿不到他想要的东西。第三，他做完之后，他会亏本。",
+      "inputHash": "448acc54c15fa7e9cc1b4244bbe1cad749d7d4e699dc39cbfc528f8c923aeeb3"
+    },
+    {
+      "caseId": "R7-12",
+      "sourceCaseId": "R7-12",
+      "verbatimInput": "我给你讲讲，我没跟你讲吧，4月份我印象很深，4月应该是4月25号左右到杭州找我。找我的时候，他说来了，他说我这次，他说找我来不是找你借钱的。他说，我知道你也没钱，我们20多年的兄弟了。他说，我就想就是说他妈的开着路虎加不起油，这店两我的店花了几千万，现在十几万的房租我都交不起了。后来，所他说，当时要听你的，就不这样，就不会这样。我说，那兄弟不是的，你那时候算你，你一定是认为这一下子房在浙江开了6个店，水土6个店。",
+      "inputHash": "684f66b22e3185d7f34d693953f5c246d2db0009a50f886b97f2006f88fecaa7"
+    },
+    {
+      "caseId": "R7-13",
+      "sourceCaseId": "R7-13",
+      "verbatimInput": "想法是想法，但是跟他们聊过，然后我测试了一下，反正只是我测试的个东西做得不是不是很强大。",
+      "inputHash": "bc067ee2c26d449b7e5145dc76a410fa247f027042f2dd9a84d7e0bd289eb86f"
+    },
+    {
+      "caseId": "R7-14",
+      "sourceCaseId": "R7-14",
+      "verbatimInput": "套他完全没有专念，就是那个谁那里懂，但是实际情况吧，只有自己知道。是不是咋用？不要讲真的，不能说光看到表面的东西。",
+      "inputHash": "e3fe20b507f27666aeebd1d5e244b8b99483365d34c13b354bcf8e155a9cdedf"
+    },
+    {
+      "caseId": "R7-15",
+      "sourceCaseId": "R7-15",
+      "verbatimInput": "小红其实说句实在话，他也是不思进取。我那时在的时候，我如果这个厂搞好搞好，只有两个字想，两个字做比较造反。这老头子就跟他讲了，以后不要来牛逼一点。是不是他没那个劲儿嘛？要是我干活，老丈人我肯定这样讲。我操，有啥不行的？",
+      "inputHash": "66b9a413e7483d748afb07900702b96886be1dc203be662d7c8a05780598cab2"
+    },
+    {
+      "caseId": "R7-16",
+      "sourceCaseId": "R7-16",
+      "verbatimInput": "经销商钱，经销商的钱。",
+      "inputHash": "dd7f3f2174d525f12cc598132ef3d12355aea515066db16499401b24326927eb"
+    },
+    {
+      "caseId": "R7-17",
+      "sourceCaseId": "R7-17",
+      "verbatimInput": "你这个东西啥的，你你需要你在这儿耗着吗？大家我们成本高。",
+      "inputHash": "670144ccf85242c7f34d71c46734447d6824dd10918794045f5d8c0b5bc78a81"
+    },
+    {
+      "caseId": "R7-18",
+      "sourceCaseId": "R7-18",
+      "verbatimInput": "我跟你说个方式，咱俩他妈的搞搞，我最我要找你的。",
+      "inputHash": "bbb42193ecd9d12c79bfafbbf32ebf21ceb8158e2b9ef770e5f3e77535cd314a"
+    },
+    {
+      "caseId": "R7-19",
+      "sourceCaseId": "R7-19",
+      "verbatimInput": "可以开始就做不做随个生意。",
+      "inputHash": "828dc5ecb9b32c65d32739a8e02f36e1ee08ce76bc94cd87f5e3388f0d1c9126"
+    },
+    {
+      "caseId": "R7-20",
+      "sourceCaseId": "R7-20",
+      "verbatimInput": "现在主要是因素要减掉，不减掉是比较难。",
+      "inputHash": "31ab09849b8b98f1af94f0893f51ded01077e116c95532464ea729884b251e32"
+    }
+  ]
+}
