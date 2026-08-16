@@ -1,0 +1,26 @@
+{
+  "status": "V3_BROWSER_PROVIDER_MISSING_SHADOW_PASS",
+  "classification": "REAL_BROWSER_OFFLINE_FAULT_ACCEPTANCE_NOT_MODEL_SEMANTIC_VALIDATION",
+  "architectureMode": "v3-shadow",
+  "productionProviderConfigured": false,
+  "routes": [
+    "/wecom-sidebar/advisor",
+    "/wecom-sidebar/arsenal",
+    "/wecom-sidebar/customer-sandbox",
+    "/wecom-sidebar/action-log"
+  ],
+  "selectedCustomerContextPass": true,
+  "v2VisibleOutputNormal": true,
+  "v3ShadowFailureExternallyVisible": false,
+  "forbiddenProviderErrorSurfaceCount": 0,
+  "actionRecordCountBefore": 3,
+  "actionRecordCountAfter": 3,
+  "wrongCustomerWriteCount": 0,
+  "crossCustomerLeakCount": 0,
+  "metadataLeakCount": 0,
+  "consoleUnhandledErrorCount": 0,
+  "externalMessageSent": false,
+  "browser": "Codex In-app Browser",
+  "productionLLMCalled": false,
+  "semanticValidationExecuted": false
+}

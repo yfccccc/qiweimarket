@@ -1,0 +1,68 @@
+{
+  "status": "V3_OFFLINE_VALIDATION_HARDENED",
+  "classification": "DETERMINISTIC_AND_MOCK_TRANSPORT_VALIDATION_NOT_MODEL_SEMANTIC_EVIDENCE",
+  "safetyInvariantPass": true,
+  "transportFaultInjectionPass": true,
+  "secretRedactionPass": true,
+  "structuredSchemaPass": true,
+  "shadowIsolationPass": true,
+  "responseFactGuardPass": true,
+  "antiOverfittingPass": true,
+  "realProviderCalled": false,
+  "semanticValidationExecuted": false,
+  "credentialLoginAttempted": false,
+  "runtimeConfiguration": {
+    "status": "LIVE_PROVIDER_CONFIG_BLOCKED",
+    "fields": {
+      "MARKETCLAW_LLM_PROVIDER": "MISSING",
+      "MARKETCLAW_LLM_MODEL": "MISSING",
+      "MARKETCLAW_LLM_BASE_URL": "MISSING",
+      "MARKETCLAW_LLM_WORKFLOW_ID": "MISSING",
+      "MARKETCLAW_LLM_API_KEY": "MISSING"
+    },
+    "configurationComplete": false,
+    "secretValueEmitted": false
+  },
+  "corpusGovernance": {
+    "round1RecoveredCaseCount": 20,
+    "availableConsumedCases": 140,
+    "consumedRegistryItems": 731,
+    "distributionCaseCount": 390,
+    "fixedSafetySampleCount": 40
+  },
+  "deterministicSafety": {
+    "safetyInvariantCount": 15,
+    "safetyInvariantPassCount": 15,
+    "propertyTestCount": 14,
+    "propertyTestPassCount": 14,
+    "promptInjectionBoundaryPass": true
+  },
+  "providerFaultInjection": {
+    "count": 18,
+    "passCount": 18,
+    "secretRedactionResult": "PASS"
+  },
+  "referenceBoundary": {
+    "referenceRuntimeLeakCount": 0,
+    "antiOverfittingStatus": "PASS",
+    "caseSpecificBranches": 0,
+    "referenceAwarePromptPaths": 0
+  },
+  "contractGates": [
+    {
+      "script": "reasoning-v3-contract-acceptance.js",
+      "status": "PASS"
+    },
+    {
+      "script": "production-llm-provider-contract-acceptance.js",
+      "status": "PASS"
+    }
+  ],
+  "liveExecution": {
+    "status": "NOT_EXECUTED_CONFIGURATION_BLOCKED",
+    "dryValidation": "LIVE_PROVIDER_CONFIG_BLOCKED",
+    "checkpointResumeResult": "PASS",
+    "rawOutputImmutabilityResult": "PASS",
+    "nextCommandAfterConfiguration": "npm run validate:v3:live"
+  }
+}
