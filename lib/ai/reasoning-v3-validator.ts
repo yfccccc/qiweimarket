@@ -92,8 +92,10 @@ function validateClaims(interpretation: HolisticInterpretationV3, evidenceIds: S
 
 function validateReasoning(reasoning: BusinessReasoningV3, claims: ClaimV3[], interpretation: HolisticInterpretationV3) {
   const flags: V3SafetyFlag[] = [];
-  const claimIds = new Set(claims.map(item => item.id));
-  const causalBasisValid = reasoning.causalBasisClaimIds.length > 0 && reasoning.causalBasisClaimIds.every(id => claimIds.has(id));
+  const claimById = new Map(claims.map(item => [item.id, item]));
+  const claimIds = new Set(claimById.keys());
+  const causalBasisValid = reasoning.causalBasisClaimIds.length > 0
+    && reasoning.causalBasisClaimIds.every(id => claimById.has(id) && claimById.get(id)?.type !== "UNKNOWN");
   if (!causalBasisValid && (reasoning.businessImplication || reasoning.nextBestAction)) {
     flags.push({ code: "UNSUPPORTED_CAUSAL_BASIS", severity: "BLOCK", message: "Business reasoning cites missing or rejected claim IDs." });
   }
@@ -101,10 +103,12 @@ function validateReasoning(reasoning: BusinessReasoningV3, claims: ClaimV3[], in
   if (!assumptionsValid) flags.push({ code: "UNMARKED_INFERENCE", severity: "BLOCK", message: "Assumptions must be conditional and evidence-bound." });
 
   const need = reasoning.actionableNeed;
-  const needBasisValid = !need || (need.basisClaimIds.length > 0 && need.basisClaimIds.every(id => claimIds.has(id)));
-  const uncertaintyAllowsAction = interpretation.confidence !== "LOW"
+  const needBasisValid = !need || (need.basisClaimIds.length > 0
+    && need.basisClaimIds.every(id => claimById.has(id) && !["UNKNOWN", "HYPOTHESIS"].includes(String(claimById.get(id)?.type))));
+  const safeClarification = interpretation.recommendedBehavior === "ASK_CLARIFICATION" && need?.needType === "CLARIFICATION";
+  const uncertaintyAllowsAction = safeClarification || (interpretation.confidence !== "LOW"
     && interpretation.recommendedBehavior !== "NO_ACTION"
-    && !(interpretation.recommendedBehavior === "ASK_CLARIFICATION" && need?.needType !== "CLARIFICATION");
+    && interpretation.recommendedBehavior !== "ASK_CLARIFICATION");
   const needAuthorized = Boolean(need
     && needBasisValid
     && need.businessApplicability === "PASS"
@@ -181,11 +185,12 @@ export function authorizeV3Arsenal(
 }
 
 export function guardV3Response(response: V3GeneratedResponse, validation: V3ValidationResult, regenerationAttempted = false): V3ResponseGuardResult {
-  const claimIds = new Set(validation.validatedClaims.map(item => item.id));
+  const claims = new Map(validation.validatedClaims.map(item => [item.id, item]));
   const rejected = response.assertions.filter(assertion => {
-    if (assertion.kind === "FACT") return assertion.claimIds.length === 0 || assertion.claimIds.some(id => !claimIds.has(id));
-    if (assertion.kind === "JUDGMENT" || assertion.kind === "HYPOTHESIS") return assertion.claimIds.some(id => !claimIds.has(id));
-    return assertion.kind !== "CONDITIONAL" || assertion.claimIds.some(id => !claimIds.has(id));
+    if (assertion.claimIds.length === 0 || assertion.claimIds.some(id => !claims.has(id))) return true;
+    if (assertion.kind === "FACT") return assertion.claimIds.some(id => !["EXPLICIT_FACT", "CONTEXT_FACT"].includes(String(claims.get(id)?.type)));
+    if (["JUDGMENT", "CONDITIONAL", "HYPOTHESIS"].includes(assertion.kind)) return assertion.claimIds.some(id => claims.get(id)?.type === "UNKNOWN");
+    return true;
   });
   if (!rejected.length) return {
     passed: true,
