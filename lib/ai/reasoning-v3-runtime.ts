@@ -19,6 +19,12 @@ import {
   validateHolisticInterpretationV3,
   validateV3Structured
 } from "@/lib/ai/reasoning-v3-validator";
+import { auditProductionLLMConfiguration } from "@/lib/ai/dify-production-llm-provider";
+import {
+  BUSINESS_REASONING_V3_JSON_SCHEMA,
+  HOLISTIC_INTERPRETATION_V3_JSON_SCHEMA,
+  V3_RESPONSE_JSON_SCHEMA
+} from "@/lib/ai/reasoning-v3-json-schemas";
 
 export const V3_RUNTIME_TIMEOUT_MS = 20_000;
 export const V3_PROVIDER_RETRY_COUNT = 1;
@@ -31,15 +37,18 @@ export function reasoningArchitectureMode(value = process.env.MARKETCLAW_REASONI
 }
 
 export function productionV3Capability() {
+  const audit = auditProductionLLMConfiguration();
   return {
-    productionLLMAvailable: false,
-    productionProvider: "none",
-    productionModelId: "not_configured",
-    existingCredentialAvailable: false,
-    structuredOutputSupported: false,
+    productionLLMAvailable: audit.configurationComplete,
+    productionProvider: audit.selectedProvider,
+    productionModelId: audit.selectedModel,
+    existingCredentialAvailable: audit.credentialPresent,
+    structuredOutputSupported: audit.configurationComplete && audit.structuredOutputAdapterAvailable,
+    structuredOutputAdapterAvailable: audit.structuredOutputAdapterAvailable,
     toolCallingSupported: false,
-    sameModelABPossible: false,
-    adapterPath: "lib/ai/reasoning-v3-runtime.ts (provider injection only)",
+    sameModelABPossible: audit.sameProductionRuntimeValidationPossible,
+    missingConfiguration: audit.missingConfiguration,
+    adapterPath: "lib/ai/dify-production-llm-provider.ts -> lib/ai/reasoning-v3-production-provider.ts",
     temperature: { holistic: V3_HOLISTIC_TEMPERATURE, reasoning: V3_REASONING_TEMPERATURE, response: V3_RESPONSE_TEMPERATURE },
     maximumOutputTokens: { holistic: 4_000, reasoning: 2_500, response: 1_500 },
     timeoutMs: V3_RUNTIME_TIMEOUT_MS,
@@ -198,6 +207,7 @@ export async function runV3Shadow(input: {
     stage: "HOLISTIC_INTERPRETATION",
     schemaVersion: REASONING_V3_SCHEMA_VERSION,
     systemContract: HOLISTIC_SYSTEM_CONTRACT,
+    outputSchema: HOLISTIC_INTERPRETATION_V3_JSON_SCHEMA,
     input: input.context,
     temperature: V3_HOLISTIC_TEMPERATURE,
     maximumOutputTokens: 4_000
@@ -212,6 +222,7 @@ export async function runV3Shadow(input: {
     stage: "BUSINESS_REASONING",
     schemaVersion: REASONING_V3_SCHEMA_VERSION,
     systemContract: REASONING_SYSTEM_CONTRACT,
+    outputSchema: BUSINESS_REASONING_V3_JSON_SCHEMA,
     input: { interpretation: validatedInterpretation, safetyFlags: holisticValidation.safetyFlags },
     temperature: V3_REASONING_TEMPERATURE,
     maximumOutputTokens: 2_500
@@ -229,6 +240,7 @@ export async function runV3Shadow(input: {
     stage: "RESPONSE_GENERATION",
     schemaVersion: REASONING_V3_SCHEMA_VERSION,
     systemContract: RESPONSE_SYSTEM_CONTRACT,
+    outputSchema: V3_RESPONSE_JSON_SCHEMA,
     input: { interpretation: validatedInterpretation, reasoning: validation.validatedReasoning, arsenal },
     temperature: V3_RESPONSE_TEMPERATURE,
     maximumOutputTokens: 1_500
@@ -250,6 +262,7 @@ export async function runV3Shadow(input: {
     const regeneration = await callProvider(provider, {
       stage: "RESPONSE_GENERATION", schemaVersion: REASONING_V3_SCHEMA_VERSION,
       systemContract: [...RESPONSE_SYSTEM_CONTRACT, "The previous response contained unsupported assertions. Remove them; do not add replacements."],
+      outputSchema: V3_RESPONSE_JSON_SCHEMA,
       input: { interpretation: validatedInterpretation, reasoning: validation.validatedReasoning, arsenal, rejectedAssertionIds: responseGuard.rejectedAssertionIds },
       temperature: 0, maximumOutputTokens: 1_500
     });

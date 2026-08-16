@@ -184,6 +184,7 @@ export type V3ModelRequest = {
   stage: V3ModelStage;
   schemaVersion: typeof REASONING_V3_SCHEMA_VERSION;
   systemContract: string[];
+  outputSchema: Record<string, unknown>;
   input: unknown;
   temperature: number;
   maximumOutputTokens: number;

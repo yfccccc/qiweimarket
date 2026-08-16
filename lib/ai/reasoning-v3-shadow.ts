@@ -1,11 +1,12 @@
 import type { AdvisorAnalysis, Customer } from "@/lib/types";
 import type { V3ModelProvider, V3ShadowRunResult } from "@/lib/ai/reasoning-v3-contracts";
 import { reasoningArchitectureMode, runV3Shadow } from "@/lib/ai/reasoning-v3-runtime";
+import { configuredProductionLLMProvider } from "@/lib/ai/dify-production-llm-provider";
+import { ProductionV3ModelProvider } from "@/lib/ai/reasoning-v3-production-provider";
 
 export function configuredProductionV3Provider(): V3ModelProvider | undefined {
-  // Intentionally unavailable until a real production provider, model ID, credential,
-  // and structured-output transport are explicitly configured and audited.
-  return undefined;
+  const provider = configuredProductionLLMProvider();
+  return provider ? new ProductionV3ModelProvider(provider) : undefined;
 }
 
 function customerContext(customer: Customer) {
