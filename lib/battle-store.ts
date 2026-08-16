@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
+import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
+import { runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
 import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
 import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sales/business-reasoning";
@@ -1653,6 +1655,13 @@ export async function analyzeCustomer(input: { customerId: string; communication
   };
   const localLeakage = unauthorizedDomainTerms(localAnalysis, input.communication, domain);
   if (localLeakage.length) throw new Error(`BusinessPack grounding violation: ${localLeakage.join(", ")}`);
+  const architectureMode = reasoningArchitectureMode();
+  const v3Shadow = architectureMode === "v2" ? null : await runAdvisorV3Shadow({
+    communication: input.communication,
+    customer,
+    businessPackId,
+    allowedMaterialIds: arsenal.map(item => item.id)
+  });
   const entrypoint = await runDifyAdvisorEntrypoint({
     traceId: `advisor:${businessPackId}:${customer.id}`,
     enterpriseId: DEFAULT_ENTERPRISE_ID,
@@ -1665,7 +1674,13 @@ export async function analyzeCustomer(input: { customerId: string; communication
     localAnalysis
   });
   const providerLeakage = unauthorizedDomainTerms(entrypoint.analysis, input.communication, domain);
-  const selectedAnalysis = sanitizeAdvisorVisibleOutput(providerLeakage.length ? localAnalysis : entrypoint.analysis);
+  const v2SelectedAnalysis = sanitizeAdvisorVisibleOutput(providerLeakage.length ? localAnalysis : entrypoint.analysis);
+  const selectedAnalysis = sanitizeAdvisorVisibleOutput(selectVisibleAdvisorAnalysis({
+    v2: v2SelectedAnalysis,
+    shadow: v3Shadow,
+    mode: architectureMode,
+    candidateValidated: process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true"
+  }));
   assertAdvisorCustomerFacingBoundary(selectedAnalysis, { businessPackId, customerId: customer.id });
   return selectedAnalysis;
 }
