@@ -37,6 +37,7 @@ const gates = [
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:approved-source-gap"] },
   { category: "MEANING-FIRST", command: npm, args: ["run", "test:anti-overfitting"] },
   { category: "V3 SHADOW CONTRACT", command: npm, args: ["run", "test:reasoning-v3-contract"] },
+  { category: "V3 PROVIDER CONTRACT", command: npm, args: ["run", "test:production-llm-provider-contract"] },
   { category: "CONSUMED ROUND 3 REGRESSION", command: npm, args: ["run", "test:round3-post-repair"] },
   { category: "CONSUMED ROUND 3 REGRESSION", command: npm, args: ["run", "test:meaning-contrastive"] },
   { category: "HOLDOUT LEAK PREVENTION", command: npm, args: ["run", "test:round3-leak-scan"] },

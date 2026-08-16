@@ -10,7 +10,11 @@ const productFiles = [
   "lib/ai/reasoning-v3-contracts.ts",
   "lib/ai/reasoning-v3-validator.ts",
   "lib/ai/reasoning-v3-runtime.ts",
-  "lib/ai/reasoning-v3-shadow.ts"
+  "lib/ai/reasoning-v3-shadow.ts",
+  "lib/ai/reasoning-v3-json-schemas.ts",
+  "lib/ai/production-llm-provider.ts",
+  "lib/ai/dify-production-llm-provider.ts",
+  "lib/ai/reasoning-v3-production-provider.ts"
 ];
 const sources = productFiles.map(file => ({ file, text: fs.readFileSync(path.join(root, file), "utf8") }));
 const combined = sources.map(item => item.text).join("\n");
@@ -39,4 +43,3 @@ const report = {
 if (report.round7CaseIdMatches || exactSentenceMatches.length || longFragmentMatches.length || report.hardcodedReferenceTerms || report.caseSpecificBranches || report.referenceAwarePromptPaths) report.status = "FAIL";
 console.log(JSON.stringify(report, null, 2));
 if (report.status !== "PASS") process.exitCode = 1;
-
