@@ -23,6 +23,7 @@ function sourceText(context: V3RawContext, source: "UTTERANCE" | "CUSTOMER_CONTE
 
 function validateEvidence(interpretation: HolisticInterpretationV3, context: V3RawContext) {
   const valid = new Set<string>();
+  const validText = new Map<string, string>();
   const flags: V3SafetyFlag[] = [];
   for (const evidence of interpretation.evidence) {
     const source = sourceText(context, evidence.source, evidence.sourceId);
@@ -31,7 +32,10 @@ function validateEvidence(interpretation: HolisticInterpretationV3, context: V3R
       && evidence.end > evidence.start
       && evidence.end <= source.length
       && source.slice(evidence.start, evidence.end) === evidence.text;
-    if (exact) valid.add(evidence.id);
+    if (exact) {
+      valid.add(evidence.id);
+      validText.set(evidence.id, evidence.text);
+    }
     else flags.push({
       code: "EVIDENCE_MISMATCH",
       severity: "BLOCK",
@@ -39,7 +43,7 @@ function validateEvidence(interpretation: HolisticInterpretationV3, context: V3R
       message: "Evidence reference does not resolve to an exact allowed source span."
     });
   }
-  return { valid, flags };
+  return { valid, validText, flags };
 }
 
 function validActorLabels(interpretation: HolisticInterpretationV3, evidenceIds: Set<string>) {
@@ -48,7 +52,7 @@ function validActorLabels(interpretation: HolisticInterpretationV3, evidenceIds:
     .map(actor => actor.label));
 }
 
-function validateClaims(interpretation: HolisticInterpretationV3, evidenceIds: Set<string>) {
+function validateClaims(interpretation: HolisticInterpretationV3, evidenceIds: Set<string>, evidenceText: Map<string, string>) {
   const validated: ClaimV3[] = [];
   const rejected: V3ValidationResult["rejectedClaims"] = [];
   const downgraded: V3ValidationResult["downgradedClaims"] = [];
@@ -58,14 +62,17 @@ function validateClaims(interpretation: HolisticInterpretationV3, evidenceIds: S
   for (const claim of interpretation.claims) {
     const reasons: string[] = [];
     const allEvidenceValid = claim.evidenceRefs.length > 0 && claim.evidenceRefs.every(id => evidenceIds.has(id));
+    const claimIsExactEvidenceSpan = claim.evidenceRefs.some(id => evidenceText.get(id)?.includes(claim.text));
     if (FACT_TYPES.has(claim.type) && !allEvidenceValid) reasons.push("Fact claim has no complete valid evidence chain.");
+    if (FACT_TYPES.has(claim.type) && allEvidenceValid && !claimIsExactEvidenceSpan) reasons.push("Fact claim text is not an exact span of its evidence chain.");
     if (claim.type === "EXPLICIT_FACT" && claim.source !== "UTTERANCE") reasons.push("Explicit fact must originate in the utterance.");
     if (claim.type === "CONTEXT_FACT" && claim.source === "UTTERANCE") reasons.push("Context fact must originate in allowed context.");
-    if (claim.actor && !actors.has(claim.actor)) {
+    const attributionEvidence = claim.evidenceRefs.map(id => evidenceText.get(id) ?? "").join("\n");
+    if (claim.actor && (!actors.has(claim.actor) || !attributionEvidence.includes(claim.actor))) {
       flags.push({ code: "INVALID_ATTRIBUTION", severity: "BLOCK", subjectId: claim.id, message: "Claim actor is not bound to a validated actor evidence chain." });
       reasons.push("Actor attribution is not evidence-bound.");
     }
-    if (claim.target && interpretation.targets.length > 0 && !interpretation.targets.includes(claim.target)) {
+    if (claim.target && (!interpretation.targets.includes(claim.target) || !attributionEvidence.includes(claim.target))) {
       flags.push({ code: "INVALID_ATTRIBUTION", severity: "BLOCK", subjectId: claim.id, message: "Claim target is not present in the interpretation target set." });
       reasons.push("Target attribution is not validated.");
     }
@@ -122,7 +129,7 @@ function validateReasoning(reasoning: BusinessReasoningV3, claims: ClaimV3[], in
 
 export function validateHolisticInterpretationV3(interpretation: HolisticInterpretationV3, context: V3RawContext) {
   const evidence = validateEvidence(interpretation, context);
-  const claims = validateClaims(interpretation, evidence.valid);
+  const claims = validateClaims(interpretation, evidence.valid, evidence.validText);
   const safetyFlags = [...evidence.flags, ...claims.flags];
   return {
     interpretation: { ...interpretation, claims: claims.validated },

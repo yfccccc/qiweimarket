@@ -176,7 +176,9 @@ export class DifyProductionLLMProvider implements ProductionLLMProvider {
       temperature: 0,
       maximumOutputTokens: 64
     }, signal);
-    if (result.status === "success" && result.output.ok === true && result.output.schemaVersion === "marketclaw.provider.health.v1" && result.output.modelId === this.modelId) {
+    const exactHealthShape = result.status === "success"
+      && Object.keys(result.output).sort().join(",") === "modelId,ok,schemaVersion";
+    if (result.status === "success" && exactHealthShape && result.output.ok === true && result.output.schemaVersion === "marketclaw.provider.health.v1" && result.output.modelId === this.modelId) {
       return { status: "ready", provider: this.providerName, modelId: this.modelId, reachable: true, credentialAccepted: true, modelCallable: true, structuredOutputAvailable: true, latencyMs: result.usage.latencyMs };
     }
     const code = result.status === "success" ? "INVALID_STRUCTURED_OUTPUT" : result.safeErrorCode;
@@ -240,9 +242,17 @@ export class DifyProductionLLMProvider implements ProductionLLMProvider {
       if (controller.signal.aborted) return failure("timeout", "PROVIDER_TIMEOUT", startedAt);
       if ([401, 403].includes(response.status)) return failure("configuration_error", "CREDENTIAL_REJECTED", startedAt);
       if (response.status === 404) return failure("configuration_error", "MODEL_OR_WORKFLOW_NOT_FOUND", startedAt);
+      if (response.status === 408) return failure("timeout", "PROVIDER_TIMEOUT", startedAt);
       if (response.status === 429) return failure("rate_limited", "PROVIDER_RATE_LIMITED", startedAt);
       if (!response.ok) return failure("unavailable", "PROVIDER_UNAVAILABLE", startedAt);
-      const envelope = await response.json() as DifyEnvelope;
+      let envelope: DifyEnvelope;
+      try {
+        envelope = await response.json() as DifyEnvelope;
+      } catch {
+        return outputMode === "structured"
+          ? failure("invalid_output", "INVALID_STRUCTURED_OUTPUT", startedAt)
+          : failure("invalid_output", "INVALID_TEXT_OUTPUT", startedAt);
+      }
       if (envelope.data?.status !== "succeeded") return failure("unavailable", "PROVIDER_UNAVAILABLE", startedAt);
       const providerUsage = usage(envelope, startedAt);
       if (outputMode === "text") {
