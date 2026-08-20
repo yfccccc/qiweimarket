@@ -8,7 +8,6 @@ import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sa
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 
-export const DEFAULT_ENTERPRISE_ID = "enterprise-local";
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
 export const SALES_BUSINESS_PACK_ID = "bp-sales-sample";
@@ -93,9 +92,9 @@ function toCustomer(item: CustomerRow): Customer {
   };
 }
 
-async function resolveBusinessPackId(requested?: string) {
+async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   const enabled = await prisma.businessPack.findMany({
-    where: { enterpriseId: DEFAULT_ENTERPRISE_ID, enabled: true },
+    where: { enterpriseId, enabled: true },
     orderBy: { id: "asc" }
   });
   if (!enabled.length) throw new Error("没有可用 BusinessPack");
@@ -108,15 +107,15 @@ async function resolveBusinessPackId(requested?: string) {
   return enabled[0].id;
 }
 
-export async function getBattleState(requested?: string): Promise<BattleState> {
-  const businessPackId = await resolveBusinessPackId(requested);
+export async function getBattleState(enterpriseId: string, requested?: string): Promise<BattleState> {
+  const businessPackId = await resolveBusinessPackId(enterpriseId, requested);
   const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
-    prisma.enterprise.findUniqueOrThrow({ where: { id: DEFAULT_ENTERPRISE_ID } }),
-    prisma.businessPack.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, enabled: true }, orderBy: { id: "asc" } }),
-    prisma.businessPack.findUniqueOrThrow({ where: { id: businessPackId } }),
-    prisma.customer.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId }, orderBy: { name: "asc" } }),
-    prisma.arsenalItem.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId }, orderBy: { createdAt: "desc" } })
+    prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
+    prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
+    prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
+    prisma.customer.findMany({ where: { enterpriseId, businessPackId }, orderBy: { name: "asc" } }),
+    prisma.arsenalItem.findMany({ where: { enterpriseId, businessPackId, status: "published" }, orderBy: { title: "asc" } }),
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
   ]);
   return {
     enterprise: { id: enterprise.id, name: enterprise.name },
@@ -512,20 +511,20 @@ export type ResolvedBattleContext = {
   requestedCustomerValid: boolean;
 };
 
-export async function resolveBattleContext(input: { businessPackId?: string; customerId?: string }): Promise<ResolvedBattleContext> {
+export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string }): Promise<ResolvedBattleContext> {
   const requestedCustomerId = input.customerId?.trim() || "";
   const requestedCustomer = requestedCustomerId
     ? await prisma.customer.findFirst({
         where: {
           id: requestedCustomerId,
-          enterpriseId: DEFAULT_ENTERPRISE_ID,
-          businessPack: { enabled: true, enterpriseId: DEFAULT_ENTERPRISE_ID }
+          enterpriseId: input.enterpriseId,
+          businessPack: { enabled: true, enterpriseId: input.enterpriseId }
         },
         select: { id: true, businessPackId: true }
       })
     : null;
-  const resolvedBusinessPackId = requestedCustomer?.businessPackId ?? await resolveBusinessPackId(input.businessPackId);
-  const state = await getBattleState(resolvedBusinessPackId);
+  const resolvedBusinessPackId = requestedCustomer?.businessPackId ?? await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
+  const state = await getBattleState(input.enterpriseId, resolvedBusinessPackId);
   const resolvedCustomerId = requestedCustomer?.id ?? state.customers[0]?.id ?? "";
   return {
     state,
@@ -1619,10 +1618,10 @@ function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: strin
   return CNAS_DOMAIN_TERMS.filter(term => rendered.includes(term) && !communication.includes(term));
 }
 
-export async function analyzeCustomer(input: { customerId: string; communication: string; businessPackId?: string }) {
-  const businessPackId = await resolveBusinessPackId(input.businessPackId);
+export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string }) {
+  const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
   const domain = advisorDomainForBusinessPack(businessPackId);
-  const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId } });
+  const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
   const signalAnalysis = analyzeSalesSignals(input.communication);
@@ -1630,8 +1629,8 @@ export async function analyzeCustomer(input: { customerId: string; communication
   const detectedIntents = signalAnalysis.intents;
   const scenario = identifySalesScenario(input.communication, detectedIntents);
   const [arsenal, phrases] = await Promise.all([
-    prisma.arsenalItem.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, status: "published" } }),
-    prisma.replyPhrase.findMany({ where: { enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
+    prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, status: "published" } }),
+    prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
   const recommendedArsenalIds = rankArsenalForSignals(arsenal, semanticSignals, scenario, domain);
   const phrasePriority = domain === "cnas"
@@ -1643,7 +1642,7 @@ export async function analyzeCustomer(input: { customerId: string; communication
   const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
   localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(arsenal.filter(item => recommendedArsenalIds.includes(item.id)), semanticSignals, domain);
   localAnalysis.grounding = {
-    enterpriseId: DEFAULT_ENTERPRISE_ID,
+    enterpriseId: input.enterpriseId,
     businessPackId,
     customerId: customer.id,
     domain,
@@ -1664,7 +1663,7 @@ export async function analyzeCustomer(input: { customerId: string; communication
   });
   const entrypoint = await runDifyAdvisorEntrypoint({
     traceId: `advisor:${businessPackId}:${customer.id}`,
-    enterpriseId: DEFAULT_ENTERPRISE_ID,
+    enterpriseId: input.enterpriseId,
     businessPackId,
     operatorId: "marketclaw-core",
     customer,
@@ -1686,6 +1685,7 @@ export async function analyzeCustomer(input: { customerId: string; communication
 }
 
 export async function saveBattleRecord(input: {
+  enterpriseId: string;
   businessPackId?: string;
   customerId: string;
   operator: string;
@@ -1696,18 +1696,18 @@ export async function saveBattleRecord(input: {
   nextAction: string;
   followUpAt: string;
 }) {
-  const businessPackId = await resolveBusinessPackId(input.businessPackId);
+  const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
   const finalReply = sanitizeVisibleSalesOutput(input.finalReply);
   const actionTaken = sanitizeVisibleSalesOutput(input.actionTaken);
   const nextAction = sanitizeVisibleSalesOutput(input.nextAction);
   assertCustomerFacingContent(finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
   assertCustomerFacingContent(actionTaken, { businessPackId, customerId: input.customerId }, "Action Log customer-facing action copy");
   assertCustomerFacingContent(nextAction, { businessPackId, customerId: input.customerId }, "Action Log next action copy");
-  const analysis = await analyzeCustomer({ customerId: input.customerId, communication: input.originalCommunication, businessPackId });
+  const analysis = await analyzeCustomer({ enterpriseId: input.enterpriseId, customerId: input.customerId, communication: input.originalCommunication, businessPackId });
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {
-    const customer = await tx.customer.findFirstOrThrow({ where: { id: input.customerId, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId } });
-    const allowedArsenal = await tx.arsenalItem.findMany({ where: { id: { in: input.arsenalIds }, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId }, select: { id: true } });
+    const customer = await tx.customer.findFirstOrThrow({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
+    const allowedArsenal = await tx.arsenalItem.findMany({ where: { id: { in: input.arsenalIds }, enterpriseId: input.enterpriseId, businessPackId }, select: { id: true } });
     const record = await tx.battleRecord.create({ data: {
       customerId: customer.id,
       businessPackId,

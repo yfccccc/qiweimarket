@@ -1,5 +1,7 @@
 "use client";
 
+import { FormEvent, useEffect, useState } from "react";
+
 async function choose(identity: "test-sales" | "test-admin") {
   await fetch("/api/auth/test-session", {
     method: "POST",
@@ -14,18 +16,58 @@ async function clearSession() {
   window.location.reload();
 }
 
+function redirectTarget() {
+  const value = new URLSearchParams(window.location.search).get("redirect") || "/";
+  return value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/";
+}
+
 export default function LoginPage() {
+  const [testAuthAvailable, setTestAuthAvailable] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/test-session", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => setTestAuthAvailable(result?.testAuthAvailable === true))
+      .catch(() => setTestAuthAvailable(false));
+  }, []);
+
+  async function login(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+    const form = new FormData(event.currentTarget);
+    const response = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: form.get("email"), password: form.get("password") })
+    }).catch(() => null);
+    setSubmitting(false);
+    if (!response?.ok) {
+      setError(response?.status === 503 ? "认证配置尚未完成，请联系管理员。" : "邮箱或密码不正确。" );
+      return;
+    }
+    window.location.href = redirectTarget();
+  }
+
   return <main className="shell auth-shell">
     <section className="auth-card">
       <p className="eyebrow">MarketClaw</p>
-      <h1>内部测试环境</h1>
-      <p>本地 / 预生产测试模式不需要密码。正式环境必须使用认证登录。</p>
-      <div className="auth-actions">
-        <button className="primary-action" type="button" onClick={() => void choose("test-sales")}>进入销售测试</button>
+      <h1>登录客户作战台</h1>
+      <p>使用企业内部账号进入 MarketClaw。</p>
+      <form className="auth-actions" onSubmit={event => void login(event)}>
+        <label>邮箱<input name="email" type="email" autoComplete="username" required maxLength={320} /></label>
+        <label>密码<input name="password" type="password" autoComplete="current-password" required maxLength={512} /></label>
+        {error ? <p role="alert">{error}</p> : null}
+        <button className="primary-action" type="submit" disabled={submitting}>{submitting ? "正在登录…" : "登录"}</button>
+      </form>
+      {testAuthAvailable ? <div className="auth-actions">
+        <small>以下入口仅在本地测试模式可用。</small>
+        <button className="secondary-action" type="button" onClick={() => void choose("test-sales")}>进入销售测试</button>
         <button className="secondary-action" type="button" onClick={() => void choose("test-admin")}>进入管理员测试</button>
         <button className="link-action" type="button" onClick={() => void clearSession()}>清除测试会话</button>
-      </div>
-      <small>仅用于本地 / 预生产测试，正式环境必须认证登录。</small>
+      </div> : null}
     </section>
   </main>;
 }

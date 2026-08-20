@@ -25,6 +25,7 @@
     "test:browser-smoke": "node scripts/deep-product-browser-acceptance.js",
     "test:product-parity": "node scripts/product-parity-acceptance.js",
     "test:wecom-sidebar": "node scripts/wecom-sidebar-acceptance.js",
+    "test:v1-auth-boundary": "node scripts/v1-auth-boundary-acceptance.js",
     "test:auth-mode": "node scripts/auth-mode-acceptance.js",
     "test:customer-context": "node scripts/customer-context-acceptance.js",
     "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js",

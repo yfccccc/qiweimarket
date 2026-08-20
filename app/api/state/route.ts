@@ -5,7 +5,7 @@ import { requireApplicationIdentity } from "@/lib/auth-mode";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  await requireApplicationIdentity();
+  const identity = await requireApplicationIdentity();
   const url = new URL(request.url);
-  return NextResponse.json(await getBattleState(url.searchParams.get("businessPackId") ?? undefined));
+  return NextResponse.json(await getBattleState(identity.enterpriseId, url.searchParams.get("businessPackId") ?? undefined));
 }

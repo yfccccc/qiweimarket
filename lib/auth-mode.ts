@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
+import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
 
 export type AuthenticationMode = "disabled" | "required" | "test";
 export type ApplicationRole = "sales" | "admin";
@@ -12,6 +13,13 @@ export const TEST_IDENTITIES = {
 };
 
 export type TestIdentityId = keyof typeof TEST_IDENTITIES;
+
+export class AuthenticationRequiredError extends Error {
+  constructor() {
+    super("Authentication is required");
+    this.name = "AuthenticationRequiredError";
+  }
+}
 
 export function getAuthenticationMode(): AuthenticationMode {
   if (process.env.AUTH_MODE === "test") return "test";
@@ -40,7 +48,8 @@ async function loadIdentityByEmail(email: string, mode: AuthenticationMode) {
     where: { email },
     include: { enterprise: true }
   });
-  if (!user || !user.enabled) throw new Error("Local test identity is unavailable");
+  if (!user || !user.enabled) throw new AuthenticationRequiredError();
+  if (user.role !== "sales" && user.role !== "admin") throw new AuthenticationRequiredError();
   return {
     mode,
     userId: user.id,
@@ -55,7 +64,9 @@ async function loadIdentityByEmail(email: string, mode: AuthenticationMode) {
 export async function requireApplicationIdentity() {
   const mode = assertAuthenticationModeAllowed();
   if (mode === "required") {
-    throw new Error("Authentication is required and no authenticated session is available");
+    const session = await verifyMarketClawSession(cookies().get(MARKETCLAW_SESSION_COOKIE)?.value);
+    if (!session) throw new AuthenticationRequiredError();
+    return loadIdentityByEmail(session.email, mode);
   }
   if (mode === "test") {
     const selected = TEST_IDENTITIES[testIdentityFromCookie()];

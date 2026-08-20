@@ -1,0 +1,104 @@
+const SESSION_COOKIE = "marketclaw_v1_session";
+const SESSION_VERSION = 1;
+const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
+const MAXIMUM_TOKEN_LENGTH = 2048;
+
+export const MARKETCLAW_SESSION_COOKIE = SESSION_COOKIE;
+export const MARKETCLAW_SESSION_MAX_AGE_SECONDS = SESSION_MAX_AGE_SECONDS;
+
+export type MarketClawSessionClaims = {
+  version: 1;
+  email: string;
+  issuedAt: number;
+  expiresAt: number;
+};
+
+function encodeBase64Url(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64Url(value: string) {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+    return Uint8Array.from(binary, character => character.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+function sessionSecret() {
+  const secret = process.env.MARKETCLAW_SESSION_SECRET?.trim() ?? "";
+  return secret.length >= 32 ? secret : null;
+}
+
+async function signingKey(secret: string) {
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+function validClaims(value: unknown, now: number): value is MarketClawSessionClaims {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const claims = value as Partial<MarketClawSessionClaims>;
+  return claims.version === SESSION_VERSION
+    && typeof claims.email === "string"
+    && claims.email.length > 2
+    && claims.email.length <= 320
+    && typeof claims.issuedAt === "number"
+    && Number.isSafeInteger(claims.issuedAt)
+    && typeof claims.expiresAt === "number"
+    && Number.isSafeInteger(claims.expiresAt)
+    && claims.issuedAt <= now + 60_000
+    && claims.expiresAt > now
+    && claims.expiresAt - claims.issuedAt <= SESSION_MAX_AGE_SECONDS * 1000;
+}
+
+export function productionSessionConfigurationReady() {
+  return Boolean(sessionSecret());
+}
+
+export async function createMarketClawSession(email: string, now = Date.now()) {
+  const secret = sessionSecret();
+  if (!secret) throw new Error("Production session configuration is unavailable");
+  const claims: MarketClawSessionClaims = {
+    version: SESSION_VERSION,
+    email: email.trim().toLowerCase(),
+    issuedAt: now,
+    expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
+  };
+  const payload = encodeBase64Url(new TextEncoder().encode(JSON.stringify(claims)));
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", await signingKey(secret), new TextEncoder().encode(payload)));
+  return `${payload}.${encodeBase64Url(signature)}`;
+}
+
+export async function verifyMarketClawSession(token: string | undefined, now = Date.now()) {
+  if (!token || token.length > MAXIMUM_TOKEN_LENGTH) return null;
+  const secret = sessionSecret();
+  if (!secret) return null;
+  const [payload, signatureValue, extra] = token.split(".");
+  if (!payload || !signatureValue || extra) return null;
+  const signature = decodeBase64Url(signatureValue);
+  const payloadBytes = decodeBase64Url(payload);
+  if (!signature || !payloadBytes) return null;
+  const valid = await crypto.subtle.verify(
+    "HMAC",
+    await signingKey(secret),
+    signature,
+    new TextEncoder().encode(payload)
+  );
+  if (!valid) return null;
+  try {
+    const claims = JSON.parse(new TextDecoder().decode(payloadBytes));
+    return validClaims(claims, now) ? claims : null;
+  } catch {
+    return null;
+  }
+}
