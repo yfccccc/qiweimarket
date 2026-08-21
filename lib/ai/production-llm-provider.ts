@@ -1,14 +1,12 @@
 export type ProductionLLMErrorCode =
   | "PROVIDER_NOT_CONFIGURED"
-  | "CREDENTIAL_MISSING"
-  | "CREDENTIAL_REJECTED"
-  | "MODEL_OR_WORKFLOW_NOT_FOUND"
+  | "PROVIDER_AUTH_FAILED"
   | "PROVIDER_UNAVAILABLE"
   | "PROVIDER_RATE_LIMITED"
   | "PROVIDER_TIMEOUT"
+  | "MODEL_NOT_AVAILABLE"
   | "REQUEST_REJECTED"
-  | "INVALID_STRUCTURED_OUTPUT"
-  | "INVALID_TEXT_OUTPUT"
+  | "INVALID_PROVIDER_RESPONSE"
   | "PROVIDER_INTERNAL_ERROR";
 
 export type ProductionLLMUsage = {
@@ -57,7 +55,7 @@ export type ProductionLLMResult<T> =
   | { status: "unavailable" | "timeout" | "rate_limited" | "invalid_output" | "configuration_error" | "error"; safeErrorCode: ProductionLLMErrorCode; usage: ProductionLLMUsage };
 
 export type ProductionLLMHealth = {
-  status: "ready" | "configuration_blocked" | "credential_blocked" | "credential_rejected" | "provider_unavailable" | "structured_output_invalid";
+  status: "ready" | "configuration_blocked" | "authentication_failed" | "provider_unavailable" | "model_unavailable" | "invalid_response";
   safeErrorCode?: ProductionLLMErrorCode;
   provider: string;
   modelId: string;
@@ -83,9 +81,8 @@ export type ProductionLLMConfigurationAudit = {
   providerConfigured: boolean;
   modelConfigured: boolean;
   baseUrlConfigured: boolean;
-  workflowConfigured: boolean;
   credentialPresent: boolean;
-  credentialEnvironmentVariable: "MARKETCLAW_LLM_API_KEY";
+  credentialEnvironmentVariable: string;
   configurationComplete: boolean;
   structuredOutputAdapterAvailable: boolean;
   sameProductionRuntimeValidationPossible: boolean;

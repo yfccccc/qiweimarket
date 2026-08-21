@@ -1,0 +1,70 @@
+# MarketClaw V1 Release Standard
+
+## Single source of truth
+
+The b172 development lineage is the only MarketClaw V1 application lineage. The d924 release is a read-only historical archive and is not a merge or deployment source.
+
+The release chain is:
+
+`Local -> GitHub pull request -> immutable Release image -> Staging -> Production`
+
+No server-side source edits or server-side application builds are permitted. A release is identified by the Git commit SHA and an immutable image reference.
+
+The application, PostgreSQL, and Caddy images are all supplied as immutable digest references. The Node.js build and runtime image is pinned in `Dockerfile`. Caddy publishes `X-MarketClaw-Release` from the required release identifier so a deployed response can be traced to its approved candidate.
+
+## Pull request gate
+
+The GitHub V1 Release Gate must pass:
+
+1. clean dependency install with `npm ci`;
+2. Prisma schema validation, client generation, and migration deployment against an ephemeral PostgreSQL service;
+3. scope guard, TypeScript, production authentication boundary, enterprise WeChat callback protocol, and Provider adapter contract tests;
+4. optimized Next.js build;
+5. Docker image build tagged with the candidate commit SHA.
+
+The Provider contract gate uses a synthetic credential and mock HTTP transport. It never calls a live Provider and cannot admit a real credential.
+
+## Dify legacy isolation
+
+Dify adapter and workflow files are retained only as historical source assets. They are not imported by the V1 application, Provider runtime, build entrypoints, preflight, or deployment configuration. V1 runtime configuration accepts only the Volcengine Ark adapter and `ARK_API_KEY`; the runtime reference scan fails if a Dify import or workflow configuration name re-enters a V1 runtime file.
+
+## Release gate
+
+Before a release is published:
+
+- the candidate commit is immutable and its working tree is clean;
+- the application image is addressed by immutable digest;
+- production and staging environment values are supplied outside Git;
+- `AUTH_MODE=required` and the production login/session variables are configured;
+- the PostgreSQL URL and Provider/enterprise WeChat variables are present without being printed;
+- a database backup has completed and its restore procedure has been checked;
+- the Prisma migration plan has been reviewed separately. Database migration is never implicit in application activation.
+
+## Staging gate
+
+Staging must use the same application image intended for production. Required checks:
+
+- application container and PostgreSQL health checks pass;
+- unauthenticated pages and protected APIs fail closed;
+- production login establishes a signed, expiring, HTTP-only session;
+- enterprise separation checks pass for read and write paths;
+- `/api/wecom/events` and `/api/wecom/command` are the only public enterprise WeChat API paths;
+- valid, invalid, and malformed callback verification cases behave as specified;
+- Provider configuration preflight passes without exposing a credential;
+- the public health URL succeeds through Caddy.
+
+## Production activation
+
+Production activation may begin only after staging sign-off, backup confirmation, and an explicit release approval. `scripts/deploy.sh` activates the already-built image and must not build from server source. Health checks run through the public Caddy entrypoint.
+
+## Rollback conditions
+
+Rollback immediately when any of these occurs after activation:
+
+- authentication bypass, session validation failure, or enterprise isolation failure;
+- callback verification regression or unintended public API exposure;
+- application or PostgreSQL health check failure beyond the agreed observation window;
+- elevated 5xx responses, failed startup preflight, or Provider failures that break the visible V2 path;
+- schema incompatibility or any unexpected data write.
+
+Rollback means reactivating the previously approved immutable application image. A database restore is a separate, explicitly approved operation and is used only when a reviewed migration changed data or schema. After rollback, rerun public health, authentication, callback, and database read checks.

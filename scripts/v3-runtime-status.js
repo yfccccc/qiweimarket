@@ -26,8 +26,7 @@ const labels = {
   MARKETCLAW_LLM_PROVIDER: "Provider",
   MARKETCLAW_LLM_MODEL: "Model",
   MARKETCLAW_LLM_BASE_URL: "Base URL",
-  MARKETCLAW_LLM_WORKFLOW_ID: "Workflow",
-  MARKETCLAW_LLM_API_KEY: "Credential"
+  ARK_API_KEY: "Credential"
 };
 const safeReport = {
   status: audit.complete ? "PROVIDER_RUNTIME_CONFIG_SET" : "LIVE_PROVIDER_CONFIG_BLOCKED",
@@ -38,4 +37,3 @@ const safeReport = {
 
 if (process.argv.includes("--json")) console.log(JSON.stringify(safeReport, null, 2));
 else for (const name of names) console.log(`${labels[name]}: ${audit.fields[name]}`);
-

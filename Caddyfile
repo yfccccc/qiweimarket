@@ -1,3 +1,11 @@
-:80 {
+{$MARKETCLAW_PUBLIC_HOST} {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    X-MarketClaw-Release "{$MARKETCLAW_RELEASE_ID}"
+    -Server
+  }
   reverse_proxy app:3000
 }

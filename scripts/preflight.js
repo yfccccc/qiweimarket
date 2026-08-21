@@ -2,8 +2,12 @@ const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
+const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
+const { productionCredentialConfigurationStatus } = loadTypescriptModule(path.join(root, "lib/auth/production-credentials.ts"));
+const { productionSessionConfigurationReady } = loadTypescriptModule(path.join(root, "lib/auth/session.ts"));
+const { productionLLMRuntimeConfigurationStatus } = loadTypescriptModule(path.join(root, "lib/ai/production-llm-runtime-config.ts"));
 const diagnostic = {
   failedCheck: "startup",
   host: "",
@@ -57,10 +61,10 @@ function safeFailure(error) {
       return "LISTENER_UNAVAILABLE";
     }
     if (diagnostic.failedCheck === "database-identity") return error?.code || "DATABASE_IDENTITY_QUERY_FAILED";
-    if (diagnostic.failedCheck === "business-pack") return "CNAS_BUSINESS_PACK_UNAVAILABLE";
-    if (diagnostic.failedCheck === "auth-test-identities") return "TEST_AUTH_IDENTITIES_UNAVAILABLE";
+    if (diagnostic.failedCheck === "v1-data-boundary") return "V1_DATA_BOUNDARY_UNAVAILABLE";
     if (diagnostic.failedCheck === "auth-production-guard") return "PRODUCTION_AUTH_BYPASS_GUARD_MISSING";
-    if (diagnostic.failedCheck === "dify-disabled") return "DIFY_UNEXPECTEDLY_ENABLED";
+    if (diagnostic.failedCheck === "auth-production-config") return "PRODUCTION_AUTH_CONFIGURATION_MISSING";
+    if (diagnostic.failedCheck === "provider-config") return "PROVIDER_CONFIGURATION_MISSING";
     return "PREFLIGHT_FAILED";
   })();
   const details = (() => {
@@ -68,10 +72,10 @@ function safeFailure(error) {
     if (diagnostic.failedCheck === "database-url-parse") return "DATABASE_URL could not be parsed as a supported PostgreSQL URL";
     if (diagnostic.failedCheck === "listener") return `PostgreSQL listener unavailable at ${diagnostic.host}:${diagnostic.port}`;
     if (diagnostic.failedCheck === "database-identity") return "PostgreSQL identity query failed";
-    if (diagnostic.failedCheck === "business-pack") return "CNAS BusinessPack or expected assets are unavailable";
-    if (diagnostic.failedCheck === "auth-test-identities") return "Required passwordless test identities are unavailable";
+    if (diagnostic.failedCheck === "v1-data-boundary") return "V1 enterprise, user, or enabled BusinessPack is unavailable";
     if (diagnostic.failedCheck === "auth-production-guard") return "Production auth bypass guard is missing";
-    if (diagnostic.failedCheck === "dify-disabled") return "Dify adapter must remain disabled";
+    if (diagnostic.failedCheck === "auth-production-config") return "Production authentication environment is incomplete";
+    if (diagnostic.failedCheck === "provider-config") return "Volcengine Ark environment is incomplete or endpoint is invalid";
     return "Preflight failed before a specific check completed";
   })();
   return {
@@ -113,28 +117,30 @@ async function main() {
   try {
     setCheck("database-identity", { host, port, database, user });
     const [identity] = await prisma.$queryRaw`SELECT current_database() AS database, current_user AS "user", current_setting('server_version') AS version, current_setting('port') AS port`;
-    setCheck("business-pack", { host, port, database, user });
-    const pack = await prisma.businessPack.findFirst({ where: { id: "bp-cnas-sample", enterpriseId: "enterprise-local", enabled: true }, select: { id: true } });
-    const assets = await prisma.arsenalItem.count({ where: { businessPackId: "bp-cnas-sample", status: "published" } });
-    if (!pack || assets < 8) throw new Error("CNAS BusinessPack or expected assets are unavailable");
-    setCheck("auth-test-identities", { host, port, database, user });
-    const [testSales, testAdmin] = await Promise.all([
-      prisma.user.findUnique({ where: { email: "test-sales@marketclaw.local" }, select: { enabled: true, role: true } }),
-      prisma.user.findUnique({ where: { email: "test-admin@marketclaw.local" }, select: { enabled: true, role: true } })
+    setCheck("v1-data-boundary", { host, port, database, user });
+    const [enterpriseCount, enabledUserCount, enabledPackCount] = await Promise.all([
+      prisma.enterprise.count(),
+      prisma.user.count({ where: { enabled: true, role: { in: ["sales", "admin"] } } }),
+      prisma.businessPack.count({ where: { enabled: true } })
     ]);
-    if (!testSales?.enabled || testSales.role !== "sales" || !testAdmin?.enabled || testAdmin.role !== "admin") {
-      throw new Error("Required passwordless test identities are unavailable");
-    }
+    if (!enterpriseCount || !enabledUserCount || !enabledPackCount) throw new Error("V1 data boundary unavailable");
     setCheck("auth-production-guard", { host, port, database, user });
     const authSource = fs.readFileSync(path.join(root, "lib", "auth-mode.ts"), "utf8");
     const startSource = fs.readFileSync(path.join(root, "scripts", "start.js"), "utf8");
     const productionBypassBlocked = /NODE_ENV === "production"/.test(authSource) && /mode === "test"/.test(authSource) && /mode === "disabled"/.test(authSource) && /NODE_ENV === "production"/.test(startSource) && /mode === "test"/.test(startSource);
     if (!productionBypassBlocked) throw new Error("Production auth bypass guard is missing");
-    setCheck("dify-disabled", { host, port, database, user });
-    const difySource = fs.readFileSync(path.join(root, "lib", "ai", "dify-adapter.ts"), "utf8");
-    const difyEnabled = !/DIFY_ADAPTER_ENABLED\s*=\s*false/.test(difySource);
-    if (difyEnabled) throw new Error("Dify adapter must remain disabled");
-    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), businessPackAvailable: true, cnasAssetCount: assets, authMode: loadAuthMode(), defaultTestIdentity: "test-sales", testSalesIdentityAvailable: true, testAdminIdentityAvailable: true, productionBypassBlocked, difyEnabled: false, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
+    setCheck("auth-production-config", { host, port, database, user });
+    const credentialStatus = productionCredentialConfigurationStatus();
+    const authConfigured = loadAuthMode() === "required"
+      && credentialStatus.emailConfigured
+      && credentialStatus.passwordHashConfigured
+      && productionSessionConfigurationReady();
+    if (!authConfigured) throw new Error("Production authentication environment is incomplete");
+    setCheck("provider-config", { host, port, database, user });
+    const providerStatus = productionLLMRuntimeConfigurationStatus();
+    const providerConfigured = providerStatus.complete;
+    if (!providerConfigured) throw new Error("Volcengine Ark environment is incomplete or endpoint is invalid");
+    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), enterpriseCount, enabledUserCount, enabledPackCount, authMode: loadAuthMode(), authConfigured, productionBypassBlocked, provider: "volcengine-ark", providerConfigured, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
   } finally {
     await prisma.$disconnect();
   }

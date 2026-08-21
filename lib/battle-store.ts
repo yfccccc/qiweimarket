@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { runDifyAdvisorEntrypoint } from "@/lib/ai/dify-adapter";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
@@ -1661,19 +1660,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     businessPackId,
     allowedMaterialIds: arsenal.map(item => item.id)
   });
-  const entrypoint = await runDifyAdvisorEntrypoint({
-    traceId: `advisor:${businessPackId}:${customer.id}`,
-    enterpriseId: input.enterpriseId,
-    businessPackId,
-    operatorId: "marketclaw-core",
-    customer,
-    communication: input.communication,
-    allowedDatasetIds: [`business-pack:${businessPackId}`],
-    allowedMaterialExternalIds: arsenal.map(item => item.id),
-    localAnalysis
-  });
-  const providerLeakage = unauthorizedDomainTerms(entrypoint.analysis, input.communication, domain);
-  const v2SelectedAnalysis = sanitizeAdvisorVisibleOutput(providerLeakage.length ? localAnalysis : entrypoint.analysis);
+  const v2SelectedAnalysis = sanitizeAdvisorVisibleOutput(localAnalysis);
   const selectedAnalysis = sanitizeAdvisorVisibleOutput(selectVisibleAdvisorAnalysis({
     v2: v2SelectedAnalysis,
     shadow: v3Shadow,

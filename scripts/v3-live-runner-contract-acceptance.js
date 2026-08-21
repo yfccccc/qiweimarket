@@ -12,8 +12,7 @@ const runtimeNames = [
   "MARKETCLAW_LLM_PROVIDER",
   "MARKETCLAW_LLM_MODEL",
   "MARKETCLAW_LLM_BASE_URL",
-  "MARKETCLAW_LLM_WORKFLOW_ID",
-  "MARKETCLAW_LLM_API_KEY"
+  "ARK_API_KEY"
 ];
 const emptyEnvironment = { ...process.env };
 for (const name of runtimeNames) emptyEnvironment[name] = "";

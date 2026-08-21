@@ -39,8 +39,8 @@ function normalizeTestIdentity(value?: string): TestIdentityId {
   return value === "test-admin" ? "test-admin" : DEFAULT_TEST_IDENTITY;
 }
 
-function testIdentityFromCookie(): TestIdentityId {
-  return normalizeTestIdentity(cookies().get(TEST_AUTH_COOKIE)?.value);
+async function testIdentityFromCookie(): Promise<TestIdentityId> {
+  return normalizeTestIdentity((await cookies()).get(TEST_AUTH_COOKIE)?.value);
 }
 
 async function loadIdentityByEmail(email: string, mode: AuthenticationMode) {
@@ -64,12 +64,12 @@ async function loadIdentityByEmail(email: string, mode: AuthenticationMode) {
 export async function requireApplicationIdentity() {
   const mode = assertAuthenticationModeAllowed();
   if (mode === "required") {
-    const session = await verifyMarketClawSession(cookies().get(MARKETCLAW_SESSION_COOKIE)?.value);
+    const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
     if (!session) throw new AuthenticationRequiredError();
     return loadIdentityByEmail(session.email, mode);
   }
   if (mode === "test") {
-    const selected = TEST_IDENTITIES[testIdentityFromCookie()];
+    const selected = TEST_IDENTITIES[await testIdentityFromCookie()];
     return loadIdentityByEmail(selected.email, mode);
   }
   return loadIdentityByEmail("sales@marketclaw.local", mode);

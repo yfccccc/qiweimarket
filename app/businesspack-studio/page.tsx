@@ -6,7 +6,8 @@ import styles from "./studio.module.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function BusinessPackStudioPage({ searchParams }: { searchParams?: { projectId?: string } }) {
+export default async function BusinessPackStudioPage({ searchParams }: { searchParams?: Promise<{ projectId?: string }> }) {
+  const query = await searchParams;
   const identity = await requireApplicationIdentity();
   if (identity.role !== "admin") {
     return <main className={styles.shell}>
@@ -19,7 +20,7 @@ export default async function BusinessPackStudioPage({ searchParams }: { searchP
     </main>;
   }
   try {
-    return <BusinessPackStudio initialState={await getStudioState(identity, searchParams?.projectId)} />;
+    return <BusinessPackStudio initialState={await getStudioState(identity, query?.projectId)} />;
   } catch (error) {
     const message = error instanceof StudioCommandError ? error.message : "Studio 状态读取失败。";
     return <main className={styles.shell}>

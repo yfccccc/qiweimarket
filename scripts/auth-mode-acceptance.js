@@ -49,8 +49,8 @@ function assertSourceGuards() {
   assert.match(source, /Administrator identity is required/);
 
   const route = fs.readFileSync(path.join(root, "app", "api", "auth", "test-session", "route.ts"), "utf8");
-  assert.match(route, /cookies\(\)\.set/);
-  assert.match(route, /cookies\(\)\.delete/);
+  assert.match(route, /\(await cookies\(\)\)\.set/);
+  assert.match(route, /\(await cookies\(\)\)\.delete/);
   assert.match(route, /test-sales/);
   assert.match(route, /test-admin/);
 }

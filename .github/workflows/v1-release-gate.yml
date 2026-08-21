@@ -1,0 +1,54 @@
+name: MarketClaw V1 Release Gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: marketclaw_gate
+          POSTGRES_USER: marketclaw_gate
+          POSTGRES_PASSWORD: marketclaw_gate_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U marketclaw_gate -d marketclaw_gate"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
+      AUTH_MODE: required
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+          cache: npm
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run db:seed
+      - run: npm run lint
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run test:v1-auth-boundary
+      - run: npm run test:auth-mode
+      - run: npm run test:customer-context
+      - run: npm run test:fixture-isolation
+      - run: npm run test:wecom-callback-protocol
+      - run: npm run test:production-llm-provider-contract
+      - run: npm run test:v3-provider-faults
+      - run: npm run test:v3-runtime-reference-leak
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - run: docker build --tag marketclaw-v1:${{ github.sha }} .

@@ -3,20 +3,19 @@ const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
-const providerModule = loadTypescriptModule(path.join(root, "lib/ai/dify-production-llm-provider.ts"));
+const providerModule = loadTypescriptModule(path.join(root, "lib/ai/volcengine-ark-production-llm-provider.ts"));
 const runtime = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-runtime.ts"));
 const fakeToken = "DO_NOT_USE_REAL_SECRET";
 const configuredEnvironment = {
-  MARKETCLAW_LLM_PROVIDER: "dify",
+  MARKETCLAW_LLM_PROVIDER: "volcengine-ark",
   MARKETCLAW_LLM_MODEL: "offline-fault-model",
-  MARKETCLAW_LLM_BASE_URL: "https://provider.invalid",
-  MARKETCLAW_LLM_WORKFLOW_ID: "offline-fault-workflow",
-  MARKETCLAW_LLM_API_KEY: fakeToken,
-  MARKETCLAW_LLM_TIMEOUT_MS: "15"
+  MARKETCLAW_LLM_BASE_URL: "https://ark.cn-beijing.volces.com/api/v3",
+  ARK_API_KEY: fakeToken,
+  MARKETCLAW_LLM_TIMEOUT_MS: "1000"
 };
 
 function envelope(output, text = "offline text") {
-  return { data: { status: "succeeded", outputs: { marketclaw_response: output, marketclaw_text: text } } };
+  return { choices: [{ message: { content: output === undefined ? text : JSON.stringify(output) } }] };
 }
 
 const structuredRequest = {
@@ -47,22 +46,22 @@ async function main() {
   };
   const statusTransport = status => async () => ({ ok: status >= 200 && status < 300, status, json: async () => ({}) });
 
-  await check("401_AUTH_FAILURE", statusTransport(401), result => assert.equal(result.safeErrorCode, "CREDENTIAL_REJECTED"));
-  await check("403_FORBIDDEN", statusTransport(403), result => assert.equal(result.safeErrorCode, "CREDENTIAL_REJECTED"));
-  await check("404_WORKFLOW_NOT_FOUND", statusTransport(404), result => assert.equal(result.safeErrorCode, "MODEL_OR_WORKFLOW_NOT_FOUND"));
+  await check("401_AUTH_FAILURE", statusTransport(401), result => assert.equal(result.safeErrorCode, "PROVIDER_AUTH_FAILED"));
+  await check("403_FORBIDDEN", statusTransport(403), result => assert.equal(result.safeErrorCode, "PROVIDER_AUTH_FAILED"));
+  await check("404_MODEL_NOT_AVAILABLE", statusTransport(404), result => assert.equal(result.safeErrorCode, "MODEL_NOT_AVAILABLE"));
   await check("408_TIMEOUT", statusTransport(408), result => assert.equal(result.safeErrorCode, "PROVIDER_TIMEOUT"));
   await check("429_RATE_LIMIT", statusTransport(429), result => assert.equal(result.safeErrorCode, "PROVIDER_RATE_LIMITED"));
   await check("500_PROVIDER_ERROR", statusTransport(500), result => assert.equal(result.safeErrorCode, "PROVIDER_UNAVAILABLE"));
   await check("502_UPSTREAM_ERROR", statusTransport(502), result => assert.equal(result.safeErrorCode, "PROVIDER_UNAVAILABLE"));
   await check("NETWORK_RESET", async () => { throw new Error(`reset ${fakeToken}`); }, result => assert.equal(result.safeErrorCode, "PROVIDER_UNAVAILABLE"));
   await check("DNS_FAILURE", async () => { throw new Error(`dns ${fakeToken}`); }, result => assert.equal(result.safeErrorCode, "PROVIDER_UNAVAILABLE"));
-  await check("MALFORMED_JSON", async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError(`bad json ${fakeToken}`); } }), result => assert.equal(result.safeErrorCode, "INVALID_STRUCTURED_OUTPUT"));
-  await check("EMPTY_RESPONSE", async () => ({ ok: true, status: 200, json: async () => ({}) }), result => assert.equal(result.safeErrorCode, "PROVIDER_UNAVAILABLE"));
-  await check("MISSING_STRUCTURED_FIELD", async () => ({ ok: true, status: 200, json: async () => envelope(undefined) }), result => assert.equal(result.safeErrorCode, "INVALID_STRUCTURED_OUTPUT"));
-  await check("EXTRA_UNEXPECTED_HEALTH_FIELDS", async () => ({ ok: true, status: 200, json: async () => envelope({ ok: true, schemaVersion: "marketclaw.provider.health.v1", modelId: "offline-fault-model", unexpected: true }) }), result => assert.equal(result.safeErrorCode, "INVALID_STRUCTURED_OUTPUT"), "health");
-  await check("HEALTH_SCHEMA_MISMATCH", async () => ({ ok: true, status: 200, json: async () => envelope({ ok: true, schemaVersion: "wrong", modelId: "offline-fault-model" }) }), result => assert.equal(result.safeErrorCode, "INVALID_STRUCTURED_OUTPUT"), "health");
-  await check("TRUNCATED_RESPONSE", async () => ({ ok: true, status: 200, json: async () => envelope('{"partial":') }), result => assert.equal(result.safeErrorCode, "INVALID_STRUCTURED_OUTPUT"));
-  await check("INVALID_ENCODING_EDGE", async () => ({ ok: true, status: 200, json: async () => { throw new TypeError(`invalid encoding ${fakeToken}`); } }), result => assert.equal(result.safeErrorCode, "INVALID_STRUCTURED_OUTPUT"));
+  await check("MALFORMED_JSON", async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError(`bad json ${fakeToken}`); } }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"));
+  await check("EMPTY_RESPONSE", async () => ({ ok: true, status: 200, json: async () => ({}) }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"));
+  await check("MISSING_STRUCTURED_FIELD", async () => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: {} }] }) }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"));
+  await check("EXTRA_UNEXPECTED_HEALTH_FIELDS", async () => ({ ok: true, status: 200, json: async () => envelope({ ok: true, schemaVersion: "marketclaw.provider.health.v1", modelId: "offline-fault-model", unexpected: true }) }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"), "health");
+  await check("HEALTH_SCHEMA_MISMATCH", async () => ({ ok: true, status: 200, json: async () => envelope({ ok: true, schemaVersion: "wrong", modelId: "offline-fault-model" }) }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"), "health");
+  await check("TRUNCATED_RESPONSE", async () => ({ ok: true, status: 200, json: async () => envelope('{"partial":') }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"));
+  await check("INVALID_ENCODING_EDGE", async () => ({ ok: true, status: 200, json: async () => { throw new TypeError(`invalid encoding ${fakeToken}`); } }), result => assert.equal(result.safeErrorCode, "INVALID_PROVIDER_RESPONSE"));
   await check("TIMEOUT_DURING_STRUCTURED_REQUEST", async (_url, init) => new Promise((_resolve, reject) => {
     const fail = () => reject(new Error(`aborted ${fakeToken}`));
     if (init.signal.aborted) fail();
@@ -107,4 +106,3 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
-

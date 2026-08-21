@@ -6,7 +6,7 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 const root = path.resolve(__dirname, "..");
 const evidenceDirectory = path.join(root, "docs/testing/v3-offline-readiness");
 const runtime = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-runtime.ts"));
-const providerModule = loadTypescriptModule(path.join(root, "lib/ai/dify-production-llm-provider.ts"));
+const providerModule = loadTypescriptModule(path.join(root, "lib/ai/volcengine-ark-production-llm-provider.ts"));
 const bridgeModule = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-production-provider.ts"));
 const runtimeConfig = loadTypescriptModule(path.join(root, "lib/ai/production-llm-runtime-config.ts"));
 
@@ -45,8 +45,7 @@ function safeConfigurationHash(environment) {
     provider: environment.MARKETCLAW_LLM_PROVIDER,
     model: environment.MARKETCLAW_LLM_MODEL,
     baseUrl: environment.MARKETCLAW_LLM_BASE_URL,
-    workflowId: environment.MARKETCLAW_LLM_WORKFLOW_ID,
-    credentialPresent: Boolean(environment.MARKETCLAW_LLM_API_KEY)
+    credentialPresent: Boolean(environment.ARK_API_KEY)
   };
   return sha(JSON.stringify(frozen));
 }

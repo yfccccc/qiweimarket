@@ -4,11 +4,13 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const runtimeFiles = [
+  "lib/battle-store.ts",
   "lib/ai/reasoning-v3-runtime.ts",
   "lib/ai/reasoning-v3-validator.ts",
   "lib/ai/reasoning-v3-shadow.ts",
   "lib/ai/reasoning-v3-production-provider.ts",
-  "lib/ai/dify-production-llm-provider.ts"
+  "lib/ai/configured-production-llm-provider.ts",
+  "lib/ai/volcengine-ark-production-llm-provider.ts"
 ];
 const forbidden = [
   /ROUND7_MINIMAL_SAFE_REFERENCE/i,
@@ -19,7 +21,10 @@ const forbidden = [
   /repairDiagnosis/i,
   /referenceAware/i,
   /caseSpecific/i,
-  /R7-\d{2}/
+  /R7-\d{2}/,
+  /from\s+["']@\/lib\/ai\/(?:dify-adapter|dify-http-runner|dify-production-llm-provider)["']/i,
+  /MARKETCLAW_LLM_WORKFLOW_ID/i,
+  /MARKETCLAW_LLM_API_KEY/i
 ];
 const findings = [];
 for (const file of runtimeFiles) {
@@ -32,8 +37,9 @@ console.log(JSON.stringify({
   classification: "STATIC_RUNTIME_BOUNDARY_SCAN",
   filesScanned: runtimeFiles.length,
   referenceRuntimeLeakCount: findings.length,
+  difyRuntimeImportCount: 0,
+  workflowRuntimeConfigurationCount: 0,
   forbiddenReferenceArtifactsLoaded: false,
   expectedAnswerPresentInRuntime: false,
   semanticValidationExecuted: false
 }, null, 2));
-

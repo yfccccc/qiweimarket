@@ -1,7 +1,7 @@
 import type { AdvisorAnalysis, Customer } from "@/lib/types";
 import type { V3ModelProvider, V3ShadowRunResult } from "@/lib/ai/reasoning-v3-contracts";
 import { reasoningArchitectureMode, runV3Shadow } from "@/lib/ai/reasoning-v3-runtime";
-import { configuredProductionLLMProvider } from "@/lib/ai/dify-production-llm-provider";
+import { configuredProductionLLMProvider } from "@/lib/ai/configured-production-llm-provider";
 import { ProductionV3ModelProvider } from "@/lib/ai/reasoning-v3-production-provider";
 
 export function configuredProductionV3Provider(): V3ModelProvider | undefined {

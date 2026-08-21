@@ -3,13 +3,12 @@ const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
-const providerModule = loadTypescriptModule(path.join(root, "lib/ai/dify-production-llm-provider.ts"));
+const providerModule = loadTypescriptModule(path.join(root, "lib/ai/volcengine-ark-production-llm-provider.ts"));
 const allowedNames = [
   "MARKETCLAW_LLM_PROVIDER",
   "MARKETCLAW_LLM_MODEL",
   "MARKETCLAW_LLM_BASE_URL",
-  "MARKETCLAW_LLM_WORKFLOW_ID",
-  "MARKETCLAW_LLM_API_KEY",
+  "ARK_API_KEY",
   "MARKETCLAW_LLM_TIMEOUT_MS"
 ];
 
@@ -35,9 +34,9 @@ function outputPath() {
 async function main() {
   const local = localEnvironment();
   const environment = { ...local, ...process.env };
-  const credentialSource = process.env.MARKETCLAW_LLM_API_KEY?.trim()
+  const credentialSource = process.env.ARK_API_KEY?.trim()
     ? "OS_ENV"
-    : local.MARKETCLAW_LLM_API_KEY?.trim()
+    : local.ARK_API_KEY?.trim()
       ? "EXISTING_LOCAL_CONFIG"
       : "NONE";
   const audit = providerModule.auditProductionLLMConfiguration(environment);
@@ -46,7 +45,7 @@ async function main() {
   if (!audit.credentialPresent) {
     health = {
       status: "credential_blocked",
-      safeErrorCode: "CREDENTIAL_MISSING",
+      safeErrorCode: "PROVIDER_AUTH_FAILED",
       provider: audit.selectedProvider,
       modelId: audit.selectedModel,
       reachable: false,

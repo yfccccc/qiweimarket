@@ -21,7 +21,7 @@ export function createLocalKnowledgeStoragePolicy(environment: NodeJS.ProcessEnv
   }
   return {
     adapter: "local-controlled-read-only",
-    root: path.resolve(environment.ARENA_KNOWLEDGE_STORAGE_ROOT || ".local-arena-knowledge"),
+    root: path.resolve(/* turbopackIgnore: true */ environment.ARENA_KNOWLEDGE_STORAGE_ROOT || ".local-arena-knowledge"),
     maxFileBytes: configuredLimit,
     allowedTypes: THIN_SLICE_KNOWLEDGE_TYPES
   };

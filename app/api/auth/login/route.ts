@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertAuthenticationModeAllowed } from "@/lib/auth-mode";
 import { verifyProductionCredentials } from "@/lib/auth/production-credentials";
+import { loginClientAddress, productionLoginAttemptLimiter } from "@/lib/auth/login-attempt-limiter";
 import {
   createMarketClawSession,
   MARKETCLAW_SESSION_COOKIE,
@@ -10,10 +11,42 @@ import {
 } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
+const MAXIMUM_LOGIN_BODY_BYTES = 8_192;
 
 function noStore(response: NextResponse) {
   response.headers.set("Cache-Control", "no-store, max-age=0");
   return response;
+}
+
+async function readLoginBody(request: Request) {
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return null;
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (!Number.isFinite(declaredLength) || declaredLength > MAXIMUM_LOGIN_BODY_BYTES) return null;
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > MAXIMUM_LOGIN_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(request: Request) {
@@ -23,17 +56,28 @@ export async function POST(request: Request) {
   if (!productionSessionConfigurationReady()) {
     return noStore(NextResponse.json({ error: "Authentication configuration is unavailable" }, { status: 503 }));
   }
-  const contentLength = Number(request.headers.get("content-length") || 0);
-  if (!Number.isFinite(contentLength) || contentLength > 8_192) {
-    return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 400 }));
-  }
-  const body = await request.json().catch(() => null);
+  const body = await readLoginBody(request);
+  if (!body) return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 400 }));
   const email = typeof body?.email === "string" ? body.email : "";
   const password = typeof body?.password === "string" ? body.password : "";
+  const address = loginClientAddress(request);
+  const attempt = productionLoginAttemptLimiter.check(address, email);
+  if (!attempt.allowed) {
+    const response = NextResponse.json({ error: "Authentication temporarily unavailable" }, { status: 429 });
+    response.headers.set("Retry-After", String(attempt.retryAfterSeconds));
+    return noStore(response);
+  }
   const verifiedEmail = await verifyProductionCredentials(email, password);
-  if (!verifiedEmail) return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
+  if (!verifiedEmail) {
+    productionLoginAttemptLimiter.recordFailure(address, email);
+    return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
+  }
   const user = await prisma.user.findUnique({ where: { email: verifiedEmail }, select: { email: true, enabled: true, enterpriseId: true } });
-  if (!user?.enabled || !user.enterpriseId) return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
+  if (!user?.enabled || !user.enterpriseId) {
+    productionLoginAttemptLimiter.recordFailure(address, email);
+    return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
+  }
+  productionLoginAttemptLimiter.recordSuccess(address, email);
   const response = NextResponse.json({ authenticated: true });
   response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(user.email), {
     httpOnly: true,

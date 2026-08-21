@@ -5,15 +5,16 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({ searchParams }: { searchParams?: { businessPackId?: string; customerId?: string; module?: string } }) {
+export default async function Home({ searchParams }: { searchParams?: Promise<{ businessPackId?: string; customerId?: string; module?: string }> }) {
+  const query = await searchParams;
   const identity = await requireApplicationIdentity();
-  const context = await resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: searchParams?.businessPackId, customerId: searchParams?.customerId });
-  if (searchParams?.businessPackId !== context.resolvedBusinessPackId || searchParams?.customerId !== context.resolvedCustomerId) {
+  const context = await resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: query?.businessPackId, customerId: query?.customerId });
+  if (query?.businessPackId !== context.resolvedBusinessPackId || query?.customerId !== context.resolvedCustomerId) {
     const params = new URLSearchParams();
     params.set("businessPackId", context.resolvedBusinessPackId);
     if (context.resolvedCustomerId) params.set("customerId", context.resolvedCustomerId);
-    if (searchParams?.module) params.set("module", searchParams.module);
+    if (query?.module) params.set("module", query.module);
     redirect(`/?${params.toString()}`);
   }
-  return <BattleConsole initialModule={searchParams?.module} initialState={context.state} initialCustomerId={context.resolvedCustomerId} />;
+  return <BattleConsole initialModule={query?.module} initialState={context.state} initialCustomerId={context.resolvedCustomerId} />;
 }

@@ -2,6 +2,9 @@
 const nextConfig = {
   distDir: process.env.MARKETCLAW_NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
+  turbopack: {
+    root: process.cwd()
+  },
   experimental: {
     cpus: 1,
     workerThreads: false

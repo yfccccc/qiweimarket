@@ -82,7 +82,6 @@ export function auditProductionLLMConfiguration(env: EnvironmentLike = process.e
     providerConfigured: selectedProvider === PROVIDER,
     modelConfigured: Boolean(selectedModel),
     baseUrlConfigured: Boolean(baseUrl && approvedBaseUrl(baseUrl)),
-    workflowConfigured: Boolean(workflow),
     credentialPresent,
     credentialEnvironmentVariable: "MARKETCLAW_LLM_API_KEY",
     configurationComplete,
@@ -181,14 +180,20 @@ export class DifyProductionLLMProvider implements ProductionLLMProvider {
     if (result.status === "success" && exactHealthShape && result.output.ok === true && result.output.schemaVersion === "marketclaw.provider.health.v1" && result.output.modelId === this.modelId) {
       return { status: "ready", provider: this.providerName, modelId: this.modelId, reachable: true, credentialAccepted: true, modelCallable: true, structuredOutputAvailable: true, latencyMs: result.usage.latencyMs };
     }
-    const code = result.status === "success" ? "INVALID_STRUCTURED_OUTPUT" : result.safeErrorCode;
+    const code = result.status === "success" ? "INVALID_PROVIDER_RESPONSE" : result.safeErrorCode;
     return {
-      status: code === "CREDENTIAL_REJECTED" ? "credential_rejected" : code === "INVALID_STRUCTURED_OUTPUT" ? "structured_output_invalid" : "provider_unavailable",
+      status: code === "PROVIDER_AUTH_FAILED"
+        ? "authentication_failed"
+        : code === "MODEL_NOT_AVAILABLE"
+          ? "model_unavailable"
+          : code === "INVALID_PROVIDER_RESPONSE"
+            ? "invalid_response"
+            : "provider_unavailable",
       safeErrorCode: code,
       provider: this.providerName,
       modelId: this.modelId,
       reachable: !["PROVIDER_UNAVAILABLE", "PROVIDER_TIMEOUT"].includes(code),
-      credentialAccepted: !["CREDENTIAL_MISSING", "CREDENTIAL_REJECTED"].includes(code),
+      credentialAccepted: code !== "PROVIDER_AUTH_FAILED",
       modelCallable: false,
       structuredOutputAvailable: false,
       latencyMs: result.usage.latencyMs
@@ -240,8 +245,8 @@ export class DifyProductionLLMProvider implements ProductionLLMProvider {
         signal: controller.signal
       });
       if (controller.signal.aborted) return failure("timeout", "PROVIDER_TIMEOUT", startedAt);
-      if ([401, 403].includes(response.status)) return failure("configuration_error", "CREDENTIAL_REJECTED", startedAt);
-      if (response.status === 404) return failure("configuration_error", "MODEL_OR_WORKFLOW_NOT_FOUND", startedAt);
+      if ([401, 403].includes(response.status)) return failure("configuration_error", "PROVIDER_AUTH_FAILED", startedAt);
+      if (response.status === 404) return failure("configuration_error", "MODEL_NOT_AVAILABLE", startedAt);
       if (response.status === 408) return failure("timeout", "PROVIDER_TIMEOUT", startedAt);
       if (response.status === 429) return failure("rate_limited", "PROVIDER_RATE_LIMITED", startedAt);
       if (!response.ok) return failure("unavailable", "PROVIDER_UNAVAILABLE", startedAt);
@@ -249,19 +254,17 @@ export class DifyProductionLLMProvider implements ProductionLLMProvider {
       try {
         envelope = await response.json() as DifyEnvelope;
       } catch {
-        return outputMode === "structured"
-          ? failure("invalid_output", "INVALID_STRUCTURED_OUTPUT", startedAt)
-          : failure("invalid_output", "INVALID_TEXT_OUTPUT", startedAt);
+        return failure("invalid_output", "INVALID_PROVIDER_RESPONSE", startedAt);
       }
       if (envelope.data?.status !== "succeeded") return failure("unavailable", "PROVIDER_UNAVAILABLE", startedAt);
       const providerUsage = usage(envelope, startedAt);
       if (outputMode === "text") {
         const output = envelope.data.outputs?.marketclaw_text;
-        if (typeof output !== "string" || !output.trim() || output.length > MAXIMUM_RESPONSE_BYTES) return { status: "invalid_output", safeErrorCode: "INVALID_TEXT_OUTPUT", usage: providerUsage };
+        if (typeof output !== "string" || !output.trim() || output.length > MAXIMUM_RESPONSE_BYTES) return { status: "invalid_output", safeErrorCode: "INVALID_PROVIDER_RESPONSE", usage: providerUsage };
         return { status: "success", output: output as T, usage: providerUsage };
       }
       const output = parseStructured(envelope.data.outputs?.marketclaw_response);
-      if (!output) return { status: "invalid_output", safeErrorCode: "INVALID_STRUCTURED_OUTPUT", usage: providerUsage };
+      if (!output) return { status: "invalid_output", safeErrorCode: "INVALID_PROVIDER_RESPONSE", usage: providerUsage };
       return { status: "success", output: output as T, usage: providerUsage };
     } catch {
       return controller.signal.aborted ? failure("timeout", "PROVIDER_TIMEOUT", startedAt) : failure("unavailable", "PROVIDER_UNAVAILABLE", startedAt);

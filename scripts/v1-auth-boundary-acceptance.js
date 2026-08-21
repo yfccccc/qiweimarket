@@ -7,6 +7,7 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 const root = path.resolve(__dirname, "..");
 const sessionModule = loadTypescriptModule(path.join(root, "lib/auth/session.ts"));
 const credentialModule = loadTypescriptModule(path.join(root, "lib/auth/production-credentials.ts"));
+const limiterModule = loadTypescriptModule(path.join(root, "lib/auth/login-attempt-limiter.ts"));
 
 function base64Url(value) {
   return Buffer.from(value).toString("base64url");
@@ -35,9 +36,31 @@ async function main() {
     assert.equal(await credentialModule.verifyProductionCredentials("release-gate@example.invalid", syntheticPassword), "release-gate@example.invalid");
     assert.equal(await credentialModule.verifyProductionCredentials("release-gate@example.invalid", "incorrect"), null);
 
-    const middleware = fs.readFileSync(path.join(root, "middleware.ts"), "utf8");
-    assert.match(middleware, /process\.env\.NODE_ENV === "production"/);
-    assert.match(middleware, /process\.env\.AUTH_MODE !== "required"/);
+    const limiter = new limiterModule.LoginAttemptLimiter();
+    const start = 1_700_000_000_000;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      assert.equal(limiter.check("203.0.113.10", "release-gate@example.invalid", start + attempt).allowed, true);
+      limiter.recordFailure("203.0.113.10", "release-gate@example.invalid", start + attempt);
+    }
+    const blocked = limiter.check("203.0.113.10", "release-gate@example.invalid", start + 10);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds > 0);
+    assert.equal(limiter.check("203.0.113.11", "release-gate@example.invalid", start + 10).allowed, true);
+    assert.equal(limiter.check("203.0.113.10", "release-gate@example.invalid", start + 15 * 60 * 1000 + 10).allowed, true);
+
+    const loginRoute = fs.readFileSync(path.join(root, "app/api/auth/login/route.ts"), "utf8");
+    assert.match(loginRoute, /MAXIMUM_LOGIN_BODY_BYTES/);
+    assert.match(loginRoute, /request\.body\.getReader\(\)/);
+    assert.match(loginRoute, /productionLoginAttemptLimiter\.check/);
+    assert.match(loginRoute, /productionLoginAttemptLimiter\.recordFailure/);
+    assert.match(loginRoute, /Retry-After/);
+
+    const proxy = fs.readFileSync(path.join(root, "proxy.ts"), "utf8");
+    assert.match(proxy, /"\/api\/wecom\/events"/);
+    assert.match(proxy, /"\/api\/wecom\/command"/);
+    assert.doesNotMatch(proxy, /startsWith\("\/api\/wecom\//);
+    assert.match(proxy, /process\.env\.NODE_ENV === "production"/);
+    assert.match(proxy, /process\.env\.AUTH_MODE !== "required"/);
 
     console.log(JSON.stringify({
       status: "V1_AUTH_BOUNDARY_PASS",
@@ -45,6 +68,13 @@ async function main() {
       tamperRejected: true,
       expiryRejected: true,
       passwordHashVerification: "PASS",
+      bruteForceLimit: "PASS",
+      addressIsolation: "PASS",
+      lockExpiry: "PASS",
+      boundedLoginBody: "PASS",
+      limiterRouteIntegration: "PASS",
+      exactWecomPublicPaths: "PASS",
+      wildcardWecomPublicPath: false,
       secretValueEmitted: false
     }, null, 2));
   } finally {

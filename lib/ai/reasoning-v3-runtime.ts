@@ -19,7 +19,7 @@ import {
   validateHolisticInterpretationV3,
   validateV3Structured
 } from "@/lib/ai/reasoning-v3-validator";
-import { auditProductionLLMConfiguration } from "@/lib/ai/dify-production-llm-provider";
+import { auditConfiguredProductionLLMProvider } from "@/lib/ai/configured-production-llm-provider";
 import {
   BUSINESS_REASONING_V3_JSON_SCHEMA,
   HOLISTIC_INTERPRETATION_V3_JSON_SCHEMA,
@@ -27,7 +27,7 @@ import {
 } from "@/lib/ai/reasoning-v3-json-schemas";
 
 export const V3_RUNTIME_TIMEOUT_MS = 20_000;
-export const V3_PROVIDER_RETRY_COUNT = 1;
+export const V3_PROVIDER_RETRY_COUNT = 0;
 export const V3_HOLISTIC_TEMPERATURE = 0;
 export const V3_REASONING_TEMPERATURE = 0;
 export const V3_RESPONSE_TEMPERATURE = 0.2;
@@ -37,7 +37,7 @@ export function reasoningArchitectureMode(value = process.env.MARKETCLAW_REASONI
 }
 
 export function productionV3Capability() {
-  const audit = auditProductionLLMConfiguration();
+  const audit = auditConfiguredProductionLLMProvider();
   return {
     productionLLMAvailable: audit.configurationComplete,
     productionProvider: audit.selectedProvider,
@@ -48,7 +48,7 @@ export function productionV3Capability() {
     toolCallingSupported: false,
     sameModelABPossible: audit.sameProductionRuntimeValidationPossible,
     missingConfiguration: audit.missingConfiguration,
-    adapterPath: "lib/ai/dify-production-llm-provider.ts -> lib/ai/reasoning-v3-production-provider.ts",
+    providerContractPath: "configured-provider -> production-llm-provider contract -> reasoning-v3-production-provider",
     temperature: { holistic: V3_HOLISTIC_TEMPERATURE, reasoning: V3_REASONING_TEMPERATURE, response: V3_RESPONSE_TEMPERATURE },
     maximumOutputTokens: { holistic: 4_000, reasoning: 2_500, response: 1_500 },
     timeoutMs: V3_RUNTIME_TIMEOUT_MS,

@@ -13,7 +13,7 @@ const productFiles = [
   "lib/ai/reasoning-v3-shadow.ts",
   "lib/ai/reasoning-v3-json-schemas.ts",
   "lib/ai/production-llm-provider.ts",
-  "lib/ai/dify-production-llm-provider.ts",
+  "lib/ai/volcengine-ark-production-llm-provider.ts",
   "lib/ai/reasoning-v3-production-provider.ts"
 ];
 const sources = productFiles.map(file => ({ file, text: fs.readFileSync(path.join(root, file), "utf8") }));

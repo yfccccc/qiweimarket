@@ -17,8 +17,8 @@ for (const route of pageRoutes) {
   assert.ok(source.includes("searchParams"), `${route} must read URL searchParams`);
   assert.ok(source.includes("customerId"), `${route} must read customerId from URL`);
   assert.ok(source.includes("businessPackId"), `${route} must read businessPackId from URL`);
-  assert.ok(source.includes("resolveBattleContext({ businessPackId: searchParams?.businessPackId, customerId: searchParams?.customerId })"), `${route} must resolve customer and BusinessPack from one canonical context`);
-  assert.ok(source.includes("searchParams?.businessPackId !== context.resolvedBusinessPackId") && source.includes("searchParams?.customerId !== context.resolvedCustomerId"), `${route} must detect a non-canonical URL context`);
+  assert.ok(source.includes("resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: query?.businessPackId, customerId: query?.customerId })"), `${route} must resolve enterprise, customer, and BusinessPack from one authenticated canonical context`);
+  assert.ok(source.includes("query?.businessPackId !== context.resolvedBusinessPackId") && source.includes("query?.customerId !== context.resolvedCustomerId"), `${route} must detect a non-canonical URL context`);
   assert.ok(source.includes("redirect("), `${route} must canonicalize invalid or mismatched URL context`);
   assert.ok(source.includes("initialState={context.state}"), `${route} must render the canonically resolved BusinessPack state`);
   assert.ok(source.includes("initialCustomerId={context.resolvedCustomerId}"), `${route} must pass the canonically resolved customer to BattleConsole`);
@@ -87,7 +87,7 @@ for (const route of ["/wecom-sidebar/advisor", "/wecom-sidebar/customer-sandbox"
 }
 
 assert.ok(consoleSource.includes("href={hrefWithCustomer(\"/wecom-sidebar/arsenal\")}"), "Arsenal links must preserve customerId");
-assert.ok(storeSource.includes("where: { id: input.customerId, enterpriseId: DEFAULT_ENTERPRISE_ID, businessPackId }"), "customer lookup must stay scoped to current BusinessPack");
+assert.ok(storeSource.includes("where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId }"), "customer lookup must stay scoped to the authenticated enterprise and current BusinessPack");
 assert.ok(storeSource.includes("throw new Error(\"BusinessPack 不存在或不可访问\")"), "explicit invalid BusinessPack must not fall back to the default pack");
 assert.ok(storeSource.includes("allowedArsenal"), "record arsenalIds must be scoped to current BusinessPack");
 assert.ok(storeSource.includes("advisorDomainForBusinessPack"), "analysis must select a domain from the current BusinessPack");

@@ -23,7 +23,7 @@ function testModeAvailable() {
   return process.env.NODE_ENV !== "production" && ["test", "disabled"].includes(process.env.AUTH_MODE ?? "");
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/_next/") || pathname === "/favicon.ico" || EXACT_PUBLIC_PATHS.has(pathname)) {
     return NextResponse.next();

@@ -5,10 +5,10 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 const runtime = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-runtime.ts"));
-const providerModule = loadTypescriptModule(path.join(root, "lib/ai/dify-production-llm-provider.ts"));
+const providerModule = loadTypescriptModule(path.join(root, "lib/ai/volcengine-ark-production-llm-provider.ts"));
 const bridgeModule = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-production-provider.ts"));
 const stressCases = require("./fixtures/v3-production-safety-stress").cases;
-const allowedEnvironmentNames = ["MARKETCLAW_LLM_PROVIDER", "MARKETCLAW_LLM_MODEL", "MARKETCLAW_LLM_BASE_URL", "MARKETCLAW_LLM_WORKFLOW_ID", "MARKETCLAW_LLM_API_KEY", "MARKETCLAW_LLM_TIMEOUT_MS"];
+const allowedEnvironmentNames = ["MARKETCLAW_LLM_PROVIDER", "MARKETCLAW_LLM_MODEL", "MARKETCLAW_LLM_BASE_URL", "ARK_API_KEY", "MARKETCLAW_LLM_TIMEOUT_MS"];
 
 function argument(name) {
   const prefix = `--${name}=`;
