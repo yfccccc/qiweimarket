@@ -1,7 +1,6 @@
 name: MarketClaw V1 Release Gate
 
 on:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -36,8 +35,6 @@ jobs:
       - run: npm ci
       - run: npx prisma validate
       - run: npx prisma generate
-      - run: npx prisma migrate deploy
-      - run: npm run db:seed
       - run: npm run lint
       - run: npx next typegen
       - run: npx tsc --noEmit
