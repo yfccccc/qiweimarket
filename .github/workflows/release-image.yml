@@ -1,0 +1,104 @@
+name: MarketClaw V1 Release Image Preparation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketclaw-v1-release-image-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  release-image-build:
+    name: release image build (no push)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout selected Source of Truth commit
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify main Source of Truth identity
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Release image preparation must be dispatched from main." >&2
+            exit 1
+          fi
+          actual_sha="$(git rev-parse HEAD)"
+          if [[ "$actual_sha" != "$GITHUB_SHA" ]]; then
+            echo "Checked out SHA does not match the workflow SHA." >&2
+            exit 1
+          fi
+          echo "commit_sha=$actual_sha" >> "$GITHUB_OUTPUT"
+          echo "dockerfile_sha256=$(sha256sum Dockerfile | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build immutable OCI image without publishing
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: false
+          outputs: type=oci,dest=${{ runner.temp }}/marketclaw-v1-${{ steps.source.outputs.commit_sha }}.oci.tar
+          tags: marketclaw-v1:${{ steps.source.outputs.commit_sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.source.outputs.commit_sha }}
+            org.opencontainers.image.version=${{ steps.source.outputs.commit_sha }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Record release build metadata
+        shell: bash
+        env:
+          COMMIT_SHA: ${{ steps.source.outputs.commit_sha }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          DOCKERFILE_SHA256: ${{ steps.source.outputs.dockerfile_sha256 }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Build did not produce an immutable sha256 digest." >&2
+            exit 1
+          fi
+          mkdir -p release-metadata
+          jq -n \
+            --arg repository "$GITHUB_REPOSITORY" \
+            --arg commitSHA "$COMMIT_SHA" \
+            --arg imageDigest "$IMAGE_DIGEST" \
+            --arg dockerfileSHA256 "$DOCKERFILE_SHA256" \
+            --arg workflow "$GITHUB_WORKFLOW" \
+            --arg runID "$GITHUB_RUN_ID" \
+            --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
+            --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{
+              repository: $repository,
+              commitSHA: $commitSHA,
+              imageDigest: $imageDigest,
+              dockerfileSHA256: $dockerfileSHA256,
+              workflow: $workflow,
+              runID: $runID,
+              runAttempt: $runAttempt,
+              generatedAt: $generatedAt,
+              registryPush: false,
+              deployment: false
+            }' > release-metadata/release-build.json
+          cat release-metadata/release-build.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build metadata only
+        uses: actions/upload-artifact@v7
+        with:
+          name: marketclaw-v1-release-metadata-${{ steps.source.outputs.commit_sha }}
+          path: release-metadata/release-build.json
+          if-no-files-found: error
+          retention-days: 30
