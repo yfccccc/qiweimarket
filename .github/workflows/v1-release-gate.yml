@@ -35,6 +35,9 @@ jobs:
       - run: npm ci
       - run: npx prisma validate
       - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run test:database-tenant-attack
+      - run: npm run test:rc-multi-tenant-isolation
       - run: npm run lint
       - run: npx next typegen
       - run: npx tsc --noEmit
