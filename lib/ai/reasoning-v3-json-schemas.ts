@@ -1,35 +1,19 @@
 const string = { type: "string" } as const;
-const nullableString = { type: ["string", "null"] } as const;
 const confidence = { type: "string", enum: ["LOW", "MEDIUM", "HIGH"] } as const;
 const stringArray = { type: "array", items: string } as const;
 
 export const HOLISTIC_INTERPRETATION_V3_JSON_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["schemaVersion", "understandingSummary", "evidence", "claims", "unknowns", "ambiguities", "actors", "targets", "temporalContext", "businessMeaning", "possibleNeeds", "recommendedBehavior", "confidence"],
+  required: ["claims", "businessMeaning", "unknownCodes", "recommendedBehavior", "confidence"],
   properties: {
-    schemaVersion: { const: "marketclaw.reasoning.v3.shadow.1" },
-    understandingSummary: string,
-    evidence: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "source", "sourceId", "text", "start", "end"], properties: {
-      id: string, source: { enum: ["UTTERANCE", "CUSTOMER_CONTEXT", "BUSINESS_PACK"] }, sourceId: string, text: string, start: { type: "integer", minimum: 0 }, end: { type: "integer", minimum: 0 }
+    claims: { type: "array", minItems: 1, maxItems: 4, items: { type: "object", additionalProperties: false, required: ["text", "kind", "confidence"], properties: {
+      text: { type: "string", minLength: 1, maxLength: 160 }, kind: { enum: ["F", "C", "J", "P", "K", "E", "H", "U"] }, confidence: { enum: ["L", "M", "H"] }
     } } },
-    claims: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "text", "type", "source", "evidenceRefs", "actor", "target", "temporalStatus", "confidence"], properties: {
-      id: string, text: string, type: { enum: ["EXPLICIT_FACT", "CONTEXT_FACT", "SPEAKER_JUDGMENT", "BUSINESS_PRACTICE", "CONSTRAINT", "EXPERIENCE", "HYPOTHESIS", "UNKNOWN"] },
-      source: { enum: ["UTTERANCE", "CUSTOMER_CONTEXT", "BUSINESS_PACK"] }, evidenceRefs: stringArray, actor: nullableString, target: nullableString, temporalStatus: nullableString, confidence
-    } } },
-    unknowns: stringArray,
-    ambiguities: stringArray,
-    actors: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "label", "role", "evidenceRefs", "confidence"], properties: {
-      id: string, label: string, role: { enum: ["SPEAKER", "QUOTED_SPEAKER", "ACTOR", "TARGET", "UNKNOWN"] }, evidenceRefs: stringArray, confidence
-    } } },
-    targets: stringArray,
-    temporalContext: stringArray,
-    businessMeaning: string,
-    possibleNeeds: { type: "array", items: { type: "object", additionalProperties: false, required: ["description", "basisClaimIds", "status", "confidence"], properties: {
-      description: string, basisClaimIds: stringArray, status: { enum: ["EXPLICIT", "INFERRED", "UNRESOLVED"] }, confidence
-    } } },
+    businessMeaning: { type: "string", minLength: 1, maxLength: 160 },
+    unknownCodes: { type: "array", maxItems: 6, items: { enum: ["ACTOR", "TARGET", "TIME", "SCOPE", "DECISION", "CONDITIONS", "OUTCOME"] } },
     recommendedBehavior: { enum: ["ANSWER", "ASK_CLARIFICATION", "STRUCTURE", "RECORD", "NO_ACTION"] },
-    confidence
+    confidence: { enum: ["L", "M", "H"] }
   }
 };
 
@@ -59,11 +43,11 @@ export const BUSINESS_REASONING_V3_JSON_SCHEMA: Record<string, unknown> = {
 export const V3_RESPONSE_JSON_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["text", "assertions"],
+  required: ["text", "s"],
   properties: {
-    text: string,
-    assertions: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "text", "kind", "claimIds"], properties: {
-      id: string, text: string, kind: { enum: ["FACT", "JUDGMENT", "CONDITIONAL", "HYPOTHESIS"] }, claimIds: stringArray
+    text: { type: "string", minLength: 1, maxLength: 320 },
+    s: { type: "array", minItems: 1, maxItems: 6, items: { type: "object", additionalProperties: false, required: ["k", "ids"], properties: {
+      k: { enum: ["F", "J", "C", "H"] }, ids: { type: "array", minItems: 1, maxItems: 4, items: string }
     } } }
   }
 };

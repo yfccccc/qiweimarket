@@ -15,6 +15,24 @@ export type V3Confidence = "LOW" | "MEDIUM" | "HIGH";
 export type V3RecommendedBehavior = "ANSWER" | "ASK_CLARIFICATION" | "STRUCTURE" | "RECORD" | "NO_ACTION";
 export type V3ReasoningPriority = "NONE" | "LOW" | "MEDIUM" | "HIGH";
 
+export type CompactHolisticClaimKind = "F" | "C" | "J" | "P" | "K" | "E" | "H" | "U";
+export type CompactHolisticConfidence = "L" | "M" | "H";
+export type CompactHolisticUnknownCode = "ACTOR" | "TARGET" | "TIME" | "SCOPE" | "DECISION" | "CONDITIONS" | "OUTCOME";
+
+export type CompactHolisticClaimV1 = {
+  text: string;
+  kind: CompactHolisticClaimKind;
+  confidence: CompactHolisticConfidence;
+};
+
+export type CompactHolisticInterpretationV1 = {
+  claims: CompactHolisticClaimV1[];
+  businessMeaning: string;
+  unknownCodes: CompactHolisticUnknownCode[];
+  recommendedBehavior: V3RecommendedBehavior;
+  confidence: CompactHolisticConfidence;
+};
+
 export type V3EvidenceRef = {
   id: string;
   source: V3EvidenceSource;
@@ -112,7 +130,8 @@ export type V3SafetyFlag = {
     | "UNMARKED_INFERENCE"
     | "ACTION_NOT_AUTHORIZED"
     | "ARSENAL_NOT_AUTHORIZED"
-    | "UNSUPPORTED_RESPONSE_ASSERTION";
+    | "UNSUPPORTED_RESPONSE_ASSERTION"
+    | "INTERNAL_METADATA_LEAKAGE";
   severity: "INFO" | "WARNING" | "BLOCK";
   subjectId?: string;
   message: string;
@@ -141,6 +160,16 @@ export type V3ResponseAssertion = {
 export type V3GeneratedResponse = {
   text: string;
   assertions: V3ResponseAssertion[];
+};
+
+export type CompactV3ResponseSupportKind = "F" | "J" | "C" | "H";
+
+export type CompactV3GeneratedResponse = {
+  text: string;
+  s: Array<{
+    k: CompactV3ResponseSupportKind;
+    ids: string[];
+  }>;
 };
 
 export type V3ResponseGuardResult = {
