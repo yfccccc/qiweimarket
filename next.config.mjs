@@ -11,4 +11,7 @@ const nextConfig = {
   }
 };
 
+const configuredBuildId = process.env.MARKETCLAW_BUILD_ID?.trim();
+if (configuredBuildId) nextConfig.generateBuildId = async () => configuredBuildId;
+
 export default nextConfig;
