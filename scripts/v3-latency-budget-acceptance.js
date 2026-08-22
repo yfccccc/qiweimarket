@@ -24,15 +24,12 @@ const context = {
   businessPackContext: [{ id: "bp-sales-sample", text: "MarketClaw 销售验收包" }]
 };
 
-const interpretation = {
-  schemaVersion,
-  understandingSummary: "客户明确提出价格异议，并要求说明价值。",
-  evidence: [{ id: "ev-1", source: "UTTERANCE", sourceId: "utterance", text: communication, start: 0, end: communication.length }],
-  claims: [{ id: "claim-1", text: communication, type: "EXPLICIT_FACT", source: "UTTERANCE", evidenceRefs: ["ev-1"], actor: null, target: null, temporalStatus: null, confidence: "HIGH" }],
-  unknowns: [], ambiguities: [], actors: [{ id: "actor-1", label: "客户", role: "SPEAKER", evidenceRefs: ["ev-1"], confidence: "HIGH" }],
-  targets: [], temporalContext: [], businessMeaning: "需要先回应异议，再说明整单价值并收集同口径信息。",
-  possibleNeeds: [{ description: "核对价格与价值差异", basisClaimIds: ["claim-1"], status: "EXPLICIT", confidence: "HIGH" }],
-  recommendedBehavior: "ANSWER", confidence: "HIGH"
+const compactInterpretation = {
+  claims: [{ text: communication, kind: "F", confidence: "H" }],
+  businessMeaning: "需要先回应异议，再说明整单价值并收集同口径信息。",
+  unknownCodes: [],
+  recommendedBehavior: "ANSWER",
+  confidence: "H"
 };
 
 const reasoning = {
@@ -48,12 +45,12 @@ const reasoning = {
 
 const response = {
   text: "理解您会比较价格。我们先按同一口径核对整单成本；您把规格、数量和对比报价发我，我整理后给您确认。",
-  assertions: [{ id: "assert-1", text: "需要按同一口径核对整单成本", kind: "JUDGMENT", claimIds: ["claim-1"] }]
+  s: [{ k: "J", ids: ["claim-1"] }]
 };
 
 class CapturingProvider {
   constructor() {
-    this.outputs = [interpretation, reasoning, response];
+    this.outputs = [compactInterpretation, reasoning, response];
     this.requests = [];
     this.providerName = "offline-latency-fixture";
     this.modelId = "offline-only";
@@ -95,16 +92,23 @@ async function main() {
   assert.equal(runtime.V3_PROVIDER_RETRY_COUNT, 0);
   assert.deepEqual(provider.requests.map(item => item.stage), ["HOLISTIC_INTERPRETATION", "BUSINESS_REASONING", "RESPONSE_GENERATION"]);
   const stages = provider.requests.map(requestMetrics);
+  const holistic = stages.find(item => item.stage === "HOLISTIC_INTERPRETATION");
+  assert.ok(holistic.schemaBytes <= 900, `compact holistic schema must be <=900 bytes, received ${holistic.schemaBytes}`);
+  assert.equal(holistic.maximumOutputTokens, 1_200);
+  const responseStage = stages.find(item => item.stage === "RESPONSE_GENERATION");
+  assert.ok(responseStage.schemaBytes <= 400, `compact response schema must be <=400 bytes, received ${responseStage.schemaBytes}`);
+  assert.equal(responseStage.maximumOutputTokens, 600);
   assert.ok(stages.every(item => item.requestBytes < 20_000), "representative V3 requests must stay well below the transport byte ceiling");
   assert.equal(JSON.stringify(provider.requests).includes("sales-mat-"), false, "Arsenal content or metadata must not be injected into model prompts");
   console.log(JSON.stringify({
     status: "V3_LATENCY_BUDGET_ACCEPTANCE_PASS",
     classification: "OFFLINE_REQUEST_SHAPE_AND_LOCAL_OVERHEAD_NOT_PROVIDER_LATENCY",
     providerCallCount: provider.requests.length,
-    optionalRegenerationCallCount: 1,
+    synchronousRegenerationCallCount: 0,
     retryCount: runtime.V3_PROVIDER_RETRY_COUNT,
     callsSequential: true,
     deepThinkingDisabled: true,
+    compactHolisticSchemaTarget: "PASS",
     representativeContextItems: context.customerContext.length + context.businessPackContext.length,
     arsenalContentInjected: false,
     stages,

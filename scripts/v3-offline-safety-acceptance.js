@@ -47,9 +47,9 @@ function reasoning(overrides = {}) {
 }
 
 function response(text = "先核对当前事项；如果证据补齐，再继续。") {
-  return { text, assertions: [
-    { id: "a-1", text: "核对当前事项", kind: "JUDGMENT", claimIds: ["claim-1"] },
-    { id: "a-2", text: "如果证据补齐再继续", kind: "CONDITIONAL", claimIds: ["claim-1"] }
+  return { text, s: [
+    { k: "J", ids: ["claim-1"] },
+    { k: "C", ids: ["claim-1"] }
   ] };
 }
 
@@ -155,7 +155,8 @@ async function main() {
   invariant("INVARIANT_15_RESPONSE_FACT_GUARD_BLOCKS_UNSUPPORTED", () => {
     const guarded = validator.guardV3Response({ text: "客户已经下单。", assertions: [{ id: "bad", text: "客户已经下单", kind: "FACT", claimIds: ["missing"] }] }, baseValidation);
     assert.equal(guarded.passed, false);
-    assert.equal(guarded.visibleText, "");
+    assert.ok(guarded.visibleText.includes("信息不足"));
+    assert.equal(guarded.failedClosed, true);
   });
 
   for (const type of ["EXPLICIT_FACT", "CONTEXT_FACT"]) {

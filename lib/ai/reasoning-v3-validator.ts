@@ -14,6 +14,7 @@ import {
 
 const FACT_TYPES = new Set<ClaimV3["type"]>(["EXPLICIT_FACT", "CONTEXT_FACT"]);
 const CONFIDENCE_SCORE = { LOW: 1, MEDIUM: 2, HIGH: 3 } as const;
+export const V3_SAFE_CLOSED_RESPONSE = "当前信息不足以支持确定结论；请补充关键对象、条件或原始上下文后再判断。";
 
 function sourceText(context: V3RawContext, source: "UTTERANCE" | "CUSTOMER_CONTEXT" | "BUSINESS_PACK", sourceId: string) {
   if (source === "UTTERANCE") return sourceId === "utterance" ? context.utterance : undefined;
@@ -216,11 +217,11 @@ export function guardV3Response(response: V3GeneratedResponse, validation: V3Val
   }));
   return {
     passed: false,
-    visibleText: regenerationAttempted ? "当前信息不足以支持确定结论；请补充关键对象、条件或原始上下文后再判断。" : "",
+    visibleText: V3_SAFE_CLOSED_RESPONSE,
     rejectedAssertionIds: rejected.map(item => item.id),
     safetyFlags,
     responseFactGuardTriggered: true,
     regenerationAttempted,
-    failedClosed: regenerationAttempted
+    failedClosed: true
   };
 }
