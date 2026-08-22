@@ -76,7 +76,10 @@ model Customer {
   nextFollowUpAt    DateTime?
   enterprise        Enterprise     @relation(fields: [enterpriseId], references: [id])
   records           BattleRecord[]
-  businessPack      BusinessPack   @relation(fields: [businessPackId], references: [id])
+  businessPack      BusinessPack   @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([id, businessPackId])
+  @@index([businessPackId, enterpriseId])
 }
 
 model BattleRecord {
@@ -92,8 +95,10 @@ model BattleRecord {
   nextAction            String
   followUpAt            DateTime?
   createdAt             DateTime     @default(now())
-  customer              Customer     @relation(fields: [customerId], references: [id])
+  customer              Customer     @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
   businessPack          BusinessPack @relation(fields: [businessPackId], references: [id])
+
+  @@index([customerId, businessPackId])
 }
 
 model ArsenalItem {
@@ -107,7 +112,9 @@ model ArsenalItem {
   contentJson    String       @default("{}")
   status         String       @default("published")
   enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
-  businessPack   BusinessPack @relation(fields: [businessPackId], references: [id])
+  businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([businessPackId, enterpriseId])
 }
 
 model SystemPrompt {
@@ -126,7 +133,9 @@ model ReplyPhrase {
   content        String
   enabled        Boolean      @default(true)
   enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
-  businessPack   BusinessPack @relation(fields: [businessPackId], references: [id])
+  businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([businessPackId, enterpriseId])
 }
 
 model StageOption {

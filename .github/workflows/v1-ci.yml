@@ -114,6 +114,54 @@ jobs:
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
+  database-tenant-isolation:
+    name: database tenant isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: marketclaw_ci
+          POSTGRES_USER: marketclaw_ci
+          POSTGRES_PASSWORD: marketclaw_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U marketclaw_ci -d marketclaw_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          package-manager-cache: true
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate and generate Prisma client
+        run: npx prisma validate && npx prisma generate
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Apply migrations to isolated CI database
+        run: npx prisma migrate deploy
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Reject cross-tenant database writes
+        run: npm run test:database-tenant-attack
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify application tenant isolation
+        run: npm run test:rc-multi-tenant-isolation
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+
   security-scan:
     name: security scan
     runs-on: ubuntu-latest
