@@ -1,81 +1,196 @@
-name: MarketClaw V1 Release Image Preparation
+name: MarketClaw V1 Release Image
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build (for example v1.0.0-rc.1)
+        required: true
+        type: string
 
 permissions:
   contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: yinuocheng123-cloud/marketclaw
+  BASE_IMAGE: node:22.18.0-alpine3.22@sha256:1b2479dd35a99687d6638f5976fd235e26c5b37e8122f786fcd5fe231d63de5b
 
 concurrency:
-  group: marketclaw-v1-release-image-${{ github.sha }}
+  group: marketclaw-v1-release-image-${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
   release-image-build:
-    name: release image build (no push)
+    name: release image build and publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout selected Source of Truth commit
+      - name: Checkout exact release tag
         uses: actions/checkout@v6
         with:
+          ref: ${{ github.event_name == 'push' && github.ref || inputs.release_tag }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify main Source of Truth identity
+      - name: Verify release tag identity
         id: source
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_REF: ${{ github.ref }}
+          EVENT_TAG: ${{ github.ref_name }}
+          DISPATCH_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
-            echo "Release image preparation must be dispatched from main." >&2
+
+          case "$EVENT_NAME" in
+            push)
+              release_tag="$EVENT_TAG"
+              if [[ "$EVENT_REF" != "refs/tags/$release_tag" ]]; then
+                echo "Tag push ref does not match the selected release tag." >&2
+                exit 1
+              fi
+              ;;
+            workflow_dispatch)
+              if [[ "$EVENT_REF" != "refs/heads/main" ]]; then
+                echo "Manual release builds must use the workflow from main." >&2
+                exit 1
+              fi
+              release_tag="$DISPATCH_TAG"
+              ;;
+            *)
+              echo "Unsupported release event: $EVENT_NAME" >&2
+              exit 1
+              ;;
+          esac
+
+          if [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
+            echo "Release tag has an unsupported format: $release_tag" >&2
             exit 1
           fi
-          actual_sha="$(git rev-parse HEAD)"
-          if [[ "$actual_sha" != "$GITHUB_SHA" ]]; then
-            echo "Checked out SHA does not match the workflow SHA." >&2
+          if ! git show-ref --verify --quiet "refs/tags/$release_tag"; then
+            echo "Release tag is not present in the fetched Source of Truth history." >&2
             exit 1
           fi
-          echo "commit_sha=$actual_sha" >> "$GITHUB_OUTPUT"
+
+          tag_object_sha="$(git rev-parse "refs/tags/$release_tag")"
+          commit_sha="$(git rev-list -n 1 "refs/tags/$release_tag")"
+          source_date_epoch="$(git show -s --format=%ct "$commit_sha")"
+          checked_out_sha="$(git rev-parse HEAD)"
+          if [[ "$checked_out_sha" != "$commit_sha" ]]; then
+            echo "Checked out SHA does not match the release tag commit." >&2
+            exit 1
+          fi
+          if [[ ! "$source_date_epoch" =~ ^[0-9]+$ ]]; then
+            echo "Release commit timestamp is not a valid epoch." >&2
+            exit 1
+          fi
+
+          mapfile -t dockerfile_base_images < <(awk '/^FROM[[:space:]]+/ { print $2 }' Dockerfile)
+          if [[ ${#dockerfile_base_images[@]} -eq 0 ]]; then
+            echo "Dockerfile contains no base image." >&2
+            exit 1
+          fi
+          for base_image in "${dockerfile_base_images[@]}"; do
+            if [[ "$base_image" != "$BASE_IMAGE" ]]; then
+              echo "Release tag contains an unapproved or unpinned base image: $base_image" >&2
+              exit 1
+            fi
+          done
+
+          image_ref="$REGISTRY/$IMAGE_NAME:$release_tag"
+          echo "release_tag=$release_tag" >> "$GITHUB_OUTPUT"
+          echo "tag_object_sha=$tag_object_sha" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
+          echo "source_date_epoch=$source_date_epoch" >> "$GITHUB_OUTPUT"
+          echo "image_ref=$image_ref" >> "$GITHUB_OUTPUT"
           echo "dockerfile_sha256=$(sha256sum Dockerfile | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Build immutable OCI image without publishing
+      - name: Authenticate to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refuse an existing release image tag
+        shell: bash
+        env:
+          IMAGE_REF: ${{ steps.source.outputs.image_ref }}
+        run: |
+          set +e
+          inspect_output="$(docker buildx imagetools inspect "$IMAGE_REF" 2>&1)"
+          inspect_status=$?
+          set -e
+
+          if [[ $inspect_status -eq 0 ]]; then
+            echo "Release image tag already exists and will not be overwritten: $IMAGE_REF" >&2
+            exit 1
+          fi
+          if ! grep -Eiq 'manifest unknown|not found' <<< "$inspect_output"; then
+            echo "Unable to prove that the release image tag is unused." >&2
+            echo "$inspect_output" >&2
+            exit 1
+          fi
+
+      - name: Build and publish immutable release image
         id: build
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
-          push: false
-          load: false
-          outputs: type=oci,dest=${{ runner.temp }}/marketclaw-v1-${{ steps.source.outputs.commit_sha }}.oci.tar
-          tags: marketclaw-v1:${{ steps.source.outputs.commit_sha }}
+          platforms: linux/amd64
+          tags: ${{ steps.source.outputs.image_ref }}
+          outputs: type=registry,rewrite-timestamp=true
+          build-args: |
+            MARKETCLAW_BUILD_ID=${{ steps.source.outputs.commit_sha }}
+            SOURCE_DATE_EPOCH=${{ steps.source.outputs.source_date_epoch }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ steps.source.outputs.commit_sha }}
-            org.opencontainers.image.version=${{ steps.source.outputs.commit_sha }}
+            org.opencontainers.image.version=${{ steps.source.outputs.release_tag }}
+            org.opencontainers.image.ref.name=${{ steps.source.outputs.release_tag }}
           provenance: mode=max
           sbom: true
 
       - name: Record release build metadata
         shell: bash
         env:
+          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          TAG_OBJECT_SHA: ${{ steps.source.outputs.tag_object_sha }}
           COMMIT_SHA: ${{ steps.source.outputs.commit_sha }}
+          SOURCE_DATE_EPOCH: ${{ steps.source.outputs.source_date_epoch }}
+          BASE_IMAGE: ${{ env.BASE_IMAGE }}
+          IMAGE_REF: ${{ steps.source.outputs.image_ref }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           DOCKERFILE_SHA256: ${{ steps.source.outputs.dockerfile_sha256 }}
         run: |
           set -euo pipefail
           if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-            echo "Build did not produce an immutable sha256 digest." >&2
+            echo "Registry push did not produce an immutable sha256 digest." >&2
             exit 1
           fi
+
+          immutable_image="$REGISTRY/$IMAGE_NAME@$IMAGE_DIGEST"
           mkdir -p release-metadata
           jq -n \
             --arg repository "$GITHUB_REPOSITORY" \
+            --arg releaseTag "$RELEASE_TAG" \
+            --arg tagObjectSHA "$TAG_OBJECT_SHA" \
             --arg commitSHA "$COMMIT_SHA" \
+            --arg sourceDateEpoch "$SOURCE_DATE_EPOCH" \
+            --arg baseImage "$BASE_IMAGE" \
+            --arg imageTag "$IMAGE_REF" \
             --arg imageDigest "$IMAGE_DIGEST" \
+            --arg immutableImage "$immutable_image" \
             --arg dockerfileSHA256 "$DOCKERFILE_SHA256" \
             --arg workflow "$GITHUB_WORKFLOW" \
             --arg runID "$GITHUB_RUN_ID" \
@@ -83,22 +198,28 @@ jobs:
             --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{
               repository: $repository,
+              releaseTag: $releaseTag,
+              tagObjectSHA: $tagObjectSHA,
               commitSHA: $commitSHA,
+              sourceDateEpoch: $sourceDateEpoch,
+              baseImage: $baseImage,
+              imageTag: $imageTag,
               imageDigest: $imageDigest,
+              immutableImage: $immutableImage,
               dockerfileSHA256: $dockerfileSHA256,
               workflow: $workflow,
               runID: $runID,
               runAttempt: $runAttempt,
               generatedAt: $generatedAt,
-              registryPush: false,
+              registryPush: true,
               deployment: false
             }' > release-metadata/release-build.json
           cat release-metadata/release-build.json >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload build metadata only
+      - name: Upload release metadata
         uses: actions/upload-artifact@v7
         with:
-          name: marketclaw-v1-release-metadata-${{ steps.source.outputs.commit_sha }}
+          name: marketclaw-v1-release-metadata-${{ steps.source.outputs.release_tag }}-${{ steps.source.outputs.commit_sha }}
           path: release-metadata/release-build.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
