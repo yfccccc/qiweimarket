@@ -307,6 +307,11 @@ export type SalesIntent =
   | "material_request"
   | "product_material_question"
   | "meeting_invitation"
+  | "customer_material_commitment"
+  | "ordinary_inquiry"
+  | "procurement_cooperation"
+  | "distribution_cooperation"
+  | "strategic_cooperation"
   | "decision_maker"
   | "budget_concern"
   | "milestone";
@@ -370,6 +375,10 @@ export type SalesSignals = {
   materialRequest: boolean;
   productMaterialQuestion: boolean;
   meetingInvitation: boolean;
+  confirmedCustomerFacts: Array<"COLOR_DIFFERENCE_OCCURRED" | "CRACKING_OCCURRED">;
+  pendingCustomerItems: string[];
+  customerCommitments: string[];
+  commercialIntent?: "ordinary_inquiry" | "procurement_cooperation" | "distribution_cooperation" | "strategic_cooperation";
   decisionMakerIntent: boolean;
   decisionPending: boolean;
   budgetConcern: boolean;
@@ -434,6 +443,14 @@ export type AdvisorAnalysis = {
     businessPractices: MeaningUnit[];
     decisionSignals: MeaningUnit[];
     relationshipSignals: MeaningUnit[];
+    confirmedFacts: Array<{
+      type: "COLOR_DIFFERENCE_OCCURRED" | "CRACKING_OCCURRED";
+      status: "CONFIRMED";
+      label: string;
+    }>;
+    pendingItems: string[];
+    customerCommitments: string[];
+    commercialIntent?: SalesSignals["commercialIntent"];
     analysisOnly: true;
     persistentWriteAuthorized: false;
   };

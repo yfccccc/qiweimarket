@@ -31,6 +31,8 @@ export const V3_PROVIDER_RETRY_COUNT = 0;
 export const V3_HOLISTIC_TEMPERATURE = 0;
 export const V3_REASONING_TEMPERATURE = 0;
 export const V3_RESPONSE_TEMPERATURE = 0.2;
+export const V1_PRODUCTION_PROVIDER = "volcengine-ark";
+export const V1_PRODUCTION_MODEL = "doubao-seed-2-0-lite-260215";
 
 export function reasoningArchitectureMode(value = process.env.MARKETCLAW_REASONING_ARCHITECTURE): ReasoningArchitectureMode {
   return value === "v3-shadow" || value === "v3" ? value : "v2";
@@ -53,7 +55,7 @@ export function productionV3Capability() {
     maximumOutputTokens: { holistic: 4_000, reasoning: 2_500, response: 1_500 },
     timeoutMs: V3_RUNTIME_TIMEOUT_MS,
     retryCount: V3_PROVIDER_RETRY_COUNT,
-    fallback: "preserve visible V2 output; shadow result is diagnostic-only"
+    fallback: "fail closed in validated V3 mode; no legacy provider or visible V2 fallback"
   } as const;
 }
 

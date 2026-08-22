@@ -208,6 +208,7 @@ export class VolcengineArkProductionLLMProvider implements ProductionLLMProvider
     const body = {
       model: this.modelId,
       messages,
+      thinking: { type: "disabled" },
       temperature: request.temperature,
       max_tokens: request.maximumOutputTokens,
       stream: false,

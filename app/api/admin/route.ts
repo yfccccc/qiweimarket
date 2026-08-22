@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminIdentity } from "@/lib/auth-mode";
+import { v1RuntimeDiagnostic } from "@/lib/ai/v1-runtime-diagnostic";
 
 async function requireAdminOrForbidden() {
   try {
@@ -23,7 +24,7 @@ export async function GET() {
     prisma.stageOption.findMany({ where: { enterpriseId }, orderBy: { label: "asc" } }),
     prisma.actionOption.findMany({ where: { enterpriseId }, orderBy: { label: "asc" } })
   ]);
-  return NextResponse.json({ arsenal, phrases, stages, actions });
+  return NextResponse.json({ arsenal, phrases, stages, actions, runtime: v1RuntimeDiagnostic() });
 }
 
 export async function POST(request: Request) {
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
       orderBy: { id: "asc" },
       select: { id: true }
     });
-    if (!businessPack) return NextResponse.json({ error: "BusinessPack 不存在或不可访问" }, { status: 400 });
+    if (!businessPack) return NextResponse.json({ error: "业务包不存在或不可访问" }, { status: 400 });
     if (body.kind === "arsenal") return NextResponse.json(await prisma.arsenalItem.create({ data: { enterpriseId, businessPackId: businessPack.id, title, category: String(body.category || "new"), description: String(body.description || ""), script: String(body.script || ""), status: "published" } }));
     return NextResponse.json(await prisma.replyPhrase.create({ data: { enterpriseId, businessPackId: businessPack.id, title, content: String(body.content || "") } }));
   }

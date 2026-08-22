@@ -53,6 +53,19 @@ function assertSourceGuards() {
   assert.match(route, /\(await cookies\(\)\)\.delete/);
   assert.match(route, /test-sales/);
   assert.match(route, /test-admin/);
+
+  const loginPage = fs.readFileSync(path.join(root, "app", "login", "page.tsx"), "utf8");
+  assert.match(loginPage, /identity === "test-admin" \? "\/admin" : "\/"/, "test administrator must enter the administrator page");
+  assert.match(loginPage, /result\?\.role === "admin" \? "\/admin" : redirectTarget\(\)/, "production administrator must enter the administrator page");
+
+  const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
+  assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
+  assert.match(productionLogin, /role: user\.role === "admin" \? "admin" : "sales"/, "production login must return a bounded role for entry routing");
+
+  const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
+  assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
+  const adminPage = fs.readFileSync(path.join(root, "app", "admin", "page.tsx"), "utf8");
+  assert.match(adminPage, /创建企业 → 创建管理员 → 创建销售账号 → 配置首批资料 → 完成首客验收/, "administrator entry must explain the assisted provisioning sequence");
 }
 
 function delay(ms) {
@@ -170,6 +183,12 @@ async function assertHttpAuthFlow() {
     diagnostic("HTTP assertion: admin API access");
     const adminApi = await fetchWithTimeout(`${baseUrl}/api/admin`, { headers: { Cookie: adminCookie } });
     assert.equal(adminApi.status, 200);
+    const adminPayload = await adminApi.json();
+    assert.equal(typeof adminPayload.runtime?.provider, "string");
+    assert.equal(typeof adminPayload.runtime?.model, "string");
+    assert.equal(typeof adminPayload.runtime?.runtime, "string");
+    assert.equal(adminPayload.runtime?.secretValueEmitted, false);
+    assert.equal(JSON.stringify(adminPayload.runtime).includes(process.env.ARK_API_KEY || "__NO_KEY__"), false, "runtime diagnostic must not expose the Ark credential");
 
     diagnostic("HTTP assertion: clear test session");
     const cleared = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`, { method: "DELETE", headers: { Cookie: adminCookie } });

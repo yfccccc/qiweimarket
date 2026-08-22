@@ -65,6 +65,7 @@ function safeFailure(error) {
     if (diagnostic.failedCheck === "auth-production-guard") return "PRODUCTION_AUTH_BYPASS_GUARD_MISSING";
     if (diagnostic.failedCheck === "auth-production-config") return "PRODUCTION_AUTH_CONFIGURATION_MISSING";
     if (diagnostic.failedCheck === "provider-config") return "PROVIDER_CONFIGURATION_MISSING";
+    if (diagnostic.failedCheck === "runtime-config") return "V3_RUNTIME_CONFIGURATION_MISSING";
     return "PREFLIGHT_FAILED";
   })();
   const details = (() => {
@@ -76,6 +77,7 @@ function safeFailure(error) {
     if (diagnostic.failedCheck === "auth-production-guard") return "Production auth bypass guard is missing";
     if (diagnostic.failedCheck === "auth-production-config") return "Production authentication environment is incomplete";
     if (diagnostic.failedCheck === "provider-config") return "Volcengine Ark environment is incomplete or endpoint is invalid";
+    if (diagnostic.failedCheck === "runtime-config") return "Validated MarketClaw V1 V3 runtime is not active";
     return "Preflight failed before a specific check completed";
   })();
   return {
@@ -140,7 +142,13 @@ async function main() {
     const providerStatus = productionLLMRuntimeConfigurationStatus();
     const providerConfigured = providerStatus.complete;
     if (!providerConfigured) throw new Error("Volcengine Ark environment is incomplete or endpoint is invalid");
-    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), enterpriseCount, enabledUserCount, enabledPackCount, authMode: loadAuthMode(), authConfigured, productionBypassBlocked, provider: "volcengine-ark", providerConfigured, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
+    setCheck("runtime-config", { host, port, database, user });
+    const runtimeConfigured = process.env.MARKETCLAW_REASONING_ARCHITECTURE === "v3"
+      && process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true"
+      && process.env.MARKETCLAW_LLM_PROVIDER === "volcengine-ark"
+      && process.env.MARKETCLAW_LLM_MODEL === "doubao-seed-2-0-lite-260215";
+    if (!runtimeConfigured) throw new Error("Validated MarketClaw V1 V3 runtime is not active");
+    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), enterpriseCount, enabledUserCount, enabledPackCount, authMode: loadAuthMode(), authConfigured, productionBypassBlocked, provider: "volcengine-ark", model: "doubao-seed-2-0-lite-260215", runtime: "v3", providerConfigured, runtimeConfigured, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
   } finally {
     await prisma.$disconnect();
   }

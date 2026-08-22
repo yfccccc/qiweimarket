@@ -103,7 +103,7 @@ async function main() {
 
   for (const route of focusedRoutes) {
     const source = fs.readFileSync(path.join(root, "app", "wecom-sidebar", route, "page.tsx"), "utf8");
-    assert.ok(source.includes("resolveBattleContext({ businessPackId: searchParams?.businessPackId, customerId: searchParams?.customerId })"), `${route} must resolve the customer-bound BusinessPack from one canonical context`);
+    assert.ok(source.includes("resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: query?.businessPackId, customerId: query?.customerId })"), `${route} must resolve the enterprise- and customer-bound BusinessPack from one canonical context`);
     assert.ok(source.includes("initialState={context.state}") && source.includes("initialCustomerId={context.resolvedCustomerId}"), `${route} must render the resolved BusinessPack and customer together`);
     assert.ok(source.includes("redirect("), `${route} must canonicalize a mismatched BusinessPack/customer URL`);
   }

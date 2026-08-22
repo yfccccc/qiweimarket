@@ -17,6 +17,11 @@ const INTERNAL_METADATA_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
   { label: "meaning field", pattern: /\b(?:meaningUnitType|meaningUnits?|businessImplications?)\b/i },
   { label: "grounding field", pattern: /\b(?:groundingRequirement|approvedSourceGap|missingSourceSubjects)\b/i },
   { label: "confidence field", pattern: /\b(?:confidence|signalConfidenceHint|targetConfidence)\b/i },
+  { label: "reasoning actor field", pattern: /\bactor\b/i },
+  { label: "reasoning object field", pattern: /\bobject\b/i },
+  { label: "reasoning reference field", pattern: /\breference\b/i },
+  { label: "reasoning Need decision", pattern: /\bNeed(?:\s*=\s*(?:NONE|ACTIONABLE|CLARIFY))?\b/i },
+  { label: "reasoning Arsenal field", pattern: /\bArsenal\b/i },
   { label: "debug metadata", pattern: /\b(?:debug\s*field|internal\s*tags?|traceId|analysisRevision)\b/i }
 ];
 
@@ -31,7 +36,19 @@ const VISIBLE_REPLACEMENTS: Array<[RegExp, string]> = [
   [/\bapprovedSourceGap\b/gi, "正式资料缺口"],
   [/\bmissingSourceSubjects\b/gi, "待核实资料"],
   [/\b(?:signalConfidenceHint|targetConfidence|confidence)\b/gi, "可信程度"],
+  [/\bactor\b/gi, "相关参与方"],
+  [/\bobject\b/gi, "相关事项"],
+  [/\breference\b/gi, "相关指代"],
+  [/\bNeed\s*=\s*(?:NONE|ACTIONABLE|CLARIFY)\b/gi, "行动需求状态"],
+  [/\bNeed\b/gi, "行动需求"],
+  [/\bArsenal\b/gi, "推荐资料"],
   [/\b(?:debug\s*field|internal\s*tags?|traceId|analysisRevision)\b/gi, "内部分析信息"]
+];
+
+const INTERNAL_REASONING_PROSE_PATTERNS = [
+  /(?:这段输入|本轮输入).{0,16}(?:属于|识别为)/,
+  /说话方的内部业务(?:事实|实践|政策|判断)/,
+  /(?:客户意图判断|回复策略说明|策略上应该)/
 ];
 
 const GENERIC_ROLE_ONLY = /^(?:采购|品质|质量|项目|销售|业务|技术|生产|行政|财务|部门)?\s*(?:负责人|联系人|经办人|采购|品质|质量|项目|销售|业务|技术|生产|行政|财务)$/;
@@ -63,20 +80,33 @@ export function sanitizeVisibleSalesOutput(text: string) {
   return value.replace(/[ \t]{2,}/g, " ").replace(/\s+([，。；：！？])/g, "$1").trim();
 }
 
+export function formatHumanSendDraft(text: string, fallbackAction = "确认本轮事实、相关对象和需要核实的事项") {
+  const raw = String(text || "").trim();
+  const sanitized = sanitizeVisibleSalesOutput(raw);
+  if (!raw) return sanitized;
+  const containsInternalReasoning = INTERNAL_REASONING_PROSE_PATTERNS.some(pattern => pattern.test(raw));
+  if (!internalMetadataLeaks(raw).length && !containsInternalReasoning) return sanitized;
+  const candidateAction = !String(fallbackAction || "").trim() || internalMetadataLeaks(fallbackAction).length
+    ? "确认本轮事实、相关对象和需要核实的事项"
+    : sanitizeVisibleSalesOutput(fallbackAction).replace(/[。；;]+$/g, "");
+  return `目前信息还不足以给出准确结论。建议先${candidateAction}；相关事实和边界确认后，我们再给您明确回复。`;
+}
+
 export function sanitizeAdvisorVisibleOutput(analysis: AdvisorAnalysis): AdvisorAnalysis {
   const sanitize = (value: string) => sanitizeVisibleSalesOutput(value);
+  const sanitizedAction = sanitize(analysis.recommendedAction);
   return {
     ...analysis,
     realNeed: sanitize(analysis.realNeed),
     relationshipRead: sanitize(analysis.relationshipRead),
     possibility: sanitize(analysis.possibility),
     strategy: sanitize(analysis.strategy),
-    recommendedAction: sanitize(analysis.recommendedAction),
-    recommendedReply: sanitize(analysis.recommendedReply),
+    recommendedAction: sanitizedAction,
+    recommendedReply: formatHumanSendDraft(analysis.recommendedReply, sanitizedAction),
     replies: {
-      short: sanitize(analysis.replies.short),
-      standard: sanitize(analysis.replies.standard),
-      detailed: sanitize(analysis.replies.detailed)
+      short: formatHumanSendDraft(analysis.replies.short, sanitizedAction),
+      standard: formatHumanSendDraft(analysis.replies.standard, sanitizedAction),
+      detailed: formatHumanSendDraft(analysis.replies.detailed, sanitizedAction)
     },
     risks: analysis.risks.map(sanitize),
     recommendedArsenalReasons: Object.fromEntries(Object.entries(analysis.recommendedArsenalReasons || {}).map(([id, value]) => [id, sanitize(value)]))

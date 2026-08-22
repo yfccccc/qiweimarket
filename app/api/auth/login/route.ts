@@ -72,13 +72,13 @@ export async function POST(request: Request) {
     productionLoginAttemptLimiter.recordFailure(address, email);
     return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
   }
-  const user = await prisma.user.findUnique({ where: { email: verifiedEmail }, select: { email: true, enabled: true, enterpriseId: true } });
-  if (!user?.enabled || !user.enterpriseId) {
+  const user = await prisma.user.findUnique({ where: { email: verifiedEmail }, select: { email: true, enabled: true, enterpriseId: true, role: true } });
+  if (!user?.enabled || !user.enterpriseId || !["sales", "admin"].includes(user.role)) {
     productionLoginAttemptLimiter.recordFailure(address, email);
     return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
   }
   productionLoginAttemptLimiter.recordSuccess(address, email);
-  const response = NextResponse.json({ authenticated: true });
+  const response = NextResponse.json({ authenticated: true, role: user.role === "admin" ? "admin" : "sales" });
   response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(user.email), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

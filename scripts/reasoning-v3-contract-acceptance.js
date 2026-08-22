@@ -7,6 +7,7 @@ const contracts = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-cont
 const validator = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-validator.ts"));
 const runtime = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-runtime.ts"));
 const shadowAdapter = loadTypescriptModule(path.join(root, "lib/ai/reasoning-v3-shadow.ts"));
+const runtimeDiagnostic = loadTypescriptModule(path.join(root, "lib/ai/v1-runtime-diagnostic.ts"));
 
 const schemaVersion = contracts.REASONING_V3_SCHEMA_VERSION;
 
@@ -124,7 +125,32 @@ async function main() {
   const v2 = { summary: "v2", customerState: "v2", realNeed: "v2", relationshipRead: "v2", cooperationStage: "v2", possibility: "v2", risks: [], strategy: "v2", recommendedReply: "v2", replies: { short: "v2", standard: "v2", detailed: "v2" }, recommendedAction: "v2", recommendedArsenalIds: [] };
   assert.equal(shadowAdapter.selectVisibleAdvisorAnalysis({ v2, shadow: result, mode: "v3-shadow", candidateValidated: true }), v2, "shadow cannot change visible V2 output");
   assert.equal(shadowAdapter.selectVisibleAdvisorAnalysis({ v2, shadow: result, mode: "v3", candidateValidated: false }), v2, "unvalidated V3 cannot become visible");
-  assert.notEqual(shadowAdapter.selectVisibleAdvisorAnalysis({ v2, shadow: result, mode: "v3", candidateValidated: true }), v2, "validated explicit V3 mode can select guarded output");
+  const visibleV3 = shadowAdapter.selectVisibleAdvisorAnalysis({ v2, shadow: result, mode: "v3", candidateValidated: true });
+  assert.notEqual(visibleV3, v2, "validated explicit V3 mode can select guarded output");
+  assert.equal(visibleV3.summary, result.interpretation.understandingSummary, "visible analysis must come from V3");
+  assert.deepEqual(visibleV3.replies, v2.replies, "human send drafts must pass through the deterministic formatter boundary");
+  assert.throws(() => shadowAdapter.selectVisibleAdvisorAnalysis({ v2, shadow: null, mode: "v3", candidateValidated: true }), /客户判断暂时无法完成/);
+  assert.throws(() => shadowAdapter.selectVisibleAdvisorAnalysis({ v2, shadow: { ...result, status: "provider_unavailable" }, mode: "v3", candidateValidated: true }), /客户判断暂时无法完成/);
+
+  const runtimeNames = ["MARKETCLAW_LLM_PROVIDER", "MARKETCLAW_LLM_MODEL", "MARKETCLAW_LLM_BASE_URL", "ARK_API_KEY", "MARKETCLAW_REASONING_ARCHITECTURE", "MARKETCLAW_V3_CANDIDATE_VALIDATED"];
+  const previousRuntime = Object.fromEntries(runtimeNames.map(name => [name, process.env[name]]));
+  Object.assign(process.env, {
+    MARKETCLAW_LLM_PROVIDER: "volcengine-ark",
+    MARKETCLAW_LLM_MODEL: "doubao-seed-2-0-lite-260215",
+    MARKETCLAW_LLM_BASE_URL: "https://ark.cn-beijing.volces.com/api/v3",
+    ARK_API_KEY: "test-runtime-diagnostic-credential-not-real",
+    MARKETCLAW_REASONING_ARCHITECTURE: "v3",
+    MARKETCLAW_V3_CANDIDATE_VALIDATED: "true"
+  });
+  try {
+    const diagnostic = runtimeDiagnostic.v1RuntimeDiagnostic();
+    assert.deepEqual({ provider: diagnostic.provider, model: diagnostic.model, runtime: diagnostic.runtime, ready: diagnostic.ready }, {
+      provider: "volcengine-ark", model: "doubao-seed-2-0-lite-260215", runtime: "v3", ready: true
+    });
+    assert.equal(diagnostic.secretValueEmitted, false);
+  } finally {
+    for (const name of runtimeNames) previousRuntime[name] === undefined ? delete process.env[name] : process.env[name] = previousRuntime[name];
+  }
 
   const stress = [];
   for (let index = 0; index < 60; index += 1) {
@@ -152,6 +178,9 @@ async function main() {
     sameModelABPossible: false,
     validFixtureShadow: "PASS",
     shadowVisibleV2Unchanged: true,
+    validatedV3FailClosed: true,
+    humanSendFormatterBoundary: "PASS",
+    internalRuntimeDiagnostic: "PASS",
     responseFactGuard: "PASS",
     arsenalNoNeedFailClosed: "PASS",
     stressCaseCount: stress.length,
@@ -163,4 +192,3 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
-

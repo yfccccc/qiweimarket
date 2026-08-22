@@ -9,6 +9,7 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
 const consoleSource = read("components/battle-console.tsx");
 const storeSource = read("lib/battle-store.ts");
+const analyzeRouteSource = read("app/api/battle/analyze/route.ts");
 const browserAcceptanceSource = read("scripts/deep-product-browser-acceptance.js");
 const pageRoutes = ["advisor", "customer-sandbox", "arsenal", "action-log"];
 
@@ -33,8 +34,8 @@ for (const marker of [
   "missing-customer-context",
   "invalid-customer-context",
   "无法确认当前客户",
-  "当前入口没有可信 customerId",
-  "系统不会自动选择第一位客户",
+  "当前入口尚未绑定可信客户",
+  "系统不会自动选择其他客户",
   "系统不会自动切换到其他客户",
   "useRouter",
   "usePathname",
@@ -87,6 +88,9 @@ for (const route of ["/wecom-sidebar/advisor", "/wecom-sidebar/customer-sandbox"
 }
 
 assert.ok(consoleSource.includes("href={hrefWithCustomer(\"/wecom-sidebar/arsenal\")}"), "Arsenal links must preserve customerId");
+assert.ok(consoleSource.includes("maxLength={4000}"), "customer communication inputs must have a bounded visible limit");
+assert.ok(analyzeRouteSource.includes("MAXIMUM_COMMUNICATION_CHARACTERS = 4_000"), "analysis API must enforce the communication length boundary server-side");
+assert.ok(analyzeRouteSource.includes("communication.length > MAXIMUM_COMMUNICATION_CHARACTERS"), "analysis API must reject oversized communication before provider execution");
 assert.ok(storeSource.includes("where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId }"), "customer lookup must stay scoped to the authenticated enterprise and current BusinessPack");
 assert.ok(storeSource.includes("throw new Error(\"BusinessPack 不存在或不可访问\")"), "explicit invalid BusinessPack must not fall back to the default pack");
 assert.ok(storeSource.includes("allowedArsenal"), "record arsenalIds must be scoped to current BusinessPack");

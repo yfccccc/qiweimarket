@@ -17,6 +17,15 @@ if (process.env.NODE_ENV === "production" && (mode === "disabled" || mode === "t
   console.error(`AUTH_MODE=${mode} is forbidden in production`);
   process.exit(78);
 }
+if (process.env.NODE_ENV === "production" && (
+  process.env.MARKETCLAW_LLM_PROVIDER !== "volcengine-ark"
+  || process.env.MARKETCLAW_LLM_MODEL !== "doubao-seed-2-0-lite-260215"
+  || process.env.MARKETCLAW_REASONING_ARCHITECTURE !== "v3"
+  || process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED !== "true"
+)) {
+  console.error("MarketClaw V1 production runtime must use the validated V3 Ark candidate");
+  process.exit(78);
+}
 
 const next = path.join(__dirname, "..", "node_modules", "next", "dist", "bin", "next");
 const child = spawn(process.execPath, [next, "start", ...process.argv.slice(2)], { stdio: "inherit", env: { ...process.env, AUTH_MODE: childAuthMode } });

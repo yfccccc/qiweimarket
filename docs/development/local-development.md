@@ -19,14 +19,29 @@ Preflight 只输出脱敏目标、数据库身份、listener、BusinessPack与�
 Windows 示例（路径按本机 PostgreSQL 17 安装位置确认）：
 
 ```powershell
-& 'D:\tools\pgsql17\pgsql\bin\pg_ctl.exe' start -D '.\.local-postgres\data' -w
+& 'D:\tools\pgsql17\pgsql\bin\pg_ctl.exe' start -D '.\.local-postgres\data' -o '-p 55432' -w
 ```
+
+启动后必须再次确认 `55432` 正在监听。若实例监听到 `5432`，立即停止本次验收，不得修改应用连接串去迁就错误端口。
 
 ## 只读身份核对
 
 连接后仅执行：`SELECT current_database();`、`SELECT current_user;`、`SELECT version();`、`SHOW port;`。期望数据库 `marketclaw_core`、端口 `55432`、PostgreSQL 17。
 
 ## 应用与回归
+
+首次启动 V1 RC 时，先在同一个 PowerShell 进程内提供非 Secret 运行参数。`ARK_API_KEY` 必须由已重启的进程从 OS environment 继承，不写入 `.env`：
+
+```powershell
+$env:MARKETCLAW_LLM_PROVIDER = 'volcengine-ark'
+$env:MARKETCLAW_LLM_BASE_URL = 'https://ark.cn-beijing.volces.com/api/v3'
+$env:MARKETCLAW_LLM_MODEL = 'doubao-seed-2-0-lite-260215'
+$env:MARKETCLAW_LLM_TIMEOUT_MS = '20000'
+$env:MARKETCLAW_REASONING_ARCHITECTURE = 'v3'
+$env:MARKETCLAW_V3_CANDIDATE_VALIDATED = 'true'
+```
+
+管理员登录后先检查“内部运行诊断”，必须同时显示目标 Provider、Model、Runtime 且状态为就绪；普通销售页面不显示这些技术字段。未就绪时不得用 V2 或 legacy Provider 代替人工验收。
 
 ```powershell
 npm.cmd run dev

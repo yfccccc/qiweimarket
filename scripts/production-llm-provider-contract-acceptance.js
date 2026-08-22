@@ -63,6 +63,7 @@ async function main() {
   assert.equal(health.status, "ready");
   assert.ok(requests.every(item => item.authorizationPresent));
   assert.ok(requests.every(item => item.body.model === "contract-model"));
+  assert.ok(requests.every(item => item.body.thinking?.type === "disabled"), "Ark requests must disable default deep thinking for the synchronous V1 runtime");
   assert.ok(requests.every(item => item.url === "https://ark.cn-beijing.volces.com/api/v3/chat/completions"));
 
   const rejectedProvider = providerModule.configuredProductionLLMProvider(configuredEnvironment, async () => ({ ok: false, status: 401, json: async () => ({}) }));
@@ -98,6 +99,7 @@ async function main() {
     structuredTransport: "PASS",
     textTransport: "PASS",
     healthContract: "PASS",
+    deepThinkingDisabled: true,
       providerAuthFailureClassified: true,
     invalidStructuredOutputClassified: true,
     secretValueEmitted: false,

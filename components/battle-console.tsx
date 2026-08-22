@@ -21,9 +21,9 @@ type AdvisorGenerationState = "idle" | "dirty" | "loading" | "success" | "error"
 
 const advisorGenerationMessages: Record<AdvisorGenerationState, string> = {
   idle: "当前内容尚未生成。点击生成后，系统才会开始分析。",
-  dirty: "新内容尚未生成。请点击“生成 AI 判断和推荐回复”。",
-  loading: "请求已提交，正在分析当前客户信息，请稍候……",
-  success: "参谋分析完成，已根据当前内容生成判断、回复和推荐资料。",
+  dirty: "新内容尚未生成。请点击“生成客户判断和推荐回复”。",
+  loading: "正在核对客户信息并生成回复，请勿重复提交……",
+  success: "客户判断已完成，并生成了回复和推荐资料。",
   error: "生成失败，请重试。当前客户数据和作战记录未被修改。"
 };
 
@@ -108,6 +108,11 @@ const intentLabels: Record<SalesIntent, string> = {
   material_request: "资料需求",
   product_material_question: "产品材质核实",
   meeting_invitation: "邀约沟通",
+  customer_material_commitment: "客户承诺提供资料",
+  ordinary_inquiry: "普通询价",
+  procurement_cooperation: "采购合作意向",
+  distribution_cooperation: "经销合作意向",
+  strategic_cooperation: "战略合作意向",
   decision_maker: "决策人",
   budget_concern: "预算顾虑",
   milestone: "时间节点"
@@ -122,6 +127,18 @@ function advisorIntentLabel(intent: SalesIntent, analysis: AdvisorAnalysis) {
 
 function customerStageText(customer: Customer) {
   return `${stageLabels[customer.stage]} / ${customer.coreNeed}`;
+}
+
+function recordOperatorLabel(operator: string) {
+  if (operator === "test-sales") return "销售测试账号";
+  if (operator === "test-admin") return "管理员测试账号";
+  return operator;
+}
+
+function recordTimeLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
 }
 
 function materialFit(item: ArsenalItem, customer: Customer, analysis: AdvisorAnalysis | null) {
@@ -524,7 +541,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       const response = await fetch(`/api/state?businessPackId=${encodeURIComponent(id)}`, { cache: "no-store" });
       const next: BattleState = await response.json();
       if (!requestIsCurrent()) return;
-      if (!response.ok) throw new Error("BusinessPack 加载失败");
+      if (!response.ok) throw new Error("业务包加载失败");
       setState(next);
       setPackId(next.currentBusinessPack.id);
       activeBusinessPackIdRef.current = next.currentBusinessPack.id;
@@ -535,7 +552,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     } catch (reason) {
       if (requestIsCurrent()) {
         activeBusinessPackIdRef.current = packId;
-        setError(reason instanceof Error ? reason.message : "BusinessPack 加载失败");
+        setError(reason instanceof Error ? reason.message : "业务包加载失败");
       }
     } finally {
       if (requestIsCurrent()) setBusy(false);
@@ -660,7 +677,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       if (!requestIsCurrent()) return;
       if (!response.ok) throw new Error(payload.error || "草稿准备失败");
       if (payload.customerId !== requestCustomerId || payload.businessPackId !== requestBusinessPackId) throw new Error("草稿客户上下文不一致");
-      setNotice("企业微信草稿承接已完成本地准备，automaticSendEnabled=false，未向客户发送。");
+      setNotice("企业微信草稿已经准备好，系统没有向客户发送；请由销售确认后人工发送。");
     } catch (reason) {
       if (requestIsCurrent()) setError(reason instanceof Error ? reason.message : "草稿准备失败");
     }
@@ -738,18 +755,18 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   if (explicitInvalidCustomer || missingCustomerContext) {
     return <main className="shell"><section className="empty-state" data-testid={missingCustomerContext ? "missing-customer-context" : "invalid-customer-context"}>
       <h1>无法确认当前客户</h1>
-      <p>{missingCustomerContext ? "当前入口没有可信 customerId，系统不会自动选择第一位客户，也不会加载参谋判断、客户沙盘、武器使用记录或作战记录。请选择客户后继续。" : "URL 中的 customerId 不存在或不属于当前 BusinessPack，系统不会自动切换到其他客户。请选择有效客户后继续。"}</p>
+      <p>{missingCustomerContext ? "当前入口尚未绑定可信客户，系统不会自动选择其他客户或加载其业务信息。请选择客户后继续。" : "当前链接中的客户不存在或不属于这个业务包，系统不会自动切换到其他客户。请选择有效客户后继续。"}</p>
       {state.customers.length ? <label className="customer-context-switch"><span>选择客户</span><select value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label> : null}
     </section></main>;
   }
 
   if (!customer) {
-    return <main className="shell"><section className="empty-state"><h1>当前业务包暂无客户</h1><p>请先选择已有 BusinessPack 或由管理员完成本地数据装载。</p></section></main>;
+    return <main className="shell"><section className="empty-state"><h1>当前业务包暂无客户</h1><p>请先选择已有业务包，或联系管理员完成试点客户开通。</p></section></main>;
   }
 
   if (actionLogFocus) {
     return <main className="shell action-log-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <SidebarWorkbenchHeader eyebrow="MarketClaw 作战记录" title="上次做到哪，今天从哪里继续？" description="只记录人工确认后的业务动作；AI 建议始终标为待执行。" />
+      <SidebarWorkbenchHeader eyebrow="MarketClaw 作战记录" title="上次做到哪，今天从哪里继续？" description="只记录人工确认后的业务动作；系统建议始终标为待执行。" />
 
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, true)}
@@ -806,7 +823,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <details className="action-log-boundary-card">
           <summary>事实与待执行边界</summary>
           <p><strong>已发生：</strong>人工确认后保存的沟通、资料或跟进行为。</p>
-          <p><strong>待执行：</strong>AI 或销售规划出的下一步，不会自动标记为已联系、已发送或客户已反馈。</p>
+          <p><strong>待执行：</strong>系统或销售规划出的下一步，不会自动标记为已联系、已发送或客户已反馈。</p>
         </details>
       </section>
     </main>;
@@ -940,7 +957,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
         <details className="arsenal-bridge-section">
           <summary>资料使用与记录说明</summary>
-          <p>参谋部推荐资料、客户沙盘推荐武器、作战记录的 arsenalIds 都指向当前 BusinessPack 的 ArsenalItem；在这里找到同一份武器后，销售仍需人工确认再使用。</p>
+          <p>参谋推荐、客户沙盘和作战记录使用同一份企业资料；销售找到匹配资料后，仍需人工确认再使用。</p>
           {selectedMaterialIds.length ? <small>本次已标记 {selectedMaterialIds.length} 份资料可用。</small> : <small>还没有标记使用资料。</small>}
         </details>
 
@@ -965,7 +982,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             ? "pending"
             : "idle";
     const emptyJudgementHeading = advisorGenerationState === "loading"
-      ? "正在生成 AI 判断"
+      ? "正在生成客户判断"
       : advisorGenerationState === "error"
         ? "生成失败，可重新尝试"
         : advisorGenerationState === "dirty"
@@ -1009,13 +1026,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
               <div className="section-heading"><small>A / 当前问题</small><h2>客户刚刚说了什么</h2></div>
               <div className="advisor-question-block">
                 <div className="advisor-question-label"><span>先确认本轮问题，再生成判断和建议。</span></div>
-                <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} aria-label="客户问题或沟通内容" />
-                <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在生成……" : advisorGenerationState === "error" ? "重新生成" : regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成 AI 判断和推荐回复"}</button></div>
+                <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
+                <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在生成……" : advisorGenerationState === "error" ? "重新生成" : regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成客户判断和推荐回复"}</button></div>
                 <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div>
               </div>
 
               <section className="advisor-focus-judgement">
-                <div className="section-heading"><small>B / AI 判断</small><h2>{analysis ? "这个客户现在怎么判断" : emptyJudgementHeading}</h2></div>
+                <div className="section-heading"><small>B / 客户判断</small><h2>{analysis ? "这个客户现在怎么判断" : emptyJudgementHeading}</h2></div>
               {analysis ? <div className="analysis-grid compact-analysis">
                 <article><small>客户意图</small><p>{intentSummary}</p></article>
                 <article><small>当前状态</small><p>{customerStateLabel(analysis.customerState)}</p></article>
@@ -1075,9 +1092,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   return <main className={`shell cnas-golden-workbench ${channel === "wecom" ? "wecom-workbench" : "web-workbench"}`} data-business-pack-id={packId} data-channel={channel}>
     <header className="golden-header">
       <div>
-        <p className="eyebrow">CNAS销售助手 / 当前客户连续作战</p>
+        <p className="eyebrow">{state.currentBusinessPack.name} / 当前客户连续跟进</p>
         <h1>{channel === "wecom" ? "企业微信侧边栏作战台" : "MarketClaw 客户作战台"}</h1>
-        <p>同一客户上下文内完成问题判断、三档回复、资料推荐、跟进和作战记录。</p>
+        <p>粘贴客户原话，即可得到可直接发微信的回复、匹配资料和下一步跟进建议。</p>
       </div>
       <div className="header-meta">
         <strong>{customer.name}</strong>
@@ -1101,12 +1118,12 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <nav className="module-nav" aria-label="作战模块">{modules.map(item => <button key={item.id} className={module === item.id ? "active" : ""} onClick={() => setModule(item.id)} type="button">{item.label}</button>)}</nav>
         <section className="safety-card">
           <strong>人工发送边界</strong>
-          <p>系统只准备回复草稿和资料建议，automaticSendEnabled=false。销售必须人工确认后再发送。</p>
+          <p>系统只准备回复草稿和资料建议，不会自动联系客户。销售确认内容后再人工发送。</p>
         </section>
       </aside>
 
       <section className="golden-main">
-        {busy ? <div className="state-message loading">正在处理当前客户作战上下文。</div> : null}
+        {busy ? <div className="state-message loading">正在核对客户信息并生成回复，请勿重复提交。</div> : null}
         {error ? <div className="state-message error">{error}</div> : null}
         {notice ? <div className="state-message success">{notice}</div> : null}
 
@@ -1117,7 +1134,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <article><small>历史沟通摘要</small><p>{customer.lastCommunication}</p></article>
             <article><small>决策关系</small><p>{customer.stakeholderRead}</p></article>
           </div>
-          <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} aria-label="客户问题或沟通内容" />
+          <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
           <button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成参谋分析与三档回复"}</button>
         </section>
 
@@ -1172,7 +1189,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <section className="work-section record-section" data-module="record">
           <div className="section-heading"><small>06 / 作战记录</small><h2>历史动作和本次闭环</h2></div>
           <div className="record-list">{customerRecords.map(item => <article key={item.id}>
-            <small>{item.createdAt} / {item.operator}</small>
+            <small>{recordTimeLabel(item.createdAt)} / {recordOperatorLabel(item.operator)}</small>
             <p>{recordSummary(item)}</p>
             <span>{item.nextAction} / {item.followUpAt || "待安排"}</span>
           </article>)}
