@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { assertAuthenticationModeAllowed } from "@/lib/auth-mode";
-import { verifyProductionCredentials } from "@/lib/auth/production-credentials";
+import { verifyProductionCredentials, verifyUserPassword } from "@/lib/auth/production-credentials";
 import { loginClientAddress, productionLoginAttemptLimiter } from "@/lib/auth/login-attempt-limiter";
 import {
   createMarketClawSession,
@@ -67,13 +67,17 @@ export async function POST(request: Request) {
     response.headers.set("Retry-After", String(attempt.retryAfterSeconds));
     return noStore(response);
   }
-  const verifiedEmail = await verifyProductionCredentials(email, password);
-  if (!verifiedEmail) {
-    productionLoginAttemptLimiter.recordFailure(address, email);
-    return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
-  }
-  const user = await prisma.user.findUnique({ where: { email: verifiedEmail }, select: { email: true, enabled: true, enterpriseId: true, role: true } });
-  if (!user?.enabled || !user.enterpriseId || !["sales", "admin"].includes(user.role)) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true }
+  });
+  const databasePasswordValid = user?.passwordHash
+    ? await verifyUserPassword(password, user.passwordHash)
+    : false;
+  const legacyEmail = user?.passwordHash ? null : await verifyProductionCredentials(email, password);
+  const credentialsValid = databasePasswordValid || legacyEmail === normalizedEmail;
+  if (!credentialsValid || !user?.enabled || !user.enterpriseId || !["sales", "admin"].includes(user.role)) {
     productionLoginAttemptLimiter.recordFailure(address, email);
     return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
   }

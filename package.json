@@ -35,6 +35,8 @@
     "test:rc-output-quality": "node scripts/rc-output-quality-acceptance.js",
     "test:rc-multi-tenant-isolation": "node scripts/rc-multi-tenant-isolation-acceptance.js",
     "test:database-tenant-attack": "node scripts/database-tenant-attack-acceptance.js",
+    "test:pilot-multi-user": "node scripts/pilot-multi-user-acceptance.js",
+    "test:rc5-fresh-holdout": "node scripts/rc5-fresh-holdout-acceptance.js",
     "test:visible-output-metadata": "node scripts/internal-metadata-visible-surface-acceptance.js",
     "test:workbench-context": "node scripts/root-workbench-context-persistence-acceptance.js",
     "test:holdout-generalization": "node scripts/holdout-generalization-acceptance.js",

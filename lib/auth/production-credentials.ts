@@ -1,6 +1,15 @@
 const PASSWORD_HASH_PATTERN = /^pbkdf2-sha256\$(\d{6,7})\$([A-Za-z0-9_-]{22,})\$([A-Za-z0-9_-]{43})$/;
 const MINIMUM_ITERATIONS = 210_000;
 const MAXIMUM_ITERATIONS = 2_000_000;
+const USER_PASSWORD_ITERATIONS = 310_000;
+export const MINIMUM_USER_PASSWORD_LENGTH = 12;
+export const MAXIMUM_USER_PASSWORD_LENGTH = 512;
+
+function encodeBase64Url(value: Uint8Array) {
+  let binary = "";
+  for (const byte of value) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
 
 function decodeBase64Url(value: string) {
   try {
@@ -27,13 +36,44 @@ function constantTimeEqual(left: Uint8Array, right: Uint8Array) {
   return difference === 0;
 }
 
+function parsePasswordHash(value: string) {
+  const match = value.match(PASSWORD_HASH_PATTERN);
+  const iterations = match ? Number(match[1]) : 0;
+  const salt = match ? decodeBase64Url(match[2]) : null;
+  const expected = match ? decodeBase64Url(match[3]) : null;
+  if (!match || iterations < MINIMUM_ITERATIONS || iterations > MAXIMUM_ITERATIONS) return null;
+  if (!salt || salt.length < 16 || !expected || expected.length !== 32) return null;
+  return { iterations, salt, expected };
+}
+
+async function derivePassword(password: string, salt: Uint8Array, iterations: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const stableSalt = Uint8Array.from(salt);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: stableSalt, iterations }, key, 256));
+}
+
+export async function hashUserPassword(password: string) {
+  if (password.length < MINIMUM_USER_PASSWORD_LENGTH || password.length > MAXIMUM_USER_PASSWORD_LENGTH) {
+    throw new Error(`Password must be ${MINIMUM_USER_PASSWORD_LENGTH}-${MAXIMUM_USER_PASSWORD_LENGTH} characters`);
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const derived = await derivePassword(password, salt, USER_PASSWORD_ITERATIONS);
+  return `pbkdf2-sha256$${USER_PASSWORD_ITERATIONS}$${encodeBase64Url(salt)}$${encodeBase64Url(derived)}`;
+}
+
+export async function verifyUserPassword(password: string, encodedHash: string) {
+  if (!password || password.length > MAXIMUM_USER_PASSWORD_LENGTH) return false;
+  const parsed = parsePasswordHash(encodedHash);
+  if (!parsed) return false;
+  return constantTimeEqual(await derivePassword(password, parsed.salt, parsed.iterations), parsed.expected);
+}
+
 export function productionCredentialConfigurationStatus() {
   const email = configuredEmail();
-  const match = configuredHash().match(PASSWORD_HASH_PATTERN);
-  const iterations = match ? Number(match[1]) : 0;
+  const parsed = parsePasswordHash(configuredHash());
   return {
     emailConfigured: Boolean(email && email.includes("@") && email.length <= 320),
-    passwordHashConfigured: Boolean(match && iterations >= MINIMUM_ITERATIONS && iterations <= MAXIMUM_ITERATIONS),
+    passwordHashConfigured: Boolean(parsed),
     secretValueEmitted: false as const
   };
 }
@@ -44,13 +84,5 @@ export async function verifyProductionCredentials(emailInput: string, password: 
   if (!status.emailConfigured || !status.passwordHashConfigured) return null;
   const normalizedEmail = emailInput.trim().toLowerCase();
   if (normalizedEmail !== configuredEmail()) return null;
-  const match = configuredHash().match(PASSWORD_HASH_PATTERN);
-  if (!match) return null;
-  const iterations = Number(match[1]);
-  const salt = decodeBase64Url(match[2]);
-  const expected = decodeBase64Url(match[3]);
-  if (!salt || salt.length < 16 || !expected || expected.length !== 32) return null;
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const derived = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
-  return constantTimeEqual(derived, expected) ? normalizedEmail : null;
+  return await verifyUserPassword(password, configuredHash()) ? normalizedEmail : null;
 }

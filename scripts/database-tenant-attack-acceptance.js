@@ -8,7 +8,7 @@ if (!databaseUrl) throw new Error("DATABASE_URL is required");
 const parsedDatabaseUrl = new URL(databaseUrl);
 const databaseName = parsedDatabaseUrl.pathname.replace(/^\//, "");
 if (!new Set(["127.0.0.1", "localhost", "postgres"]).has(parsedDatabaseUrl.hostname)
-  || !/(acceptance|marketclaw_ci|marketclaw_gate|release[_-]?gate|tenant|test|rc4)/i.test(databaseName)) {
+  || !/(acceptance|marketclaw_ci|marketclaw_gate|release[_-]?gate|tenant|test|rc4|rc5)/i.test(databaseName)) {
   throw new Error("DATABASE_TENANT_ATTACK_ACCEPTANCE_REFUSES_NON_TEST_DATABASE");
 }
 

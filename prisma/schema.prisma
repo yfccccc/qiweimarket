@@ -55,8 +55,11 @@ model User {
   name         String
   email        String     @unique
   role         String
+  passwordHash String?
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+
+  @@index([enterpriseId, role])
 }
 
 model Customer {

@@ -6,7 +6,7 @@
 
 - `Enterprise`、`User`、`BusinessPack`、客户、资料和作战记录都按 `enterpriseId` 隔离。
 - 用户角色只允许按现有 `admin`、`sales` 使用，不新增角色或权限层级。
-- 当前生产认证每个部署只支持一组 `MARKETCLAW_LOGIN_EMAIL` 与 `MARKETCLAW_LOGIN_PASSWORD_HASH`。数据库可以登记管理员和销售账号，但同一时刻只有与环境变量邮箱一致的启用账号能登录。需要多人独立登录时必须停止试点扩容，不得共享密码或绕过认证。
+- 每个启用用户可以保存独立 PBKDF2-SHA256 密码哈希并使用自己的邮箱登录。`MARKETCLAW_LOGIN_EMAIL` 与 `MARKETCLAW_LOGIN_PASSWORD_HASH` 仅保留为已有管理员的过渡启动凭据；新成员必须使用数据库中的独立哈希，不得共享密码。
 - `prisma db seed`、`db:load-cnas-test-fixtures`、`db:load-sales-test-fixtures` 和 `auth:reset-test` 只允许本地测试，禁止用于商用试用企业。
 
 ## 1. 执行前确认
@@ -26,16 +26,18 @@
 \set enterprise_name 'approved-enterprise-name'
 \set admin_email 'approved-admin@example.invalid'
 \set sales_email 'approved-sales@example.invalid'
+\set admin_password_hash 'approved-admin-pbkdf2-hash'
+\set sales_password_hash 'approved-sales-pbkdf2-hash'
 
 BEGIN;
 
 INSERT INTO "Enterprise" (id, name, "createdAt")
 VALUES (:'enterprise_id', :'enterprise_name', now());
 
-INSERT INTO "User" (id, "enterpriseId", name, email, role, enabled)
+INSERT INTO "User" (id, "enterpriseId", name, email, role, "passwordHash", enabled)
 VALUES
-  (gen_random_uuid()::text, :'enterprise_id', '试点管理员', :'admin_email', 'admin', true),
-  (gen_random_uuid()::text, :'enterprise_id', '试点销售', :'sales_email', 'sales', true);
+  (gen_random_uuid()::text, :'enterprise_id', '试点管理员', :'admin_email', 'admin', :'admin_password_hash', true),
+  (gen_random_uuid()::text, :'enterprise_id', '试点销售', :'sales_email', 'sales', :'sales_password_hash', true);
 
 COMMIT;
 ```
@@ -55,10 +57,10 @@ ORDER BY role, email;
 ## 3. 权限与登录配置
 
 1. `admin` 用于现有管理员入口，`sales` 用于客户作战流程；不得写入其他 role 值。
-2. 选择本次试点唯一活动登录账号，将其邮箱通过部署环境提供为 `MARKETCLAW_LOGIN_EMAIL`。
-3. 由 Secret 管理流程提供合规 PBKDF2-SHA256 密码哈希与至少 32 字符的 `MARKETCLAW_SESSION_SECRET`。
-4. 重启应用后验证：错误密码返回 401、连续失败触发限流、成功登录产生 HttpOnly/expiring Session、禁用账号无法登录。
-5. 不共享登录凭据。第二名真实用户需要独立登录时，本 V1 试点能力不足，必须记录为阻塞项。
+2. 由 Secret 管理流程为每名用户分别生成合规 PBKDF2-SHA256 密码哈希，并提供至少 32 字符的 `MARKETCLAW_SESSION_SECRET`；明文密码不得写入 SQL、日志或 Git。
+3. 已有管理员可在管理入口查看本企业成员并创建 ADMIN 或 SALES；服务器始终使用当前管理员的 `enterpriseId`，页面请求不能指定目标企业。
+4. 重启应用后分别验证管理员和销售账号：错误密码返回 401、连续失败触发限流、成功登录产生 HttpOnly/expiring Session、禁用账号无法登录。
+5. 验证销售账号不能进入管理员页面，页面必须显示“当前账号无访问权限”；验证管理员成员列表不包含其他企业账号。
 
 ## 4. 首次资料配置
 

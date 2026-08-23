@@ -46,7 +46,8 @@ function assertSourceGuards() {
   assert.match(source, /test-sales@marketclaw\.local/);
   assert.match(source, /test-admin@marketclaw\.local/);
   assert.match(source, /marketclaw_test_identity/);
-  assert.match(source, /Administrator identity is required/);
+  assert.match(source, /AuthorizationRequiredError/);
+  assert.match(source, /当前账号无访问权限/);
 
   const route = fs.readFileSync(path.join(root, "app", "api", "auth", "test-session", "route.ts"), "utf8");
   assert.match(route, /\(await cookies\(\)\)\.set/);
@@ -65,7 +66,10 @@ function assertSourceGuards() {
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
   const adminPage = fs.readFileSync(path.join(root, "app", "admin", "page.tsx"), "utf8");
-  assert.match(adminPage, /创建企业 → 创建管理员 → 创建销售账号 → 配置首批资料 → 完成首客验收/, "administrator entry must explain the assisted provisioning sequence");
+  assert.match(adminPage, /创建成员/, "administrator entry must support member creation");
+  assert.match(adminPage, /ADMIN（老板）/);
+  assert.match(adminPage, /SALES（销售）/);
+  assert.match(adminPage, /当前账号无访问权限/);
 }
 
 function delay(ms) {

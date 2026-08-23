@@ -35,6 +35,10 @@ async function main() {
     assert.equal(await sessionModule.verifyMarketClawSession(token, now + sessionModule.MARKETCLAW_SESSION_MAX_AGE_SECONDS * 1000 + 1), null);
     assert.equal(await credentialModule.verifyProductionCredentials("release-gate@example.invalid", syntheticPassword), "release-gate@example.invalid");
     assert.equal(await credentialModule.verifyProductionCredentials("release-gate@example.invalid", "incorrect"), null);
+    const userPasswordHash = await credentialModule.hashUserPassword("independent-user-password");
+    assert.equal(await credentialModule.verifyUserPassword("independent-user-password", userPasswordHash), true);
+    assert.equal(await credentialModule.verifyUserPassword("incorrect", userPasswordHash), false);
+    assert.equal(await credentialModule.verifyUserPassword("independent-user-password", "plaintext"), false);
 
     const limiter = new limiterModule.LoginAttemptLimiter();
     const start = 1_700_000_000_000;
@@ -54,6 +58,8 @@ async function main() {
     assert.match(loginRoute, /productionLoginAttemptLimiter\.check/);
     assert.match(loginRoute, /productionLoginAttemptLimiter\.recordFailure/);
     assert.match(loginRoute, /Retry-After/);
+    assert.match(loginRoute, /passwordHash: true/);
+    assert.match(loginRoute, /verifyUserPassword/);
 
     const proxy = fs.readFileSync(path.join(root, "proxy.ts"), "utf8");
     assert.match(proxy, /"\/api\/wecom\/events"/);
@@ -68,6 +74,7 @@ async function main() {
       tamperRejected: true,
       expiryRejected: true,
       passwordHashVerification: "PASS",
+      independentUserPasswordHash: "PASS",
       bruteForceLimit: "PASS",
       addressIsolation: "PASS",
       lockExpiry: "PASS",
