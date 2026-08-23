@@ -38,12 +38,14 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run test:database-tenant-attack
       - run: npm run test:rc-multi-tenant-isolation
+      - run: npm run test:pilot-multi-user
       - run: npm run lint
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
       - run: npm run test:auth-mode
       - run: npm run test:customer-context
+      - run: npm run test:rc5-fresh-holdout
       - run: npm run test:fixture-isolation
       - run: npm run test:wecom-callback-protocol
       - run: npm run test:production-llm-provider-contract

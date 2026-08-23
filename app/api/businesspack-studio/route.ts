@@ -14,11 +14,12 @@ import {
 export const dynamic = "force-dynamic";
 
 function errorResponse(error: unknown) {
-  const message = error instanceof Error ? error.message : "BusinessPack Studio 操作失败。";
+  const forbidden = error instanceof Error && error.name === "AuthorizationRequiredError";
+  const message = forbidden ? "当前账号无访问权限" : error instanceof Error ? error.message : "BusinessPack Studio 操作失败。";
   const code = error instanceof StudioCommandError ? error.code : "STUDIO_COMMAND_FAILED";
-  const status = code === "PROJECT_UNAVAILABLE" ? 404
+  const status = forbidden ? 403 : code === "PROJECT_UNAVAILABLE" ? 404
     : /Concurrent or stale/.test(message) ? 409
-      : /Administrator identity/.test(message) ? 403 : 400;
+      : 400;
   return NextResponse.json({ error: message, code }, { status });
 }
 

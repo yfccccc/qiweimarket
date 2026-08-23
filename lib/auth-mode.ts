@@ -21,6 +21,13 @@ export class AuthenticationRequiredError extends Error {
   }
 }
 
+export class AuthorizationRequiredError extends Error {
+  constructor() {
+    super("当前账号无访问权限");
+    this.name = "AuthorizationRequiredError";
+  }
+}
+
 export function getAuthenticationMode(): AuthenticationMode {
   if (process.env.AUTH_MODE === "test") return "test";
   if (process.env.AUTH_MODE === "disabled" && process.env.NODE_ENV !== "production") return "test";
@@ -77,6 +84,6 @@ export async function requireApplicationIdentity() {
 
 export async function requireAdminIdentity() {
   const identity = await requireApplicationIdentity();
-  if (identity.role !== "admin") throw new Error("Administrator identity is required");
+  if (identity.role !== "admin") throw new AuthorizationRequiredError();
   return identity;
 }

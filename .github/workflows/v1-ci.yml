@@ -161,6 +161,10 @@ jobs:
         run: npm run test:rc-multi-tenant-isolation
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify pilot multi-user and role boundaries
+        run: npm run test:pilot-multi-user
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
   security-scan:
     name: security scan
@@ -206,6 +210,8 @@ jobs:
         run: npm ci
       - name: Run Fast Sales offline acceptance
         run: npm run test:fast-sales
+      - name: Run RC5 fresh holdout acceptance
+        run: npm run test:rc5-fresh-holdout
 
   deep-contract-safety:
     name: Deep contract safety

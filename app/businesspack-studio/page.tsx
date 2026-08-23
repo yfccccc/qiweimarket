@@ -13,8 +13,8 @@ export default async function BusinessPackStudioPage({ searchParams }: { searchP
     return <main className={styles.shell}>
       <section className={styles.accessCard}>
         <p className={styles.eyebrow}>BusinessPack Studio</p>
-        <h1>需要管理员身份</h1>
-        <p>Studio 涉及审核、发布和 Production 指针操作。请切换到当前环境已有的管理员身份。</p>
+        <h1>当前账号无访问权限</h1>
+        <p>此页面仅允许企业管理员访问，请切换到管理员账号。</p>
         <Link href="/login">切换测试身份</Link>
       </section>
     </main>;
