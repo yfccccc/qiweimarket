@@ -12,6 +12,8 @@ No server-side source edits or server-side application builds are permitted. A r
 
 The application, PostgreSQL, and Caddy images are all supplied as immutable digest references. The Node.js build and runtime image is pinned in `Dockerfile`. Caddy publishes `X-MarketClaw-Release` from the required release identifier so a deployed response can be traced to its approved candidate.
 
+Production supports `STANDARD_DEDICATED_DEPLOYMENT` and the narrowly scoped `SHARED_HOST_NGINX_COMPAT` profile defined in `MARKETCLAW_DEPLOYMENT_PROFILES.md`. Dedicated Caddy retains public 80/443. On the approved shared host, the existing Nginx TLS edge proxies only `market.zhengmu.cn` to an internal Caddy bound at `127.0.0.1:3210`. Neither profile may expose the application or database on a public host port.
+
 ## Pull request gate
 
 The GitHub V1 Release Gate must pass:
@@ -51,11 +53,11 @@ Staging must use the same application image intended for production. Required ch
 - `/api/wecom/events` and `/api/wecom/command` are the only public enterprise WeChat API paths;
 - valid, invalid, and malformed callback verification cases behave as specified;
 - Provider configuration preflight passes without exposing a credential;
-- the public health URL succeeds through Caddy.
+- the approved health URL succeeds through Caddy; the shared profile must first pass the same checks through its loopback Caddy before any Nginx upstream switch.
 
 ## Production activation
 
-Production activation may begin only after staging sign-off, backup confirmation, and an explicit release approval. `scripts/deploy.sh` activates the already-built image and must not build from server source. Health checks run through the public Caddy entrypoint.
+Production activation may begin only after staging sign-off, backup confirmation, and an explicit release approval. The selected profile's `deploy.sh` activates the already-built image and must not build from server source. In shared mode, deployment starts RC7 without stopping RC5 or changing the public Nginx upstream; loopback verification and an explicit cutover approval are separate gates.
 
 ## Rollback conditions
 
@@ -67,4 +69,4 @@ Rollback immediately when any of these occurs after activation:
 - elevated 5xx responses, failed startup preflight, or Provider failures that break the visible V2 path;
 - schema incompatibility or any unexpected data write.
 
-Rollback means reactivating the previously approved immutable application image. A database restore is a separate, explicitly approved operation and is used only when a reviewed migration changed data or schema. After rollback, rerun public health, authentication, callback, and database read checks.
+Dedicated rollback means reactivating the previously approved immutable application image. Shared-host rollback changes only the MarketClaw upstream back to RC5 `127.0.0.1:3202`, verifies Nginx syntax, performs a controlled reload, and preserves RC7 data and logs. A database restore is a separate, explicitly approved operation and is used only when a reviewed migration changed data or schema. After rollback, rerun public health, authentication, callback, and database read checks.

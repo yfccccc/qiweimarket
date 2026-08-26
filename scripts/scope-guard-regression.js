@@ -77,9 +77,9 @@ function expectPass(label, root) {
 
 {
   const root = repository();
-  write(root, "deployment/shared-host-nginx-compat/nginx/market.zhengmu.cn.auth.conf", "# Nginx compatibility for market.zhengmu.cn only\n");
-  git(root, "add", "deployment/shared-host-nginx-compat/nginx/market.zhengmu.cn.auth.conf");
-  expectFailure("cancelled shared-host Nginx profile", root);
+  write(root, "deployment/shared-host/nginx/market.zhengmu.cn.conf.template", "# Nginx compatibility for market.zhengmu.cn only\n");
+  git(root, "add", "deployment/shared-host/nginx/market.zhengmu.cn.conf.template");
+  expectPass("approved target-vhost Nginx template", root);
 }
 
 {
@@ -91,9 +91,16 @@ function expectPass(label, root) {
 
 {
   const root = repository();
-  write(root, "deployment/shared-host-nginx-compat/nginx/other.example.conf", "# Nginx production entry\n");
-  git(root, "add", "deployment/shared-host-nginx-compat/nginx/other.example.conf");
+  write(root, "deployment/shared-host/nginx/other.example.conf", "# Nginx production entry\n");
+  git(root, "add", "deployment/shared-host/nginx/other.example.conf");
   expectFailure("exception cannot expand within its own directory", root);
+}
+
+{
+  const root = repository();
+  write(root, "docs/operations/unapproved-shared-host.md", "Nginx production entry\n");
+  git(root, "add", "docs/operations/unapproved-shared-host.md");
+  expectFailure("exception is exact-file only", root);
 }
 
 {
@@ -103,4 +110,4 @@ function expectPass(label, root) {
   expectFailure("docs remain protected", root);
 }
 
-console.log("scopeGuardRegression=PASS tracked=true staged=true indexBlob=true untrackedIgnored=true nginxRejected=true docsProtected=true");
+console.log("scopeGuardRegression=PASS tracked=true staged=true indexBlob=true untrackedIgnored=true approvedNginxExactFile=true rogueNginxRejected=true docsProtected=true");

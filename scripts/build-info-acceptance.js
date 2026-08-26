@@ -7,20 +7,20 @@ const { createReleaseIdentity } = loadTypescriptModule(path.join(__dirname, ".."
 const commit = "0123456789abcdef0123456789abcdef01234567";
 const identity = createReleaseIdentity({
   MARKETCLAW_BUILD_COMMIT: commit,
-  MARKETCLAW_RELEASE_TAG: "v1.0.0-rc6"
+  MARKETCLAW_RELEASE_TAG: "v1.0.0-rc7"
 });
 
 assert.deepEqual(identity, {
   service: "marketclaw",
   commit,
   buildId: "0123456789ab",
-  releaseTag: "v1.0.0-rc6",
+  releaseTag: "v1.0.0-rc7",
   source: "release-artifact"
 });
-assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: "local", MARKETCLAW_RELEASE_TAG: "v1.0.0-rc6" }), null);
+assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: "local", MARKETCLAW_RELEASE_TAG: "v1.0.0-rc7" }), null);
 assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: commit, MARKETCLAW_RELEASE_TAG: "latest" }), null);
 assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: commit }), null);
-assert.equal(createReleaseIdentity({ MARKETCLAW_RELEASE_TAG: "v1.0.0-rc6" }), null);
+assert.equal(createReleaseIdentity({ MARKETCLAW_RELEASE_TAG: "v1.0.0-rc7" }), null);
 
 const proxySource = fs.readFileSync(path.join(__dirname, "..", "proxy.ts"), "utf8");
 assert.match(proxySource, /"\/api\/build-info"/, "build-info must be an exact public release-identity path");
