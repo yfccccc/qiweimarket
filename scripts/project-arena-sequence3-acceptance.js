@@ -153,7 +153,7 @@ async function runBrowserFlow(scratchUrl) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
     const page = await context.newPage();
     await page.goto(`${baseUrl}/businesspack-studio`, { waitUntil: "networkidle" });
-    await page.getByText("需要管理员身份", { exact: true }).waitFor();
+    await page.getByText("当前账号无访问权限", { exact: true }).waitFor();
     const auth = await page.request.post(`${baseUrl}/api/auth/test-session`, { data: { identity: "test-admin" } });
     assert.equal(auth.status(), 200);
     await page.goto(`${baseUrl}/businesspack-studio`, { waitUntil: "networkidle" });
