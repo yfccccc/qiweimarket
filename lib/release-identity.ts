@@ -22,4 +22,7 @@ export function createReleaseIdentity(environment: NodeJS.ProcessEnv): ReleaseId
   };
 }
 
-export const releaseIdentity = createReleaseIdentity(process.env);
+export const releaseIdentity = createReleaseIdentity({
+  MARKETCLAW_BUILD_COMMIT: process.env.MARKETCLAW_BUILD_COMMIT,
+  MARKETCLAW_RELEASE_TAG: process.env.MARKETCLAW_RELEASE_TAG
+});
