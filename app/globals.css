@@ -424,7 +424,8 @@ select:focus, textarea:focus, input:focus { border-color: var(--brand-2); box-sh
 
 @media (max-width: 760px) {
   .shell { padding: 0; }
-  .golden-header { border-radius: 0; }
+  .golden-header { flex-direction: column; gap: 12px; border-radius: 0; }
+  .header-meta { width: 100%; min-width: 0; padding: 10px 0 0; border-top: 1px solid rgba(255,255,255,.25); border-left: 0; }
   .golden-layout { grid-template-columns: 1fr; }
   .golden-sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
   .customer-pin, .context-grid, .analysis-grid, .material-list, .followup-grid, .sandbox-overview-grid, .sandbox-status-grid, .action-log-customer-meta { grid-template-columns: 1fr; }

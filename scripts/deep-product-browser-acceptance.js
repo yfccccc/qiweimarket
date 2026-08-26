@@ -519,6 +519,11 @@ async function main() {
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     if (overflow) throw new Error("480px viewport has horizontal overflow");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const narrowMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (narrowMobileOverflow) throw new Error("390px viewport has horizontal overflow");
+    await page.screenshot({ path: path.join(artifactDir, "cnas-deep-wecom-390.png"), fullPage: true });
+    await page.setViewportSize({ width: 480, height: 1400 });
 
     await page.getByRole("button", { name: "生成参谋分析与三档回复" }).click();
     await expectVisible(page, "参谋分析完成");
@@ -641,6 +646,7 @@ async function main() {
     const report = {
       status: "PASS",
       wecom480NoHorizontalOverflow: true,
+      mobile390NoHorizontalOverflow: true,
       currentCustomerAlwaysVisible: true,
       focusedModuleCustomerContextVerified: true,
       sameBusinessPackCustomerSwitchVerified: true,
@@ -682,6 +688,7 @@ async function main() {
       browserConsoleErrors: consoleErrors.length,
       screenshots: [
         "acceptance-artifacts/cnas-deep-wecom-480.png",
+        "acceptance-artifacts/cnas-deep-wecom-390.png",
         "acceptance-artifacts/cnas-deep-reply-edit.png",
         "acceptance-artifacts/cnas-deep-material-followup.png",
         "acceptance-artifacts/cnas-deep-desktop.png",
