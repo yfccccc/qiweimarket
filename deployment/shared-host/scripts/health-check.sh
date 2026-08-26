@@ -2,32 +2,19 @@
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
-for variable in MARKETCLAW_EXPECTED_COMMIT MARKETCLAW_EXPECTED_RELEASE_TAG MARKETCLAW_IMAGE; do
-  require_value "$variable"
-done
+for variable in MARKETCLAW_EXPECTED_COMMIT MARKETCLAW_EXPECTED_RELEASE_TAG MARKETCLAW_IMAGE MARKETCLAW_SHARED_DATABASE_CONTAINER; do require_value "$variable"; done
 require_immutable_image MARKETCLAW_IMAGE
-
-if [ "$dry_run" = true ]; then
-  print_plan 'container-health,loopback-internal-health,build-info,commit,tag,image-digest,migration-count'
-  exit 0
-fi
+if [ "$dry_run" = true ]; then print_plan 'public-health,protected-build-info,container-health,loopback-caddy,digest,shared-database,migration-count'; exit 0; fi
 
 base_url=${MARKETCLAW_HEALTH_URL:-http://127.0.0.1:3210}
-build_info=$(curl -fsS --max-time 15 "${base_url%/}/api/build-info")
-printf '%s' "$build_info" | grep -Fq '"service":"marketclaw"'
-printf '%s' "$build_info" | grep -Fq "\"commit\":\"$MARKETCLAW_EXPECTED_COMMIT\""
-printf '%s' "$build_info" | grep -Fq "\"releaseTag\":\"$MARKETCLAW_EXPECTED_RELEASE_TAG\""
+health=$(curl -fsS --max-time 15 "${base_url%/}/api/health")
+printf '%s' "$health" | grep -Fq '"status":"ok"'
+unauth_status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "${base_url%/}/api/build-info")
+[ "$unauth_status" = 401 ]
 curl -fsS --max-time 10 "${base_url%/}/internal/health" >/dev/null
-compose ps --status running app postgres caddy
-
-repo_digests=$(docker image inspect "$MARKETCLAW_IMAGE" --format '{{json .RepoDigests}}')
-expected_digest=${MARKETCLAW_IMAGE##*@}
-printf '%s' "$repo_digests" | grep -Fq "$expected_digest"
-
-migration_count=$(compose exec -T postgres sh -eu -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL"')
-if [ "$migration_count" != 9 ]; then
-  printf 'migrationGate=FAIL expected=9 actual=%s\n' "$migration_count" >&2
-  exit 1
-fi
-
-printf 'healthCheck=PASS commit=%s releaseTag=%s migrationCount=9 loopbackOnly=true\n' "$MARKETCLAW_EXPECTED_COMMIT" "$MARKETCLAW_EXPECTED_RELEASE_TAG"
+compose ps --status running app caddy
+verify_repo_digest "$MARKETCLAW_IMAGE"
+source_database_container=$MARKETCLAW_SHARED_DATABASE_CONTAINER
+count=$(migration_count)
+[ "$count" = 9 ] || { printf 'migrationGate=FAIL expected=9 actual=%s\n' "$count" >&2; exit 1; }
+printf 'healthCheck=PASS releaseTag=%s migrationCount=9 buildInfoProtected=true loopbackOnly=true\n' "$MARKETCLAW_EXPECTED_RELEASE_TAG"

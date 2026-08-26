@@ -6,7 +6,7 @@
 
 `SHARED_HOST_NGINX_COMPAT` is a narrow compatibility profile for `market.zhengmu.cn` on the existing shared production host. The public request path is:
 
-`shared Nginx 80/443 -> 127.0.0.1:3210 internal Caddy -> app:3000 -> postgres:5432`
+`shared Nginx 80/443 -> 127.0.0.1:3210 internal Caddy -> app:3000 -> existing RC5 MarketClaw PostgreSQL`
 
 The shared profile is stored under `deployment/shared-host/`. It does not authorize changes to any other vhost, shared Nginx global configuration, certificate, DNS record, process, database, or website. It does not introduce a general-purpose Nginx deployment option.
 
@@ -14,10 +14,10 @@ The shared profile is stored under `deployment/shared-host/`. It does not author
 
 - Both profiles use the same approved application image digest.
 - The shared Caddy publishes only `127.0.0.1:3210:80`, runs HTTP internally, disables automatic HTTPS, and disables its administration API.
-- The application and PostgreSQL have no host port mapping. Redis is not part of the release architecture.
-- The shared Compose project, network, PostgreSQL volume, and application storage volume are independent from RC5 and every other project.
-- RC7 starts without changing the public upstream. Only after snapshot verification and the complete RC7 verification suite may the target vhost switch from RC5 `127.0.0.1:3202` to RC7 `127.0.0.1:3210`.
-- Rollback switches only that MarketClaw upstream back to RC5, validates Nginx syntax, reloads it, and preserves RC7 containers, volumes, database, and logs.
+- The application and database have no host port mapping. Redis is not part of the release architecture.
+- Shared-host Compose contains only RC8 application and Caddy services. It joins an explicitly named existing MarketClaw database network and may not create a second writable database.
+- RC8 starts without changing the public upstream. Only after snapshot verification and the complete RC8 verification suite may the target vhost switch from RC5 `127.0.0.1:3202` to RC8 `127.0.0.1:3210`.
+- Rollback switches only that MarketClaw upstream back to RC5, validates Nginx syntax, reloads it, and preserves RC8 containers, storage, and logs.
 - No production configuration may originate from an unreviewed server-side edit. Local tests, a GitHub pull request, and Release Gate approval are mandatory.
 
 ## Monitoring and storage gates

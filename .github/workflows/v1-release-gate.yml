@@ -48,7 +48,8 @@ jobs:
       - run: npm run lint
       - run: npm run test:scope-guard
       - run: npm run test:build-info
-      - run: npm run test:rc7-shared-host
+      - run: npm run test:rc8-shared-host
+      - run: npm run test:rc8-shared-database
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
@@ -64,6 +65,62 @@ jobs:
       - run: npm run build
         env:
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc7
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc8
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc7 --tag marketclaw-v1:${{ github.sha }} .
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc8 --tag marketclaw-v1:${{ github.sha }} .
+      - name: Verify RC8 shared Compose auth and existing-database integration
+        shell: bash
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          network=marketclaw-rc8-release-gate-db
+          env_file="$GITHUB_WORKSPACE/.rc8-compose-gate.env"
+          cookies="$RUNNER_TEMP/rc8-compose.cookies"
+          password=synthetic-rc8-compose-password
+          password_hash=$(node -e 'const c=require("node:crypto");const p=process.argv[1];const s=Buffer.from("rc8-compose-gate-salt-0001");const i=210000;const h=c.pbkdf2Sync(p,s,i,32,"sha256");console.log(`pbkdf2-sha256$${i}$${s.toString("base64url")}$${h.toString("base64url")}`)' "$password")
+          MARKETCLAW_TEST_HASH="$password_hash" node -e 'const {PrismaClient}=require("@prisma/client");const p=new PrismaClient();(async()=>{await p.enterprise.upsert({where:{id:"rc8-compose-gate"},update:{name:"RC8 COMPOSE TEST ONLY"},create:{id:"rc8-compose-gate",name:"RC8 COMPOSE TEST ONLY"}});await p.user.upsert({where:{email:"rc8-admin@example.invalid"},update:{enterpriseId:"rc8-compose-gate",name:"RC8 ADMIN TEST ONLY",role:"admin",enabled:true,passwordHash:process.env.MARKETCLAW_TEST_HASH},create:{id:"rc8-compose-admin",enterpriseId:"rc8-compose-gate",name:"RC8 ADMIN TEST ONLY",email:"rc8-admin@example.invalid",role:"admin",enabled:true,passwordHash:process.env.MARKETCLAW_TEST_HASH}})})().finally(()=>p.$disconnect())'
+          cat > "$env_file" <<EOF
+          MARKETCLAW_COMPOSE_PROJECT_NAME=marketclaw-rc8-release-gate
+          MARKETCLAW_ENV_FILE=$env_file
+          MARKETCLAW_IMAGE=marketclaw-v1:${{ github.sha }}
+          MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
+          MARKETCLAW_RELEASE_ID=v1.0.0-rc8-gate
+          MARKETCLAW_SHARED_DATABASE_NETWORK=$network
+          MARKETCLAW_SHARED_DATABASE_HOST=postgres
+          MARKETCLAW_SHARED_DATABASE_CONTAINER=$POSTGRES_CONTAINER_ID
+          DATABASE_URL=postgresql://marketclaw_gate:marketclaw_gate_only@postgres:5432/marketclaw_gate
+          AUTH_MODE=required
+          MARKETCLAW_LOGIN_EMAIL=rc8-admin@example.invalid
+          MARKETCLAW_LOGIN_PASSWORD_HASH=$password_hash
+          MARKETCLAW_SESSION_SECRET=synthetic-rc8-session-secret-32-characters
+          MARKETCLAW_LLM_PROVIDER=volcengine-ark
+          MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260215
+          MARKETCLAW_LLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
+          ARK_API_KEY=synthetic-release-gate-only
+          MARKETCLAW_REASONING_ARCHITECTURE=v3
+          MARKETCLAW_V3_CANDIDATE_VALIDATED=true
+          MARKETCLAW_SALES_RESPONSE_MODE=fast
+          EOF
+          cleanup() {
+            docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml down --volumes --remove-orphans || true
+            docker network disconnect "$network" "$POSTGRES_CONTAINER_ID" || true
+            docker network rm "$network" || true
+            rm -f -- "$env_file" "$cookies" "$RUNNER_TEMP/rc8-login.json"
+          }
+          trap cleanup EXIT
+          docker network create "$network"
+          docker network connect --alias postgres "$network" "$POSTGRES_CONTAINER_ID"
+          docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml config --quiet
+          docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml up -d --no-build app caddy
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3210/api/health | grep -Fq '"status":"ok"'; then break; fi
+            if [ "$attempt" = 40 ]; then docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml logs; exit 1; fi
+            sleep 3
+          done
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/api/build-info)" = 401
+          node -e 'require("node:fs").writeFileSync(process.argv[1],JSON.stringify({email:"rc8-admin@example.invalid",password:process.argv[2]}),{mode:0o600})' "$RUNNER_TEMP/rc8-login.json" "$password"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/rc8-login.json" http://127.0.0.1:3210/api/auth/login)" = 200
+          authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
+          grep -Fq '"releaseTag":"v1.0.0-rc8"' <<< "$authenticated_build_info"
+          grep -Fq '"commit":"${{ github.sha }}"' <<< "$authenticated_build_info"

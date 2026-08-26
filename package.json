@@ -6,6 +6,8 @@
     "lint": "node scripts/scope-guard.js",
     "test:scope-guard": "node scripts/scope-guard-regression.js",
     "test:rc7-shared-host": "node scripts/rc7-shared-host-gate.js",
+    "test:rc8-shared-host": "node scripts/rc8-shared-host-gate.js",
+    "test:rc8-shared-database": "node scripts/rc8-shared-database-acceptance.js",
     "test:build-info": "node scripts/build-info-acceptance.js",
     "build": "next build",
     "start": "node scripts/start.js",

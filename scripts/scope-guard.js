@@ -28,11 +28,15 @@ const declarationFiles = new Set([
 const sharedHostNginxExceptionFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
   "docs/operations/MARKETCLAW_SHARED_HOST_RC7_RUNBOOK.md",
+  "docs/operations/MARKETCLAW_SHARED_HOST_RC8_RUNBOOK.md",
   "docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md",
   "deployment/shared-host/README.md",
   "deployment/shared-host/nginx/market.zhengmu.cn.conf.template",
   "deployment/shared-host/nginx/upstream-rc7.conf",
+  "deployment/shared-host/nginx/upstream-rc8.conf",
   "deployment/shared-host/nginx/upstream-rc5-rollback.conf",
+  "deployment/shared-host/tests/fixtures/market.zhengmu.cn.rc5-inline.conf",
+  "deployment/shared-host/tools/nginx-upstream-transform.js",
   "deployment/shared-host/scripts/common.sh",
   "deployment/shared-host/scripts/deploy.sh",
   "deployment/shared-host/scripts/health-check.sh",
@@ -41,10 +45,16 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/restore.sh",
   "deployment/shared-host/scripts/snapshot.sh",
   "deployment/shared-host/scripts/rollback.sh",
+  "deployment/shared-host/scripts/nginx-atomic.sh",
+  "deployment/shared-host/scripts/prepare-offline-image.sh",
   "scripts/rc7-shared-host-gate.js"
+  ,"scripts/rc8-shared-host-gate.js"
 ]);
 const sharedHostRedisDeclarationFiles = new Set([
-  "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md"
+  "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
+  "docs/operations/MARKETCLAW_SHARED_HOST_RC8_RUNBOOK.md",
+  "deployment/shared-host/README.md",
+  "scripts/rc8-shared-host-gate.js"
 ]);
 
 function approvedException(relative, word) {
