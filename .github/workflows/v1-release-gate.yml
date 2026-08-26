@@ -1,6 +1,9 @@
 name: MarketClaw V1 Release Gate
 
 on:
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -27,8 +30,11 @@ jobs:
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 22.18.0
           cache: npm
@@ -42,6 +48,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:scope-guard
       - run: npm run test:build-info
+      - run: npm run test:rc7-shared-host
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
@@ -57,6 +64,6 @@ jobs:
       - run: npm run build
         env:
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc6
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc7
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc6 --tag marketclaw-v1:${{ github.sha }} .
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc7 --tag marketclaw-v1:${{ github.sha }} .

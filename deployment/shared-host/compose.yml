@@ -1,0 +1,97 @@
+name: ${MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-rc7-shared-host}
+
+services:
+  app:
+    image: ${MARKETCLAW_IMAGE:?MARKETCLAW_IMAGE must be an immutable release image digest}
+    env_file: ${MARKETCLAW_ENV_FILE:-.env}
+    environment:
+      MARKETCLAW_RELEASE_ID: ${MARKETCLAW_RELEASE_ID:?MARKETCLAW_RELEASE_ID is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "3000"
+    networks:
+      - marketclaw-edge
+      - marketclaw-database
+    restart: unless-stopped
+    init: true
+    cpus: "2.00"
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/build-info').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 45s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+    volumes:
+      - marketclaw-storage:/opt/marketclaw/storage
+
+  postgres:
+    image: ${MARKETCLAW_POSTGRES_IMAGE:?MARKETCLAW_POSTGRES_IMAGE must be an immutable digest}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    expose:
+      - "5432"
+    networks:
+      - marketclaw-database
+    restart: unless-stopped
+    cpus: "1.50"
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  caddy:
+    image: ${MARKETCLAW_CADDY_IMAGE:?MARKETCLAW_CADDY_IMAGE must be an immutable digest}
+    environment:
+      MARKETCLAW_RELEASE_ID: ${MARKETCLAW_RELEASE_ID:?MARKETCLAW_RELEASE_ID is required}
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3210:80"
+    networks:
+      - marketclaw-edge
+    restart: unless-stopped
+    cpus: "0.50"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/internal/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+networks:
+  marketclaw-edge:
+  marketclaw-database:
+    internal: true
+
+volumes:
+  marketclaw-storage:
+  postgres-data:

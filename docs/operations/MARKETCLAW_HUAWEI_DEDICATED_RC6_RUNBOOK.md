@@ -1,8 +1,8 @@
-# MarketClaw 华为云独立实例 RC6 运行手册
+# MarketClaw 华为云独立实例运行手册
 
 ## 适用边界
 
-本手册只适用于已经由用户确认、专供 MarketClaw 使用且没有其他用户业务数据的华为云 Ubuntu 独立实例。正式入口为 Caddy，运行服务仅为 `app`、`postgres`、`caddy`。不得自动购买实例、产生费用、修改 DNS、复用共享主机、在服务器构建源码或将 Secret 写入 Git。
+本手册只适用于 `STANDARD_DEDICATED_DEPLOYMENT`：已经由用户确认、专供 MarketClaw 使用且没有其他用户业务数据的华为云 Ubuntu 独立实例。正式入口为 Caddy，运行服务仅为 `app`、`postgres`、`caddy`。不得自动购买实例、产生费用、修改 DNS、复用共享主机、在服务器构建源码或将 Secret 写入 Git。共享主机使用独立的受控运行手册，不削弱本模式。
 
 在实例公网 IP 与安全 SSH 入口尚未明确提供前，发布流程必须停在 `READY_FOR_HUAWEI_CLOUD_PROVISIONING`。
 

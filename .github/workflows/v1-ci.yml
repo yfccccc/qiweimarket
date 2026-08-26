@@ -46,7 +46,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc6
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc7
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -98,6 +98,29 @@ jobs:
         run: npm run test:scope-guard
       - name: Verify build identity contract
         run: npm run test:build-info
+
+  shared-host-release-chain:
+    name: shared-host release chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          package-manager-cache: true
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
+        run: npm run test:rc7-shared-host
+      - name: Verify scope guard regressions
+        run: npm run test:scope-guard
 
   prisma-validate:
     name: prisma validate

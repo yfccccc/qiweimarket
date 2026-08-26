@@ -25,6 +25,34 @@ const declarationFiles = new Set([
   "scripts/scope-guard.js",
   "scripts/scope-guard-regression.js"
 ]);
+const sharedHostNginxExceptionFiles = new Set([
+  "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
+  "docs/operations/MARKETCLAW_SHARED_HOST_RC7_RUNBOOK.md",
+  "docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md",
+  "deployment/shared-host/README.md",
+  "deployment/shared-host/nginx/market.zhengmu.cn.conf.template",
+  "deployment/shared-host/nginx/upstream-rc7.conf",
+  "deployment/shared-host/nginx/upstream-rc5-rollback.conf",
+  "deployment/shared-host/scripts/common.sh",
+  "deployment/shared-host/scripts/deploy.sh",
+  "deployment/shared-host/scripts/health-check.sh",
+  "deployment/shared-host/scripts/verify.sh",
+  "deployment/shared-host/scripts/backup.sh",
+  "deployment/shared-host/scripts/restore.sh",
+  "deployment/shared-host/scripts/snapshot.sh",
+  "deployment/shared-host/scripts/rollback.sh",
+  "scripts/rc7-shared-host-gate.js"
+]);
+const sharedHostRedisDeclarationFiles = new Set([
+  "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md"
+]);
+
+function approvedException(relative, word) {
+  const normalizedWord = word.toLowerCase();
+  if (normalizedWord === "nginx") return sharedHostNginxExceptionFiles.has(relative);
+  if (normalizedWord === "redis") return sharedHostRedisDeclarationFiles.has(relative);
+  return false;
+}
 
 function indexedFiles() {
   const output = execFileSync("git", ["ls-files", "--cached", "-z"], { cwd: root, encoding: "utf8" });
@@ -36,7 +64,7 @@ function scanText(relative, text, source) {
   const normalized = text.toLowerCase();
   if (!declarationFiles.has(relative)) {
     for (const word of forbidden) {
-      if (normalized.includes(word.toLowerCase())) {
+      if (normalized.includes(word.toLowerCase()) && !approvedException(relative, word)) {
         console.error(`SCOPE_CONFLICT ${relative} (${source}) contains ${word}`);
         conflict = true;
       }
@@ -57,4 +85,4 @@ for (const relative of indexedFiles()) {
 }
 
 if (failed) process.exit(1);
-console.log("scopeGuard=PASS indexedOnly=true deploymentStandard=CADDY");
+console.log("scopeGuard=PASS indexedOnly=true deploymentProfiles=STANDARD_DEDICATED_DEPLOYMENT,SHARED_HOST_NGINX_COMPAT nginxException=market.zhengmu.cn_ONLY");
