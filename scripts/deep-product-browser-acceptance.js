@@ -144,15 +144,25 @@ async function expectResolvedContextConsistency(page, businessPackId) {
 
 async function generateAndVerifyAdvisorAnalysis(page, customerId, communication, analysisRequests) {
   const expected = expectedCustomers[customerId];
+  await page.reload({ waitUntil: "networkidle" });
   await expectCustomerContext(page, customerId);
   const requestCount = analysisRequests.length;
-  const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().method() === "POST");
   await page.getByLabel("客户问题或沟通内容").fill(communication);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
-  const response = await responsePromise;
+  const generateButton = page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true });
+  await generateButton.waitFor({ state: "visible", timeout: 15000 });
+  if (await generateButton.isDisabled()) throw new Error(`analysis button unexpectedly disabled for ${customerId}`);
+  const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().method() === "POST");
+  await generateButton.click();
+  let response;
+  try {
+    response = await responsePromise;
+  } catch (error) {
+    const notices = await page.locator(".state-message").allInnerTexts();
+    throw new Error(`analysis request was not issued for ${customerId}; notices=${JSON.stringify(notices)}`, { cause: error });
+  }
   if (!response.ok()) throw new Error(`analysis request failed for ${customerId}: ${response.status()}`);
   const payload = await response.json();
-  await expectVisible(page, "参谋分析完成");
+  await expectAdvisorLifecycle(page, "success");
   const requests = analysisRequests.slice(requestCount);
   if (requests.length !== 1) throw new Error(`expected one analysis request for ${customerId}, received ${requests.length}`);
   if (requests[0].customerId !== customerId) throw new Error(`analysis request customer mismatch: expected ${customerId}, received ${requests[0].customerId}`);
@@ -223,18 +233,21 @@ async function verifyAdvisorGenerationLifecycle(page, analysisRequests) {
     const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === message);
     await button.click({ noWaitAfter: true });
     await requestStarted;
-    await expectAdvisorLifecycle(page, "loading");
-    await expectVisible(page, "请求已提交，正在分析当前客户信息");
-    if (await button.isEnabled()) throw new Error("Advisor generation button remained enabled in LOADING state");
-    if ((await button.innerText()).trim() !== "正在生成……") throw new Error("Advisor generation button did not expose LOADING feedback");
-    if (analysisRequests.length !== requestCount + 1) throw new Error("Advisor LOADING state did not correspond to exactly one request");
-    releaseRequest();
+    try {
+      await expectAdvisorLifecycle(page, "loading");
+      await expectVisible(page, "正在核对客户信息并生成回复");
+      if (await button.isEnabled()) throw new Error("Advisor generation button remained enabled in LOADING state");
+      if ((await button.innerText()).trim() !== "正在生成……") throw new Error("Advisor generation button did not expose LOADING feedback");
+      if (analysisRequests.length !== requestCount + 1) throw new Error("Advisor LOADING state did not correspond to exactly one request");
+    } finally {
+      releaseRequest();
+    }
 
     const response = await responsePromise;
     const payload = await response.json();
     if (!response.ok()) throw new Error(`Advisor lifecycle request failed: ${response.status()}`);
     await expectAdvisorLifecycle(page, "success");
-    await expectVisible(page, "参谋分析完成，已根据当前内容生成");
+    await expectVisible(page, "客户判断已完成，并生成了回复和推荐资料");
     if (!await button.isEnabled()) throw new Error("Advisor generation button did not recover after SUCCESS");
     if (payload.analysis?.summary !== message) throw new Error("Advisor SUCCESS applied a response for another message");
     if (payload.analysis?.grounding?.customerId !== customerId || payload.analysis?.grounding?.businessPackId !== businessPackId) throw new Error("Advisor SUCCESS applied a response for another customer context");
@@ -271,7 +284,7 @@ async function verifySameCustomerNewMessageInvalidation(page, analysisRequests) 
   if (await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-valid") !== "false") throw new Error("same-customer message change retained a valid reply context");
   const requestCount = analysisRequests.length;
   const responsePromise = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === nextMessage);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
+  await page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true }).click();
   const response = await responsePromise;
   const payload = await response.json();
   if (!response.ok() || payload.analysis?.summary !== nextMessage || payload.analysis?.grounding?.customerId !== "sales-lead-002") throw new Error("same-customer new message analysis identity mismatch");
@@ -300,11 +313,11 @@ async function verifyDelayedSameCustomerReplyIsRejected(page) {
     await route.fulfill({ response: upstream });
   });
   await page.getByLabel("客户问题或沟通内容").fill(staleMessage);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click({ noWaitAfter: true });
+  await page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true }).click({ noWaitAfter: true });
   await staleReady;
   await page.getByLabel("客户问题或沟通内容").fill(currentMessage);
   const currentResponse = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === currentMessage);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click();
+  await page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true }).click();
   await currentResponse;
   const currentReply = await page.getByLabel("人工编辑回复").inputValue();
   const currentKey = await page.locator(".advisor-focus-reply").getAttribute("data-reply-context-key");
@@ -332,7 +345,7 @@ async function verifyFailedRequestDoesNotRestoreOldReply(page, mutationRequests)
   await expectAdvisorLifecycle(page, "dirty");
   if (await page.getByLabel("人工编辑回复").inputValue()) throw new Error("failed-request setup did not invalidate the previous reply");
   expectedAnalysisFailurePages.add(page);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click({ noWaitAfter: true });
+  await page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true }).click({ noWaitAfter: true });
   await expectAdvisorLifecycle(page, "loading");
   await expectAdvisorLifecycle(page, "error");
   await expectVisible(page, "生成失败，请重试");
@@ -368,7 +381,7 @@ async function verifyStaleAnalysisResponseIsRejected(page) {
     await route.fulfill({ response: upstream });
   });
   await page.getByLabel("客户问题或沟通内容").fill(staleCommunication);
-  await page.getByRole("button", { name: "生成 AI 判断和推荐回复", exact: true }).click({ noWaitAfter: true });
+  await page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true }).click({ noWaitAfter: true });
   await responseReady;
   const staleResponse = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === staleCommunication);
   await page.getByLabel("切换客户").selectOption("lead-002");
@@ -506,6 +519,11 @@ async function main() {
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
     if (overflow) throw new Error("480px viewport has horizontal overflow");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const narrowMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (narrowMobileOverflow) throw new Error("390px viewport has horizontal overflow");
+    await page.screenshot({ path: path.join(artifactDir, "cnas-deep-wecom-390.png"), fullPage: true });
+    await page.setViewportSize({ width: 480, height: 1400 });
 
     await page.getByRole("button", { name: "生成参谋分析与三档回复" }).click();
     await expectVisible(page, "参谋分析完成");
@@ -628,6 +646,7 @@ async function main() {
     const report = {
       status: "PASS",
       wecom480NoHorizontalOverflow: true,
+      mobile390NoHorizontalOverflow: true,
       currentCustomerAlwaysVisible: true,
       focusedModuleCustomerContextVerified: true,
       sameBusinessPackCustomerSwitchVerified: true,
@@ -669,6 +688,7 @@ async function main() {
       browserConsoleErrors: consoleErrors.length,
       screenshots: [
         "acceptance-artifacts/cnas-deep-wecom-480.png",
+        "acceptance-artifacts/cnas-deep-wecom-390.png",
         "acceptance-artifacts/cnas-deep-reply-edit.png",
         "acceptance-artifacts/cnas-deep-material-followup.png",
         "acceptance-artifacts/cnas-deep-desktop.png",

@@ -9,7 +9,9 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
   const query = await searchParams;
   const identity = await requireApplicationIdentity();
   const context = await resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: query?.businessPackId, customerId: query?.customerId });
-  if (query?.businessPackId !== context.resolvedBusinessPackId || query?.customerId !== context.resolvedCustomerId) {
+  const requestedBusinessPackId = query?.businessPackId?.trim() || "";
+  const requestedCustomerId = query?.customerId?.trim() || "";
+  if (requestedBusinessPackId !== context.resolvedBusinessPackId || requestedCustomerId !== context.resolvedCustomerId) {
     const params = new URLSearchParams();
     params.set("businessPackId", context.resolvedBusinessPackId);
     if (context.resolvedCustomerId) params.set("customerId", context.resolvedCustomerId);

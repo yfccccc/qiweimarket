@@ -5,6 +5,7 @@ const EXACT_PUBLIC_PATHS = new Set([
   "/login",
   "/api/auth/login",
   "/api/auth/logout",
+  "/api/build-info",
   "/api/wecom/events",
   "/api/wecom/command",
   "/WW_verify_7VkMZloyPsZ6hAPH.txt"

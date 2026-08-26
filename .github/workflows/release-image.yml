@@ -151,7 +151,8 @@ jobs:
           tags: ${{ steps.source.outputs.image_ref }}
           outputs: type=registry,rewrite-timestamp=true
           build-args: |
-            MARKETCLAW_BUILD_ID=${{ steps.source.outputs.commit_sha }}
+            MARKETCLAW_BUILD_COMMIT=${{ steps.source.outputs.commit_sha }}
+            MARKETCLAW_RELEASE_TAG=${{ steps.source.outputs.release_tag }}
             SOURCE_DATE_EPOCH=${{ steps.source.outputs.source_date_epoch }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

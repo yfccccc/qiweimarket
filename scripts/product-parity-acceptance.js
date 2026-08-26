@@ -6,6 +6,8 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const ui = read("components/battle-console.tsx");
 const css = read("app/globals.css");
 const gap = read("docs/product/cnas-manual-acceptance-failure-gap-inventory.md");
+const wecomContextRoute = read("app/api/channel/wecom-context/route.ts");
+const draftRoute = read("app/api/channel/draft/route.ts");
 const features = [
   "企业微信侧边栏作战台",
   "当前客户",
@@ -19,8 +21,7 @@ const features = [
   "匹配当前客户的资料和话术",
   "客户匹配点",
   "动作、时间、目标和状态",
-  "历史动作和本次闭环",
-  "automaticSendEnabled=false"
+  "历史动作和本次闭环"
 ];
 for (const feature of features) assert.ok(ui.includes(feature), `golden parity missing: ${feature}`);
 const goldenModules = ["advisor", "analysis", "reply", "arsenal", "followup", "record"];
@@ -54,6 +55,12 @@ assert.ok(css.includes(".wecom-workbench"));
 assert.ok(css.includes(".web-workbench"));
 assert.ok(css.includes("position: sticky") && css.includes(".customer-pin"), "current customer sticky visibility missing");
 assert.ok(gap.includes("manualAcceptancePassed=false") && gap.includes("gapCount=44"), "manual acceptance downgrade gap inventory missing");
+assert.ok(
+  wecomContextRoute.includes("automaticSendEnabled: false")
+    && draftRoute.includes("automaticSendEnabled: false")
+    && draftRoute.includes("remoteCallMade: false"),
+  "enterprise WeChat context and draft routes must keep automatic sending disabled"
+);
 console.log(JSON.stringify({
   previousAutomatedPassDowngraded:"PASS",
   productGapInventory:"PASS",

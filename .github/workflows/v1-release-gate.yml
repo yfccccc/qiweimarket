@@ -40,6 +40,8 @@ jobs:
       - run: npm run test:rc-multi-tenant-isolation
       - run: npm run test:pilot-multi-user
       - run: npm run lint
+      - run: npm run test:scope-guard
+      - run: npm run test:build-info
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
@@ -53,4 +55,8 @@ jobs:
       - run: npm run test:v3-runtime-reference-leak
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
-      - run: docker build --tag marketclaw-v1:${{ github.sha }} .
+        env:
+          MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc6
+          MARKETCLAW_RELEASE_BUILD_REQUIRED: true
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc6 --tag marketclaw-v1:${{ github.sha }} .
