@@ -46,7 +46,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc7
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc8
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -118,7 +118,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        run: npm run test:rc7-shared-host
+        run: npm run test:rc8-shared-host
       - name: Verify scope guard regressions
         run: npm run test:scope-guard
 
@@ -193,6 +193,10 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify pilot multi-user and role boundaries
         run: npm run test:pilot-multi-user
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify two application clients share the existing database
+        run: npm run test:rc8-shared-database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 

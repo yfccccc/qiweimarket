@@ -85,13 +85,13 @@ MarketClaw 从本仓库开始进入清爽重构主线。旧项目只作为只读
 MarketClaw 只支持两种经过治理的部署模式：
 
 1. `STANDARD_DEDICATED_DEPLOYMENT`：用于专用服务器，由 Caddy 直接占用公网 80/443，再代理至应用和独立 PostgreSQL。
-2. `SHARED_HOST_NGINX_COMPAT`：仅适用于现有共享生产主机上的 `market.zhengmu.cn`。现有共享 Nginx 保持公网 TLS 边缘入口，只代理到宿主机 `127.0.0.1:3210` 的 MarketClaw 内部 Caddy；内部 Caddy 不申请证书，应用和 PostgreSQL 只存在于独立 Docker 网络。
+2. `SHARED_HOST_NGINX_COMPAT`：仅适用于现有共享生产主机上的 `market.zhengmu.cn`。现有共享 Nginx 保持公网 TLS 边缘入口，只代理到宿主机 `127.0.0.1:3210` 的 MarketClaw 内部 Caddy；内部 Caddy 不申请证书。蓝绿候选应用通过明确配置的外部 Docker 网络连接现有 MarketClaw 专用 PostgreSQL，不得创建第二套可写数据库。
 
 两种模式必须使用同一批准的应用镜像 digest。共享模式不得安装或管理共享主机控制面板，不得修改 Nginx 全局参数、其他 vhost、其他站点认证或其他服务。专用服务器能力继续保留。
 
 本决定正式覆盖此前“共享主机不得引入 Caddy”以及“Caddy 必须直接占用公网 80/443”的冲突条款，但不把共享主机例外扩大为任意 Nginx 部署支持。
 
-正式运行服务只包括 `app`、`postgres`、`caddy`。正式运维动作只允许 snapshot、deploy、verify/health-check、backup、restore 与 rollback；脚本必须限定 MarketClaw 资源、支持 dry-run、不得输出 Secret。远程部署前必须先完成只读检查、本地测试、GitHub PR 与 Release Gate。不得删除旧业务、覆盖未知目录、清空数据库、提交密钥、暴露数据库或应用内部端口、恢复旧认证工作流，或在服务器直接修改和构建应用源码。
+专用服务器正式运行服务为 `app`、`postgres`、`caddy`；共享主机蓝绿候选只运行 `app` 与内部 `caddy`，数据库复用现有 MarketClaw 专用 PostgreSQL。正式运维动作只允许 snapshot、deploy、verify/health-check、backup、restore 与 rollback；镜像离线准备属于 deploy 的受控子步骤。脚本必须限定 MarketClaw 资源、支持 dry-run、不得输出 Secret。远程部署前必须先完成只读检查、本地测试、GitHub PR 与 Release Gate。不得删除旧业务、覆盖未知目录、清空数据库、提交密钥、暴露数据库或应用内部端口、恢复旧认证工作流，或在服务器直接修改和构建应用源码。
 
 ## 旧资产提取规则
 
