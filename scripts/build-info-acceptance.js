@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
@@ -21,4 +22,8 @@ assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: commit, MARKETCLAW
 assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: commit }), null);
 assert.equal(createReleaseIdentity({ MARKETCLAW_RELEASE_TAG: "v1.0.0-rc6" }), null);
 
-console.log("buildInfoAcceptance=PASS failClosed=true buildIdPrefixLength=12");
+const proxySource = fs.readFileSync(path.join(__dirname, "..", "proxy.ts"), "utf8");
+assert.match(proxySource, /"\/api\/build-info"/, "build-info must be an exact public release-identity path");
+assert.doesNotMatch(proxySource, /startsWith\("\/api\/build-info/, "build-info must not introduce a public path prefix");
+
+console.log("buildInfoAcceptance=PASS failClosed=true buildIdPrefixLength=12 exactPublicPath=true");
