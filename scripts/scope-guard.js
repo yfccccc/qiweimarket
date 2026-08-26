@@ -12,6 +12,7 @@ const forbidden = [
   "message queue",
   "消息队列",
   "微服务",
+  "nginx",
   "remote helper",
   "command bundle",
   "plan/apply"
@@ -24,24 +25,10 @@ const declarationFiles = new Set([
   "scripts/scope-guard.js",
   "scripts/scope-guard-regression.js"
 ]);
-const nginxAllowedFiles = new Set([
-  "docs/MARKETCLAW-CLEAN-REBUILD-CHARTER.md",
-  "deployment/shared-host-nginx-compat/README.md",
-  "deployment/shared-host-nginx-compat/nginx/market.zhengmu.cn.auth.conf",
-  "deployment/shared-host-nginx-compat/scripts/backup.sh",
-  "deployment/shared-host-nginx-compat/scripts/deploy.sh",
-  "deployment/shared-host-nginx-compat/scripts/restore.sh",
-  "scripts/scope-guard.js",
-  "scripts/scope-guard-regression.js"
-]);
 
 function indexedFiles() {
   const output = execFileSync("git", ["ls-files", "--cached", "-z"], { cwd: root, encoding: "utf8" });
   return output.split("\0").filter(Boolean);
-}
-
-function isNginxException(relative) {
-  return nginxAllowedFiles.has(relative);
 }
 
 function scanText(relative, text, source) {
@@ -54,10 +41,6 @@ function scanText(relative, text, source) {
         conflict = true;
       }
     }
-  }
-  if (normalized.includes("nginx") && !isNginxException(relative)) {
-    console.error(`SCOPE_CONFLICT ${relative} (${source}) contains an unapproved Nginx production profile`);
-    conflict = true;
   }
   return conflict;
 }
@@ -74,4 +57,4 @@ for (const relative of indexedFiles()) {
 }
 
 if (failed) process.exit(1);
-console.log("scopeGuard=PASS indexedOnly=true nginxException=market.zhengmu.cn_ONLY");
+console.log("scopeGuard=PASS indexedOnly=true deploymentStandard=CADDY");

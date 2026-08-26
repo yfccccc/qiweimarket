@@ -79,7 +79,7 @@ function expectPass(label, root) {
   const root = repository();
   write(root, "deployment/shared-host-nginx-compat/nginx/market.zhengmu.cn.auth.conf", "# Nginx compatibility for market.zhengmu.cn only\n");
   git(root, "add", "deployment/shared-host-nginx-compat/nginx/market.zhengmu.cn.auth.conf");
-  expectPass("approved Nginx exception", root);
+  expectFailure("cancelled shared-host Nginx profile", root);
 }
 
 {
@@ -103,4 +103,4 @@ function expectPass(label, root) {
   expectFailure("docs remain protected", root);
 }
 
-console.log("scopeGuardRegression=PASS tracked=true staged=true indexBlob=true untrackedIgnored=true nginxScoped=true docsProtected=true");
+console.log("scopeGuardRegression=PASS tracked=true staged=true indexBlob=true untrackedIgnored=true nginxRejected=true docsProtected=true");

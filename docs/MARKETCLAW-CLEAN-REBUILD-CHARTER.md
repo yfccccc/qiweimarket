@@ -82,14 +82,7 @@ MarketClaw 从本仓库开始进入清爽重构主线。旧项目只作为只读
 
 ## 部署边界
 
-MarketClaw 具有两个明确且互斥的部署 profile：
-
-- `STANDARD_DEDICATED_DEPLOYMENT`：未来新建或独立服务器的长期标准方案，使用标准 Linux、Docker Engine、Docker Compose、Caddy、PostgreSQL 和标准 SSH 密钥；运行服务仅包括 `app`、`postgres`、`caddy`。
-- `SHARED_HOST_NGINX_COMPAT`：仅用于当前既有共享生产服务器上的 `market.zhengmu.cn`。它沿用宿主机既有 Nginx 入口，不安装、不启动 Caddy，也不构成对其他域名或任意 Nginx 拓扑的支持。
-
-`SHARED_HOST_NGINX_COMPAT` 只能管理 `market.zhengmu.cn` 的 server/location 与 MarketClaw upstream，允许在精确快照、RC6 门禁、SnapshotVerify、配置语法检查和回滚验证全部通过后，移除该应用入口的 Basic Auth 并受控 reload。它不得修改 DNS、TLS 证书或私钥、共享入口全局参数、其他域名、其他 vhost、其他站点认证、其他 PM2/Docker/数据库服务，也不得探测或操作 Skywood。
-
-两种 profile 均不得使用宝塔。允许的运维脚本类型仍仅包括 `deploy`、`backup`、`restore`、`health-check`。共享主机入口的目标配置验证、语法检查、受控 reload 和部署后验证只能作为这四类脚本中的受限子步骤，禁止提供可管理任意 vhost 的通用脚本。
+服务器使用标准 Linux、Docker Engine、Docker Compose、Caddy、PostgreSQL 和标准 SSH 密钥。不得使用宝塔。运行服务只包括 `app`、`postgres`、`caddy`。允许脚本最多包括 `scripts/deploy.sh`、`scripts/backup.sh`、`scripts/restore.sh`、`scripts/health-check.sh`。
 
 远程部署前必须先完成只读检查。不得删除旧业务、覆盖未知目录、清空数据库、提交密钥、暴露数据库公网端口或恢复旧认证工作流。
 
