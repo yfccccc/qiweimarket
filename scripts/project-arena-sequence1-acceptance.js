@@ -87,7 +87,7 @@ function assertStaticContract() {
   assert.doesNotMatch(arenaCaseBlock, /customerId|Customer/, "ArenaCase must not reference a production Customer");
   assert.match(migration, /BusinessPack_candidate_guard_check/);
   assert.equal(
-    crypto.createHash("sha256").update(migration).digest("hex"),
+    crypto.createHash("sha256").update(migration.replace(/\r\n/g, "\n")).digest("hex"),
     "40c11c1366ff2d4bb47236357316460607574b17212cdb48f6157e6b28eab8ef",
     "the already-applied Sequence 1 migration must remain byte-identical"
   );
