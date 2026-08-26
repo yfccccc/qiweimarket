@@ -12,6 +12,6 @@ assert.ok(context.includes("automaticSendEnabled: false"));
 assert.ok(draft.includes("remoteCallMade: false"));
 assert.ok(draft.includes("automaticSendEnabled: false"));
 assert.ok(draft.includes("enterpriseId: identity.enterpriseId, businessPackId"), "draft customer lookup must be scoped to enterprise and BusinessPack");
-assert.ok(draft.includes("客户不存在或不属于当前 BusinessPack"), "draft route must reject cross-BusinessPack customer context");
+assert.ok(draft.includes("客户不存在或不属于当前业务包"), "draft route must reject cross-BusinessPack customer context");
 assert.doesNotMatch(adapter + context + draft, /fetch\(["']https?:\/\//);
 console.log(JSON.stringify({ wecomContextAdapter:"PASS", browserDemoMode:"PASS", jsSdkMissingGraceful:"PASS", stableContextInspection:"PASS", draftAdapter:"PASS", draftBusinessPackScope:"PASS", noRemoteProviderCall:"PASS", automaticSendDisabled:"PASS" }, null, 2));

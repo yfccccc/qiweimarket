@@ -17,7 +17,8 @@ for (const route of routes) {
     assert.ok(source.includes("resolveBattleContext(") && source.includes("resolvedCustomerId") && source.includes("resolvedBusinessPackId"), `${route} may redirect only to canonicalize a customer-bound BusinessPack context`);
   }
 }
-assert.ok(store.includes("enterpriseId: DEFAULT_ENTERPRISE_ID"));
+assert.match(store, /resolveBattleContext\(input: \{ enterpriseId: string;/, "battle context must require an explicit tenant");
+assert.match(store, /where: \{ enterpriseId, enabled: true \}/, "BusinessPack resolution must remain tenant scoped");
 assert.ok(store.includes("businessPackId"));
 assert.ok(store.includes("prisma.$transaction"));
 assert.ok(store.includes("allowedArsenal"));
