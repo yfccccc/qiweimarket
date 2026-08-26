@@ -5,7 +5,8 @@ const { PrismaClient } = require("@prisma/client");
 const { businessPackId, enterpriseId, customers, testCustomers } = require("../lib/cnas/cnas-business-assets");
 
 const root = path.resolve(__dirname, "..");
-const read = file => fs.readFileSync(path.join(root, file), "utf8");
+// Source contract assertions must be invariant to Git's platform line endings.
+const read = file => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 
 const consoleSource = read("components/battle-console.tsx");
 const storeSource = read("lib/battle-store.ts");

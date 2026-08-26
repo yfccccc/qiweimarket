@@ -7,5 +7,12 @@ node_modules
 .env.*
 !.env.example
 storage
+backups
+acceptance-artifacts
+.local-postgres
 *.log
 docs
+deployment
+release-artifacts
+*.db
+*.sqlite*
