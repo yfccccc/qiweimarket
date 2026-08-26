@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.MARKETCLAW_NEXT_DIST_DIR || ".next",
+  agentRules: false,
   reactStrictMode: true,
   turbopack: {
     root: process.cwd()
