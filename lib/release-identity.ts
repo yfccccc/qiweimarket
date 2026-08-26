@@ -6,10 +6,15 @@ export type ReleaseIdentity = {
   source: "release-artifact";
 };
 
+type ReleaseEnvironment = {
+  MARKETCLAW_BUILD_COMMIT?: string;
+  MARKETCLAW_RELEASE_TAG?: string;
+};
+
 const fullCommit = /^[0-9a-f]{40}$/;
 const releaseTag = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/;
 
-export function createReleaseIdentity(environment: NodeJS.ProcessEnv): ReleaseIdentity | null {
+export function createReleaseIdentity(environment: ReleaseEnvironment): ReleaseIdentity | null {
   const commit = environment.MARKETCLAW_BUILD_COMMIT?.trim() ?? "";
   const tag = environment.MARKETCLAW_RELEASE_TAG?.trim() ?? "";
   if (!fullCommit.test(commit) || !releaseTag.test(tag)) return null;
