@@ -6,6 +6,7 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
 const consoleSource = read("components/battle-console.tsx");
 const store = read("lib/battle-store.ts");
+const rootPage = read("app/page.tsx");
 const routes = ["advisor", "arsenal", "customer-sandbox", "action-log", "cnas-sales", "cnas"];
 
 for (const text of ["当前客户", "客户问题输入与上下文判断", "参谋分析", "简短", "标准", "详细", "人工编辑", "企业微信草稿承接", "一键复制", "资料推荐", "跟进建议", "作战记录", "历史沟通", "风险判断", "人工发送边界"]) assert.ok(consoleSource.includes(text), `missing ${text}`);
@@ -22,4 +23,7 @@ assert.match(store, /where: \{ enterpriseId, enabled: true \}/, "BusinessPack re
 assert.ok(store.includes("businessPackId"));
 assert.ok(store.includes("prisma.$transaction"));
 assert.ok(store.includes("allowedArsenal"));
-console.log(JSON.stringify({ productLoop:"PASS", legacyDeepLinks:"PASS", sharedProductCore:"PASS", businessPackIsolation:"PASS", persistenceBoundary:"PASS" }, null, 2));
+assert.ok(rootPage.includes('const requestedCustomerId = query?.customerId?.trim() || "";'), "root route must normalize an absent customerId before canonical redirect comparison");
+assert.ok(rootPage.includes("requestedCustomerId !== context.resolvedCustomerId"), "root route must compare normalized customer identity to prevent an empty-tenant redirect loop");
+assert.ok(consoleSource.includes("当前业务包暂无客户"), "empty tenants must render an explicit zero-Customer state");
+console.log(JSON.stringify({ productLoop:"PASS", legacyDeepLinks:"PASS", sharedProductCore:"PASS", businessPackIsolation:"PASS", persistenceBoundary:"PASS", emptyTenantNoRedirectLoop:"PASS" }, null, 2));
