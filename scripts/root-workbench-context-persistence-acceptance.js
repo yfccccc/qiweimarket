@@ -7,13 +7,14 @@ const root = path.resolve(__dirname, "..");
 const store = loadTypescriptModule(path.join(root, "lib", "battle-store.ts"));
 
 async function main() {
-  const customerA = await store.resolveBattleContext({ businessPackId: "bp-cnas-sample", customerId: "canary-c1" });
-  const customerB = await store.resolveBattleContext({ businessPackId: "bp-sales-sample", customerId: "lead-002" });
-  const customerBAgain = await store.resolveBattleContext({ customerId: "lead-002" });
-  const invalid = await store.resolveBattleContext({ businessPackId: "bp-sales-sample", customerId: "not-a-real-customer" });
-  const noCustomer = await store.resolveBattleContext({});
+  const enterpriseId = "enterprise-local";
+  const customerA = await store.resolveBattleContext({ enterpriseId, businessPackId: "bp-cnas-sample", customerId: "sales-lead-001" });
+  const customerB = await store.resolveBattleContext({ enterpriseId, businessPackId: "bp-sales-sample", customerId: "lead-002" });
+  const customerBAgain = await store.resolveBattleContext({ enterpriseId, customerId: "lead-002" });
+  const invalid = await store.resolveBattleContext({ enterpriseId, businessPackId: "bp-sales-sample", customerId: "not-a-real-customer" });
+  const noCustomer = await store.resolveBattleContext({ enterpriseId });
 
-  assert.equal(customerA.resolvedCustomerId, "canary-c1");
+  assert.equal(customerA.resolvedCustomerId, "sales-lead-001");
   assert.equal(customerA.resolvedBusinessPackId, "bp-sales-sample");
   assert.equal(customerA.state.currentBusinessPack.id, customerA.resolvedBusinessPackId);
   assert.ok(customerA.state.customers.some(item => item.id === customerA.resolvedCustomerId));
