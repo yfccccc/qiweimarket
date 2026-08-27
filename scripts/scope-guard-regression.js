@@ -84,6 +84,13 @@ function expectPass(label, root) {
 
 {
   const root = repository();
+  write(root, "docs/operations/MARKETCLAW_SHARED_HOST_RC9_RUNBOOK.md", "# RC9 Nginx compatibility for market.zhengmu.cn only\n");
+  git(root, "add", "docs/operations/MARKETCLAW_SHARED_HOST_RC9_RUNBOOK.md");
+  expectPass("approved RC9 shared-host runbook", root);
+}
+
+{
+  const root = repository();
   write(root, "deployment/another-site/nginx.conf", "# Nginx production entry\n");
   git(root, "add", "deployment/another-site/nginx.conf");
   expectFailure("unapproved Nginx path", root);

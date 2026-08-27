@@ -15,9 +15,9 @@ The shared profile is stored under `deployment/shared-host/`. It does not author
 - Both profiles use the same approved application image digest.
 - The shared Caddy publishes only `127.0.0.1:3210:80`, runs HTTP internally, disables automatic HTTPS, and disables its administration API.
 - The application and database have no host port mapping. Redis is not part of the release architecture.
-- Shared-host Compose contains only RC8 application and Caddy services. It joins an explicitly named existing MarketClaw database network and may not create a second writable database.
-- RC8 starts without changing the public upstream. Only after snapshot verification and the complete RC8 verification suite may the target vhost switch from RC5 `127.0.0.1:3202` to RC8 `127.0.0.1:3210`.
-- Rollback switches only that MarketClaw upstream back to RC5, validates Nginx syntax, reloads it, and preserves RC8 containers, storage, and logs.
+- Shared-host Compose contains only the approved release application and Caddy services. It joins an explicitly named existing MarketClaw database network and may not create a second writable database.
+- RC9 starts dark at `127.0.0.1:3210` without changing the public upstream. Only after snapshot verification, the complete RC9 verification suite, and an observed real WeCom encrypted POST may the target vhost switch from RC5 `127.0.0.1:3202` to RC9 `127.0.0.1:3210`.
+- Rollback switches only that MarketClaw upstream back to RC5, validates Nginx syntax, reloads it, and preserves the RC9 containers, storage, and logs.
 - No production configuration may originate from an unreviewed server-side edit. Local tests, a GitHub pull request, and Release Gate approval are mandatory.
 
 ## Monitoring and storage gates

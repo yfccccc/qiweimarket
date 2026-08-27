@@ -29,6 +29,7 @@ const sharedHostNginxExceptionFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
   "docs/operations/MARKETCLAW_SHARED_HOST_RC7_RUNBOOK.md",
   "docs/operations/MARKETCLAW_SHARED_HOST_RC8_RUNBOOK.md",
+  "docs/operations/MARKETCLAW_SHARED_HOST_RC9_RUNBOOK.md",
   "docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md",
   "deployment/shared-host/README.md",
   "deployment/shared-host/nginx/market.zhengmu.cn.conf.template",
