@@ -77,7 +77,13 @@ assert.equal(migrations.length, 9);
 run("git", ["cat-file", "-e", `${rc7Baseline}^{commit}`]);
 const protectedNames = run("git", ["diff", "--name-only", rc7Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
 const protectedUntracked = run("git", ["ls-files", "--others", "--exclude-standard", "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
-assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort(), ["app/api/health/route.ts", "proxy.ts"], "only the public health route and proxy boundary may change from RC7");
+assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort(), [
+  "app/api/health/route.ts",
+  "app/api/wecom/command/route.ts",
+  "app/api/wecom/events/route.ts",
+  "lib/wecom/callback-service-adapter.ts",
+  "proxy.ts"
+], "only the RC8 public health/proxy boundary and the reviewed RC9 WeCom protocol boundary may change from RC7");
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);

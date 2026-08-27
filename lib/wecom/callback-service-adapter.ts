@@ -2,10 +2,38 @@ import { createDecipheriv, createHash, timingSafeEqual } from "node:crypto";
 
 type WecomVerificationResult =
   | { ok: true; echo: string }
-  | { ok: false; status: "MISSING_PARAMETERS" | "INVALID_PARAMETERS" | "VERIFICATION_NOT_CONFIGURED" | "INVALID_SIGNATURE" | "INVALID_ECHO"; httpStatus: 400 | 403 | 503 };
+  | { ok: false; status: WecomCallbackError; httpStatus: WecomCallbackErrorHttpStatus };
+
+type WecomCallbackError =
+  | "MISSING_PARAMETERS"
+  | "INVALID_PARAMETERS"
+  | "VERIFICATION_NOT_CONFIGURED"
+  | "INVALID_SIGNATURE"
+  | "INVALID_CIPHERTEXT"
+  | "INVALID_MESSAGE"
+  | "INVALID_RECEIVER"
+  | "INVALID_CONTENT_TYPE"
+  | "METHOD_NOT_ALLOWED"
+  | "PAYLOAD_TOO_LARGE";
+
+type WecomCallbackErrorHttpStatus = 400 | 403 | 405 | 413 | 415 | 503;
+
+export type WecomPostVerificationResult =
+  | {
+      ok: true;
+      httpStatus: 200;
+      response: "success";
+      eventType: string;
+      businessWriteAuthorized: false;
+      duplicateSafe: true;
+    }
+  | { ok: false; status: WecomCallbackError; httpStatus: WecomCallbackErrorHttpStatus };
 
 const SIGNATURE_PATTERN = /^[a-f0-9]{40}$/i;
 const TIMESTAMP_PATTERN = /^\d{1,20}$/;
+const ENCRYPTED_PAYLOAD_PATTERN = /^[A-Za-z0-9+/=]+$/;
+const XML_CONTENT_TYPE_PATTERN = /^(application|text)\/xml(?:\s*;|$)/i;
+const MAX_CALLBACK_BODY_BYTES = 64 * 1024;
 
 function safeEqual(left: string, right: string) {
   const leftBuffer = Buffer.from(left, "utf8");
@@ -13,12 +41,13 @@ function safeEqual(left: string, right: string) {
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-function decryptEcho(echo: string, encodingAesKey: string) {
-  if (encodingAesKey.length !== 43) return null;
+function decryptPayload(encryptedPayload: string, encodingAesKey: string) {
+  if (encodingAesKey.length !== 43 || !/^[A-Za-z0-9+/]{43}$/.test(encodingAesKey)) return null;
   const key = Buffer.from(`${encodingAesKey}=`, "base64");
   if (key.length !== 32) return null;
   try {
-    const encrypted = Buffer.from(echo, "base64");
+    if (!encryptedPayload || !ENCRYPTED_PAYLOAD_PATTERN.test(encryptedPayload)) return null;
+    const encrypted = Buffer.from(encryptedPayload, "base64");
     if (!encrypted.length || encrypted.length % 16 !== 0) return null;
     const decipher = createDecipheriv("aes-256-cbc", key, key.subarray(0, 16));
     decipher.setAutoPadding(false);
@@ -33,10 +62,64 @@ function decryptEcho(echo: string, encodingAesKey: string) {
     const messageLength = content.readUInt32BE(16);
     const messageEnd = 20 + messageLength;
     if (messageEnd > content.length) return null;
-    return content.subarray(20, messageEnd).toString("utf8");
+    return {
+      message: content.subarray(20, messageEnd).toString("utf8"),
+      receiverId: content.subarray(messageEnd).toString("utf8")
+    };
   } catch {
     return null;
   }
+}
+
+function callbackConfiguration() {
+  const token = process.env.WECOM_CALLBACK_TOKEN || "";
+  const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
+  const receiverId = process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
+  if (!token || !encodingAesKey || !receiverId) return null;
+  return { token, encodingAesKey, receiverId };
+}
+
+function expectedSignature(token: string, timestamp: string, nonce: string, encryptedPayload: string) {
+  return createHash("sha1")
+    .update([token, timestamp, nonce, encryptedPayload].sort().join(""), "utf8")
+    .digest("hex");
+}
+
+function validateSignature(signature: string, timestamp: string, nonce: string, encryptedPayload: string, token: string) {
+  return safeEqual(signature.toLowerCase(), expectedSignature(token, timestamp, nonce, encryptedPayload));
+}
+
+function extractEncryptedEnvelope(body: string) {
+  const matches = [...body.matchAll(/<Encrypt>\s*(?:<!\[CDATA\[([A-Za-z0-9+/=]+)\]\]>|([A-Za-z0-9+/=]+))\s*<\/Encrypt>/g)];
+  if (matches.length !== 1) return null;
+  return matches[0][1] || matches[0][2] || null;
+}
+
+function extractEventType(message: string) {
+  const event = message.match(/<Event>\s*(?:<!\[CDATA\[([^\]]+)\]\]>|([^<]+))\s*<\/Event>/i);
+  return (event?.[1] || event?.[2] || "unknown").trim().slice(0, 128);
+}
+
+async function readBodyLimited(request: Request) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_CALLBACK_BODY_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks, total).toString("utf8");
 }
 
 export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVerificationResult {
@@ -55,20 +138,83 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVeri
   ) {
     return { ok: false, status: "INVALID_PARAMETERS", httpStatus: 400 };
   }
-  const token = process.env.WECOM_CALLBACK_TOKEN;
-  const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY;
-  if (!token || !encodingAesKey) {
+  const configuration = callbackConfiguration();
+  if (!configuration) {
     return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
   }
-  const expectedSignature = createHash("sha1")
-    .update([token, timestamp, nonce, encryptedEcho].sort().join(""), "utf8")
-    .digest("hex");
-  if (!safeEqual(signature.toLowerCase(), expectedSignature)) {
+  if (!validateSignature(signature, timestamp, nonce, encryptedEcho, configuration.token)) {
     return { ok: false, status: "INVALID_SIGNATURE", httpStatus: 403 };
   }
-  const echo = decryptEcho(encryptedEcho, encodingAesKey);
-  if (echo === null) return { ok: false, status: "INVALID_ECHO", httpStatus: 400 };
-  return { ok: true, echo };
+  const decrypted = decryptPayload(encryptedEcho, configuration.encodingAesKey);
+  if (decrypted === null) return { ok: false, status: "INVALID_CIPHERTEXT", httpStatus: 400 };
+  if (!safeEqual(decrypted.receiverId, configuration.receiverId)) {
+    return { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 };
+  }
+  return { ok: true, echo: decrypted.message };
+}
+
+export async function verifyWecomCallbackPost(request: Request): Promise<WecomPostVerificationResult> {
+  if (request.method !== "POST") {
+    return { ok: false, status: "METHOD_NOT_ALLOWED", httpStatus: 405 };
+  }
+  const contentType = request.headers.get("content-type") || "";
+  if (!XML_CONTENT_TYPE_PATTERN.test(contentType)) {
+    return { ok: false, status: "INVALID_CONTENT_TYPE", httpStatus: 415 };
+  }
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0) {
+      return { ok: false, status: "INVALID_PARAMETERS", httpStatus: 400 };
+    }
+    if (length > MAX_CALLBACK_BODY_BYTES) {
+      return { ok: false, status: "PAYLOAD_TOO_LARGE", httpStatus: 413 };
+    }
+  }
+
+  const url = new URL(request.url);
+  const signature = url.searchParams.get("msg_signature") || "";
+  const timestamp = url.searchParams.get("timestamp") || "";
+  const nonce = url.searchParams.get("nonce") || "";
+  if (!signature || !timestamp || !nonce) {
+    return { ok: false, status: "MISSING_PARAMETERS", httpStatus: 400 };
+  }
+  if (!SIGNATURE_PATTERN.test(signature) || !TIMESTAMP_PATTERN.test(timestamp) || nonce.length > 128) {
+    return { ok: false, status: "INVALID_PARAMETERS", httpStatus: 400 };
+  }
+
+  const body = await readBodyLimited(request);
+  if (body === null) {
+    return { ok: false, status: "PAYLOAD_TOO_LARGE", httpStatus: 413 };
+  }
+  const encryptedPayload = extractEncryptedEnvelope(body);
+  if (!encryptedPayload || encryptedPayload.length > MAX_CALLBACK_BODY_BYTES) {
+    return { ok: false, status: "INVALID_MESSAGE", httpStatus: 400 };
+  }
+
+  const configuration = callbackConfiguration();
+  if (!configuration) {
+    return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
+  }
+  if (!validateSignature(signature, timestamp, nonce, encryptedPayload, configuration.token)) {
+    return { ok: false, status: "INVALID_SIGNATURE", httpStatus: 403 };
+  }
+  const decrypted = decryptPayload(encryptedPayload, configuration.encodingAesKey);
+  if (!decrypted) return { ok: false, status: "INVALID_CIPHERTEXT", httpStatus: 400 };
+  if (!safeEqual(decrypted.receiverId, configuration.receiverId)) {
+    return { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 };
+  }
+  if (!/^\s*<xml(?:\s|>)[\s\S]*<\/xml>\s*$/i.test(decrypted.message)) {
+    return { ok: false, status: "INVALID_MESSAGE", httpStatus: 400 };
+  }
+  return {
+    ok: true,
+    httpStatus: 200,
+    response: "success",
+    eventType: extractEventType(decrypted.message),
+    businessWriteAuthorized: false,
+    duplicateSafe: true
+  };
 }
 
 export function prepareWecomEventCallback() {
