@@ -46,7 +46,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc10
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc11
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -123,6 +123,8 @@ jobs:
         run: npm run test:scope-guard
       - name: Verify RC9 WeCom callback protocol security
         run: npm run test:rc9-wecom-security
+      - name: Verify RC11 API state tenant HTTP contract
+        run: npm run test:rc11-api-state-tenant
 
   prisma-validate:
     name: prisma validate

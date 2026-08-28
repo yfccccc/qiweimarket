@@ -82,6 +82,7 @@ assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort()
   "app/api/admin/route.ts",
   "app/api/channel/wecom-context/route.ts",
   "app/api/customers/route.ts",
+  "app/api/state/route.ts",
   "app/customers/new/page.tsx",
   "app/globals.css",
   "app/login/page.tsx",
@@ -97,7 +98,7 @@ assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort()
   "lib/types.ts",
   "prisma/migrations/20260828090000_minimum_tenant_entry_flow/migration.sql",
   "prisma/schema.prisma"
-], "only the reviewed RC10 minimum-usability change set may differ from RC9");
+], "only the reviewed RC10 minimum-usability and RC11 API state contract changes may differ from RC9");
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);

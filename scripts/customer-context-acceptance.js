@@ -45,8 +45,10 @@ function sourceContracts() {
 
   for (const route of ["advisor", "customer-sandbox", "arsenal", "action-log"]) {
     const source = read(`app/wecom-sidebar/${route}/page.tsx`);
-    assert.match(source, /contextFailure=\{context\.failure\}/);
-    assert.match(source, /!context\.failure && context\.resolvedCustomerId/);
+    assert.match(source, /const renderedFailure = safeContextUnavailable \? "invalid_business_pack" : context\.failure/);
+    assert.match(source, /contextFailure=\{renderedFailure\}/);
+    assert.match(source, /!safeContextUnavailable && context\.failure.*context=unavailable/);
+    assert.match(source, /!safeContextUnavailable && !context\.failure && context\.resolvedCustomerId/);
     assert.match(source, /autoSelectSingleCustomer: false/);
     assert.match(source, /autoSelectSingleCustomer=\{false\}/);
   }
@@ -57,7 +59,7 @@ function sourceContracts() {
   assert.match(consoleSource, /系统不会替你猜选客户/);
   assert.match(consoleSource, /企业资料库还是空的/);
   assert.match(consoleSource, /next\.businessPackId !== packId/);
-  assert.match(read("app/page.tsx"), /contextFailure=\{context\.failure\}/);
+  assert.match(read("app/page.tsx"), /contextFailure=\{renderedFailure\}/);
   assert.match(customerRoute, /requireApplicationIdentity/);
   assert.match(customerRoute, /resolveOrCreateDefaultBusinessPackId/);
   assert.doesNotMatch(read("app/customers/new/page.tsx"), /businessPackId.*name=|customerId.*name=/);

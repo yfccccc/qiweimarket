@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getBattleState } from "@/lib/battle-store";
+import { randomUUID } from "node:crypto";
+import { BusinessPackUnavailableError, getBattleState } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
 
 export const dynamic = "force-dynamic";
@@ -7,5 +8,27 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const identity = await requireApplicationIdentity();
   const url = new URL(request.url);
-  return NextResponse.json(await getBattleState(identity.enterpriseId, url.searchParams.get("businessPackId") ?? undefined));
+  try {
+    return NextResponse.json(await getBattleState(identity.enterpriseId, url.searchParams.get("businessPackId") ?? undefined));
+  } catch (error) {
+    if (error instanceof BusinessPackUnavailableError) {
+      return NextResponse.json({
+        error: {
+          code: "RESOURCE_NOT_FOUND",
+          message: "请求的资源不可用"
+        }
+      }, { status: 404 });
+    }
+    const correlationId = randomUUID();
+    console.error("api_state_internal_error", {
+      correlationId,
+      errorName: error instanceof Error ? error.name : "UnknownError"
+    });
+    return NextResponse.json({
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "服务暂时不可用"
+      }
+    }, { status: 500 });
+  }
 }
