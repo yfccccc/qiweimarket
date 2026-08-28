@@ -58,6 +58,7 @@ jobs:
       - run: npm run test:rc5-fresh-holdout
       - run: npm run test:fixture-isolation
       - run: npm run test:rc9-wecom-security
+      - run: npm run test:rc11-api-state-tenant
       - run: npm run test:production-llm-provider-contract
       - run: npm run test:v3-provider-faults
       - run: npm run test:v3-runtime-reference-leak
@@ -65,10 +66,10 @@ jobs:
       - run: npm run build
         env:
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc10
+          MARKETCLAW_RELEASE_TAG: v1.0.0-rc11
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc10 --tag marketclaw-v1:${{ github.sha }} .
-      - name: Verify RC10 shared Compose auth and existing-database integration
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc11 --tag marketclaw-v1:${{ github.sha }} .
+      - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
         env:
           POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
@@ -85,7 +86,7 @@ jobs:
           MARKETCLAW_ENV_FILE=$env_file
           MARKETCLAW_IMAGE=marketclaw-v1:${{ github.sha }}
           MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
-          MARKETCLAW_RELEASE_ID=v1.0.0-rc10-gate
+          MARKETCLAW_RELEASE_ID=v1.0.0-rc11-gate
           MARKETCLAW_SHARED_DATABASE_NETWORK=$network
           MARKETCLAW_SHARED_DATABASE_HOST=postgres
           MARKETCLAW_SHARED_DATABASE_CONTAINER=$POSTGRES_CONTAINER_ID
@@ -122,5 +123,5 @@ jobs:
           node -e 'require("node:fs").writeFileSync(process.argv[1],JSON.stringify({email:"rc8-admin@example.invalid",password:process.argv[2]}),{mode:0o600})' "$RUNNER_TEMP/rc8-login.json" "$password"
           test "$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/rc8-login.json" http://127.0.0.1:3210/api/auth/login)" = 200
           authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
-          grep -Fq '"releaseTag":"v1.0.0-rc10"' <<< "$authenticated_build_info"
+          grep -Fq '"releaseTag":"v1.0.0-rc11"' <<< "$authenticated_build_info"
           grep -Fq '"commit":"${{ github.sha }}"' <<< "$authenticated_build_info"

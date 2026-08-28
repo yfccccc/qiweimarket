@@ -1,0 +1,12 @@
+{
+  "base_commit": "31e87f049ca80a075d85c2701935caacb9f8946b",
+  "test_command": "npm run test:rc11-api-state-tenant",
+  "pre_fix_exit_code": 1,
+  "pre_fix_failure": "BusinessPack domain error escaped the API boundary",
+  "rc10_isolated_cross_tenant_status": 500,
+  "rc10_isolated_nonexistent_status": 500,
+  "rc10_response_content_type": "",
+  "rc10_response_body_length": 0,
+  "source_evidence": "rc10-tenant-isolation-http-gate-diagnosis/20260829T0015CST/isolated-runtime-result.json",
+  "secrets_in_evidence": false
+}

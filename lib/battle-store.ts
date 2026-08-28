@@ -100,6 +100,15 @@ export function productionDisplayName(value: string, fallback: string) {
   return placeholderPattern.test(value) ? fallback : value;
 }
 
+export class BusinessPackUnavailableError extends Error {
+  readonly code = "BUSINESS_PACK_UNAVAILABLE";
+
+  constructor() {
+    super("BusinessPack 不存在或不可访问");
+    this.name = "BusinessPackUnavailableError";
+  }
+}
+
 function generatedDefaultBusinessPackId(enterpriseId: string) {
   return `bp-${createHash("sha256").update(enterpriseId).digest("hex").slice(0, 16)}-default`;
 }
@@ -131,7 +140,7 @@ async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   if (!enabled.length) return resolveOrCreateDefaultBusinessPackId(enterpriseId);
   if (requested) {
     if (enabled.some(item => item.id === requested)) return requested;
-    throw new Error("BusinessPack 不存在或不可访问");
+    throw new BusinessPackUnavailableError();
   }
   if (enabled.some(item => item.id === DEFAULT_BUSINESS_PACK_ID)) return DEFAULT_BUSINESS_PACK_ID;
   if (enabled.some(item => item.id === FALLBACK_BUSINESS_PACK_ID)) return FALLBACK_BUSINESS_PACK_ID;
