@@ -7,7 +7,7 @@ const { transform, INLINE, NAMED, EXPECTED_LOCATIONS } = require("../deployment/
 
 const root = path.resolve(__dirname, "..");
 const profile = path.join(root, "deployment", "shared-host");
-const rc7Baseline = "67a355d59d4652e7325958bf20b071c624af6bc4";
+const rc9Baseline = "v1.0.0-rc9";
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const count = (text, needle) => text.split(needle).length - 1;
 function run(command, args, options = {}) {
@@ -73,17 +73,31 @@ assert.match(read("deployment/shared-host/tools/pm2-expected-services.js"), /cla
 assert.doesNotMatch(read("deployment/shared-host/tools/pm2-expected-services.js"), /maxia-market/);
 
 const migrations = fs.readdirSync(path.join(root, "prisma", "migrations"), { withFileTypes: true }).filter((entry) => entry.isDirectory() && fs.existsSync(path.join(root, "prisma", "migrations", entry.name, "migration.sql")));
-assert.equal(migrations.length, 9);
-run("git", ["cat-file", "-e", `${rc7Baseline}^{commit}`]);
-const protectedNames = run("git", ["diff", "--name-only", rc7Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
+assert.equal(migrations.length, 10, "RC10 must contain exactly the reviewed ten migrations");
+run("git", ["cat-file", "-e", `${rc9Baseline}^{commit}`]);
+const protectedNames = run("git", ["diff", "--name-only", rc9Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
 const protectedUntracked = run("git", ["ls-files", "--others", "--exclude-standard", "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
 assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort(), [
-  "app/api/health/route.ts",
-  "app/api/wecom/command/route.ts",
-  "app/api/wecom/events/route.ts",
-  "lib/wecom/callback-service-adapter.ts",
-  "proxy.ts"
-], "only the RC8 public health/proxy boundary and the reviewed RC9 WeCom protocol boundary may change from RC7");
+  "app/admin/page.tsx",
+  "app/api/admin/route.ts",
+  "app/api/channel/wecom-context/route.ts",
+  "app/api/customers/route.ts",
+  "app/customers/new/page.tsx",
+  "app/globals.css",
+  "app/login/page.tsx",
+  "app/page.tsx",
+  "app/wecom-sidebar/action-log/page.tsx",
+  "app/wecom-sidebar/advisor/page.tsx",
+  "app/wecom-sidebar/arsenal/page.tsx",
+  "app/wecom-sidebar/customer-sandbox/page.tsx",
+  "components/battle-console.tsx",
+  "components/session-actions.tsx",
+  "components/wecom-channel-adapter.tsx",
+  "lib/battle-store.ts",
+  "lib/types.ts",
+  "prisma/migrations/20260828090000_minimum_tenant_entry_flow/migration.sql",
+  "prisma/schema.prisma"
+], "only the reviewed RC10 minimum-usability change set may differ from RC9");
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);
@@ -121,4 +135,4 @@ for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["sn
   assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env }), /dryRun=true/);
 }
 
-console.log("rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=9 protectedDiff=true");
+console.log("rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=10 protectedDiff=true rc10Baseline=v1.0.0-rc9");
