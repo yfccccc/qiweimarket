@@ -8,7 +8,7 @@ async function choose(identity: "test-sales" | "test-admin") {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ identity })
   });
-  window.location.href = identity === "test-admin" ? "/admin" : "/";
+  window.location.href = "/";
 }
 
 async function clearSession() {
@@ -48,8 +48,8 @@ export default function LoginPage() {
       setError(response?.status === 503 ? "认证配置尚未完成，请联系管理员。" : "邮箱或密码不正确。" );
       return;
     }
-    const result = await response.json().catch(() => null);
-    window.location.href = result?.role === "admin" ? "/admin" : redirectTarget();
+    await response.json().catch(() => null);
+    window.location.href = redirectTarget();
   }
 
   return <main className="shell auth-shell">

@@ -10,6 +10,10 @@ export async function GET(request: Request) {
   const customerId = url.searchParams.get("customerId") || "";
   const externalUserId = url.searchParams.get("externalUserId") || "";
   const chatId = url.searchParams.get("chatId") || "";
-  const customer = customerId ? await prisma.customer.findFirst({ where: { id: customerId, enterpriseId: identity.enterpriseId } }) : null;
+  const customer = externalUserId
+    ? await prisma.customer.findFirst({ where: { enterpriseId: identity.enterpriseId, wecomExternalUserId: externalUserId } })
+    : customerId
+      ? await prisma.customer.findFirst({ where: { id: customerId, enterpriseId: identity.enterpriseId } })
+      : null;
   return NextResponse.json({ mode: externalUserId || chatId ? "WECOM_CONTEXT_DETECTED" : "WECOM_BROWSER_DEMO_MODE", enterpriseId: identity.enterpriseId, customerId: customer?.id || "", customerName: customer?.name || "", externalUserIdPresent: Boolean(externalUserId), chatIdPresent: Boolean(chatId), automaticSendEnabled: false });
 }

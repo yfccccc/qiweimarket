@@ -27,17 +27,17 @@ async function main() {
   );
 
   assert.equal(invalid.requestedCustomerValid, false);
+  assert.equal(invalid.failure, "invalid_customer");
   assert.equal(invalid.resolvedBusinessPackId, "bp-sales-sample");
-  assert.ok(invalid.resolvedCustomerId);
-  assert.ok(invalid.state.customers.some(item => item.id === invalid.resolvedCustomerId));
+  assert.equal(invalid.resolvedCustomerId, "");
   assert.equal(noCustomer.requestedCustomerValid, false);
-  assert.ok(noCustomer.resolvedCustomerId);
+  assert.equal(noCustomer.resolvedCustomerId, "");
   assert.equal(noCustomer.state.currentBusinessPack.id, noCustomer.resolvedBusinessPackId);
 
   const battleConsoleSource = fs.readFileSync(path.join(root, "components", "battle-console.tsx"), "utf8");
   assert.match(battleConsoleSource, /params\.set\("businessPackId", nextBusinessPackId\)/);
   assert.match(battleConsoleSource, /syncContextToUrl\(packId, next\.id\)/);
-  assert.match(battleConsoleSource, /syncContextToUrl\(next\.currentBusinessPack\.id, next\.customers\[0\]\.id\)/);
+  assert.match(battleConsoleSource, /nextPackCustomers\.length === 1/);
 
   const alignment = context => ({
     urlCustomerId: context.resolvedCustomerId,
@@ -53,8 +53,8 @@ async function main() {
     status: "WORKBENCH_CONTEXT_INTEGRITY_PASS",
     customerA: alignment(customerA),
     customerB: alignment(customerB),
-    invalidFallback: alignment(invalid),
-    noCustomerFallback: alignment(noCustomer),
+    invalidFallback: "REJECTED_WITHOUT_FALLBACK",
+    noCustomerFallback: "CUSTOMER_SELECTION_REQUIRED",
     rapidSwitchAtoB: "PASS",
     staleCustomerAOverwriteCount: 0,
     crossCustomerLeakCount: 0,

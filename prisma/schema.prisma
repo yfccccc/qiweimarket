@@ -66,6 +66,7 @@ model Customer {
   id                String         @id @default(cuid())
   enterpriseId      String
   businessPackId    String
+  wecomExternalUserId String?
   name              String
   contact           String
   stage             String
@@ -82,6 +83,7 @@ model Customer {
   businessPack      BusinessPack   @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([id, businessPackId])
+  @@unique([enterpriseId, wecomExternalUserId])
   @@index([businessPackId, enterpriseId])
 }
 

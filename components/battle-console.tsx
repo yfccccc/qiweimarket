@@ -370,19 +370,21 @@ function actionLogResumePoint(customer: Customer, records: BattleRecord[], arsen
   return `${customer.obstacle} ${materialText}下一步从「${latest.nextAction || customer.nextAction}」继续。`;
 }
 
-export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null }) {
+type ContextFailure = "invalid_customer" | "invalid_business_pack" | "customer_business_pack_mismatch" | null;
+
+export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const requestedInitialCustomerId = initialCustomerId?.trim() || "";
-  const requiresTrustedCustomerContext = advisorFocus || arsenalFocus || customerSandboxFocus || actionLogFocus;
-  const missingCustomerContext = requiresTrustedCustomerContext && !requestedInitialCustomerId;
+  const requiresTrustedCustomerContext = advisorFocus || customerSandboxFocus || actionLogFocus;
+  const missingCustomerContext = requiresTrustedCustomerContext && !requestedInitialCustomerId && initialState.customers.length > 0;
   const initialCustomer = requestedInitialCustomerId
     ? initialState.customers.find(item => item.id === requestedInitialCustomerId)
-    : requiresTrustedCustomerContext
-      ? undefined
-      : initialState.customers[0];
-  const explicitInvalidCustomer = Boolean(requestedInitialCustomerId && !initialCustomer);
+    : autoSelectSingleCustomer && initialState.customers.length === 1
+      ? initialState.customers[0]
+      : undefined;
+  const explicitInvalidCustomer = Boolean(contextFailure || (requestedInitialCustomerId && !initialCustomer));
   const [state, setState] = useState(initialState);
   const [packId, setPackId] = useState(initialState.currentBusinessPack.id);
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
@@ -416,7 +418,22 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
   const customer = explicitInvalidCustomer || missingCustomerContext
     ? undefined
-    : state.customers.find(item => item.id === customerId) ?? (!requiresTrustedCustomerContext && !requestedInitialCustomerId ? state.customers[0] : undefined);
+    : state.customers.find(item => item.id === customerId) ?? (arsenalFocus ? {
+        id: "",
+        businessPackId: packId,
+        name: "企业全部资料",
+        contact: "",
+        enterprise: state.enterprise.name,
+        stage: "new" as const,
+        coreNeed: "",
+        obstacle: "",
+        stakeholderRead: "",
+        lastCommunication: "",
+        risk: "",
+        opportunity: "",
+        nextAction: "",
+        nextFollowUpAt: ""
+      } : undefined);
   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
   const recommendedMaterials = useMemo(() => {
     const ids = analysis?.recommendedArsenalIds ?? [];
@@ -428,7 +445,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   }, [analysis, state.arsenal]);
   const arsenalWeapons = useMemo(() => {
     const query = arsenalQuery.trim().toLowerCase();
-    return state.arsenal
+    const customerRank = customer?.id ? recommendedCustomerWeapons(customer, state.arsenal).map(item => item.id) : [];
+    return [...state.arsenal]
+      .sort((left, right) => {
+        const leftRank = customerRank.indexOf(left.id);
+        const rightRank = customerRank.indexOf(right.id);
+        return (leftRank < 0 ? Number.MAX_SAFE_INTEGER : leftRank) - (rightRank < 0 ? Number.MAX_SAFE_INTEGER : rightRank);
+      })
       .map(item => ({
         item,
         scenario: weaponScenario(item),
@@ -445,7 +468,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         const searchable = `${entry.displayName} ${entry.item.title} ${entry.item.category} ${entry.item.description} ${entry.item.script} ${entry.scenario} ${entry.useCase} ${entry.useMoment} ${entry.problemSolved} ${entry.howToUse} ${entry.problemKeywords.join(" ")}`.toLowerCase();
         return searchable.includes(query);
       });
-  }, [arsenalQuery, arsenalScenario, state.arsenal]);
+  }, [arsenalQuery, arsenalScenario, customer, state.arsenal]);
   const usedArsenalIds = useMemo(() => new Set(state.records.flatMap(record => record.arsenalIds)), [state.records]);
   const sandboxWeapons = useMemo(() => customer ? recommendedCustomerWeapons(customer, state.arsenal) : [], [customer, state.arsenal]);
   const sandboxActions = useMemo(() => customer ? customerNextActions(customer, sandboxWeapons) : [], [customer, sandboxWeapons]);
@@ -526,6 +549,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   function selectCustomer(id: string) {
     const next = state.customers.find(item => item.id === id);
     if (next) {
+      if (next.businessPackId !== packId) {
+        router.push(hrefWithCustomer(pathname, next.id, next.businessPackId));
+        return;
+      }
       resetForCustomer(next);
       syncContextToUrl(packId, next.id);
     }
@@ -545,9 +572,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setState(next);
       setPackId(next.currentBusinessPack.id);
       activeBusinessPackIdRef.current = next.currentBusinessPack.id;
-      if (next.customers[0]) {
-        resetForCustomer(next.customers[0]);
-        syncContextToUrl(next.currentBusinessPack.id, next.customers[0].id);
+      const nextPackCustomers = next.customers.filter(item => item.businessPackId === next.currentBusinessPack.id);
+      if (nextPackCustomers.length === 1) {
+        resetForCustomer(nextPackCustomers[0]);
+        syncContextToUrl(next.currentBusinessPack.id, nextPackCustomers[0].id);
       }
     } catch (reason) {
       if (requestIsCurrent()) {
@@ -740,8 +768,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   function renderCustomerContextNav(hideIdentity = false, allowCustomerSwitch = false) {
     return <nav className="customer-context-nav" aria-label="客户作战模块导航" data-current-customer-id={customer?.id || ""}>
       {!hideIdentity ? <div className="customer-context-identity">
-        <div><small>当前客户</small><strong>{customer?.name}</strong></div>
-        {allowCustomerSwitch && customer ? <label className="customer-context-switch"><span>切换客户</span><select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label> : null}
+        <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : "企业全部资料"}</strong></div>
+        {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
       </div> : null}
       <div className="customer-context-links">
         <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>参谋部</a>
@@ -752,17 +780,30 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     </nav>;
   }
 
-  if (explicitInvalidCustomer || missingCustomerContext) {
-    return <main className="shell"><section className="empty-state" data-testid={missingCustomerContext ? "missing-customer-context" : "invalid-customer-context"}>
-      <h1>无法确认当前客户</h1>
-      <p>{missingCustomerContext ? "当前入口尚未绑定可信客户，系统不会自动选择其他客户或加载其业务信息。请选择客户后继续。" : "当前链接中的客户不存在或不属于这个业务包，系统不会自动切换到其他客户。请选择有效客户后继续。"}</p>
-      {state.customers.length ? <label className="customer-context-switch"><span>选择客户</span><select value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label> : null}
+  if (explicitInvalidCustomer) {
+    return <main className="shell"><section className="empty-state" data-testid="invalid-customer-context">
+      <p className="eyebrow">安全上下文检查</p>
+      <h1>这个客户入口无法使用</h1>
+      <p>链接中的客户或业务范围不匹配。系统没有加载该链接指向的数据，也不会自动选择其他客户。</p>
+      <a className="secondary-action" href={pathname}>返回客户选择</a>
     </section></main>;
   }
 
-  if (!customer) {
-    return <main className="shell"><section className="empty-state"><h1>当前业务包暂无客户</h1><p>请先选择已有业务包，或联系管理员完成试点客户开通。</p></section></main>;
+  if (!customer && !arsenalFocus) {
+    const hasCustomers = state.customers.length > 0;
+    return <main className="shell customer-entry-shell" data-testid={hasCustomers ? "customer-selection" : "zero-customer-state"}>
+      {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
+      <section className="empty-state customer-entry-state">
+        <p className="eyebrow">MarketClaw 客户作战台</p>
+        <h1>{hasCustomers ? "选择本次要推进的客户" : "还没有客户，也可以从这里开始"}</h1>
+        <p>{hasCustomers ? "系统不会替你猜选客户。选择后将进入该客户的沙盘、参谋与作战记录。" : "空数据是正常状态。你可以添加第一位客户，也可以等待客户从企业微信进入。"}</p>
+        {hasCustomers ? <label className="customer-context-switch customer-entry-picker"><span>客户</span><select value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty-state-actions"><a className="primary-action" href="/customers/new">添加第一个客户</a><a className="secondary-action" href="/wecom-sidebar/customer-sandbox">等待企微客户进入</a></div>}
+        <small>客户信息只在当前企业内可见；系统不会自动发送客户消息。</small>
+      </section>
+    </main>;
   }
+
+  if (!customer) return null;
 
   if (actionLogFocus) {
     return <main className="shell action-log-focus-shell" data-business-pack-id={packId} data-channel={channel}>
@@ -890,11 +931,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     return <main className="shell arsenal-focus-shell" data-business-pack-id={packId} data-channel={channel}>
       <SidebarWorkbenchHeader eyebrow="MarketClaw 武器库" title="现在用什么资料最合适？" description="按客户问题找到资料，确认用途后再人工使用。" />
 
-      {renderCustomerContextNav()}
+      {renderCustomerContextNav(false, true)}
 
       <section className="arsenal-focus-main">
         <section className="work-section arsenal-discovery-section">
-          <div className="section-heading"><small>查找资料</small><h2>客户现在卡在什么问题？</h2></div>
+          <div className="section-heading"><small>{customer.id ? `当前客户：${customer.name}` : "企业资料库"}</small><h2>{customer.id ? "优先查看与当前客户匹配的资料" : "查找当前企业的有效资料"}</h2></div>
           <input
             value={arsenalQuery}
             onChange={event => setArsenalQuery(event.target.value)}
@@ -952,7 +993,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 </div>
               </article>;
             })}
-          </div> : <p className="empty-hint">换个客户问题或场景试试，例如“价格贵”“品质”“交付”“急单”“案例”“客户不信任”。</p>}
+          </div> : <div className="empty-hint"><strong>企业资料库还是空的</strong><p>管理员添加第一份资料后会显示在这里。资料不依赖客户上下文，也不会被自动发送。</p></div>}
         </section>
 
         <details className="arsenal-bridge-section">

@@ -7,7 +7,7 @@ type ChannelState = { mode: "WECOM_ACTIVE" | "WECOM_BROWSER_DEMO_MODE" | "WECOM_
 declare global { interface Window { wx?: { invoke: (name: string) => Promise<Record<string, unknown>> } } }
 
 export function WeComChannelAdapter({ onCustomer }: { onCustomer: (customerId: string) => void }) {
-  const [state, setState] = useState<ChannelState>({ mode: "WECOM_BROWSER_DEMO_MODE", customerId: "", customerName: "等待人工选择演示客户" });
+  const [state, setState] = useState<ChannelState>({ mode: "WECOM_BROWSER_DEMO_MODE", customerId: "", customerName: "等待选择客户" });
   const onCustomerRef = useRef(onCustomer);
 
   useEffect(() => {
@@ -36,8 +36,9 @@ export function WeComChannelAdapter({ onCustomer }: { onCustomer: (customerId: s
   }, []);
 
   return <div className={`channel-banner ${state.mode.toLowerCase()}`} data-channel-mode={state.mode}>
-    <strong>{state.mode === "WECOM_ACTIVE" ? "企业微信客户会话" : state.mode === "WECOM_CONFIG_MISSING" ? "企业微信配置未完成" : "普通浏览器演示模式"}</strong>
-    <span>{state.customerId ? `已识别：${state.customerName}` : "请在左侧人工选择客户；不会伪造企业微信上下文。"}</span>
-    {state.externalUserId ? <small>externalUserId 已识别，未向远端发送消息</small> : null}
+    <strong>{state.mode === "WECOM_ACTIVE" ? "企业微信客户会话" : state.mode === "WECOM_CONFIG_MISSING" ? "企业微信配置未完成" : "普通浏览器模式"}</strong>
+    <span>{state.customerId ? `已识别：${state.customerName}` : state.mode === "WECOM_BROWSER_DEMO_MODE" ? "请在页面内选择本次要推进的客户。" : "尚未匹配当前企微客户，可选择已有客户或添加当前客户。"}</span>
+    {state.mode === "WECOM_ACTIVE" && !state.customerId && state.externalUserId ? <a href="/customers/new?source=wecom">添加当前企微客户</a> : null}
+    {state.externalUserId ? <small>已读取企微客户上下文，不会自动发送消息</small> : null}
   </div>;
 }
