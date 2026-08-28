@@ -31,7 +31,9 @@ async function main() {
     const token = await sessionModule.createMarketClawSession("release-gate@example.invalid", now);
     const verified = await sessionModule.verifyMarketClawSession(token, now + 1000);
     assert.equal(verified.email, "release-gate@example.invalid");
-    assert.equal(await sessionModule.verifyMarketClawSession(`${token.slice(0, -1)}x`, now + 1000), null);
+    const [payload, signature] = token.split(".");
+    const tamperedPayload = `${payload[0] === "A" ? "B" : "A"}${payload.slice(1)}`;
+    assert.equal(await sessionModule.verifyMarketClawSession(`${tamperedPayload}.${signature}`, now + 1000), null);
     assert.equal(await sessionModule.verifyMarketClawSession(token, now + sessionModule.MARKETCLAW_SESSION_MAX_AGE_SECONDS * 1000 + 1), null);
     assert.equal(await credentialModule.verifyProductionCredentials("release-gate@example.invalid", syntheticPassword), "release-gate@example.invalid");
     assert.equal(await credentialModule.verifyProductionCredentials("release-gate@example.invalid", "incorrect"), null);
