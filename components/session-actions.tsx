@@ -23,6 +23,8 @@ export function SessionActions() {
   }
 
   return <aside className="session-actions" aria-label="当前会话">
+    <a href="/">工作台</a>
+    <a href="/admin">管理</a>
     <button type="button" onClick={() => void logout()} disabled={submitting}>{submitting ? "正在退出…" : "退出登录"}</button>
     {error ? <span role="alert">{error}</span> : null}
   </aside>;

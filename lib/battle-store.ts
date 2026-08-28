@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { createHash } from "node:crypto";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { V3_SAFE_UNAVAILABLE_MESSAGE, runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
 import { fastSalesResponseMode, prepareFastSalesContract, runFastSalesRuntime } from "@/lib/ai/fast-sales-runtime";
@@ -77,8 +78,9 @@ function customerStageDisplayName(stage: Customer["stage"]) {
 function toCustomer(item: CustomerRow): Customer {
   return {
     id: item.id,
-    name: item.name,
-    contact: item.contact,
+    businessPackId: item.businessPackId,
+    name: productionDisplayName(item.name, "未命名客户"),
+    contact: productionDisplayName(item.contact, "联系人待补充"),
     enterprise: "",
     stage: normalizeStage(item.stage),
     coreNeed: item.coreNeed,
@@ -92,12 +94,41 @@ function toCustomer(item: CustomerRow): Customer {
   };
 }
 
+const placeholderPattern = /TEST_ONLY|WAITING_FOR_BUSINESS_CONFIRMATION|INITIALIZING|Bootstrap|Acceptance|example\.invalid/i;
+
+export function productionDisplayName(value: string, fallback: string) {
+  return placeholderPattern.test(value) ? fallback : value;
+}
+
+function generatedDefaultBusinessPackId(enterpriseId: string) {
+  return `bp-${createHash("sha256").update(enterpriseId).digest("hex").slice(0, 16)}-default`;
+}
+
+export async function resolveOrCreateDefaultBusinessPackId(enterpriseId: string) {
+  const existing = await prisma.businessPack.findFirst({
+    where: { enterpriseId, enabled: true },
+    orderBy: { id: "asc" },
+    select: { id: true }
+  });
+  if (existing) return existing.id;
+  const id = generatedDefaultBusinessPackId(enterpriseId);
+  const occupied = await prisma.businessPack.findUnique({ where: { id }, select: { enterpriseId: true } });
+  if (occupied && occupied.enterpriseId !== enterpriseId) throw new Error("默认业务包标识冲突");
+  const created = await prisma.businessPack.upsert({
+    where: { id },
+    update: { enabled: true },
+    create: { id, enterpriseId, name: "企业基础资料", enabled: true },
+    select: { id: true }
+  });
+  return created.id;
+}
+
 async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   const enabled = await prisma.businessPack.findMany({
     where: { enterpriseId, enabled: true },
     orderBy: { id: "asc" }
   });
-  if (!enabled.length) throw new Error("没有可用 BusinessPack");
+  if (!enabled.length) return resolveOrCreateDefaultBusinessPackId(enterpriseId);
   if (requested) {
     if (enabled.some(item => item.id === requested)) return requested;
     throw new Error("BusinessPack 不存在或不可访问");
@@ -107,22 +138,22 @@ async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   return enabled[0].id;
 }
 
-export async function getBattleState(enterpriseId: string, requested?: string): Promise<BattleState> {
+export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
   const businessPackId = await resolveBusinessPackId(enterpriseId, requested);
   const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
-    prisma.customer.findMany({ where: { enterpriseId, businessPackId }, orderBy: { name: "asc" } }),
-    prisma.arsenalItem.findMany({ where: { enterpriseId, businessPackId, status: "published" }, orderBy: { title: "asc" } }),
+    prisma.customer.findMany({ where: { enterpriseId }, orderBy: { name: "asc" } }),
+    prisma.arsenalItem.findMany({ where: options.enterpriseArsenal ? { enterpriseId, status: "published" } : { enterpriseId, businessPackId, status: "published" }, orderBy: { title: "asc" } }),
     prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
   ]);
   return {
-    enterprise: { id: enterprise.id, name: enterprise.name },
-    businessPacks: businessPacks.map(item => ({ id: item.id, name: item.name, enabled: item.enabled })),
-    currentBusinessPack: { id: currentBusinessPack.id, name: currentBusinessPack.name, enabled: currentBusinessPack.enabled },
+    enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },
+    businessPacks: businessPacks.map(item => ({ id: item.id, name: productionDisplayName(item.name, "基础业务包"), enabled: item.enabled })),
+    currentBusinessPack: { id: currentBusinessPack.id, name: productionDisplayName(currentBusinessPack.name, "基础业务包"), enabled: currentBusinessPack.enabled },
     customers: customers.map(toCustomer),
-    arsenal: arsenal.map(item => ({ id: item.id, title: item.title, category: item.category, description: item.description, script: item.script, stage: normalizeStage(item.category) })),
+    arsenal: arsenal.map(item => ({ id: item.id, title: productionDisplayName(item.title, "企业资料"), category: item.category, description: item.description, script: item.script, stage: normalizeStage(item.category) })),
     records: records.map(item => ({
       id: item.id,
       customerId: item.customerId,
@@ -566,10 +597,16 @@ export type ResolvedBattleContext = {
   resolvedCustomerId: string;
   resolvedBusinessPackId: string;
   requestedCustomerValid: boolean;
+  requestedBusinessPackValid: boolean;
+  failure: "invalid_customer" | "invalid_business_pack" | "customer_business_pack_mismatch" | null;
 };
 
-export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string }): Promise<ResolvedBattleContext> {
+export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string; enterpriseArsenal?: boolean; autoSelectSingleCustomer?: boolean }): Promise<ResolvedBattleContext> {
   const requestedCustomerId = input.customerId?.trim() || "";
+  const requestedBusinessPackId = input.businessPackId?.trim() || "";
+  const requestedBusinessPack = requestedBusinessPackId
+    ? await prisma.businessPack.findFirst({ where: { id: requestedBusinessPackId, enterpriseId: input.enterpriseId, enabled: true }, select: { id: true } })
+    : null;
   const requestedCustomer = requestedCustomerId
     ? await prisma.customer.findFirst({
         where: {
@@ -580,14 +617,25 @@ export async function resolveBattleContext(input: { enterpriseId: string; busine
         select: { id: true, businessPackId: true }
       })
     : null;
-  const resolvedBusinessPackId = requestedCustomer?.businessPackId ?? await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
-  const state = await getBattleState(input.enterpriseId, resolvedBusinessPackId);
-  const resolvedCustomerId = requestedCustomer?.id ?? state.customers[0]?.id ?? "";
+  const failure = requestedBusinessPackId && !requestedBusinessPack
+    ? "invalid_business_pack" as const
+    : requestedCustomerId && !requestedCustomer
+      ? "invalid_customer" as const
+      : requestedCustomer && requestedBusinessPack && requestedCustomer.businessPackId !== requestedBusinessPack.id
+        ? "customer_business_pack_mismatch" as const
+        : null;
+  const resolvedBusinessPackId = failure === "customer_business_pack_mismatch"
+    ? requestedBusinessPack!.id
+    : requestedCustomer?.businessPackId ?? requestedBusinessPack?.id ?? await resolveBusinessPackId(input.enterpriseId);
+  const state = await getBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal });
+  const resolvedCustomerId = failure ? "" : requestedCustomer?.id ?? (input.autoSelectSingleCustomer !== false && state.customers.length === 1 ? state.customers[0].id : "");
   return {
     state,
     resolvedCustomerId,
     resolvedBusinessPackId,
-    requestedCustomerValid: Boolean(requestedCustomer)
+    requestedCustomerValid: Boolean(requestedCustomer),
+    requestedBusinessPackValid: !requestedBusinessPackId || Boolean(requestedBusinessPack),
+    failure
   };
 }
 

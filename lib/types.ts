@@ -397,6 +397,7 @@ export type SalesSignalAnalysis = {
 
 export type Customer = {
   id: string;
+  businessPackId: string;
   name: string;
   contact: string;
   enterprise: string;

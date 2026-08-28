@@ -11,12 +11,12 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
   const context = await resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: query?.businessPackId, customerId: query?.customerId });
   const requestedBusinessPackId = query?.businessPackId?.trim() || "";
   const requestedCustomerId = query?.customerId?.trim() || "";
-  if (requestedBusinessPackId !== context.resolvedBusinessPackId || requestedCustomerId !== context.resolvedCustomerId) {
+  if (!context.failure && context.resolvedCustomerId && (requestedBusinessPackId !== context.resolvedBusinessPackId || requestedCustomerId !== context.resolvedCustomerId)) {
     const params = new URLSearchParams();
     params.set("businessPackId", context.resolvedBusinessPackId);
     if (context.resolvedCustomerId) params.set("customerId", context.resolvedCustomerId);
     if (query?.module) params.set("module", query.module);
     redirect(`/?${params.toString()}`);
   }
-  return <BattleConsole initialModule={query?.module} initialState={context.state} initialCustomerId={context.resolvedCustomerId} />;
+  return <BattleConsole initialModule={query?.module} initialState={context.state} initialCustomerId={context.resolvedCustomerId} contextFailure={context.failure} />;
 }

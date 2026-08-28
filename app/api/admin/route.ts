@@ -30,7 +30,21 @@ export async function GET() {
       select: { id: true, name: true, email: true, role: true, enabled: true }
     })
   ]);
-  return NextResponse.json({ arsenal, phrases, stages, actions, members, runtime: v1RuntimeDiagnostic() });
+  const runtime = v1RuntimeDiagnostic();
+  const placeholder = /TEST_ONLY|Bootstrap|Acceptance|example\.invalid/i;
+  const visibleMembers = members.filter(member => !placeholder.test(`${member.name} ${member.email}`));
+  return NextResponse.json({
+    arsenal: arsenal.filter(item => !placeholder.test(`${item.title} ${item.description}`)),
+    phrases: phrases.filter(item => !placeholder.test(`${item.title} ${item.content}`)),
+    stages: stages.filter(item => !placeholder.test(`${item.label} ${item.value}`)),
+    actions: actions.filter(item => !placeholder.test(`${item.label} ${item.value}`)),
+    members: visibleMembers,
+    aiStatus: {
+      healthy: runtime.ready,
+      model: runtime.model || "平台统一模型",
+      checkedAt: new Date().toISOString()
+    }
+  });
 }
 
 export async function POST(request: Request) {

@@ -123,8 +123,8 @@ function assertSourceGuards() {
   assert.match(route, /test-admin/);
 
   const loginPage = fs.readFileSync(path.join(root, "app", "login", "page.tsx"), "utf8");
-  assert.match(loginPage, /identity === "test-admin" \? "\/admin" : "\/"/, "test administrator must enter the administrator page");
-  assert.match(loginPage, /result\?\.role === "admin" \? "\/admin" : redirectTarget\(\)/, "production administrator must enter the administrator page");
+  assert.match(loginPage, /window\.location\.href = redirectTarget\(\)/, "production users must enter the customer workbench after login");
+  assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/, "administrator login must not bypass the customer workbench");
 
   const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
   assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
@@ -134,8 +134,9 @@ function assertSourceGuards() {
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
   const adminPage = fs.readFileSync(path.join(root, "app", "admin", "page.tsx"), "utf8");
   assert.match(adminPage, /创建成员/, "administrator entry must support member creation");
-  assert.match(adminPage, /ADMIN（老板）/);
-  assert.match(adminPage, /SALES（销售）/);
+  assert.match(adminPage, /<h2>企业成员<\/h2>/);
+  assert.match(adminPage, /<h2>AI 运行状态<\/h2>/);
+  assert.match(adminPage, /<h2>资料管理<\/h2>/);
   assert.match(adminPage, /当前账号无访问权限/);
 }
 
@@ -255,11 +256,11 @@ async function assertHttpAuthFlow() {
     const adminApi = await fetchWithTimeout(`${baseUrl}/api/admin`, { headers: { Cookie: adminCookie } });
     assert.equal(adminApi.status, 200);
     const adminPayload = await adminApi.json();
-    assert.equal(typeof adminPayload.runtime?.provider, "string");
-    assert.equal(typeof adminPayload.runtime?.model, "string");
-    assert.equal(typeof adminPayload.runtime?.runtime, "string");
-    assert.equal(adminPayload.runtime?.secretValueEmitted, false);
-    assert.equal(JSON.stringify(adminPayload.runtime).includes(process.env.ARK_API_KEY || "__NO_KEY__"), false, "runtime diagnostic must not expose the Ark credential");
+    assert.equal(typeof adminPayload.aiStatus?.healthy, "boolean");
+    assert.equal(typeof adminPayload.aiStatus?.model, "string");
+    assert.equal(typeof adminPayload.aiStatus?.checkedAt, "string");
+    assert.equal("runtime" in adminPayload, false, "admin API must not expose runtime implementation details");
+    assert.equal(JSON.stringify(adminPayload.aiStatus).includes(process.env.ARK_API_KEY || "__NO_KEY__"), false, "AI status must not expose the Ark credential");
 
     diagnostic("HTTP assertion: clear test session");
     const cleared = await fetchWithTimeout(`${baseUrl}/api/auth/test-session`, { method: "DELETE", headers: { Cookie: adminCookie } });

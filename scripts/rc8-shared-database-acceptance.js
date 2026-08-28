@@ -10,7 +10,7 @@ async function main() {
   const secondId = `TEST_ONLY_RC8_SECOND_${suffix}`;
   try {
     const migrations = await first.$queryRaw`SELECT count(*)::int AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
-    assert.equal(migrations[0].count, 9, "RC8 must use the existing nine-migration database");
+    assert.equal(migrations[0].count, 10, "RC10 must use the reviewed ten-migration database");
     await first.enterprise.create({ data: { id: firstId, name: firstId } });
     assert.equal((await second.enterprise.findUnique({ where: { id: firstId } }))?.name, firstId);
     await second.enterprise.create({ data: { id: secondId, name: secondId } });
@@ -19,7 +19,7 @@ async function main() {
     await first.enterprise.deleteMany({ where: { id: { in: [firstId, secondId] } } }).catch(() => undefined);
     await Promise.all([first.$disconnect(), second.$disconnect()]);
   }
-  console.log("rc8SharedDatabaseAcceptance=PASS twoClients=true bidirectionalVisibility=true migrationCount=9 cleanup=true");
+  console.log("rc8SharedDatabaseAcceptance=PASS twoClients=true bidirectionalVisibility=true migrationCount=10 cleanup=true");
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });
