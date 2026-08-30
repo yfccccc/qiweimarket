@@ -14,16 +14,18 @@ async function main() {
   const invalid = await store.resolveBattleContext({ enterpriseId, businessPackId: "bp-sales-sample", customerId: "not-a-real-customer" });
   const noCustomer = await store.resolveBattleContext({ enterpriseId });
 
-  assert.equal(customerA.resolvedCustomerId, "sales-lead-001");
-  assert.equal(customerA.resolvedBusinessPackId, "bp-sales-sample");
-  assert.equal(customerA.state.currentBusinessPack.id, customerA.resolvedBusinessPackId);
-  assert.ok(customerA.state.customers.some(item => item.id === customerA.resolvedCustomerId));
+  assert.equal(customerA.failure, "customer_business_pack_mismatch");
+  assert.equal(customerA.requestedCustomerValid, true);
+  assert.equal(customerA.resolvedCustomerId, "");
+  assert.equal(customerA.resolvedBusinessPackId, "bp-cnas-sample");
 
-  assert.equal(customerB.resolvedCustomerId, "lead-002");
-  assert.equal(customerB.resolvedBusinessPackId, "bp-cnas-sample");
+  assert.equal(customerB.failure, "customer_business_pack_mismatch");
+  assert.equal(customerB.requestedCustomerValid, true);
+  assert.equal(customerB.resolvedCustomerId, "");
+  assert.equal(customerB.resolvedBusinessPackId, "bp-sales-sample");
   assert.deepEqual(
     { customerId: customerBAgain.resolvedCustomerId, businessPackId: customerBAgain.resolvedBusinessPackId },
-    { customerId: customerB.resolvedCustomerId, businessPackId: customerB.resolvedBusinessPackId }
+    { customerId: "lead-002", businessPackId: "bp-cnas-sample" }
   );
 
   assert.equal(invalid.requestedCustomerValid, false);
@@ -53,6 +55,7 @@ async function main() {
     status: "WORKBENCH_CONTEXT_INTEGRITY_PASS",
     customerA: alignment(customerA),
     customerB: alignment(customerB),
+    mismatchedPairFallback: "REJECTED_WITHOUT_FALLBACK",
     invalidFallback: "REJECTED_WITHOUT_FALLBACK",
     noCustomerFallback: "CUSTOMER_SELECTION_REQUIRED",
     rapidSwitchAtoB: "PASS",
