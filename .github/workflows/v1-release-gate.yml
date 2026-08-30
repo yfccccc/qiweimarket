@@ -39,6 +39,8 @@ jobs:
           node-version: 22.18.0
           cache: npm
       - run: npm ci
+      - name: Commercial readiness contracts
+        run: npm run test:commercial-readiness
       - run: npx prisma validate
       - run: npx prisma generate
       - run: npx prisma migrate deploy
