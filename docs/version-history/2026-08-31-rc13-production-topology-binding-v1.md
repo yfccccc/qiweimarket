@@ -42,6 +42,7 @@
 - `npm run lint`, `npx prisma generate`, `npx next typegen`, `npx tsc --noEmit`, `npm run build`: PASS。
 - 以 3212 合成活动 fixture 验证动态 transformer：PASS，22/22 转为命名 upstream。
 - 本次差异高置信 Secret scan: 0。
+- Draft PR 首轮远端 lint 精确拒绝新版本记录中的共享宿主 Nginx 术语；最小修正仅把本记录完整路径加入既有 `sharedHostNginxExceptionFiles`，同时删除已不存在固定 upstream 模板的例外。该修正不放宽目录范围或其他术语。
 - 生产只读快照：RC11/3212、RC9/3210、候选 3213 空闲、数据库 migration 集合和容量均已确认；没有启动 RC13、执行 migration 或切流。
 - Draft PR 远端 CI/Release Gate 与生产备份、恢复、候选、切流、观察：`PENDING`。
 

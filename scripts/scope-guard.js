@@ -34,8 +34,6 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/README.md",
   "deployment/shared-host/nginx/market.zhengmu.cn.conf.template",
   "deployment/shared-host/nginx/upstream-rc7.conf",
-  "deployment/shared-host/nginx/upstream-rc8.conf",
-  "deployment/shared-host/nginx/upstream-rc5-rollback.conf",
   "deployment/shared-host/tests/fixtures/market.zhengmu.cn.rc5-inline.conf",
   "deployment/shared-host/tools/nginx-upstream-transform.js",
   "deployment/shared-host/scripts/common.sh",
@@ -50,6 +48,7 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/prepare-offline-image.sh",
   "scripts/rc7-shared-host-gate.js"
   ,"scripts/rc8-shared-host-gate.js"
+  ,"docs/version-history/2026-08-31-rc13-production-topology-binding-v1.md"
 ]);
 const sharedHostRedisDeclarationFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
