@@ -1,0 +1,27 @@
+# MarketClaw Version History Index
+
+本文件只用于定位原始版本记录，不代替原始记录中的基线、证据、结论、风险或回滚条件。执行触发 `Version Context Retrieval` 的任务时，必须打开相应原始记录确认，不能只依赖本索引、Git Commit、PR 描述或后续摘要。
+
+## 使用方式
+
+1. 按下表从上到下读取最近 3 个版本记录；不足 3 个时读取全部已有记录。
+2. 根据当前任务继续打开记录中与本次修改直接相关的 `Related Versions`。
+3. 对直接影响实现、架构、兼容性、安全性或回滚的结论，必须以原始版本记录为准。
+4. 新增版本记录后，将其插入表格首行，保持按日期与版本顺序倒序排列。
+
+## 命名约定
+
+- 文件名：`YYYY-MM-DD-<version-id-lowercase>.md`
+- `Version ID` 使用稳定、可检索的大写标识，例如 `HUMAN_UI_PHASE1_V1`。
+- 每个记录必须包含带关系和原因的 `Related Versions`；首个记录无可引用历史时，也必须明确说明历史缺失和交叉确认来源。
+
+## 版本定位
+
+| 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
+| --- | --- | --- | --- | --- |
+| 2026-08-30 | `COMMERCIAL_READINESS_SPRINT_V1` | COMPLETE | Authentication harness, tenant-safe workbench, admin recovery, commercial QA | [原始记录](./2026-08-30-commercial-readiness-sprint-v1.md) |
+| 2026-08-30 | `VERSION_CONTEXT_GOVERNANCE_V1` | COMPLETE | Repository governance, Codex instructions, documentation | [原始记录](./2026-08-30-version-context-governance-v1.md) |
+
+## 模板
+
+- [版本记录模板](./TEMPLATE.md)
