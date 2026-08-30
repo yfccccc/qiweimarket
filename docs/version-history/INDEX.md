@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-08-30 | `RC13_CONTAINER_SECURITY_REMEDIATION_V1` | IN_PROGRESS | Pinned Node/Alpine runtime, Docker Scout remediation, RC8 exact scope | [原始记录](./2026-08-30-rc13-container-security-remediation-v1.md) |
 | 2026-08-30 | `COMMERCIAL_READINESS_SPRINT_V1` | COMPLETE | Authentication harness, tenant-safe workbench, admin recovery, commercial QA | [原始记录](./2026-08-30-commercial-readiness-sprint-v1.md) |
 | 2026-08-30 | `VERSION_CONTEXT_GOVERNANCE_V1` | COMPLETE | Repository governance, Codex instructions, documentation | [原始记录](./2026-08-30-version-context-governance-v1.md) |
 
