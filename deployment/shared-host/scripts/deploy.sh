@@ -2,20 +2,23 @@
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
-for variable in MARKETCLAW_RELEASE_ID MARKETCLAW_IMAGE MARKETCLAW_CADDY_IMAGE MARKETCLAW_RELEASE_TAG MARKETCLAW_IMAGE_DIGEST MARKETCLAW_EXPECTED_REVISION; do require_value "$variable"; done
+for variable in MARKETCLAW_RELEASE_ID MARKETCLAW_IMAGE MARKETCLAW_CADDY_IMAGE MARKETCLAW_RELEASE_TAG MARKETCLAW_IMAGE_DIGEST MARKETCLAW_EXPECTED_REVISION MARKETCLAW_NGINX_VHOST_PATH MARKETCLAW_SHARED_STORAGE_VOLUME; do require_value "$variable"; done
 require_release_contract
 require_immutable_image MARKETCLAW_CADDY_IMAGE
+require_topology_contract
 image_source=${MARKETCLAW_IMAGE_SOURCE:-direct}
 case "$image_source" in direct|offline) ;; *) printf '%s\n' 'MARKETCLAW_IMAGE_SOURCE must be direct or offline' >&2; exit 1 ;; esac
 
 if [ "$dry_run" = true ]; then
-  print_plan "release-identity,capacity,port-3210,shared-db-topology,compose-config,image-$image_source,digest-and-label-verification,start-app-caddy,dynamic-migration-health,no-upstream-switch"
+  print_plan "release-identity,sealed-active-topology,capacity,explicit-candidate-port,occupied-dark-slot-preserved,shared-db-and-storage-topology,compose-config,image-$image_source,digest-and-label-verification,start-app-caddy,dynamic-migration-health,no-upstream-switch"
   exit 0
 fi
 
 capacity_gate
-require_loopback_port_free
+verify_sealed_predeploy_topology
 require_shared_database_topology
+docker volume inspect "$MARKETCLAW_SHARED_STORAGE_VOLUME" >/dev/null
+[ "$MARKETCLAW_SHARED_STORAGE_VOLUME" = "$MARKETCLAW_ACTIVE_STORAGE_VOLUME" ] || { printf '%s\n' 'storageGate=FAIL candidate must reuse the sealed active MarketClaw storage volume' >&2; exit 1; }
 compose config --quiet
 case "$image_source" in
   direct)
@@ -38,5 +41,6 @@ verify_repo_digest "$MARKETCLAW_CADDY_IMAGE"
 verify_release_image_identity
 if [ "${cleanup_offline_transfer:-false}" = true ]; then rm -f -- "$MARKETCLAW_OFFLINE_IMAGE_ARCHIVE" "$MARKETCLAW_OFFLINE_IMAGE_SHA256" "$MARKETCLAW_OFFLINE_IMAGE_MANIFEST"; fi
 compose up -d --no-build app caddy
+verify_candidate_topology
 "$profile_dir/scripts/health-check.sh"
-printf 'deploy=PASS profile=SHARED_HOST_NGINX_COMPAT imageSource=%s publicUpstreamChanged=false rc5Stopped=false secondWritableDatabaseCreated=false\n' "$image_source"
+printf 'deploy=PASS profile=SHARED_HOST_NGINX_COMPAT imageSource=%s activePort=%s candidatePort=%s darkPort=%s publicUpstreamChanged=false activeStopped=false darkSlotModified=false secondWritableDatabaseCreated=false\n' "$image_source" "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_CANDIDATE_PORT" "$MARKETCLAW_OCCUPIED_DARK_PORT"

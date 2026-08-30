@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { transform, INLINE, NAMED, EXPECTED_LOCATIONS } = require("../deployment/shared-host/tools/nginx-upstream-transform");
+const { transform, inlineFor, NAMED, EXPECTED_LOCATIONS } = require("../deployment/shared-host/tools/nginx-upstream-transform");
 
 const root = path.resolve(__dirname, "..");
 const profile = path.join(root, "deployment", "shared-host");
@@ -17,13 +17,14 @@ function run(command, args, options = {}) {
 }
 
 const compose = read("deployment/shared-host/compose.yml");
-assert.match(compose, /^name: \$\{MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-rc8-shared-host\}$/m);
+assert.match(compose, /^name: \$\{MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-shared-host-candidate\}$/m);
 assert.match(compose, /^  app:$/m);
 assert.match(compose, /^  caddy:$/m);
 assert.doesNotMatch(compose, /^  (?:postgres|redis):$/m, "shared profile must not create a second writable data service");
 assert.match(compose, /shared-marketclaw-database:\r?\n    external: true/);
 assert.match(compose, /MARKETCLAW_SHARED_DATABASE_NETWORK:\?MARKETCLAW_SHARED_DATABASE_NETWORK is required/);
-assert.match(compose, /127\.0\.0\.1:3210:80/);
+assert.match(compose, /127\.0\.0\.1:\$\{MARKETCLAW_CANDIDATE_PORT:\?MARKETCLAW_CANDIDATE_PORT is required\}:80/);
+assert.match(compose, /MARKETCLAW_SHARED_STORAGE_VOLUME:\?MARKETCLAW_SHARED_STORAGE_VOLUME is required/);
 assert.doesNotMatch(compose, /(?:0\.0\.0\.0:|["'])(?:3000|5432|6379):/);
 assert.match(compose, /\/api\/health/);
 assert.doesNotMatch(compose, /\/api\/build-info/);
@@ -36,18 +37,22 @@ run("docker", ["compose", "--project-directory", profile, "--file", path.join(pr
   MARKETCLAW_CADDY_IMAGE: `caddy@sha256:${syntheticDigest}`,
   MARKETCLAW_RELEASE_ID: "v1.0.0-rc8-gate",
   MARKETCLAW_SHARED_DATABASE_NETWORK: "marketclaw-existing-db-gate",
+  MARKETCLAW_SHARED_STORAGE_VOLUME: "marketclaw-existing-storage-gate",
+  MARKETCLAW_CANDIDATE_PORT: "3213",
 } });
 
 const fixture = read("deployment/shared-host/tests/fixtures/market.zhengmu.cn.rc5-inline.conf");
+const INLINE = inlineFor(3202);
 assert.equal(count(fixture, INLINE), EXPECTED_LOCATIONS);
 const includePath = "/www/server/panel/vhost/nginx/marketclaw-active-upstream.conf";
-const migrated = transform(fixture, includePath);
+const migrated = transform(fixture, includePath, 3202);
 assert.equal(count(migrated, INLINE), 0);
 assert.equal(count(migrated, NAMED), EXPECTED_LOCATIONS);
-assert.equal(transform(migrated, includePath), migrated, "migration must be idempotent");
-assert.throws(() => transform(fixture.replace(INLINE, "proxy_pass http://127.0.0.1:9999;"), includePath), /unexpected nginx topology/);
-assert.match(read("deployment/shared-host/nginx/upstream-rc5-rollback.conf"), /127\.0\.0\.1:3202/);
-assert.match(read("deployment/shared-host/nginx/upstream-rc8.conf"), /127\.0\.0\.1:3210/);
+assert.equal(transform(migrated, includePath, 3202), migrated, "migration must be idempotent");
+assert.throws(() => transform(fixture.replace(INLINE, "proxy_pass http://127.0.0.1:9999;"), includePath, 3202), /unexpected nginx topology/);
+assert.throws(() => transform(fixture, includePath, 3210), /unexpected nginx topology/);
+assert.equal(fs.existsSync(path.join(profile, "nginx", "upstream-rc5-rollback.conf")), false, "stale fixed rollback template must be removed");
+assert.equal(fs.existsSync(path.join(profile, "nginx", "upstream-rc8.conf")), false, "stale fixed candidate template must be removed");
 
 const proxy = read("proxy.ts");
 assert.match(proxy, /"\/api\/health"/);
@@ -58,7 +63,7 @@ assert.match(read("deployment/shared-host/scripts/verify.sh"), /admin\.cookies[\
 
 const snapshot = read("deployment/shared-host/scripts/snapshot.sh");
 const backup = read("deployment/shared-host/scripts/backup.sh");
-for (const source of ["rc5-current", "rc8-current"]) assert.match(read("deployment/shared-host/scripts/common.sh"), new RegExp(source));
+for (const source of ["rc5-current", "rc8-current", "verified-active"]) assert.match(read("deployment/shared-host/scripts/common.sh"), new RegExp(source));
 assert.match(snapshot, /environment-variable-names/);
 assert.match(backup, /marketclaw_restore_verify_/);
 assert.match(backup, /restoredTableCount/);
@@ -68,13 +73,18 @@ const deploy = read("deployment/shared-host/scripts/deploy.sh");
 const common = read("deployment/shared-host/scripts/common.sh");
 const healthCheck = read("deployment/shared-host/scripts/health-check.sh");
 const environmentExample = read("deployment/shared-host/.env.example");
-for (const token of ["capacity_gate", "require_loopback_port_free", "require_shared_database_topology", "pull_with_retry", "offline", "verify_repo_digest"]) assert.match(deploy, new RegExp(token));
+for (const token of ["capacity_gate", "verify_sealed_predeploy_topology", "require_shared_database_topology", "MARKETCLAW_SHARED_STORAGE_VOLUME", "pull_with_retry", "offline", "verify_repo_digest"]) assert.match(deploy, new RegExp(token));
 for (const token of ["MARKETCLAW_RELEASE_TAG", "MARKETCLAW_IMAGE_DIGEST", "MARKETCLAW_EXPECTED_REVISION", "verify_release_image_identity"]) assert.match(common, new RegExp(token));
+for (const token of ["MARKETCLAW_ACTIVE_PORT", "MARKETCLAW_ROLLBACK_PORT", "MARKETCLAW_CANDIDATE_PORT", "MARKETCLAW_OCCUPIED_DARK_PORT", "MARKETCLAW_TOPOLOGY_VHOST_SHA256", "MARKETCLAW_MIGRATED_VHOST_SHA256", "verify_active_rollback_target"]) assert.match(common, new RegExp(token));
 assert.match(deploy, /require_release_contract/);
 assert.doesNotMatch(deploy, /RC8 tag is required|v1\.0\.0-rc8/);
 assert.match(environmentExample, /^MARKETCLAW_RELEASE_TAG=$/m);
 assert.match(environmentExample, /^MARKETCLAW_IMAGE_DIGEST=$/m);
 assert.match(environmentExample, /^MARKETCLAW_EXPECTED_REVISION=$/m);
+assert.match(environmentExample, /^MARKETCLAW_ACTIVE_PORT=$/m);
+assert.match(environmentExample, /^MARKETCLAW_ROLLBACK_PORT=$/m);
+assert.match(environmentExample, /^MARKETCLAW_CANDIDATE_PORT=$/m);
+assert.match(environmentExample, /^MARKETCLAW_OCCUPIED_DARK_PORT=$/m);
 assert.doesNotMatch(environmentExample, /MARKETCLAW_EXPECTED_RELEASE_TAG="v1\.0\.0-rc9"/);
 assert.match(healthCheck, /prisma_migration_status/);
 assert.match(healthCheck, /image_migration_names/);
@@ -85,7 +95,14 @@ assert.ok(healthCheck.indexOf("prisma_migration_status") < healthCheck.indexOf("
 assert.doesNotMatch(healthCheck, /migrationCount=(?:9|10)|expected=(?:9|10)|\[ "\$count" = (?:9|10) \]/);
 assert.doesNotMatch(deploy, /compose (?:pull|up)[^\n]*postgres|docker build/);
 assert.doesNotMatch(deploy, /nginx -s reload/);
-assert.match(read("deployment/shared-host/scripts/nginx-atomic.sh"), /restore_previous/);
+const nginxAtomic = read("deployment/shared-host/scripts/nginx-atomic.sh");
+const rollback = read("deployment/shared-host/scripts/rollback.sh");
+assert.match(nginxAtomic, /restore_previous/);
+assert.match(nginxAtomic, /switch-candidate/);
+assert.match(nginxAtomic, /rollback-verified/);
+assert.match(nginxAtomic, /MARKETCLAW_MIGRATED_VHOST_SHA256/);
+assert.match(rollback, /SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK/);
+assert.doesNotMatch(`${common}\n${deploy}\n${healthCheck}\n${nginxAtomic}\n${rollback}`, /127\.0\.0\.1:(?:3202|3210)/, "active deployment paths must not contain stale fixed ports");
 assert.match(read("deployment/shared-host/tools/pm2-expected-services.js"), /classification === "required"/);
 assert.doesNotMatch(read("deployment/shared-host/tools/pm2-expected-services.js"), /maxia-market/);
 
@@ -161,6 +178,12 @@ case "$*" in
 esac
 `);
   fs.chmodSync(dockerStub, 0o755);
+  const ssStub = path.join(stubBin, "ss");
+  fs.writeFileSync(ssStub, `#!/usr/bin/env sh
+set -eu
+if [ -n "\${SYNTHETIC_LISTEN_PORT-}" ]; then printf 'LISTEN 0 128 127.0.0.1:%s 0.0.0.0:*\\n' "$SYNTHETIC_LISTEN_PORT"; fi
+`);
+  fs.chmodSync(ssStub, 0o755);
   const contractFragment = '. "./deployment/shared-host/scripts/common.sh"; require_release_contract';
   const identityFragment = '. "./deployment/shared-host/scripts/common.sh"; verify_release_image_identity';
   const contractTag = "v1.0.0-rc77";
@@ -192,6 +215,29 @@ esac
   assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_REGISTRY_DIGEST: `sha256:${"3".repeat(64)}` });
   assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_OCI_VERSION: "v1.0.0-rc78" });
   assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_OCI_REVISION: "4".repeat(40) });
+
+  const topologyFragment = '. "./deployment/shared-host/scripts/common.sh"; require_topology_contract';
+  const topologyEnv = {
+    ...contractEnv,
+    MARKETCLAW_ACTIVE_PORT: "3212",
+    MARKETCLAW_ROLLBACK_PORT: "3212",
+    MARKETCLAW_CANDIDATE_PORT: "3213",
+    MARKETCLAW_OCCUPIED_DARK_PORT: "3210",
+    MARKETCLAW_ACTIVE_APP_CONTAINER: "marketclaw-active-app",
+    MARKETCLAW_ACTIVE_CADDY_CONTAINER: "marketclaw-active-caddy",
+    MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER: "marketclaw-dark-caddy",
+    MARKETCLAW_ACTIVE_IMAGE_ID: `sha256:${"5".repeat(64)}`,
+    MARKETCLAW_ACTIVE_STORAGE_VOLUME: "marketclaw-storage",
+    MARKETCLAW_TOPOLOGY_VHOST_SHA256: "6".repeat(64),
+    MARKETCLAW_MIGRATED_VHOST_SHA256: "7".repeat(64)
+  };
+  assertShellPass(topologyFragment, topologyEnv);
+  assertShellFailure(topologyFragment, { ...topologyEnv, MARKETCLAW_CANDIDATE_PORT: "3210" });
+  assertShellFailure(topologyFragment, { ...topologyEnv, MARKETCLAW_ROLLBACK_PORT: "3202" });
+  assertShellFailure(topologyFragment, { ...topologyEnv, MARKETCLAW_TOPOLOGY_VHOST_SHA256: "short" });
+  const portFragment = '. "./deployment/shared-host/scripts/common.sh"; require_loopback_port_free';
+  assertShellPass(portFragment, { ...topologyEnv, SYNTHETIC_LISTEN_PORT: "3210" });
+  assertShellFailure(portFragment, { ...topologyEnv, SYNTHETIC_LISTEN_PORT: "3213" });
 
   const expectedMigrations = path.join(temporary, "expected-migrations.txt");
   const databaseMigrations = path.join(temporary, "database-migrations.txt");
@@ -235,14 +281,19 @@ const env = {
   MARKETCLAW_IMAGE: `ghcr.io/example/marketclaw@sha256:${syntheticDigest}`, MARKETCLAW_IMAGE_DIGEST: `sha256:${syntheticDigest}`,
   MARKETCLAW_CADDY_IMAGE: `caddy@sha256:${syntheticDigest}`, MARKETCLAW_EXPECTED_REVISION: "2".repeat(40),
   MARKETCLAW_SHARED_DATABASE_NETWORK: "marketclaw-existing-db", MARKETCLAW_SHARED_DATABASE_HOST: "postgres", MARKETCLAW_SHARED_DATABASE_CONTAINER: "marketclaw-rc5-postgres-1",
+  MARKETCLAW_SHARED_STORAGE_VOLUME: "marketclaw-existing-storage", MARKETCLAW_ACTIVE_STORAGE_VOLUME: "marketclaw-existing-storage",
+  MARKETCLAW_ACTIVE_PORT: "3212", MARKETCLAW_ROLLBACK_PORT: "3212", MARKETCLAW_CANDIDATE_PORT: "3213", MARKETCLAW_OCCUPIED_DARK_PORT: "3210",
+  MARKETCLAW_ACTIVE_APP_CONTAINER: "marketclaw-active-app", MARKETCLAW_ACTIVE_CADDY_CONTAINER: "marketclaw-active-caddy", MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER: "marketclaw-dark-caddy",
+  MARKETCLAW_ACTIVE_IMAGE_ID: `sha256:${"5".repeat(64)}`, MARKETCLAW_TOPOLOGY_VHOST_SHA256: "6".repeat(64), MARKETCLAW_MIGRATED_VHOST_SHA256: "7".repeat(64),
+  MARKETCLAW_ACTIVE_CONFIG_REFERENCE: "/opt/marketclaw/active-topology.properties", MARKETCLAW_BACKUP_STORAGE_CLASS: "host-local", MARKETCLAW_HOST_LOCAL_BACKUP_APPROVED: "ALLOW_MARKETCLAW_ONLY_HOST_LOCAL_BACKUP",
   MARKETCLAW_RC5_PROJECT_NAME: "marketclaw-rc5", MARKETCLAW_RC5_APP_CONTAINER: "marketclaw-rc5-app-1", MARKETCLAW_RC5_DATABASE_CONTAINER: "marketclaw-rc5-postgres-1",
   MARKETCLAW_RC5_COMPOSE_FILE: "/opt/marketclaw/profile/compose.yml", MARKETCLAW_RC5_ENV_FILE: "/opt/marketclaw/profile/.env", MARKETCLAW_RC5_STORAGE_PATH: "/opt/marketclaw/storage",
   MARKETCLAW_NGINX_VHOST_PATH: "/www/server/panel/vhost/nginx/market.zhengmu.cn.conf", MARKETCLAW_NGINX_UPSTREAM_PATH: "/www/server/panel/vhost/nginx/marketclaw-active-upstream.conf",
   MARKETCLAW_NGINX_EVIDENCE_ROOT: "/opt/marketclaw/evidence", MARKETCLAW_SNAPSHOT_ROOT: "/opt/marketclaw/snapshots", MARKETCLAW_BACKUP_ROOT: "/mnt/offhost/marketclaw",
-  MARKETCLAW_OFF_HOST_BACKUP_CONFIRMED: "true", MARKETCLAW_RESTORE_APPROVED: "I_UNDERSTAND_THIS_REPLACES_SHARED_MARKETCLAW_DATA", MARKETCLAW_ROLLBACK_APPROVED: "SWITCH_MARKETCLAW_ONLY_TO_RC5",
+  MARKETCLAW_OFF_HOST_BACKUP_CONFIRMED: "false", MARKETCLAW_RESTORE_APPROVED: "I_UNDERSTAND_THIS_REPLACES_SHARED_MARKETCLAW_DATA", MARKETCLAW_ROLLBACK_APPROVED: "SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK",
   MARKETCLAW_VERIFY_ADMIN_EMAIL: "admin@example.invalid", MARKETCLAW_VERIFY_ADMIN_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_SALES_EMAIL: "sales@example.invalid", MARKETCLAW_VERIFY_SALES_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_CROSS_TENANT_PATH: "/api/state?customerId=test"
 };
-for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["snapshot.sh", ["--source", "rc8-current"]], ["backup.sh", ["--source", "rc5-current"]], ["backup.sh", ["--source", "rc8-current"]], ["deploy.sh", []], ["health-check.sh", []], ["verify.sh", []], ["restore.sh", ["/mnt/offhost/marketclaw/test"]], ["rollback.sh", []], ["nginx-atomic.sh", ["migrate"]]]) {
+for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["snapshot.sh", ["--source", "rc8-current"]], ["snapshot.sh", ["--source", "verified-active"]], ["backup.sh", ["--source", "rc5-current"]], ["backup.sh", ["--source", "rc8-current"]], ["backup.sh", ["--source", "verified-active"]], ["deploy.sh", []], ["health-check.sh", []], ["verify.sh", []], ["restore.sh", ["/mnt/offhost/marketclaw/test"]], ["rollback.sh", []], ["nginx-atomic.sh", ["migrate"]], ["nginx-atomic.sh", ["switch-candidate"]], ["nginx-atomic.sh", ["rollback-verified"]]]) {
   assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env }), /dryRun=true/);
 }
 

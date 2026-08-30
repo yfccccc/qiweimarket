@@ -1,4 +1,4 @@
-name: ${MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-rc8-shared-host}
+name: ${MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-shared-host-candidate}
 
 services:
   app:
@@ -37,7 +37,7 @@ services:
       app:
         condition: service_healthy
     ports:
-      - "127.0.0.1:3210:80"
+      - "127.0.0.1:${MARKETCLAW_CANDIDATE_PORT:?MARKETCLAW_CANDIDATE_PORT is required}:80"
     networks:
       - marketclaw-edge
     restart: unless-stopped
@@ -65,3 +65,5 @@ networks:
 
 volumes:
   marketclaw-storage:
+    external: true
+    name: ${MARKETCLAW_SHARED_STORAGE_VOLUME:?MARKETCLAW_SHARED_STORAGE_VOLUME is required}

@@ -2,11 +2,12 @@
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
-for variable in MARKETCLAW_VERIFY_ADMIN_EMAIL MARKETCLAW_VERIFY_ADMIN_PASSWORD MARKETCLAW_VERIFY_SALES_EMAIL MARKETCLAW_VERIFY_SALES_PASSWORD MARKETCLAW_VERIFY_CROSS_TENANT_PATH MARKETCLAW_EXPECTED_COMMIT MARKETCLAW_EXPECTED_RELEASE_TAG; do require_value "$variable"; done
+for variable in MARKETCLAW_VERIFY_ADMIN_EMAIL MARKETCLAW_VERIFY_ADMIN_PASSWORD MARKETCLAW_VERIFY_SALES_EMAIL MARKETCLAW_VERIFY_SALES_PASSWORD MARKETCLAW_VERIFY_CROSS_TENANT_PATH MARKETCLAW_EXPECTED_COMMIT MARKETCLAW_EXPECTED_RELEASE_TAG MARKETCLAW_CANDIDATE_PORT; do require_value "$variable"; done
+require_port_number MARKETCLAW_CANDIDATE_PORT
 case "$MARKETCLAW_VERIFY_CROSS_TENANT_PATH" in /api/*) ;; *) printf '%s\n' 'cross-tenant path must be an approved /api/ path' >&2; exit 1 ;; esac
 if [ "$dry_run" = true ]; then print_plan 'health,unauth-build-info-401,login,authenticated-build-info-identity,wrong-password,roles,session,logout,tenant-isolation,restart-recovery'; exit 0; fi
 
-base_url=${MARKETCLAW_HEALTH_URL:-http://127.0.0.1:3210}
+base_url=${MARKETCLAW_HEALTH_URL:-http://127.0.0.1:$MARKETCLAW_CANDIDATE_PORT}
 verify_restart=${MARKETCLAW_VERIFY_RESTART:-true}
 umask 077
 work_dir=$(mktemp -d)

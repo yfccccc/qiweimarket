@@ -3,7 +3,7 @@ set -eu
 
 profile_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 compose_file=${MARKETCLAW_COMPOSE_FILE:-$profile_dir/compose.yml}
-project_name=${MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-rc8-shared-host}
+project_name=${MARKETCLAW_COMPOSE_PROJECT_NAME:-marketclaw-shared-host-candidate}
 dry_run=${MARKETCLAW_DRY_RUN:-false}
 source_name=${MARKETCLAW_SOURCE:-rc5-current}
 
@@ -103,6 +103,99 @@ require_exact_identifier() {
   fi
 }
 
+require_port_number() {
+  variable=$1
+  require_value "$variable"
+  eval "value=\${$variable}"
+  if ! printf '%s' "$value" | grep -Eq '^[0-9]{2,5}$' || [ "$value" -lt 1024 ] || [ "$value" -gt 65535 ]; then
+    printf '%s must be an unprivileged TCP port\n' "$variable" >&2
+    exit 1
+  fi
+}
+
+loopback_listener_count() {
+  port=$1
+  ss -H -ltn | awk -v expected="127.0.0.1:$port" '$4 == expected { count += 1 } END { print count + 0 }'
+}
+
+require_container_healthy() {
+  container=$1
+  running=$(docker inspect --format '{{.State.Running}}' "$container")
+  health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}missing{{end}}' "$container")
+  [ "$running" = true ] && [ "$health" = healthy ] || {
+    printf 'topologyGate=FAIL container=%s running=%s health=%s\n' "$container" "$running" "$health" >&2
+    exit 1
+  }
+}
+
+require_loopback_binding() {
+  container=$1
+  port=$2
+  binding=$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$container")
+  printf '%s' "$binding" | grep -Fq "\"HostIp\":\"127.0.0.1\",\"HostPort\":\"$port\"" || {
+    printf 'topologyGate=FAIL container=%s expectedLoopbackPort=%s\n' "$container" "$port" >&2
+    exit 1
+  }
+}
+
+require_topology_contract() {
+  for variable in MARKETCLAW_ACTIVE_PORT MARKETCLAW_ROLLBACK_PORT MARKETCLAW_CANDIDATE_PORT MARKETCLAW_OCCUPIED_DARK_PORT MARKETCLAW_ACTIVE_APP_CONTAINER MARKETCLAW_ACTIVE_CADDY_CONTAINER MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER MARKETCLAW_ACTIVE_IMAGE_ID MARKETCLAW_ACTIVE_STORAGE_VOLUME MARKETCLAW_TOPOLOGY_VHOST_SHA256 MARKETCLAW_MIGRATED_VHOST_SHA256; do
+    require_value "$variable"
+  done
+  for variable in MARKETCLAW_ACTIVE_PORT MARKETCLAW_ROLLBACK_PORT MARKETCLAW_CANDIDATE_PORT MARKETCLAW_OCCUPIED_DARK_PORT; do require_port_number "$variable"; done
+  for variable in MARKETCLAW_ACTIVE_APP_CONTAINER MARKETCLAW_ACTIVE_CADDY_CONTAINER MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER MARKETCLAW_ACTIVE_STORAGE_VOLUME; do require_exact_identifier "$variable"; done
+  printf '%s' "$MARKETCLAW_ACTIVE_IMAGE_ID" | grep -Eq '^sha256:[0-9a-f]{64}$' || { printf '%s\n' 'MARKETCLAW_ACTIVE_IMAGE_ID must be a complete lowercase image ID' >&2; exit 1; }
+  for value in "$MARKETCLAW_TOPOLOGY_VHOST_SHA256" "$MARKETCLAW_MIGRATED_VHOST_SHA256"; do printf '%s' "$value" | grep -Eq '^[0-9a-f]{64}$' || { printf '%s\n' 'topology vhost hashes must be complete lowercase SHA-256 values' >&2; exit 1; }; done
+  [ "$MARKETCLAW_ACTIVE_PORT" = "$MARKETCLAW_ROLLBACK_PORT" ] || { printf '%s\n' 'rollback port must equal the sealed active production port' >&2; exit 1; }
+  [ "$MARKETCLAW_CANDIDATE_PORT" != "$MARKETCLAW_ACTIVE_PORT" ] && [ "$MARKETCLAW_CANDIDATE_PORT" != "$MARKETCLAW_OCCUPIED_DARK_PORT" ] && [ "$MARKETCLAW_ACTIVE_PORT" != "$MARKETCLAW_OCCUPIED_DARK_PORT" ] || {
+    printf '%s\n' 'active, candidate, and occupied dark-slot ports must be distinct' >&2
+    exit 1
+  }
+}
+
+verify_active_rollback_target() {
+  require_topology_contract
+  [ "$(loopback_listener_count "$MARKETCLAW_ACTIVE_PORT")" = 1 ] || { printf 'topologyGate=FAIL activePort=%s listenerCountMismatch=true\n' "$MARKETCLAW_ACTIVE_PORT" >&2; exit 1; }
+  require_container_healthy "$MARKETCLAW_ACTIVE_APP_CONTAINER"
+  require_container_healthy "$MARKETCLAW_ACTIVE_CADDY_CONTAINER"
+  require_loopback_binding "$MARKETCLAW_ACTIVE_CADDY_CONTAINER" "$MARKETCLAW_ACTIVE_PORT"
+  active_image=$(docker inspect --format '{{.Image}}' "$MARKETCLAW_ACTIVE_APP_CONTAINER")
+  [ "$active_image" = "$MARKETCLAW_ACTIVE_IMAGE_ID" ] || { printf 'topologyGate=FAIL activeImageDrift expected=%s actual=%s\n' "$MARKETCLAW_ACTIVE_IMAGE_ID" "$active_image" >&2; exit 1; }
+  active_storage=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/opt/marketclaw/storage"}}{{.Name}}{{end}}{{end}}' "$MARKETCLAW_ACTIVE_APP_CONTAINER")
+  [ "$active_storage" = "$MARKETCLAW_ACTIVE_STORAGE_VOLUME" ] || { printf 'topologyGate=FAIL activeStorageDrift expected=%s actual=%s\n' "$MARKETCLAW_ACTIVE_STORAGE_VOLUME" "$active_storage" >&2; exit 1; }
+  curl -fsS --max-time 15 "http://127.0.0.1:$MARKETCLAW_ACTIVE_PORT/api/health" >/dev/null
+}
+
+verify_sealed_predeploy_topology() {
+  require_topology_contract
+  require_marketclaw_path MARKETCLAW_NGINX_VHOST_PATH
+  test -f "$MARKETCLAW_NGINX_VHOST_PATH"
+  actual_vhost_sha=$(sha256sum "$MARKETCLAW_NGINX_VHOST_PATH" | awk '{print $1}')
+  [ "$actual_vhost_sha" = "$MARKETCLAW_TOPOLOGY_VHOST_SHA256" ] || { printf 'topologyGate=FAIL vhostHashDrift expected=%s actual=%s\n' "$MARKETCLAW_TOPOLOGY_VHOST_SHA256" "$actual_vhost_sha" >&2; exit 1; }
+  inline_count=$(grep -Fc "proxy_pass http://127.0.0.1:$MARKETCLAW_ACTIVE_PORT;" "$MARKETCLAW_NGINX_VHOST_PATH" || true)
+  named_count=$(grep -Fc 'proxy_pass http://marketclaw_active;' "$MARKETCLAW_NGINX_VHOST_PATH" || true)
+  [ "$inline_count" = 22 ] && [ "$named_count" = 0 ] || { printf 'topologyGate=FAIL inlineActive=%s named=%s\n' "$inline_count" "$named_count" >&2; exit 1; }
+  verify_active_rollback_target
+  [ "$(loopback_listener_count "$MARKETCLAW_OCCUPIED_DARK_PORT")" = 1 ] || { printf 'topologyGate=FAIL darkPort=%s listenerCountMismatch=true\n' "$MARKETCLAW_OCCUPIED_DARK_PORT" >&2; exit 1; }
+  require_container_healthy "$MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER"
+  require_loopback_binding "$MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER" "$MARKETCLAW_OCCUPIED_DARK_PORT"
+  require_loopback_port_free
+  printf 'topologyGate=PASS activePort=%s rollbackPort=%s darkPort=%s candidatePort=%s vhostSha256=%s\n' "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_ROLLBACK_PORT" "$MARKETCLAW_OCCUPIED_DARK_PORT" "$MARKETCLAW_CANDIDATE_PORT" "$actual_vhost_sha"
+}
+
+verify_candidate_topology() {
+  caddy_container=$(compose ps -q caddy)
+  app_container=$(compose ps -q app)
+  [ -n "$caddy_container" ] && [ -n "$app_container" ] || { printf '%s\n' 'candidateGate=FAIL candidate-containers-missing' >&2; exit 1; }
+  require_container_healthy "$app_container"
+  require_container_healthy "$caddy_container"
+  require_loopback_binding "$caddy_container" "$MARKETCLAW_CANDIDATE_PORT"
+  candidate_image=$(docker inspect --format '{{.Image}}' "$app_container")
+  expected_image=$(docker image inspect --format '{{.Id}}' "$MARKETCLAW_IMAGE")
+  [ "$candidate_image" = "$expected_image" ] || { printf 'candidateGate=FAIL imageIdMismatch expected=%s actual=%s\n' "$expected_image" "$candidate_image" >&2; exit 1; }
+  curl -fsS --max-time 15 "http://127.0.0.1:$MARKETCLAW_CANDIDATE_PORT/api/health" >/dev/null
+}
+
 parse_source_args() {
   source_name=${MARKETCLAW_SOURCE:-rc5-current}
   while [ "$#" -gt 0 ]; do
@@ -112,7 +205,7 @@ parse_source_args() {
       *) printf 'unsupported argument: %s\n' "$1" >&2; exit 1 ;;
     esac
   done
-  case "$source_name" in rc5-current|rc8-current) ;; *) printf 'unsupported source: %s\n' "$source_name" >&2; exit 1 ;; esac
+  case "$source_name" in rc5-current|rc8-current|verified-active) ;; *) printf 'unsupported source: %s\n' "$source_name" >&2; exit 1 ;; esac
 }
 
 select_source() {
@@ -145,6 +238,18 @@ select_source() {
       source_compose_file=$compose_file
       source_env_file=${MARKETCLAW_ENV_FILE:-$profile_dir/.env}
       source_storage_path=${MARKETCLAW_RC8_STORAGE_PATH:-marketclaw-storage-volume}
+      ;;
+    verified-active)
+      require_topology_contract
+      for variable in MARKETCLAW_SHARED_DATABASE_CONTAINER MARKETCLAW_ACTIVE_CONFIG_REFERENCE; do require_value "$variable"; done
+      require_exact_identifier MARKETCLAW_SHARED_DATABASE_CONTAINER
+      require_absolute_path MARKETCLAW_ACTIVE_CONFIG_REFERENCE
+      source_project=verified-active
+      source_app_container=$MARKETCLAW_ACTIVE_APP_CONTAINER
+      source_database_container=$MARKETCLAW_SHARED_DATABASE_CONTAINER
+      source_compose_file=$MARKETCLAW_ACTIVE_CONFIG_REFERENCE
+      source_env_file=
+      source_storage_path=$MARKETCLAW_ACTIVE_STORAGE_VOLUME
       ;;
   esac
 }
@@ -231,8 +336,10 @@ capacity_gate() {
 }
 
 require_loopback_port_free() {
-  if ss -ltn | awk '{print $4}' | grep -Eq '(^|:)3210$'; then
-    printf '%s\n' 'portGate=FAIL port=3210 already-listening' >&2
+  require_port_number MARKETCLAW_CANDIDATE_PORT
+  listener_count=$(loopback_listener_count "$MARKETCLAW_CANDIDATE_PORT")
+  if [ "$listener_count" != 0 ]; then
+    printf 'portGate=FAIL port=%s listenerCount=%s already-listening\n' "$MARKETCLAW_CANDIDATE_PORT" "$listener_count" >&2
     exit 1
   fi
 }
