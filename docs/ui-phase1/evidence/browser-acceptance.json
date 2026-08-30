@@ -1,0 +1,278 @@
+{
+  "status": "PASS",
+  "startedAt": "2026-08-30T04:01:15.328Z",
+  "completedAt": "2026-08-30T04:01:29.526Z",
+  "baseUrl": "http://127.0.0.1:3214",
+  "pageWaitStrategy": "domcontentloaded + explicit functional readiness selector",
+  "cases": [
+    {
+      "caseId": "screenshot-login-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/login"
+    },
+    {
+      "caseId": "screenshot-login-1024",
+      "status": "PASS",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/login"
+    },
+    {
+      "caseId": "screenshot-login-390",
+      "status": "PASS",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/login"
+    },
+    {
+      "caseId": "accessibility-keyboard-focus",
+      "status": "PASS",
+      "focus": {
+        "tag": "INPUT",
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      }
+    },
+    {
+      "caseId": "screenshot-advisor-ungenerated-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "screenshot-advisor-loading-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "screenshot-advisor-success-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "advisor-actions",
+      "status": "PASS",
+      "modes": 3,
+      "copied": true,
+      "draftRequested": true,
+      "recordRequested": true
+    },
+    {
+      "caseId": "screenshot-advisor-failure-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "advisor-error-single-location",
+      "status": "PASS"
+    },
+    {
+      "caseId": "screenshot-customer-sandbox-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/customer-sandbox"
+    },
+    {
+      "caseId": "screenshot-arsenal-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/arsenal"
+    },
+    {
+      "caseId": "screenshot-action-log-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/action-log"
+    },
+    {
+      "caseId": "customer-switch",
+      "status": "PASS"
+    },
+    {
+      "caseId": "screenshot-admin-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/admin"
+    },
+    {
+      "caseId": "screenshot-sales-1440",
+      "status": "PASS",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "screenshot-advisor-tablet-1024",
+      "status": "PASS",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "screenshot-advisor-mobile-390",
+      "status": "PASS",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "horizontalOverflow": false,
+      "mainCount": 1,
+      "h1Count": 1,
+      "title": "MarketClaw 客户作战台",
+      "url": "/wecom-sidebar/advisor"
+    },
+    {
+      "caseId": "role-boundary-admin-sales",
+      "status": "PASS"
+    }
+  ],
+  "browserErrors": [],
+  "browserWarnings": [
+    {
+      "type": "development-hydration-warning",
+      "message": "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`."
+    },
+    {
+      "type": "development-hydration-warning",
+      "message": "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`."
+    },
+    {
+      "type": "expected-synthetic-500",
+      "message": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+    },
+    {
+      "type": "development-hydration-warning",
+      "message": "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`."
+    },
+    {
+      "type": "development-hydration-warning",
+      "message": "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:\n\n- A server/client branch `if (typeof window !== 'undefined')`."
+    },
+    {
+      "type": "expected-role-boundary-403",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    },
+    {
+      "type": "expected-role-boundary-403",
+      "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    }
+  ],
+  "functionalAssertions": {
+    "customerSwitch": true,
+    "replyModes": 3,
+    "copyReply": true,
+    "wecomDraftEntry": true,
+    "saveBattleRecordEntry": true,
+    "zeroCustomer": true,
+    "generationLoading": true,
+    "generationError": true,
+    "adminSalesBoundary": true,
+    "mobileNoHorizontalOverflow": true,
+    "keyboardFocus": true
+  }
+}

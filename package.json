@@ -42,6 +42,8 @@
     "test:rc-multi-tenant-isolation": "node scripts/rc-multi-tenant-isolation-acceptance.js",
     "test:database-tenant-attack": "node scripts/database-tenant-attack-acceptance.js",
     "test:rc11-api-state-tenant": "node scripts/rc11-api-state-tenant-contract-acceptance.js",
+    "test:ui-phase1": "node scripts/ui-phase1-contract-acceptance.js",
+    "test:ui-phase1-browser": "node scripts/ui-phase1-browser-acceptance.js",
     "test:pilot-multi-user": "node scripts/pilot-multi-user-acceptance.js",
     "test:rc5-fresh-holdout": "node scripts/rc5-fresh-holdout-acceptance.js",
     "test:visible-output-metadata": "node scripts/internal-metadata-visible-surface-acceptance.js",
