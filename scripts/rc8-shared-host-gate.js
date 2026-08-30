@@ -65,15 +65,33 @@ assert.match(backup, /restoredTableCount/);
 assert.doesNotMatch(`${snapshot}\n${backup}`, /printenv|set\s+-x|docker\s+system\s+prune/);
 
 const deploy = read("deployment/shared-host/scripts/deploy.sh");
+const common = read("deployment/shared-host/scripts/common.sh");
+const healthCheck = read("deployment/shared-host/scripts/health-check.sh");
+const environmentExample = read("deployment/shared-host/.env.example");
 for (const token of ["capacity_gate", "require_loopback_port_free", "require_shared_database_topology", "pull_with_retry", "offline", "verify_repo_digest"]) assert.match(deploy, new RegExp(token));
+for (const token of ["MARKETCLAW_RELEASE_TAG", "MARKETCLAW_IMAGE_DIGEST", "MARKETCLAW_EXPECTED_REVISION", "verify_release_image_identity"]) assert.match(common, new RegExp(token));
+assert.match(deploy, /require_release_contract/);
+assert.doesNotMatch(deploy, /RC8 tag is required|v1\.0\.0-rc8/);
+assert.match(environmentExample, /^MARKETCLAW_RELEASE_TAG=$/m);
+assert.match(environmentExample, /^MARKETCLAW_IMAGE_DIGEST=$/m);
+assert.match(environmentExample, /^MARKETCLAW_EXPECTED_REVISION=$/m);
+assert.doesNotMatch(environmentExample, /MARKETCLAW_EXPECTED_RELEASE_TAG="v1\.0\.0-rc9"/);
+assert.match(healthCheck, /prisma_migration_status/);
+assert.match(healthCheck, /image_migration_names/);
+assert.match(healthCheck, /database_completed_migration_names/);
+assert.match(healthCheck, /database_migration_exception_counts/);
+assert.match(healthCheck, /validate_migration_sets/);
+assert.ok(healthCheck.indexOf("prisma_migration_status") < healthCheck.indexOf("validate_migration_sets"), "Prisma status must pass before migration sets are accepted");
+assert.doesNotMatch(healthCheck, /migrationCount=(?:9|10)|expected=(?:9|10)|\[ "\$count" = (?:9|10) \]/);
 assert.doesNotMatch(deploy, /compose (?:pull|up)[^\n]*postgres|docker build/);
 assert.doesNotMatch(deploy, /nginx -s reload/);
 assert.match(read("deployment/shared-host/scripts/nginx-atomic.sh"), /restore_previous/);
 assert.match(read("deployment/shared-host/tools/pm2-expected-services.js"), /classification === "required"/);
 assert.doesNotMatch(read("deployment/shared-host/tools/pm2-expected-services.js"), /maxia-market/);
 
-const migrations = fs.readdirSync(path.join(root, "prisma", "migrations"), { withFileTypes: true }).filter((entry) => entry.isDirectory() && fs.existsSync(path.join(root, "prisma", "migrations", entry.name, "migration.sql")));
-assert.equal(migrations.length, 10, "RC10 must contain exactly the reviewed ten migrations");
+const migrations = fs.readdirSync(path.join(root, "prisma", "migrations"), { withFileTypes: true }).filter((entry) => entry.isDirectory() && fs.existsSync(path.join(root, "prisma", "migrations", entry.name, "migration.sql"))).map((entry) => entry.name).sort();
+assert.ok(migrations.length > 0, "the reviewed migration set must not be empty");
+assert.equal(new Set(migrations).size, migrations.length, "migration directory names must be unique");
 run("git", ["cat-file", "-e", `${rc9Baseline}^{commit}`]);
 const protectedNames = run("git", ["diff", "--name-only", rc9Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
 const protectedUntracked = run("git", ["ls-files", "--others", "--exclude-standard", "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
@@ -112,11 +130,91 @@ assert.deepEqual(
 );
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
+const toShellPath = (value) => process.platform === "win32" ? value.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`).replace(/\\/g, "/") : value;
+function shellResult(fragment, env = process.env, args = []) {
+  return spawnSync(shell, ["-c", fragment, "marketclaw-contract-test", ...args], { cwd: root, encoding: "utf8", env });
+}
+function assertShellPass(fragment, env, args = []) {
+  const result = shellResult(fragment, env, args);
+  assert.equal(result.status, 0, `shell contract unexpectedly failed\n${result.stdout || ""}\n${result.stderr || ""}`);
+}
+function assertShellFailure(fragment, env, args = []) {
+  const result = shellResult(fragment, env, args);
+  assert.notEqual(result.status, 0, `shell contract unexpectedly passed\n${result.stdout || ""}\n${result.stderr || ""}`);
+}
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);
 
 const syntheticPm2 = JSON.stringify([{ name: "required-service", pm2_env: { status: "online", SECRET: "must-not-leak" } }, { name: "maxia-market", pm2_env: { status: "stopped" } }]);
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-rc8-gate-"));
 try {
+  const stubBin = path.join(temporary, "bin");
+  fs.mkdirSync(stubBin);
+  const dockerStub = path.join(stubBin, process.platform === "win32" ? "docker" : "docker");
+  fs.writeFileSync(dockerStub, `#!/usr/bin/env sh
+set -eu
+[ "$1" = image ] && [ "$2" = inspect ] || exit 90
+case "$*" in
+  *RepoDigests*) printf '["ghcr.io/example/marketclaw@%s"]\\n' "$SYNTHETIC_REGISTRY_DIGEST" ;;
+  *org.opencontainers.image.revision*) printf '%s\\n' "$SYNTHETIC_OCI_REVISION" ;;
+  *org.opencontainers.image.version*) printf '%s\\n' "$SYNTHETIC_OCI_VERSION" ;;
+  *) exit 91 ;;
+esac
+`);
+  fs.chmodSync(dockerStub, 0o755);
+  const contractFragment = '. "./deployment/shared-host/scripts/common.sh"; require_release_contract';
+  const identityFragment = '. "./deployment/shared-host/scripts/common.sh"; verify_release_image_identity';
+  const contractTag = "v1.0.0-rc77";
+  const contractDigest = `sha256:${syntheticDigest}`;
+  const contractRevision = "2".repeat(40);
+  const contractEnv = {
+    ...process.env,
+    PATH: `${stubBin}${path.delimiter}${process.env.PATH || ""}`,
+    MARKETCLAW_RELEASE_ID: contractTag,
+    MARKETCLAW_RELEASE_TAG: contractTag,
+    MARKETCLAW_IMAGE_DIGEST: contractDigest,
+    MARKETCLAW_EXPECTED_REVISION: contractRevision,
+    MARKETCLAW_IMAGE: `ghcr.io/example/marketclaw@${contractDigest}`,
+    SYNTHETIC_REGISTRY_DIGEST: contractDigest,
+    SYNTHETIC_OCI_REVISION: contractRevision,
+    SYNTHETIC_OCI_VERSION: contractTag
+  };
+  assertShellPass(contractFragment, contractEnv);
+  for (const missing of ["MARKETCLAW_RELEASE_TAG", "MARKETCLAW_IMAGE_DIGEST", "MARKETCLAW_EXPECTED_REVISION"]) {
+    const missingEnv = { ...contractEnv };
+    delete missingEnv[missing];
+    assertShellFailure(contractFragment, missingEnv);
+  }
+  assertShellFailure(contractFragment, { ...contractEnv, MARKETCLAW_RELEASE_TAG: "latest", MARKETCLAW_RELEASE_ID: "latest" });
+  assertShellFailure(contractFragment, { ...contractEnv, MARKETCLAW_IMAGE_DIGEST: "sha256:short" });
+  assertShellFailure(contractFragment, { ...contractEnv, MARKETCLAW_EXPECTED_REVISION: "abc123" });
+  assertShellFailure(contractFragment, { ...contractEnv, MARKETCLAW_IMAGE: "ghcr.io/example/marketclaw:latest" });
+  assertShellPass(identityFragment, contractEnv);
+  assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_REGISTRY_DIGEST: `sha256:${"3".repeat(64)}` });
+  assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_OCI_VERSION: "v1.0.0-rc78" });
+  assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_OCI_REVISION: "4".repeat(40) });
+
+  const expectedMigrations = path.join(temporary, "expected-migrations.txt");
+  const databaseMigrations = path.join(temporary, "database-migrations.txt");
+  const migrationFragment = '. "./deployment/shared-host/scripts/common.sh"; validate_migration_sets "$1" "$2" "$3" "$4" "$5"';
+  const writeNames = (target, names) => fs.writeFileSync(target, `${names.join("\n")}\n`);
+  writeNames(expectedMigrations, migrations);
+  writeNames(databaseMigrations, migrations);
+  const migrationArgs = [toShellPath(expectedMigrations), toShellPath(databaseMigrations), "0", "0", "0"];
+  assertShellPass(migrationFragment, process.env, migrationArgs);
+  const syntheticFuture = [...migrations, "20990101000000_synthetic_future_migration"].sort();
+  writeNames(expectedMigrations, syntheticFuture);
+  writeNames(databaseMigrations, syntheticFuture);
+  assertShellPass(migrationFragment, process.env, migrationArgs);
+  writeNames(databaseMigrations, syntheticFuture.slice(1));
+  assertShellFailure(migrationFragment, process.env, migrationArgs);
+  writeNames(expectedMigrations, migrations);
+  writeNames(databaseMigrations, [...migrations, "20990101000000_unexpected_database_migration"].sort());
+  assertShellFailure(migrationFragment, process.env, migrationArgs);
+  writeNames(databaseMigrations, migrations);
+  assertShellFailure(migrationFragment, process.env, [migrationArgs[0], migrationArgs[1], "1", "0", "0"]);
+  assertShellFailure(migrationFragment, process.env, [migrationArgs[0], migrationArgs[1], "0", "1", "0"]);
+  assertShellFailure(migrationFragment, process.env, [migrationArgs[0], migrationArgs[1], "0", "0", "1"]);
+
   const policy = path.join(temporary, "policy.txt");
   fs.writeFileSync(policy, "required=required-service\noptional=optional-service\nremoved=maxia-market\n");
   const pm2Snapshot = run("node", [path.join(profile, "tools", "pm2-expected-services.js"), "snapshot", policy], { input: syntheticPm2 });
@@ -133,8 +231,9 @@ try {
 
 const env = {
   ...process.env,
-  MARKETCLAW_DRY_RUN: "true", MARKETCLAW_RELEASE_ID: "rc8-gate", MARKETCLAW_IMAGE: `ghcr.io/example/marketclaw@sha256:${syntheticDigest}`,
-  MARKETCLAW_CADDY_IMAGE: `caddy@sha256:${syntheticDigest}`, MARKETCLAW_EXPECTED_COMMIT: "2".repeat(40), MARKETCLAW_EXPECTED_RELEASE_TAG: "v1.0.0-rc8",
+  MARKETCLAW_DRY_RUN: "true", MARKETCLAW_RELEASE_ID: "v1.0.0-rc77", MARKETCLAW_RELEASE_TAG: "v1.0.0-rc77",
+  MARKETCLAW_IMAGE: `ghcr.io/example/marketclaw@sha256:${syntheticDigest}`, MARKETCLAW_IMAGE_DIGEST: `sha256:${syntheticDigest}`,
+  MARKETCLAW_CADDY_IMAGE: `caddy@sha256:${syntheticDigest}`, MARKETCLAW_EXPECTED_REVISION: "2".repeat(40),
   MARKETCLAW_SHARED_DATABASE_NETWORK: "marketclaw-existing-db", MARKETCLAW_SHARED_DATABASE_HOST: "postgres", MARKETCLAW_SHARED_DATABASE_CONTAINER: "marketclaw-rc5-postgres-1",
   MARKETCLAW_RC5_PROJECT_NAME: "marketclaw-rc5", MARKETCLAW_RC5_APP_CONTAINER: "marketclaw-rc5-app-1", MARKETCLAW_RC5_DATABASE_CONTAINER: "marketclaw-rc5-postgres-1",
   MARKETCLAW_RC5_COMPOSE_FILE: "/opt/marketclaw/profile/compose.yml", MARKETCLAW_RC5_ENV_FILE: "/opt/marketclaw/profile/.env", MARKETCLAW_RC5_STORAGE_PATH: "/opt/marketclaw/storage",
@@ -147,4 +246,4 @@ for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["sn
   assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env }), /dryRun=true/);
 }
 
-console.log("rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=10 protectedDiff=true rc10Baseline=v1.0.0-rc9");
+console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true rc10Baseline=v1.0.0-rc9`);

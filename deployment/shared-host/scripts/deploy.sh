@@ -2,16 +2,14 @@
 set -eu
 . "$(dirname -- "$0")/common.sh"
 
-for variable in MARKETCLAW_RELEASE_ID MARKETCLAW_IMAGE MARKETCLAW_CADDY_IMAGE MARKETCLAW_EXPECTED_COMMIT MARKETCLAW_EXPECTED_RELEASE_TAG; do require_value "$variable"; done
-require_immutable_image MARKETCLAW_IMAGE
+for variable in MARKETCLAW_RELEASE_ID MARKETCLAW_IMAGE MARKETCLAW_CADDY_IMAGE MARKETCLAW_RELEASE_TAG MARKETCLAW_IMAGE_DIGEST MARKETCLAW_EXPECTED_REVISION; do require_value "$variable"; done
+require_release_contract
 require_immutable_image MARKETCLAW_CADDY_IMAGE
-printf '%s' "$MARKETCLAW_EXPECTED_COMMIT" | grep -Eq '^[0-9a-f]{40}$' || { printf '%s\n' 'expected commit must be a full lowercase SHA' >&2; exit 1; }
-[ "$MARKETCLAW_EXPECTED_RELEASE_TAG" = v1.0.0-rc8 ] || { printf '%s\n' 'RC8 tag is required' >&2; exit 1; }
 image_source=${MARKETCLAW_IMAGE_SOURCE:-direct}
 case "$image_source" in direct|offline) ;; *) printf '%s\n' 'MARKETCLAW_IMAGE_SOURCE must be direct or offline' >&2; exit 1 ;; esac
 
 if [ "$dry_run" = true ]; then
-  print_plan "capacity,port-3210,shared-db-topology,compose-config,image-$image_source,digest-and-label-verification,start-app-caddy,health,no-upstream-switch"
+  print_plan "release-identity,capacity,port-3210,shared-db-topology,compose-config,image-$image_source,digest-and-label-verification,start-app-caddy,dynamic-migration-health,no-upstream-switch"
   exit 0
 fi
 
@@ -37,9 +35,7 @@ case "$image_source" in
 esac
 verify_repo_digest "$MARKETCLAW_IMAGE"
 verify_repo_digest "$MARKETCLAW_CADDY_IMAGE"
-revision=$(docker image inspect "$MARKETCLAW_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
-version=$(docker image inspect "$MARKETCLAW_IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
-[ "$revision" = "$MARKETCLAW_EXPECTED_COMMIT" ] && [ "$version" = "$MARKETCLAW_EXPECTED_RELEASE_TAG" ]
+verify_release_image_identity
 if [ "${cleanup_offline_transfer:-false}" = true ]; then rm -f -- "$MARKETCLAW_OFFLINE_IMAGE_ARCHIVE" "$MARKETCLAW_OFFLINE_IMAGE_SHA256" "$MARKETCLAW_OFFLINE_IMAGE_MANIFEST"; fi
 compose up -d --no-build app caddy
 "$profile_dir/scripts/health-check.sh"
