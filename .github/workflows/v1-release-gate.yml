@@ -78,6 +78,8 @@ jobs:
         run: |
           set -euo pipefail
           network=marketclaw-rc8-release-gate-db
+          storage=marketclaw-rc8-release-gate-storage
+          candidate_port=3210
           env_file="$GITHUB_WORKSPACE/.rc8-compose-gate.env"
           cookies="$RUNNER_TEMP/rc8-compose.cookies"
           password=synthetic-rc8-compose-password
@@ -90,6 +92,8 @@ jobs:
           MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
           MARKETCLAW_RELEASE_ID=v1.0.0-rc11-gate
           MARKETCLAW_SHARED_DATABASE_NETWORK=$network
+          MARKETCLAW_SHARED_STORAGE_VOLUME=$storage
+          MARKETCLAW_CANDIDATE_PORT=$candidate_port
           MARKETCLAW_SHARED_DATABASE_HOST=postgres
           MARKETCLAW_SHARED_DATABASE_CONTAINER=$POSTGRES_CONTAINER_ID
           DATABASE_URL=postgresql://marketclaw_gate:marketclaw_gate_only@postgres:5432/marketclaw_gate
@@ -109,10 +113,12 @@ jobs:
             docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml down --volumes --remove-orphans || true
             docker network disconnect "$network" "$POSTGRES_CONTAINER_ID" || true
             docker network rm "$network" || true
+            docker volume rm "$storage" || true
             rm -f -- "$env_file" "$cookies" "$RUNNER_TEMP/rc8-login.json"
           }
           trap cleanup EXIT
           docker network create "$network"
+          docker volume create "$storage"
           docker network connect --alias postgres "$network" "$POSTGRES_CONTAINER_ID"
           docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml config --quiet
           docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml up -d --no-build app caddy
