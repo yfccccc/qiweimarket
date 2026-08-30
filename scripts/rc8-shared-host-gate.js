@@ -77,7 +77,7 @@ assert.equal(migrations.length, 10, "RC10 must contain exactly the reviewed ten 
 run("git", ["cat-file", "-e", `${rc9Baseline}^{commit}`]);
 const protectedNames = run("git", ["diff", "--name-only", rc9Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
 const protectedUntracked = run("git", ["ls-files", "--others", "--exclude-standard", "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
-assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort(), [
+const RC8_REVIEWED_PROTECTED_FILES = [
   "app/admin/page.tsx",
   "app/api/admin/route.ts",
   "app/api/channel/wecom-context/route.ts",
@@ -98,7 +98,16 @@ assert.deepEqual([...new Set([...protectedNames, ...protectedUntracked])].sort()
   "lib/types.ts",
   "prisma/migrations/20260828090000_minimum_tenant_entry_flow/migration.sql",
   "prisma/schema.prisma"
-], "only the reviewed RC10 minimum-usability and RC11 API state contract changes may differ from RC9");
+];
+const COMMERCIAL_READINESS_AUTHORIZED_FILES = [
+  // Authorized post-RC8 commercial-readiness hardening: production-mode BusinessPack fixture rejection.
+  "lib/arena/businesspack-studio-service.ts"
+];
+assert.deepEqual(
+  [...new Set([...protectedNames, ...protectedUntracked])].sort(),
+  [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES].sort(),
+  "only the reviewed RC10/RC11 files and explicitly authorized commercial-readiness hardening may differ from RC9"
+);
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);
