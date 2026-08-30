@@ -101,7 +101,9 @@ const RC8_REVIEWED_PROTECTED_FILES = [
 ];
 const COMMERCIAL_READINESS_AUTHORIZED_FILES = [
   // Authorized post-RC8 commercial-readiness hardening: production-mode BusinessPack fixture rejection.
-  "lib/arena/businesspack-studio-service.ts"
+  "lib/arena/businesspack-studio-service.ts",
+  // Authorized RC13 container security remediation: exact production Dockerfile only.
+  "Dockerfile"
 ];
 assert.deepEqual(
   [...new Set([...protectedNames, ...protectedUntracked])].sort(),
