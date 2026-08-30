@@ -1,5 +1,20 @@
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
+
+function expectedMigrationNames() {
+  const directory = path.join(__dirname, "..", "prisma", "migrations");
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(directory, entry.name, "migration.sql")))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+function namesHash(names) {
+  return crypto.createHash("sha256").update(`${names.join("\n")}\n`).digest("hex");
+}
 
 async function main() {
   assert.ok(process.env.DATABASE_URL, "DATABASE_URL is required");
@@ -9,8 +24,17 @@ async function main() {
   const firstId = `TEST_ONLY_RC8_FIRST_${suffix}`;
   const secondId = `TEST_ONLY_RC8_SECOND_${suffix}`;
   try {
-    const migrations = await first.$queryRaw`SELECT count(*)::int AS count FROM "_prisma_migrations" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL`;
-    assert.equal(migrations[0].count, 10, "RC10 must use the reviewed ten-migration database");
+    const expected = expectedMigrationNames();
+    assert.ok(expected.length > 0, "the repository migration set must not be empty");
+    const migrations = await first.$queryRaw`SELECT migration_name, finished_at, rolled_back_at, logs FROM "_prisma_migrations" ORDER BY migration_name, started_at`;
+    const completed = migrations.filter((row) => row.finished_at !== null && row.rolled_back_at === null).map((row) => row.migration_name).sort();
+    const failed = migrations.filter((row) => row.finished_at === null && row.rolled_back_at === null && String(row.logs || "").trim().length > 0);
+    const unfinished = migrations.filter((row) => row.finished_at === null && row.rolled_back_at === null && String(row.logs || "").trim().length === 0);
+    const rolledBack = migrations.filter((row) => row.rolled_back_at !== null);
+    assert.equal(failed.length, 0, "failed migrations must be rejected");
+    assert.equal(unfinished.length, 0, "unfinished migrations must be rejected");
+    assert.equal(rolledBack.length, 0, "rolled-back migrations must be rejected");
+    assert.deepEqual(completed, expected, "database migration names must exactly match the repository migration set");
     await first.enterprise.create({ data: { id: firstId, name: firstId } });
     assert.equal((await second.enterprise.findUnique({ where: { id: firstId } }))?.name, firstId);
     await second.enterprise.create({ data: { id: secondId, name: secondId } });
@@ -19,7 +43,8 @@ async function main() {
     await first.enterprise.deleteMany({ where: { id: { in: [firstId, secondId] } } }).catch(() => undefined);
     await Promise.all([first.$disconnect(), second.$disconnect()]);
   }
-  console.log("rc8SharedDatabaseAcceptance=PASS twoClients=true bidirectionalVisibility=true migrationCount=10 cleanup=true");
+  const expected = expectedMigrationNames();
+  console.log(`rc8SharedDatabaseAcceptance=PASS twoClients=true bidirectionalVisibility=true migrationCount=${expected.length} migrationNamesHash=${namesHash(expected)} cleanup=true`);
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });
