@@ -25,5 +25,6 @@ assert.ok(store.includes("prisma.$transaction"));
 assert.ok(store.includes("allowedArsenal"));
 assert.ok(rootPage.includes('const requestedCustomerId = query?.customerId?.trim() || "";'), "root route must normalize an absent customerId before canonical redirect comparison");
 assert.ok(rootPage.includes("requestedCustomerId !== context.resolvedCustomerId"), "root route must compare normalized customer identity to prevent an empty-tenant redirect loop");
-assert.ok(consoleSource.includes("当前业务包暂无客户"), "empty tenants must render an explicit zero-Customer state");
+assert.ok(consoleSource.includes('data-testid={hasCustomers ? "customer-selection" : "zero-customer-state"}'), "empty tenants must render an explicit zero-Customer state");
+assert.ok(consoleSource.includes("添加第一个客户") && consoleSource.includes("等待企微客户进入"), "zero-Customer state must retain both supported entry actions");
 console.log(JSON.stringify({ productLoop:"PASS", legacyDeepLinks:"PASS", sharedProductCore:"PASS", businessPackIsolation:"PASS", persistenceBoundary:"PASS", emptyTenantNoRedirectLoop:"PASS" }, null, 2));
