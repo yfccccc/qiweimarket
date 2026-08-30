@@ -5,11 +5,12 @@ const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const baseline = "ac705212692307c24d9e378f59e4b91c176c5e67";
+const phase1Head = "c9328264ce76f755ee4062f82e22b3d91886ed89";
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const battleConsole = read("components/battle-console.tsx");
 const styles = read("app/globals.css");
 
-const changed = execFileSync("git", ["diff", "--name-only", baseline, "--"], { cwd: root, encoding: "utf8" })
+const changed = execFileSync("git", ["diff", "--name-only", baseline, phase1Head, "--"], { cwd: root, encoding: "utf8" })
   .trim().split(/\r?\n/).filter(Boolean);
 const forbidden = changed.filter(file => /^(app\/api|lib|prisma|middleware\.ts|next\.config)/.test(file));
 

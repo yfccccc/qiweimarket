@@ -103,8 +103,8 @@ async function main() {
 
   for (const route of focusedRoutes) {
     const source = fs.readFileSync(path.join(root, "app", "wecom-sidebar", route, "page.tsx"), "utf8");
-    assert.ok(source.includes("resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: query?.businessPackId, customerId: query?.customerId })"), `${route} must resolve the enterprise- and customer-bound BusinessPack from one canonical context`);
-    assert.ok(source.includes("initialState={context.state}") && source.includes("initialCustomerId={context.resolvedCustomerId}"), `${route} must render the resolved BusinessPack and customer together`);
+    assert.match(source, /resolveBattleContext\(\{\s*enterpriseId:\s*identity\.enterpriseId,[\s\S]*businessPackId:[\s\S]*customerId:/, `${route} must resolve the enterprise- and customer-bound BusinessPack from one canonical context`);
+    assert.ok(source.includes("initialState={context.state}") && /initialCustomerId=\{[^}]*context\.resolvedCustomerId\}/.test(source), `${route} must render the resolved BusinessPack and customer together`);
     assert.ok(source.includes("redirect("), `${route} must canonicalize a mismatched BusinessPack/customer URL`);
   }
   assert.ok(consoleSource.includes("推荐回复仅面向客户，不含销售内部判断"), "Advisor must expose the internal/customer-facing boundary");

@@ -204,6 +204,9 @@ async function stopApp(child) {
   if (process.platform === "win32") {
     const killed = spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { encoding: "utf8", timeout: 10000 });
     diagnostic(`taskkill result: status=${killed.status} stderr=${String(killed.stderr || "").trim() || "none"}`);
+    if (killed.status !== 0 && child.exitCode === null) {
+      try { child.kill("SIGKILL"); } catch { /* process may already have exited */ }
+    }
   } else {
     child.kill("SIGTERM");
   }

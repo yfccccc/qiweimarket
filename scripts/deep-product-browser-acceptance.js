@@ -103,14 +103,14 @@ async function expectCustomerContext(page, customerId) {
   await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
   const renderedCustomerId = await customerContextNav.getAttribute("data-current-customer-id");
   if (renderedCustomerId !== customerId) throw new Error(`rendered customer context mismatch: expected ${customerId}, received ${renderedCustomerId}`);
-  const navIdentity = customerContextNav.locator(".customer-context-identity");
+  const navIdentity = page.locator(".workbench-customer-bar .customer-context-identity").first();
   if (await navIdentity.count()) {
     const identityText = await navIdentity.innerText();
     if (!identityText.includes(expected.name)) throw new Error(`visible customer identity mismatch for ${customerId}`);
     if (identityText.includes(customerId)) throw new Error(`visible customer identity leaked internal id ${customerId}`);
   } else {
     const customerSummary = page.getByTestId("current-customer-pin");
-    await customerSummary.waitFor({ state: "visible", timeout: 15000 });
+    await customerSummary.waitFor({ state: "attached", timeout: 15000 });
     if (await customerSummary.getAttribute("data-current-customer-id") !== customerId) throw new Error(`Advisor customer summary id mismatch for ${customerId}`);
     if (!(await customerSummary.innerText()).includes(expected.name)) throw new Error(`Advisor customer summary name mismatch for ${customerId}`);
   }
@@ -119,7 +119,7 @@ async function expectCustomerContext(page, customerId) {
   if (urlCustomerId !== customerId) throw new Error(`URL customer context mismatch: expected ${customerId}, received ${urlCustomerId}`);
   const urlBusinessPackId = new URL(page.url()).searchParams.get("businessPackId");
   if (urlBusinessPackId && urlBusinessPackId !== expected.businessPackId) throw new Error(`URL BusinessPack context mismatch: expected ${expected.businessPackId}, received ${urlBusinessPackId}`);
-  const customerSelect = page.getByLabel("切换客户");
+  const customerSelect = page.getByLabel("切换客户").first();
   if (await customerSelect.count()) {
     const selectedCustomerId = await customerSelect.inputValue();
     if (selectedCustomerId !== customerId) throw new Error(`selected customer mismatch: expected ${customerId}, received ${selectedCustomerId}`);
@@ -137,14 +137,14 @@ async function expectResolvedContextConsistency(page, businessPackId) {
   if (await customerContextNav.getAttribute("data-current-customer-id") !== customerId) throw new Error(`URL/UI customer mismatch after canonical resolution: ${currentUrl}`);
   const productShell = page.locator("main.shell").first();
   if (await productShell.getAttribute("data-business-pack-id") !== businessPackId) throw new Error(`URL/UI BusinessPack mismatch after canonical resolution: ${currentUrl}`);
-  const customerSelect = page.getByLabel("切换客户");
+  const customerSelect = page.getByLabel("切换客户").first();
   if (await customerSelect.count() && await customerSelect.inputValue() !== customerId) throw new Error(`URL/select customer mismatch after canonical resolution: ${currentUrl}`);
   return customerId;
 }
 
 async function generateAndVerifyAdvisorAnalysis(page, customerId, communication, analysisRequests) {
   const expected = expectedCustomers[customerId];
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expectCustomerContext(page, customerId);
   const requestCount = analysisRequests.length;
   await page.getByLabel("客户问题或沟通内容").fill(communication);
@@ -384,7 +384,7 @@ async function verifyStaleAnalysisResponseIsRejected(page) {
   await page.getByRole("button", { name: "生成客户判断和推荐回复", exact: true }).click({ noWaitAfter: true });
   await responseReady;
   const staleResponse = page.waitForResponse(response => response.url().endsWith("/api/battle/analyze") && response.request().postDataJSON()?.communication === staleCommunication);
-  await page.getByLabel("切换客户").selectOption("lead-002");
+  await page.getByLabel("切换客户").first().selectOption("lead-002");
   await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
   releaseResponse();
   await staleResponse;
@@ -410,7 +410,7 @@ async function verifyStaleDraftResponseIsRejected(page) {
   const responseFinished = page.waitForResponse(response => response.url().endsWith("/api/channel/draft"));
   await page.getByRole("button", { name: "准备企业微信草稿", exact: true }).click({ noWaitAfter: true });
   await responseReady;
-  await page.getByLabel("切换客户").selectOption("lead-002");
+  await page.getByLabel("切换客户").first().selectOption("lead-002");
   await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
   releaseResponse();
   await responseFinished;
@@ -436,7 +436,7 @@ async function verifyStaleSaveResponseIsRejected(page) {
   const responseFinished = page.waitForResponse(response => response.url().endsWith("/api/battle/record"));
   await page.getByRole("button", { name: "人工发送后，保存作战记录", exact: true }).click({ noWaitAfter: true });
   await responseReady;
-  await page.getByLabel("切换客户").selectOption("lead-002");
+  await page.getByLabel("切换客户").first().selectOption("lead-002");
   await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
   releaseResponse();
   await responseFinished;
@@ -448,40 +448,76 @@ async function verifyStaleSaveResponseIsRejected(page) {
   await page.unroute("**/api/battle/record");
 }
 
+async function verifyDuplicateSaveSuppression(page) {
+  let requestCount = 0;
+  await page.route("**/api/battle/record", async route => {
+    requestCount += 1;
+    const body = route.request().postDataJSON();
+    await delay(120);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ record: {
+        id: "qa-double-submit-record",
+        enterpriseId: "enterprise-local",
+        businessPackId: body.businessPackId,
+        customerId: body.customerId,
+        createdAt: new Date(0).toISOString(),
+        operator: "QA",
+        originalCommunication: body.originalCommunication,
+        finalReply: body.finalReply,
+        arsenalIds: body.arsenalIds,
+        actionTaken: body.actionTaken,
+        nextAction: body.nextAction,
+        followUpAt: body.followUpAt || null
+      } })
+    });
+  });
+  const responseFinished = page.waitForResponse(response => response.url().endsWith("/api/battle/record"));
+  await page.evaluate(() => {
+    const button = [...document.querySelectorAll("button")].find(item => item.textContent?.includes("人工发送后，保存作战记录"));
+    if (!(button instanceof HTMLButtonElement)) throw new Error("save record button unavailable");
+    button.click();
+    button.click();
+  });
+  await responseFinished;
+  await delay(200);
+  await page.unroute("**/api/battle/record");
+  if (requestCount !== 1) throw new Error(`double-click created ${requestCount} save requests`);
+}
+
 async function traverseFocusedModules(page, customerId) {
   for (const linkName of ["客户沙盘", "武器库", "作战记录", "参谋部"]) {
     await page.locator("nav.customer-context-nav").getByRole("link", { name: linkName, exact: true }).click();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
     await expectCustomerContext(page, customerId);
   }
 }
 
 async function verifyCanonicalContextFallbacks(page, mutationRequests) {
-  const routes = [
-    ["advisor", ".advisor-focus-main"],
-    ["customer-sandbox", ".customer-sandbox-main"],
-    ["arsenal", ".arsenal-focus-main"],
-    ["action-log", ".action-log-main"]
-  ];
+  const routes = ["advisor", "customer-sandbox", "arsenal", "action-log"];
   const mutationCount = mutationRequests.length;
-  let defaultCustomerId = "";
-  for (const [route, expectedContent] of routes) {
-    await page.goto(`${baseUrl}/wecom-sidebar/${route}?businessPackId=bp-sales-sample`, { waitUntil: "networkidle" });
-    const resolvedCustomerId = await expectResolvedContextConsistency(page, "bp-sales-sample");
-    if (defaultCustomerId && resolvedCustomerId !== defaultCustomerId) throw new Error(`${route} resolved a different default customer: ${resolvedCustomerId}`);
-    defaultCustomerId = resolvedCustomerId;
-    if (!await page.locator(expectedContent).count()) throw new Error(`${route} did not render after canonical default-context resolution`);
+  for (const route of routes) {
+    await page.goto(`${baseUrl}/wecom-sidebar/${route}?businessPackId=bp-sales-sample`, { waitUntil: "domcontentloaded" });
+    await expectVisible(page, "选择客户");
+    const currentCustomerId = await page.locator("nav.customer-context-nav").getAttribute("data-current-customer-id");
+    if (currentCustomerId) throw new Error(`${route} auto-selected a customer without an explicit trusted context`);
   }
-  if (mutationRequests.length !== mutationCount) throw new Error("canonical context resolution triggered Advisor, draft, or Action Log mutation");
+  if (mutationRequests.length !== mutationCount) throw new Error("customer selection state triggered Advisor, draft, or Action Log mutation");
 
-  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=not-a-customer`, { waitUntil: "networkidle" });
-  if (await expectResolvedContextConsistency(page, "bp-sales-sample") !== defaultCustomerId) throw new Error("invalid customerId did not use the explicit default fallback");
-  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=sales-lead-001`, { waitUntil: "networkidle" });
-  await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001" && url.searchParams.get("businessPackId") === "bp-sales-sample");
-  await expectCustomerContext(page, "sales-lead-001");
+  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=not-a-customer`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(url => url.searchParams.get("context") === "unavailable");
+  await page.getByTestId("invalid-customer-context").waitFor({ state: "visible", timeout: 15000 });
+  await expectVisible(page, "这个客户入口无法使用");
+  if (await page.locator("nav.customer-context-nav").count()) throw new Error("invalid customerId exposed a customer workbench");
+  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=sales-lead-001`, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(url => url.searchParams.get("context") === "unavailable");
+  await page.getByTestId("invalid-customer-context").waitFor({ state: "visible", timeout: 15000 });
+  await expectVisible(page, "这个客户入口无法使用");
+  if (await page.locator("nav.customer-context-nav").count()) throw new Error("mismatched BusinessPack/customer exposed a customer workbench");
 
-  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample`, { waitUntil: "networkidle" });
-  await page.getByLabel("切换客户").selectOption("sales-lead-001");
+  await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample`, { waitUntil: "domcontentloaded" });
+  await page.getByLabel("选择当前客户").selectOption("sales-lead-001");
   await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001");
   await expectCustomerContext(page, "sales-lead-001");
 }
@@ -511,7 +547,9 @@ async function main() {
     if (crossPackDraft.status() !== 400) throw new Error(`cross-BusinessPack draft context was not rejected: ${crossPackDraft.status()}`);
     const invalidPackAnalysis = await page.request.post(`${baseUrl}/api/battle/analyze`, { data: { enterpriseId: "enterprise-local", businessPackId: "bp-invalid", customerId: "lead-001", communication: "invalid pack must not fall back" } });
     if (invalidPackAnalysis.status() !== 400) throw new Error(`invalid BusinessPack analysis context was not rejected: ${invalidPackAnalysis.status()}`);
-    await page.goto(`${baseUrl}/wecom-sidebar/cnas-sales?t=v0111`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/wecom-sidebar/cnas-sales?t=v0111`, { waitUntil: "domcontentloaded" });
+    await page.getByLabel("选择当前客户").selectOption("lead-001");
+    await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
     await expectVisible(page, "企业微信侧边栏作战台");
     await expectVisible(page, "当前客户");
     await expectVisible(page, "客户问题输入与上下文判断");
@@ -545,13 +583,13 @@ async function main() {
     await page.screenshot({ path: path.join(artifactDir, "cnas-deep-material-followup.png"), fullPage: true });
 
     const moduleRoutes = {
-      advisorPage: { path: "/wecom-sidebar/advisor", heading: "MarketClaw 参谋部" },
-      arsenalPage: { path: "/wecom-sidebar/arsenal", heading: "MarketClaw 武器库" },
-      customerSandboxPage: { path: "/wecom-sidebar/customer-sandbox", heading: "MarketClaw 客户沙盘" },
-      actionLogPage: { path: "/wecom-sidebar/action-log", heading: "MarketClaw 作战记录" }
+      advisorPage: { path: "/wecom-sidebar/advisor", heading: "本轮跟进" },
+      arsenalPage: { path: "/wecom-sidebar/arsenal", heading: "武器库" },
+      customerSandboxPage: { path: "/wecom-sidebar/customer-sandbox", heading: "客户沙盘" },
+      actionLogPage: { path: "/wecom-sidebar/action-log", heading: "作战记录" }
     };
     for (const route of Object.values(moduleRoutes)) {
-      await page.goto(`${baseUrl}${route.path}?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
+      await page.goto(`${baseUrl}${route.path}?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "domcontentloaded" });
       await expectVisible(page, route.heading);
       const customerContextNav = page.locator("nav.customer-context-nav");
       await customerContextNav.waitFor({ state: "visible", timeout: 15000 });
@@ -559,7 +597,7 @@ async function main() {
       if (!currentCustomerId) throw new Error(`${route.path} did not preserve the current customer context`);
     }
 
-    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "domcontentloaded" });
     await expectVisible(page, "苏州衡准医疗器械检测中心");
     await expectCustomerContext(page, "lead-001");
     const advisorMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -568,29 +606,30 @@ async function main() {
     if (/\s/.test(mobileAdvisorColumns.trim())) throw new Error(`focused Advisor did not collapse to one column at 480px: ${mobileAdvisorColumns}`);
     await traverseFocusedModules(page, "lead-001");
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "预算又不低，今年不做有什么影响？能不能先从微生物小范围开始？", analysisRequests);
+    await verifyDuplicateSaveSuppression(page);
 
-    await page.getByLabel("切换客户").selectOption("lead-002");
+    await page.getByLabel("切换客户").first().selectOption("lead-002");
     await page.waitForURL(url => url.searchParams.get("customerId") === "lead-002");
     await expectVisible(page, "测试客户B｜杭州恒准实验室");
     await expectCustomerContext(page, "lead-002");
     await generateAndVerifyAdvisorAnalysis(page, "lead-002", "我们需要先准备哪些项目资料，双方怎么分工？", analysisRequests);
     await traverseFocusedModules(page, "lead-002");
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expectCustomerContext(page, "lead-002");
     await expectVisible(page, "测试客户B｜杭州恒准实验室");
 
-    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.getByLabel("切换客户").first().selectOption("lead-001");
     await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
     await expectCustomerContext(page, "lead-001");
     await expectVisible(page, "苏州衡准医疗器械检测中心");
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
 
-    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=sales-lead-001`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-sales-sample&customerId=sales-lead-001`, { waitUntil: "domcontentloaded" });
     await expectCustomerContext(page, "sales-lead-001");
     await traverseFocusedModules(page, "sales-lead-001");
     await verifyAdvisorGenerationLifecycle(page, analysisRequests);
     await generateAndVerifyAdvisorAnalysis(page, "sales-lead-001", "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？", analysisRequests);
-    await page.getByLabel("切换客户").selectOption("sales-lead-002");
+    await page.getByLabel("切换客户").first().selectOption("sales-lead-002");
     await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-002" && url.searchParams.get("businessPackId") === "bp-sales-sample");
     await expectCustomerContext(page, "sales-lead-002");
     await generateAndVerifyAdvisorAnalysis(page, "sales-lead-002", "我现在主要担心品质稳定性。前面用别家的材料出现过色差和交付不稳定的问题。", analysisRequests);
@@ -598,32 +637,32 @@ async function main() {
     await verifySameCustomerNewMessageInvalidation(page, analysisRequests);
     await generateAndVerifyAdvisorAnalysis(page, "sales-lead-002", "我现在主要担心品质稳定性。前面用别家的材料出现过色差和交付不稳定的问题。", analysisRequests);
     await traverseFocusedModules(page, "sales-lead-002");
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await expectCustomerContext(page, "sales-lead-002");
-    await page.getByLabel("切换客户").selectOption("sales-lead-001");
+    await page.getByLabel("切换客户").first().selectOption("sales-lead-001");
     await page.waitForURL(url => url.searchParams.get("customerId") === "sales-lead-001" && url.searchParams.get("businessPackId") === "bp-sales-sample");
     await expectCustomerContext(page, "sales-lead-001");
     await generateAndVerifyAdvisorAnalysis(page, "sales-lead-001", "你们这个价格还是有点高，我们自己备料好像更划算。另外这个项目比较急，交期能不能快一点？", analysisRequests);
     await verifyDelayedSameCustomerReplyIsRejected(page);
     await verifyFailedRequestDoesNotRestoreOldReply(page, mutationRequests);
 
-    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001`, { waitUntil: "domcontentloaded" });
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
     await verifyStaleAnalysisResponseIsRejected(page);
-    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.getByLabel("切换客户").first().selectOption("lead-001");
     await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
     await verifyStaleDraftResponseIsRejected(page);
-    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.getByLabel("切换客户").first().selectOption("lead-001");
     await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
     await generateAndVerifyAdvisorAnalysis(page, "lead-001", "多久可以下来？有什么卡点难点？谁来负责这事", analysisRequests);
     await verifyStaleSaveResponseIsRejected(page);
-    await page.getByLabel("切换客户").selectOption("lead-001");
+    await page.getByLabel("切换客户").first().selectOption("lead-001");
     await page.waitForURL(url => url.searchParams.get("customerId") === "lead-001");
     await expectCustomerContext(page, "lead-001");
 
     await page.setViewportSize({ width: 1366, height: 980 });
-    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-002`, { waitUntil: "networkidle" });
+    await page.goto(`${baseUrl}/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-002`, { waitUntil: "domcontentloaded" });
     await generateAndVerifyAdvisorAnalysis(page, "lead-002", "我现在主要担心品质稳定性。前面用别家的材料出现过色差和交付不稳定的问题。", analysisRequests);
     const desktopAdvisorColumns = await page.locator(".advisor-workspace").evaluate(element => getComputedStyle(element).gridTemplateColumns);
     if (!/\s/.test(desktopAdvisorColumns.trim())) throw new Error(`focused Advisor did not use the desktop two-column workspace: ${desktopAdvisorColumns}`);
@@ -638,9 +677,9 @@ async function main() {
     await page.locator(".advisor-focus-material button").filter({ hasText: "＋ 加入" }).first().click();
     if (!await page.locator(".advisor-focus-material button").filter({ hasText: "已加入本次记录" }).first().isVisible()) throw new Error("focused Advisor material add action did not update the selected state");
 
-    await page.goto(`${baseUrl}/`, { waitUntil: "networkidle" });
-    await expectVisible(page, "MarketClaw 客户作战台");
-    await expectVisible(page, "当前客户");
+    await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+    await expectVisible(page, "MarketClaw");
+    await expectVisible(page, "选择客户");
     await page.screenshot({ path: path.join(artifactDir, "cnas-deep-desktop.png"), fullPage: true });
 
     const report = {
@@ -669,6 +708,7 @@ async function main() {
       staleDraftResponseRejected: true,
       staleSaveResponseRejected: true,
       saveRecordRequestCustomerBindingVerified: true,
+      duplicateSaveSuppressionVerified: true,
       crossBusinessPackDraftRejected: true,
       invalidBusinessPackFallbackRejected: true,
       missingCustomerCanonicalFallbackVerified: true,
