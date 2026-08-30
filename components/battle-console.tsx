@@ -415,6 +415,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const customerContextVersionRef = useRef(0);
   const analysisRequestSequenceRef = useRef(0);
   const packRequestSequenceRef = useRef(0);
+  const saveRecordInFlightRef = useRef(false);
 
   const customer = explicitInvalidCustomer || missingCustomerContext
     ? undefined
@@ -712,7 +713,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   }
 
   async function saveRecord() {
-    if (!customer || !manualReply.trim() || !replyContextValid) return;
+    if (!customer || !manualReply.trim() || !replyContextValid || saveRecordInFlightRef.current) return;
+    saveRecordInFlightRef.current = true;
     const requestCustomerId = customer.id;
     const requestBusinessPackId = packId;
     const requestContextVersion = customerContextVersionRef.current;
@@ -757,6 +759,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     } catch (reason) {
       if (requestIsCurrent()) setError(reason instanceof Error ? reason.message : "作战记录保存失败");
     } finally {
+      saveRecordInFlightRef.current = false;
       if (requestIsCurrent()) setBusy(false);
     }
   }
@@ -1109,7 +1112,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
               <section className="advisor-next-step-section">
                 <div className="section-heading"><small>下一步</small><h2>下一步动作</h2></div>
                 {analysis ? <p className="advisor-next-action">{analysis.recommendedAction}</p> : <p className="empty-hint">生成判断后，这里会给出下一步动作。</p>}
-                <div className="advisor-record-row"><span>确认人工发送后，再把本次动作写入作战记录。</span><button className="secondary-action advisor-save-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button></div>
+                <div className="advisor-record-row"><span>确认人工发送后，再把本次动作写入作战记录。</span><button className="secondary-action advisor-save-action" disabled={busy || !replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button></div>
               </section>
             </section>
           </div>
@@ -1211,7 +1214,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           <div className="action-row">
             <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">1. 企业微信草稿承接</button>
             <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">1. 一键复制回复</button>
-            <button className="primary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">3. 确认人工发送后保存作战记录</button>
+            <button className="primary-action" disabled={busy || !replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">3. 确认人工发送后保存作战记录</button>
           </div>
         </section>
 

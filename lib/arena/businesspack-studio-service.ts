@@ -24,7 +24,6 @@ import {
   reviewArenaRun,
   rollbackRelease
 } from "@/lib/arena/thin-release-service";
-import { createOriginalMaterialsPilotFixture } from "@/scripts/fixtures/arena/original-materials-pilot";
 import type { StudioKnowledgeItem, StudioReleaseItem, StudioState } from "@/lib/arena/studio-contract";
 import { hashBusinessBrainSnapshot } from "@/lib/arena/canonical-snapshot";
 import { validateBusinessBrainSnapshot } from "@/lib/arena/release-contract";
@@ -249,8 +248,16 @@ export async function getStudioState(identity: StudioIdentity, requestedProjectI
   };
 }
 
-function intentRulesFromFixture() {
-  const fixture = createOriginalMaterialsPilotFixture();
+async function testOnlyStudioFixture() {
+  if (getAuthenticationMode() !== "test" || process.env.NODE_ENV === "production") {
+    throw new StudioCommandError("STUDIO_TEST_HARNESS_ONLY", "当前 Studio Candidate 与 Arena 仅开放于隔离测试环境。");
+  }
+  const { createOriginalMaterialsPilotFixture } = await import("@/scripts/fixtures/arena/original-materials-pilot");
+  return createOriginalMaterialsPilotFixture();
+}
+
+async function intentRulesFromFixture() {
+  const fixture = await testOnlyStudioFixture();
   const rules: Record<string, string[]> = {};
   for (const item of fixture.cases) {
     for (const intent of item.expectedIntents) rules[intent] = [...new Set([...(rules[intent] ?? []), item.input])];
@@ -277,6 +284,7 @@ export async function initializeLocalStudioProject(identity: StudioIdentity) {
 export async function createStudioCandidate(identity: StudioIdentity, input: {
   projectId: string; name: string; knowledgeRefs: string[];
 }) {
+  const { rules } = await intentRulesFromFixture();
   const project = await scopedProject(identity, input.projectId);
   const refs = [...new Set(input.knowledgeRefs.filter(item => typeof item === "string" && item.trim()).map(item => item.trim()))];
   if (refs.length === 0 || refs.length > 20) throw new StudioCommandError("KNOWLEDGE_REQUIRED", "请选择 1 至 20 个受控知识文件。");
@@ -287,7 +295,6 @@ export async function createStudioCandidate(identity: StudioIdentity, input: {
   });
   const revision = (maxRevision._max.revision ?? 0) + 1;
   const candidateId = `${project.id}-candidate-r${revision}`;
-  const { rules } = intentRulesFromFixture();
   return prisma.$transaction(tx => authorThinCandidate(tx, {
     id: candidateId,
     enterpriseId: identity.enterpriseId,
@@ -307,13 +314,13 @@ export async function createStudioCandidate(identity: StudioIdentity, input: {
 }
 
 export async function runStudioArena(identity: StudioIdentity, input: { projectId: string; candidateId: string }) {
+  const { fixture } = await intentRulesFromFixture();
   const project = await scopedProject(identity, input.projectId);
   const candidate = await prisma.businessPack.findFirst({
     where: { id: input.candidateId, projectId: project.id, enterpriseId: identity.enterpriseId }
   });
   if (!candidate) throw new StudioCommandError("CANDIDATE_UNAVAILABLE", "Candidate 不存在或不在当前 Project 范围内。");
   const policy = studioKnowledgePolicy();
-  const { fixture } = intentRulesFromFixture();
   return prisma.$transaction(async tx => {
     let suite = await tx.arenaSuite.findFirst({
       where: { projectId: project.id, enterpriseId: identity.enterpriseId },
