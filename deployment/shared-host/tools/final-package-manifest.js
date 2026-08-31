@@ -24,6 +24,12 @@ const callers = {
   "deployment/shared-host/scripts/execute-cutover.sh": "operator (outer entry)",
   "deployment/shared-host/scripts/execute-rollback.sh": "operator (outer entry)",
 };
+const executableNodeTools = new Set([
+  "deployment/shared-host/tools/nginx-upstream-transform.js",
+  "deployment/shared-host/tools/offline-image-manifest.js",
+  "deployment/shared-host/tools/observation-decision.js",
+  "deployment/shared-host/tools/pm2-expected-services.js",
+]);
 
 function walk(directory) {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -60,7 +66,7 @@ files.forEach((file, index) => {
   const key = `file.${String(index + 1).padStart(3, "0")}`;
   const relative = path.relative(root, file).split(path.sep).join("/");
   const buffer = fs.readFileSync(file);
-  const mode = (/^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) ? 0o755 : 0o644).toString(8).padStart(4, "0");
+  const mode = (/^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) || executableNodeTools.has(relative) ? 0o755 : 0o644).toString(8).padStart(4, "0");
   lines.push(`${key}.path=${relative}`);
   lines.push(`${key}.sha256=${crypto.createHash("sha256").update(buffer).digest("hex")}`);
   lines.push(`${key}.size=${buffer.length}`);

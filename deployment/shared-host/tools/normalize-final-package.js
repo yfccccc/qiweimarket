@@ -10,6 +10,12 @@ if (!root || !fs.statSync(root).isDirectory()) {
 }
 
 let normalized = 0;
+const executableNodeTools = new Set([
+  "deployment/shared-host/tools/nginx-upstream-transform.js",
+  "deployment/shared-host/tools/offline-image-manifest.js",
+  "deployment/shared-host/tools/observation-decision.js",
+  "deployment/shared-host/tools/pm2-expected-services.js",
+]);
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const target = path.join(directory, entry.name);
@@ -30,10 +36,10 @@ function walk(directory) {
       }
     }
     const relative = path.relative(root, target).split(path.sep).join("/");
-    fs.chmodSync(target, /^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) ? 0o755 : 0o644);
+    fs.chmodSync(target, /^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) || executableNodeTools.has(relative) ? 0o755 : 0o644);
   }
 }
 
 fs.chmodSync(root, 0o755);
 walk(root);
-console.log(`packageNormalization=PASS crlfFilesNormalized=${normalized} shellMode=0755 regularMode=0644 directoryMode=0755 nestedExecuteBitRequired=false`);
+console.log(`packageNormalization=PASS crlfFilesNormalized=${normalized} shellMode=0755 executableNodeTools=0755 regularMode=0644 directoryMode=0755 nestedExecuteBitRequired=false`);
