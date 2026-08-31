@@ -166,6 +166,8 @@ function assertShellFailure(fragment, env, args = []) {
 }
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);
 run("node", [path.join(profile, "tests", "observation-decision.test.js")]);
+run("node", [path.join(profile, "tests", "rollback-package.test.js")]);
+run("node", [path.join(profile, "tests", "security-boundary-acceptance.test.js")]);
 
 const syntheticPm2 = JSON.stringify([{ name: "required-service", pm2_env: { status: "online", SECRET: "must-not-leak" } }, { name: "maxia-market", pm2_env: { status: "stopped" } }]);
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-rc8-gate-"));
