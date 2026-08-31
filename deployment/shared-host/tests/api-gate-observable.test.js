@@ -26,6 +26,8 @@ function json(response, status, value, headers = {}) {
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, "http://localhost");
+  response.setHeader("x-rc13-gate-request-id", request.headers["x-request-id"] || "missing");
+  response.setHeader("x-rc13-gate-upstream-status", "200");
   const chunks = [];
   request.on("data", chunk => chunks.push(chunk));
   request.on("end", () => {
@@ -84,6 +86,7 @@ function runGate(baseUrl, testScenario, extra = {}) {
         MARKETCLAW_GATE_ADMIN_PASSWORD: "synthetic-admin-password-do-not-log",
         MARKETCLAW_GATE_SALES_PASSWORD: "synthetic-sales-password-do-not-log",
         MARKETCLAW_GATE_RUN_ID: `test-${testScenario}`,
+        MARKETCLAW_GATE_REQUIRE_EDGE_CORRELATION: "true",
         TMPDIR: shellPath(path.relative(root, testTmpRoot)),
         ...extra,
       },

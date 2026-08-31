@@ -18,6 +18,7 @@ curl_config=${MARKETCLAW_GATE_CURL_CONFIG:-}
 cookie_name=${MARKETCLAW_GATE_COOKIE_NAME:-marketclaw_v1_session}
 reached_nginx=${MARKETCLAW_GATE_REACHED_NGINX:-true}
 reached_rc13=${MARKETCLAW_GATE_REACHED_RC13:-true}
+require_edge_correlation=${MARKETCLAW_GATE_REQUIRE_EDGE_CORRELATION:-false}
 run_id=${MARKETCLAW_GATE_RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}
 trace=$output_dir/ASSERTION_EXECUTION_TRACE.jsonl
 result=$output_dir/CANDIDATE_API_GATE_RESULT.properties
@@ -99,9 +100,17 @@ request_assertion() {
   set -e
   [[ $actual =~ ^[0-9]{3}$ ]] || actual=000
   local assertion_result=PASS failure_class=NONE
+  local item_reached_nginx=$reached_nginx item_reached_rc13=$reached_rc13
   if [[ $curl_exit -ne 0 ]]; then assertion_result=FAIL; failure_class=CURL_FAILURE; fi
   if [[ $curl_exit -eq 0 && $actual != "$expected" ]]; then assertion_result=FAIL; failure_class=HTTP_STATUS_MISMATCH; fi
-  emit_json "$name" "$method" "$path" "$role" "$tenant" "$expected" "$actual" "$curl_exit" "$reached_nginx" "$reached_rc13" "$request_id" "$assertion_result" NONE "$failure_class" NONE NONE
+  if [[ $require_edge_correlation == true && $curl_exit -eq 0 ]]; then
+    item_reached_nginx=false
+    item_reached_rc13=false
+    grep -Eiq "^x-rc13-gate-request-id:[[:space:]]*$request_id[[:space:]]*$" "$headers" && item_reached_nginx=true
+    grep -Eiq '^x-rc13-gate-upstream-status:[[:space:]]*[0-9]{3}([,[:space:]]|$)' "$headers" && item_reached_rc13=true
+    if [[ $item_reached_nginx != true || $item_reached_rc13 != true ]]; then assertion_result=FAIL; failure_class=EDGE_CORRELATION_FAILURE; fi
+  fi
+  emit_json "$name" "$method" "$path" "$role" "$tenant" "$expected" "$actual" "$curl_exit" "$item_reached_nginx" "$item_reached_rc13" "$request_id" "$assertion_result" NONE "$failure_class" NONE NONE
   last_body=$body
   last_headers=$headers
   last_actual=$actual
