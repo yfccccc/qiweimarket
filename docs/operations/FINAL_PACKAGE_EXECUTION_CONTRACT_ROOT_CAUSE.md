@@ -13,7 +13,7 @@ The prior production window reached the first unauthenticated edge assertion and
 - `rollback.sh` and `observe.sh` call their nested rollback chain through `sh`.
 - An unreadable helper fails with exit 126 and identifies the caller, target and line before any request or production mutation.
 
-The final archive is built from a reviewed Git commit, uses LF Git blobs, and is accompanied by a per-file manifest containing SHA-256, byte size, newline format, mode, expected owner, interpreter and callers. No server-side chmod or content repair is part of the contract.
+The final archive is built from a reviewed Git commit, normalizes any Windows/CRLF source to LF before packaging, fixes regular-file mode at 0644 and directory mode at 0755, and records root:root as the archive owner. It is accompanied by a per-file manifest containing SHA-256, byte size, newline format, mode, expected owner, interpreter and callers. No server-side chmod or content repair is part of the contract.
 
 ## Safety boundary
 

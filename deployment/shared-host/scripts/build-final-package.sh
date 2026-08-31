@@ -8,16 +8,19 @@ manifest=$3
 repo_root=$(git rev-parse --show-toplevel)
 script_dir=$(CDPATH= cd -- "${0%/*}" && pwd)
 manifest_tool=$script_dir/../tools/final-package-manifest.js
+normalizer=$script_dir/../tools/normalize-final-package.js
 umask 022
 
 git cat-file -e "$commit^{commit}"
-[[ -r $manifest_tool ]] || { printf 'packageBuild=FAIL target=%s reason=not-readable line=%s\n' "$manifest_tool" "$LINENO" >&2; exit 126; }
+for helper in "$manifest_tool" "$normalizer"; do [[ -r $helper ]] || { printf 'packageBuild=FAIL target=%s reason=not-readable line=%s\n' "$helper" "$LINENO" >&2; exit 126; }; done
 mkdir -p "${archive%/*}" "${manifest%/*}"
 temporary=$(mktemp -d)
 trap 'rm -rf -- "$temporary"' EXIT HUP INT TERM
 
-git -C "$repo_root" archive --format=tar --prefix=marketclaw-final-package/ "$commit" deployment/shared-host | gzip -n > "$archive"
-tar -xzf "$archive" -C "$temporary"
+git -C "$repo_root" archive --format=tar --prefix=marketclaw-final-package/ "$commit" deployment/shared-host > "$temporary/source.tar"
+tar -xf "$temporary/source.tar" -C "$temporary"
+node "$normalizer" "$temporary/marketclaw-final-package"
 node "$manifest_tool" "$temporary/marketclaw-final-package" "$manifest"
+tar --owner=0 --group=0 --numeric-owner -czf "$archive" -C "$temporary" marketclaw-final-package
 sha256sum "$archive" > "$archive.sha256"
 printf 'packageBuild=PASS commit=%s archive=%s manifest=%s\n' "$commit" "$archive" "$manifest"

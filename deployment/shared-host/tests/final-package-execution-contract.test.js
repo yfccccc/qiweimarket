@@ -37,6 +37,8 @@ const archive = path.join(temporary, "marketclaw-final-package.tar.gz");
 const extracted = path.join(temporary, "extract", "marketclaw-final-package", "deployment", "shared-host");
 fs.mkdirSync(path.dirname(source), { recursive: true });
 fs.cpSync(profile, source, { recursive: true });
+const normalize = spawnSync("node", [path.join(source, "tools", "normalize-final-package.js"), path.join(temporary, "source")], { encoding: "utf8" });
+assert.equal(normalize.status, 0, normalize.stderr);
 spawnSync("tar", ["-czf", archive, "-C", path.join(temporary, "source"), "deployment"], { stdio: "inherit" });
 fs.mkdirSync(path.join(temporary, "extract", "marketclaw-final-package"), { recursive: true });
 assert.equal(spawnSync("tar", ["-xzf", archive, "-C", path.join(temporary, "extract", "marketclaw-final-package")]).status, 0);
