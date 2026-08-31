@@ -165,7 +165,10 @@ function assertShellFailure(fragment, env, args = []) {
   const result = shellResult(fragment, env, args);
   assert.notEqual(result.status, 0, `shell contract unexpectedly passed\n${result.stdout || ""}\n${result.stderr || ""}`);
 }
-for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(name === "api-gate-observable.sh" ? bash : shell, ["-n", path.join(profile, "scripts", name)]);
+for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) {
+  const declaredInterpreter = read(`deployment/shared-host/scripts/${name}`).startsWith("#!/usr/bin/env bash") ? bash : shell;
+  run(declaredInterpreter, ["-n", path.join(profile, "scripts", name)]);
+}
 run("node", [path.join(profile, "tests", "observation-decision.test.js")]);
 run("node", [path.join(profile, "tests", "rollback-package.test.js")]);
 run("node", [path.join(profile, "tests", "security-boundary-acceptance.test.js")]);
