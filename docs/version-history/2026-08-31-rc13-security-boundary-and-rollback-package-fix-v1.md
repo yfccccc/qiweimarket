@@ -7,7 +7,7 @@
 - Status: `BLOCKED_SAFE`
 - Modules: shared-host security acceptance, rollback/observation wrappers, LF package regression tests
 - Baseline commit/tag/release: `03d4c78c2b0f3777be8783ded4a3e893176bf8d3` / immutable `v1.0.0-rc13`
-- Result commit/PR/release: `PENDING — operations-only PR; no application image or release change`
+- Result commit/PR/release: `0db37b221924225481b3fe081c1c8eca761a3502` / PR #22 / no application image or release change
 
 ## Objective
 
@@ -37,7 +37,8 @@ Identify the exact cause of the post-cutover `SECURITY_BOUNDARY_FAILURE`, preser
 - `node deployment/shared-host/tests/security-boundary-acceptance.test.js`: PASS; every modeled path is called at most once.
 - `node deployment/shared-host/tests/rollback-package.test.js`: PASS.
 - `npm run test:rc8-shared-host`: PASS after including both new regressions.
-- Full local gates and remote PR checks: `PENDING`.
+- Full local static/build gates: PASS; production dependency audit: 0 vulnerabilities.
+- PR #22 first remote run: 10/10 PASS — build, typecheck, lint, Prisma validation, shared-host release chain, database tenant isolation, security scan, Fast Sales acceptance, Deep contract safety and Release Gate.
 
 ## Success or Failure Analysis
 
@@ -45,13 +46,13 @@ The security decision was a harness false positive because the immutable applica
 
 ## Current Conclusion
 
-Root cause is `TEST_HARNESS_FALSE_POSITIVE`. The application remains unchanged. The operations fixes must pass full CI, security, tenant and Release Gates in an operations-only PR, but this task remains `BLOCKED_SAFE`: the single live candidate matrix used an invalid Host/Secure-Cookie combination, and the one-request-per-path rule prohibits rerunning it here. Even a fully green PR does not authorize a cutover; a separately authorized future task must run the corrected one-shot candidate matrix.
+Root cause is `TEST_HARNESS_FALSE_POSITIVE`. The application remains unchanged. The operations-only PR passed full CI, security, tenant and Release Gates, but this task remains `BLOCKED_SAFE`: the single live candidate matrix used an invalid Host/Secure-Cookie combination, and the one-request-per-path rule prohibits rerunning it here. The green PR does not authorize a cutover; a separately authorized future task must run the corrected one-shot candidate matrix.
 
 ## Known Risks and Open Items
 
 - The production access log remains stale and cannot provide original per-request timestamps; the decision uses immutable direct-gate evidence plus deterministic edge configuration and fixed-SNI reproduction.
 - The invalid new loopback Host/Cookie paths are retained as evidence and are not represented as application failures or PASS results.
-- PR, remote CI, Release Gate and final manifest remain pending.
+- Final evidence manifest remains pending until the documentation-only evidence closeout commit and its remote checks complete.
 - Corrected live RC13 security matrix remains not run because this task consumed its single path attempts; this is the blocking condition.
 
 ## Rollback Conditions and Procedure
@@ -103,6 +104,7 @@ If any local or remote gate fails, keep production on RC11 and do not merge or c
 - `docs/operations/SECURITY_BOUNDARY_ROOT_CAUSE.md`
 - `docs/operations/ROLLBACK_PACKAGE_FIX_EVIDENCE.md`
 - Repository-external synthetic cleanup and non-synthetic fingerprint files.
+- PR #22: `https://github.com/yinuocheng123-cloud/qiweimarket/pull/22`; first head `0db37b221924225481b3fe081c1c8eca761a3502`, 10/10 checks PASS.
 
 ## Index Update
 

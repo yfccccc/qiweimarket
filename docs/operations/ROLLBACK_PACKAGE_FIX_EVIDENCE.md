@@ -24,6 +24,8 @@ The LF operations package preserved readable shell contents but lost the nested 
 
 The test is called by the existing RC8 shared-host gate. It uses only temporary synthetic files and stubs; it cannot access production Nginx, containers, databases, or network services.
 
+PR #22 first remote run passed the shared-host release chain and Release Gate, along with build, typecheck, lint, Prisma validation, database tenant isolation, security scan, Fast Sales acceptance and Deep contract safety (10/10 total).
+
 ## Scope
 
 No application source, Prisma schema/migration, RC13 image definition, Release workflow identity, Tag, or existing release object is changed. This is an operations-only wrapper, acceptance, test and documentation fix.
