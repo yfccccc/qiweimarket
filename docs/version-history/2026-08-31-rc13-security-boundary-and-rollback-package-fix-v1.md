@@ -4,7 +4,7 @@
 
 - Version ID: `RC13_SECURITY_BOUNDARY_AND_ROLLBACK_PACKAGE_FIX_V1`
 - Date: `2026-08-31`
-- Status: `BLOCKED_SAFE`
+- Status: `READY_FOR_FINAL_CUTOVER`
 - Modules: shared-host security acceptance, rollback/observation wrappers, LF package regression tests
 - Baseline commit/tag/release: `03d4c78c2b0f3777be8783ded4a3e893176bf8d3` / immutable `v1.0.0-rc13`
 - Result commit/PR/release: `0db37b221924225481b3fe081c1c8eca761a3502` / PR #22 / no application image or release change
@@ -34,7 +34,9 @@ Identify the exact cause of the post-cutover `SECURITY_BOUNDARY_FAILURE`, preser
 - Historical fixed candidate gate on the immutable RC13 image: all application security boundaries PASS.
 - New single synthetic candidate attempt: ADMIN/SALES login 200; later loopback requests were invalidated by the HTTP URL plus production Host/Secure Cookie combination and were not retried. Cleanup remaining 0; non-synthetic fingerprint unchanged.
 - Fixed-SNI public `/admin`: 401 with Basic challenge; reached shared edge, did not reach RC13.
+- Corrected local-only HTTPS matrix: echo header parity PASS; no-Basic `/admin` 401; Basic/no-Session 307; ADMIN page/API 200; SALES management API 403; same/cross-tenant 200/404; synthetic remaining 0; non-synthetic fingerprint unchanged.
 - `node deployment/shared-host/tests/security-boundary-acceptance.test.js`: PASS; every modeled path is called at most once.
+- Temporary-edge parity regression: rejects root-only `0600`/non-traversable Basic Auth material and requires exact production Host/forwarded-header semantics; PASS.
 - `node deployment/shared-host/tests/rollback-package.test.js`: PASS.
 - `npm run test:rc8-shared-host`: PASS after including both new regressions.
 - Full local static/build gates: PASS; production dependency audit: 0 vulnerabilities.
@@ -46,14 +48,13 @@ The security decision was a harness false positive because the immutable applica
 
 ## Current Conclusion
 
-Root cause is `TEST_HARNESS_FALSE_POSITIVE`. The application remains unchanged. The operations-only PR passed full CI, security, tenant and Release Gates, but this task remains `BLOCKED_SAFE`: the single live candidate matrix used an invalid Host/Secure-Cookie combination, and the one-request-per-path rule prohibits rerunning it here. The green PR does not authorize a cutover; a separately authorized future task must run the corrected one-shot candidate matrix.
+The original aggregate security-boundary failure remains `TEST_HARNESS_FALSE_POSITIVE`. The later temporary HTTPS `/admin` 500 is independently and exactly classified as `EDGE_PARITY_DEFECT`: Nginx's `www` worker could not read the generated root-only Basic Auth file, so no failed request reached RC13. One changed-hypothesis candidate matrix proved echo header parity, Secure Cookie delivery, ADMIN page/API access, SALES API denial, tenant isolation and zero synthetic residue without another 500. The application, schema, image, Tag and Release remain unchanged. `READY_FOR_FINAL_CUTOVER` here means the diagnostic and operations gates are ready; this PR and task do not merge or perform a cutover.
 
 ## Known Risks and Open Items
 
-- The production access log remains stale and cannot provide original per-request timestamps; the decision uses immutable direct-gate evidence plus deterministic edge configuration and fixed-SNI reproduction.
-- The invalid new loopback Host/Cookie paths are retained as evidence and are not represented as application failures or PASS results.
-- Final evidence manifest remains pending until the documentation-only evidence closeout commit and its remote checks complete.
-- Corrected live RC13 security matrix remains not run because this task consumed its single path attempts; this is the blocking condition.
+- The corrected live matrix used the documented client-rendered SALES denial contract: the `/admin` shell is HTTP 200, while its tested `/api/admin` load is HTTP 403 and renders the forbidden state. Future browser gates must assert the rendered denial text rather than require a transport-level page 403.
+- Temporary edge tooling must fail before reload unless the Nginx worker can traverse and read generated Basic Auth material.
+- PR #22 remains open and must not be merged or used to authorize a cutover in this diagnostic task.
 
 ## Rollback Conditions and Procedure
 

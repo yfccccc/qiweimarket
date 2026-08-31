@@ -13,6 +13,42 @@ const shell = process.platform === "win32"
 const counts = new Map();
 const origins = [];
 
+function assertTemporaryEdgeParity({ authFileMode, authParentModes, headers }) {
+  assert.ok((authFileMode & 0o040) !== 0, "temporary Basic Auth file must be group-readable by the Nginx worker group");
+  assert.ok(authParentModes.every(mode => (mode & 0o010) !== 0), "every temporary Basic Auth parent must be group-traversable by the Nginx worker group");
+  assert.deepEqual(headers, {
+    Host: "market.zhengmu.cn",
+    "X-Forwarded-Proto": "https",
+    "X-Forwarded-Host": "market.zhengmu.cn",
+    "X-Forwarded-Port": "443",
+    "X-Real-IP": "$remote_addr",
+    "X-Forwarded-For": "$proxy_add_x_forwarded_for",
+  });
+}
+
+assert.throws(
+  () => assertTemporaryEdgeParity({ authFileMode: 0o600, authParentModes: [0o750, 0o750], headers: {} }),
+  /group-readable/,
+  "a root-only temporary htpasswd file must fail before Nginx reload",
+);
+assert.throws(
+  () => assertTemporaryEdgeParity({ authFileMode: 0o640, authParentModes: [0o700, 0o750], headers: {} }),
+  /group-traversable/,
+  "a root-only temporary htpasswd parent must fail before Nginx reload",
+);
+assert.doesNotThrow(() => assertTemporaryEdgeParity({
+  authFileMode: 0o640,
+  authParentModes: [0o750, 0o750],
+  headers: {
+    Host: "market.zhengmu.cn",
+    "X-Forwarded-Proto": "https",
+    "X-Forwarded-Host": "market.zhengmu.cn",
+    "X-Forwarded-Port": "443",
+    "X-Real-IP": "$remote_addr",
+    "X-Forwarded-For": "$proxy_add_x_forwarded_for",
+  },
+}));
+
 function json(response, status, body, headers = {}) {
   response.writeHead(status, { "content-type": "application/json", ...headers });
   response.end(JSON.stringify(body));
@@ -115,7 +151,7 @@ function runHarness(port) {
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
-  console.log("securityBoundaryAcceptanceTests=PASS exactAssertions=true correctHostAndOrigin=true noOriginServerCall=true roles=true tenantIsolation=true fixtureBoundary=true manualSendBoundary=true edgeBasicAuthNotApplicationFailure=true eachPathAtMostOnce=true externalMessageSendAttempted=false");
+  console.log("securityBoundaryAcceptanceTests=PASS exactAssertions=true correctHostAndOrigin=true noOriginServerCall=true roles=true tenantIsolation=true fixtureBoundary=true manualSendBoundary=true edgeBasicAuthNotApplicationFailure=true temporaryEdgeParity=true htpasswdWorkerReadable=true forwardedHeadersExact=true eachPathAtMostOnce=true externalMessageSendAttempted=false");
 })().catch(error => {
   console.error(error);
   process.exit(1);

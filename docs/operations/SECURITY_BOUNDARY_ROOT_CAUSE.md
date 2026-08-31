@@ -1,9 +1,26 @@
 # RC13 security boundary root cause
 
-## Decision
+## 2026-08-31 `/admin` temporary HTTPS 500 addendum
+
+- Classification: `EDGE_PARITY_DEFECT`
+- Application security defect: `false`
+- RC13 image change required: `false`
+- Exact failure component: Nginx Basic Auth password-file open, before proxying
+- Exact server error: `open() "/run/marketclaw-rc13-final-secure-replay/basic.htpasswd" failed (13: Permission denied)`
+- Nginx worker identity: `www`
+- Historical temporary file layout: root-only file and non-traversable runtime path
+- RC13 request received for the three failed `/admin` requests: `false`
+
+The original temporary HTTPS replay returned 500 because its generated Basic Auth file was mode `0600` under a root-only temporary runtime path. The Nginx master could validate configuration, but its `www` worker could not traverse/read the password file when handling a request. Nginx therefore returned 500 from the Basic Auth module without opening an upstream connection. No Next.js request ID, application stack, database query, auth-session error, write or external side effect exists for those requests.
+
+A single changed-hypothesis replay used a local-only HTTPS listener, the server's existing certificate paths, the production host/TLS/proxy behavior, explicit effective forwarded Host/port headers, and `root:www 0640` Basic Auth material under group-traversable `0750` parents. An echo backend first proved exact forwarded-header parity. RC13 then returned: unauthenticated edge `/admin` 401; Basic-authenticated/no-Session `/admin` 307; ADMIN `/admin` 200; ADMIN `/api/admin` 200; SALES `/api/admin` 403; same-tenant state 200; cross-tenant state 404. The SALES `/admin` document shell is HTTP 200 by design, then its client load receives the tested 403 and renders `当前账号无访问权限`; no management data is returned to SALES.
+
+Both synthetic logins used Secure `marketclaw_v1_session` cookies scoped to `market.zhengmu.cn`, path `/`, SameSite=Lax. Cleanup returned synthetic rows and battle records to `0,0`; the non-synthetic ID-plus-`xmin` aggregate fingerprint was identical before and after. Temporary listeners, runtime material and vhost were removed. The production vhost and RC11 upstream hashes were unchanged.
+
+## Earlier aggregate security-boundary decision
 
 - Root cause: `TEST_HARNESS_FALSE_POSITIVE`
-- Task final readiness: `BLOCKED_SAFE`
+- Task final readiness at that earlier evidence point: `BLOCKED_SAFE`
 - Exact assertion: `ADMIN_PAGE_APPLICATION_SESSION_THROUGH_PUBLIC_EDGE`
 - Original decision timestamp: `2026-08-31T13:22:33.0709244+08:00`
 - Application security defect found: `false`
