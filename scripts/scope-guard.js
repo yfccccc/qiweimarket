@@ -49,9 +49,11 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/prepare-offline-image.sh",
   "deployment/shared-host/scripts/observe.sh",
   "deployment/shared-host/scripts/security-boundary-acceptance.sh",
+  "deployment/shared-host/scripts/api-gate-observable.sh",
   "deployment/shared-host/tests/observation-decision.test.js",
   "deployment/shared-host/tests/rollback-package.test.js",
   "deployment/shared-host/tests/security-boundary-acceptance.test.js",
+  "deployment/shared-host/tests/api-gate-observable.test.js",
   "scripts/rc7-shared-host-gate.js"
   ,"scripts/rc8-shared-host-gate.js"
   ,"docs/operations/SECURITY_BOUNDARY_ROOT_CAUSE.md"
