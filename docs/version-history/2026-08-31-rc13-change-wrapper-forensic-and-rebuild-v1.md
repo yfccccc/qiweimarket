@@ -30,6 +30,7 @@ Forensically bound the unresolved fixture-staging failure from window `20260831T
 - Run every cleanup action even after another cleanup failure and record each outcome.
 - Keep cutover entirely outside the wrapper; failure cannot switch or retry switching.
 - Add exhaustive isolated fault injection, package caller metadata, call graph, README contract, and forensic report.
+- Make final-package mode normalization cross-platform deterministic by assigning 0755 to every `.sh` archive member while retaining explicit interpreter invocation and no execute-bit dependency.
 
 ## Tests and Evidence
 

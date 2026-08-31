@@ -21,6 +21,8 @@ assert.match(read("candidate-transport-orchestrator.sh"), /child_exit=\$\?/);
 assert.match(read("fixture-stage-observable.sh"), /bash "\$driver"/);
 assert.match(read("fixture-stage-observable.sh"), /pipeline_exit_codes/);
 assert.doesNotMatch(read("fixture-stage-observable.sh"), /BASH_COMMAND/);
+assert.match(fs.readFileSync(path.join(profile, "tools", "normalize-final-package.js"), "utf8"), /relative\.endsWith\("\.sh"\)/);
+assert.match(fs.readFileSync(path.join(profile, "tools", "final-package-manifest.js"), "utf8"), /relative\.endsWith\("\.sh"\)/);
 assert.match(read("execute-cutover.sh"), /sh "\$target" switch-candidate/);
 assert.match(read("execute-rollback.sh"), /sh "\$target"/);
 assert.match(read("rollback.sh"), /sh "\$profile_dir\/scripts\/nginx-atomic\.sh" rollback-verified/);

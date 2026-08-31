@@ -36,7 +36,7 @@ function walk(directory) {
       }
     }
     const relative = path.relative(root, target).split(path.sep).join("/");
-    fs.chmodSync(target, /^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) || executableNodeTools.has(relative) ? 0o755 : 0o644);
+    fs.chmodSync(target, relative.endsWith(".sh") || executableNodeTools.has(relative) ? 0o755 : 0o644);
   }
 }
 

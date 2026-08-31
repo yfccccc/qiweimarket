@@ -76,6 +76,8 @@ Attempt markers are written before the two mutations whose success could otherwi
 
 The wrapper has no cutover command or cutover caller. A staging failure cannot switch or retry switching. A successful stage deliberately remains staged for later hard gates; cleanup is an explicit entry and is required after the observation/human decision in a new window.
 
+Final-package normalization and manifest generation assign 0755 to every `.sh` path, including explicitly interpreted test fixtures, and 0644 to other regular files unless an existing Node tool is intentionally executable. This removes a Windows/MSYS versus Linux archive-header mismatch without creating execute-bit dependence: every nested shell caller still names its interpreter, and the destructive extraction regression removes execute bits before invoking the chain.
+
 ## Fault injection and dry run
 
 The isolated test injects every one of 14 staging command identifiers and every one of four cleanup identifiers. It covers command-not-found (127), file-copy, permission, JSON/config, network (7), arbitrary child nonzero, simulated secret-bearing stderr, and cleanup failure. Every case asserts exact stage/command/line/exit, completed atomic state, redaction hash, zero sensitive-value hits, no later staging command, no cutover, and determinate cleanup state.
