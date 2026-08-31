@@ -8,6 +8,16 @@ if (!root || !fs.statSync(root).isDirectory()) {
   console.error("usage: normalize-final-package.js <package-root>");
   process.exit(2);
 }
+if (process.env.MARKETCLAW_PACKAGE_INJECT_FAILURE === "mode-normalization-failure") {
+  console.error("injected mode normalization failure");
+  process.exit(76);
+}
+const sourceDateEpoch = Number(process.env.SOURCE_DATE_EPOCH);
+if (!Number.isInteger(sourceDateEpoch) || sourceDateEpoch < 1) {
+  console.error("SOURCE_DATE_EPOCH must be a positive integer");
+  process.exit(2);
+}
+const fixedTime = new Date(sourceDateEpoch * 1000);
 
 let normalized = 0;
 const executableNodeTools = new Set([
@@ -22,6 +32,7 @@ function walk(directory) {
     if (entry.isDirectory()) {
       fs.chmodSync(target, 0o755);
       walk(target);
+      fs.utimesSync(target, fixedTime, fixedTime);
       continue;
     }
     if (!entry.isFile()) continue;
@@ -37,9 +48,11 @@ function walk(directory) {
     }
     const relative = path.relative(root, target).split(path.sep).join("/");
     fs.chmodSync(target, relative.endsWith(".sh") || executableNodeTools.has(relative) ? 0o755 : 0o644);
+    fs.utimesSync(target, fixedTime, fixedTime);
   }
 }
 
 fs.chmodSync(root, 0o755);
 walk(root);
+fs.utimesSync(root, fixedTime, fixedTime);
 console.log(`packageNormalization=PASS crlfFilesNormalized=${normalized} shellMode=0755 executableNodeTools=0755 regularMode=0644 directoryMode=0755 nestedExecuteBitRequired=false`);

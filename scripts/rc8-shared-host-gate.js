@@ -176,6 +176,7 @@ run("node", [path.join(profile, "tests", "api-gate-observable.test.js")]);
 run("node", [path.join(profile, "tests", "final-package-execution-contract.test.js")]);
 run("node", [path.join(profile, "tests", "candidate-transport-orchestrator.test.js")]);
 run("node", [path.join(profile, "tests", "fixture-stage-observable.test.js")]);
+run("node", [path.join(profile, "tests", "package-provenance-fail-closed.test.js")]);
 
 const syntheticPm2 = JSON.stringify([{ name: "required-service", pm2_env: { status: "online", SECRET: "must-not-leak" } }, { name: "maxia-market", pm2_env: { status: "stopped" } }]);
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-rc8-gate-"));
