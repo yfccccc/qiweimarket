@@ -151,8 +151,18 @@ try {
   must(git(["update-ref", "refs/remotes/origin/main", mainCommit]), "restore main ref");
   passCount += 1;
 
-  const powershell = invokeBuilder("powershell-exit-propagation", "tar-create-failure", "powershell");
-  assertFailure(powershell, "powershell-exit-propagation", "CREATE_TAR");
+  let powershellPropagation;
+  if (process.platform === "win32") {
+    const powershell = invokeBuilder("powershell-exit-propagation", "tar-create-failure", "powershell");
+    assertFailure(powershell, "powershell-exit-propagation", "CREATE_TAR");
+    powershellPropagation = "dynamic";
+  } else {
+    const controller = fs.readFileSync(path.join(repo, "deployment", "shared-host", "scripts", "build-final-package.ps1"), "utf8");
+    assert.match(controller, /\$exitCode = \$LASTEXITCODE/);
+    assert.match(controller, /exit \$exitCode/);
+    assert.doesNotMatch(controller, /exit 0/);
+    powershellPropagation = "static-non-windows";
+  }
   passCount += 1;
 
   assert.equal(passCount, 18);
@@ -171,7 +181,7 @@ try {
   const provenanceListing = run("tar", ["-tzf", first.archive], { encoding: "utf8" });
   assert.equal(provenanceListing.status, 0, provenanceListing.stderr);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/PACKAGE_PROVENANCE\.properties$/m);
-  console.log(`packageProvenanceFaultInjection=PASS passCount=${passCount} failCount=0 successfulBuildTest=true deterministicBuildMatch=true packageProvenanceEmbedded=true failClosedBuild=true secretScanHits=0 productionAccessed=false`);
+  console.log(`packageProvenanceFaultInjection=PASS passCount=${passCount} failCount=0 successfulBuildTest=true deterministicBuildMatch=true packageProvenanceEmbedded=true failClosedBuild=true powershellPropagation=${powershellPropagation} secretScanHits=0 productionAccessed=false`);
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
 }
