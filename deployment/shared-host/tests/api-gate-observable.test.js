@@ -62,6 +62,11 @@ const server = http.createServer((request, response) => {
     if (request.method === "POST" && url.pathname === "/api/channel/draft") {
       return json(response, 200, { automaticSendEnabled: false, remoteCallMade: false });
     }
+    if (request.method === "POST" && url.pathname === "/api/auth/logout") {
+      return json(response, 200, { authenticated: false }, {
+        "set-cookie": "marketclaw_v1_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+      });
+    }
     return json(response, 404, { error: "unexpected route" });
   });
 });
@@ -119,6 +124,8 @@ function assertNoSecrets(run) {
     assert.ok(pass.trace.every(item => item.assertion_name && item.request_id && item.timestamp));
     assert.ok(pass.trace.some(item => item.assertion_name === "ADMIN_ADMIN_API" && item.actual_status === "200"));
     assert.ok(pass.trace.some(item => item.assertion_name === "SALES_ADMIN_API" && item.actual_status === "403"));
+    assert.ok(pass.trace.some(item => item.assertion_name === "ADMIN_LOGOUT" && item.actual_status === "200"));
+    assert.ok(pass.trace.some(item => item.assertion_name === "SALES_LOGOUT" && item.actual_status === "200"));
     assertNoSecrets(pass);
 
     scenario = "http_mismatch";

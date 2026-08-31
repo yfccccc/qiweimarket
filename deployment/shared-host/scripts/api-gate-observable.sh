@@ -231,4 +231,7 @@ parse_status=$?
 set -e
 record_parser MANUAL_SEND_JSON /api/channel/draft SALES SYNTHETIC_TENANT_A "$([[ $parse_status -eq 0 ]] && echo NONE || echo JSON_OR_SEND_BOUNDARY_ERROR)" "$([[ $parse_status -eq 0 ]] && echo PARSE_OK || echo PARSE_FAILED)"
 
+request_assertion ADMIN_LOGOUT POST /api/auth/logout ADMIN SYNTHETIC_TENANT_A 200 "$admin_jar"
+request_assertion SALES_LOGOUT POST /api/auth/logout SALES SYNTHETIC_TENANT_A 200 "$sales_jar"
+
 printf 'apiGate=PASS assertions=%s externalMessages=0 trace=%s\n' "$sequence" "$trace"
