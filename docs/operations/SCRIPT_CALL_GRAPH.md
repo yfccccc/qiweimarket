@@ -15,6 +15,8 @@ Every shell-to-shell edge below declares its interpreter. Sourcing `common.sh` i
 | operator | `render-candidate-transport-nginx.js` | explicit `node`; generates loopback-only runtime config without credentials |
 | `candidate-transport-orchestrator.sh` | `candidate-transport-preflight.sh` | explicit `bash`; exact child exit code propagated |
 | `candidate-transport-preflight.sh` | Nginx/curl/openssl/ss binaries | direct declared binaries; no credentials or Cookies accepted |
+| operator | `fixture-stage-observable.sh` | explicit `bash`; accepts one fresh stage input over stdin or explicit cleanup mode |
+| `fixture-stage-observable.sh` | `fixture-stage-command.sh` | explicit `bash`; fixed stage/command identifiers, redacted stderr pipeline, no cutover caller |
 | `minute-zero-api-from-stdin.sh` | `curl-basic-wrapper.sh` | explicit `bash` at the repaired historical failure edge |
 | `minute-zero-api-from-stdin.sh` | `api-gate-observable.sh` | explicit `bash` |
 | `api-gate-observable.sh` | `curl-basic-wrapper.sh` | explicit `bash` |
