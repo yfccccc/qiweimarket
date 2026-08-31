@@ -28,6 +28,7 @@
 - 增加显式拓扑契约：活动、回滚、候选、暗槽端口；活动 app/Caddy、暗槽 Caddy；活动镜像 ID、存储卷；当前和迁移后 vhost SHA-256。
 - 部署前逐项验证 RC11 活动端口、容器健康、镜像、存储、Nginx 哈希和 22 个 upstream；验证 RC9 暗槽仍在其密封端口；候选端口若被占用立即拒绝。
 - Nginx transformer 改为接受显式活动端口，同时仍要求恰好 22 个已审位置；不根据版本名猜测端口。
+- 生产执行发现宿主全局加载 vhost 目录中的 `*.conf`；将站点内显式 include 绑定为不匹配该全局通配的精确 `.inc` 路径，避免同一命名 upstream 被解析两次。首次迁移已自动恢复原配置，未发生切流。
 - 原子脚本只允许 `migrate`、`switch-candidate` 和 `rollback-verified`。迁移先保持 upstream 指向已验证 RC11；切流前再次验证 RC11、RC9、RC13、镜像和哈希；回滚固定到密封的活动/回滚端口。
 - 删除固定 RC5/RC8 upstream 模板；`health-check.sh` 与 `verify.sh` 不再默认使用 `3210`。
 - `snapshot.sh` 记录动态端口和 vhost 哈希；`backup.sh` 支持显式 `verified-active` 来源及真实标注的 host-local/off-host 存储类别，并继续执行临时数据库恢复演练。

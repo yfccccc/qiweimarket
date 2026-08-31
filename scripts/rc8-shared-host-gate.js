@@ -44,7 +44,8 @@ run("docker", ["compose", "--project-directory", profile, "--file", path.join(pr
 const fixture = read("deployment/shared-host/tests/fixtures/market.zhengmu.cn.rc5-inline.conf");
 const INLINE = inlineFor(3202);
 assert.equal(count(fixture, INLINE), EXPECTED_LOCATIONS);
-const includePath = "/www/server/panel/vhost/nginx/marketclaw-active-upstream.conf";
+// Keep the generated include outside the host's global *.conf include glob.
+const includePath = "/www/server/panel/vhost/nginx/marketclaw-active-upstream.inc";
 const migrated = transform(fixture, includePath, 3202);
 assert.equal(count(migrated, INLINE), 0);
 assert.equal(count(migrated, NAMED), EXPECTED_LOCATIONS);
@@ -288,7 +289,7 @@ const env = {
   MARKETCLAW_ACTIVE_CONFIG_REFERENCE: "/opt/marketclaw/active-topology.properties", MARKETCLAW_BACKUP_STORAGE_CLASS: "host-local", MARKETCLAW_HOST_LOCAL_BACKUP_APPROVED: "ALLOW_MARKETCLAW_ONLY_HOST_LOCAL_BACKUP",
   MARKETCLAW_RC5_PROJECT_NAME: "marketclaw-rc5", MARKETCLAW_RC5_APP_CONTAINER: "marketclaw-rc5-app-1", MARKETCLAW_RC5_DATABASE_CONTAINER: "marketclaw-rc5-postgres-1",
   MARKETCLAW_RC5_COMPOSE_FILE: "/opt/marketclaw/profile/compose.yml", MARKETCLAW_RC5_ENV_FILE: "/opt/marketclaw/profile/.env", MARKETCLAW_RC5_STORAGE_PATH: "/opt/marketclaw/storage",
-  MARKETCLAW_NGINX_VHOST_PATH: "/www/server/panel/vhost/nginx/market.zhengmu.cn.conf", MARKETCLAW_NGINX_UPSTREAM_PATH: "/www/server/panel/vhost/nginx/marketclaw-active-upstream.conf",
+  MARKETCLAW_NGINX_VHOST_PATH: "/www/server/panel/vhost/nginx/market.zhengmu.cn.conf", MARKETCLAW_NGINX_UPSTREAM_PATH: "/www/server/panel/vhost/nginx/marketclaw-active-upstream.inc",
   MARKETCLAW_NGINX_EVIDENCE_ROOT: "/opt/marketclaw/evidence", MARKETCLAW_SNAPSHOT_ROOT: "/opt/marketclaw/snapshots", MARKETCLAW_BACKUP_ROOT: "/mnt/offhost/marketclaw",
   MARKETCLAW_OFF_HOST_BACKUP_CONFIRMED: "false", MARKETCLAW_RESTORE_APPROVED: "I_UNDERSTAND_THIS_REPLACES_SHARED_MARKETCLAW_DATA", MARKETCLAW_ROLLBACK_APPROVED: "SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK",
   MARKETCLAW_VERIFY_ADMIN_EMAIL: "admin@example.invalid", MARKETCLAW_VERIFY_ADMIN_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_SALES_EMAIL: "sales@example.invalid", MARKETCLAW_VERIFY_SALES_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_CROSS_TENANT_PATH: "/api/state?customerId=test"
