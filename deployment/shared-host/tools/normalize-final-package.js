@@ -29,10 +29,11 @@ function walk(directory) {
         normalized += 1;
       }
     }
-    fs.chmodSync(target, 0o644);
+    const relative = path.relative(root, target).split(path.sep).join("/");
+    fs.chmodSync(target, /^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) ? 0o755 : 0o644);
   }
 }
 
 fs.chmodSync(root, 0o755);
 walk(root);
-console.log(`packageNormalization=PASS crlfFilesNormalized=${normalized} fileMode=0644 directoryMode=0755 nestedExecuteBitRequired=false`);
+console.log(`packageNormalization=PASS crlfFilesNormalized=${normalized} shellMode=0755 regularMode=0644 directoryMode=0755 nestedExecuteBitRequired=false`);

@@ -21,6 +21,6 @@ git -C "$repo_root" archive --format=tar --prefix=marketclaw-final-package/ "$co
 tar -xf "$temporary/source.tar" -C "$temporary"
 node "$normalizer" "$temporary/marketclaw-final-package"
 node "$manifest_tool" "$temporary/marketclaw-final-package" "$manifest"
-tar --owner=0 --group=0 --numeric-owner -czf "$archive" -C "$temporary" marketclaw-final-package
+tar --owner=0 --group=0 --numeric-owner --mode='u+rw,go+r,go-w' -czf "$archive" -C "$temporary" marketclaw-final-package
 sha256sum "$archive" > "$archive.sha256"
 printf 'packageBuild=PASS commit=%s archive=%s manifest=%s\n' "$commit" "$archive" "$manifest"

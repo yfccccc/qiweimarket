@@ -39,6 +39,7 @@ fs.mkdirSync(path.dirname(source), { recursive: true });
 fs.cpSync(profile, source, { recursive: true });
 const normalize = spawnSync("node", [path.join(source, "tools", "normalize-final-package.js"), path.join(temporary, "source")], { encoding: "utf8" });
 assert.equal(normalize.status, 0, normalize.stderr);
+for (const name of fs.readdirSync(path.join(source, "scripts")).filter(name => name.endsWith(".sh"))) fs.chmodSync(path.join(source, "scripts", name), 0o644);
 spawnSync("tar", ["-czf", archive, "-C", path.join(temporary, "source"), "deployment"], { stdio: "inherit" });
 fs.mkdirSync(path.join(temporary, "extract", "marketclaw-final-package"), { recursive: true });
 assert.equal(spawnSync("tar", ["-xzf", archive, "-C", path.join(temporary, "extract", "marketclaw-final-package")]).status, 0);
