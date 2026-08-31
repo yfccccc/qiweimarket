@@ -51,7 +51,11 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/security-boundary-acceptance.sh",
   "deployment/shared-host/scripts/api-gate-observable.sh",
   "deployment/shared-host/scripts/execute-cutover.sh",
+  "deployment/shared-host/scripts/candidate-transport-preflight.sh",
+  "deployment/shared-host/scripts/candidate-transport-orchestrator.sh",
   "deployment/shared-host/tests/final-package-execution-contract.test.js",
+  "deployment/shared-host/tests/candidate-transport-orchestrator.test.js",
+  "deployment/shared-host/tools/render-candidate-transport-nginx.js",
   "deployment/shared-host/tools/final-package-manifest.js",
   "deployment/shared-host/tools/normalize-final-package.js",
   "deployment/shared-host/tests/observation-decision.test.js",
@@ -65,10 +69,12 @@ const sharedHostNginxExceptionFiles = new Set([
   ,"docs/operations/FINAL_PACKAGE_EXECUTION_CONTRACT_ROOT_CAUSE.md"
   ,"docs/operations/SCRIPT_CALL_GRAPH.md"
   ,"docs/operations/CLEAN_LINUX_EXTRACTION_TEST.md"
+  ,"docs/operations/CANDIDATE_TRANSPORT_ORCHESTRATOR_ROOT_CAUSE.md"
   ,"docs/version-history/2026-08-31-rc13-security-boundary-and-rollback-package-fix-v1.md"
   ,"docs/version-history/2026-08-31-rc13-production-topology-binding-v1.md"
   ,"docs/version-history/2026-08-31-rc13-hairpin-observation-gate-v1.md"
   ,"docs/version-history/2026-08-31-final-package-execution-contract-v1.md"
+  ,"docs/version-history/2026-08-31-candidate-transport-orchestrator-v1.md"
 ]);
 const sharedHostRedisDeclarationFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
