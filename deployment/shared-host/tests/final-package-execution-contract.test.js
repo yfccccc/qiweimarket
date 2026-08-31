@@ -23,6 +23,19 @@ assert.match(read("fixture-stage-observable.sh"), /pipeline_exit_codes/);
 assert.doesNotMatch(read("fixture-stage-observable.sh"), /BASH_COMMAND/);
 assert.match(fs.readFileSync(path.join(profile, "tools", "normalize-final-package.js"), "utf8"), /relative\.endsWith\("\.sh"\)/);
 assert.match(fs.readFileSync(path.join(profile, "tools", "final-package-manifest.js"), "utf8"), /relative\.endsWith\("\.sh"\)/);
+const packageBuilder = read("build-final-package.sh");
+const packageValidator = fs.readFileSync(path.join(profile, "tools", "verify-final-package.js"), "utf8");
+assert.match(packageBuilder, /write_status INCOMPLETE 0 false/);
+assert.match(packageBuilder, /trap 'on_exit/);
+assert.match(packageBuilder, /git -C "\$repo_root" rev-parse HEAD/);
+assert.match(packageBuilder, /refs\/remotes\/origin\/main/);
+assert.match(packageBuilder, /PACKAGE_PROVENANCE\.properties/);
+assert.match(packageBuilder, /gzip -n/);
+assert.match(packageValidator, /actual_embedded_wrapper_commit/);
+assert.match(packageValidator, /actual_embedded_application_commit/);
+assert.match(packageValidator, /actual_embedded_image_digest/);
+const stalePrHead = ["7085eacb3cedc4416d48e856cb02c7da", "8586df45"].join("");
+assert.equal(`${packageBuilder}\n${packageValidator}`.includes(stalePrHead), false);
 assert.match(read("execute-cutover.sh"), /sh "\$target" switch-candidate/);
 assert.match(read("execute-rollback.sh"), /sh "\$target"/);
 assert.match(read("rollback.sh"), /sh "\$profile_dir\/scripts\/nginx-atomic\.sh" rollback-verified/);
@@ -44,7 +57,10 @@ const archive = path.join(temporary, "marketclaw-final-package.tar.gz");
 const extracted = path.join(temporary, "extract", "marketclaw-final-package", "deployment", "shared-host");
 fs.mkdirSync(path.dirname(source), { recursive: true });
 fs.cpSync(profile, source, { recursive: true });
-const normalize = spawnSync("node", [path.join(source, "tools", "normalize-final-package.js"), path.join(temporary, "source")], { encoding: "utf8" });
+const normalize = spawnSync("node", [path.join(source, "tools", "normalize-final-package.js"), path.join(temporary, "source")], {
+  encoding: "utf8",
+  env: { ...process.env, SOURCE_DATE_EPOCH: "1" },
+});
 assert.equal(normalize.status, 0, normalize.stderr);
 for (const name of fs.readdirSync(path.join(source, "scripts")).filter(name => name.endsWith(".sh"))) fs.chmodSync(path.join(source, "scripts", name), 0o644);
 spawnSync("tar", ["-czf", archive, "-C", path.join(temporary, "source"), "deployment"], { stdio: "inherit" });
