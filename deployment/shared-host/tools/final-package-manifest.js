@@ -21,6 +21,9 @@ const callers = {
   "deployment/shared-host/scripts/curl-basic-wrapper.sh": "minute-zero-api-from-stdin.sh;api-gate-observable.sh",
   "deployment/shared-host/scripts/api-gate-observable.sh": "minute-zero-api-from-stdin.sh;operator",
   "deployment/shared-host/scripts/minute-zero-api-from-stdin.sh": "operator (outer entry)",
+  "deployment/shared-host/scripts/candidate-transport-preflight.sh": "candidate-transport-orchestrator.sh;operator",
+  "deployment/shared-host/scripts/candidate-transport-orchestrator.sh": "operator (outer entry)",
+  "deployment/shared-host/tools/render-candidate-transport-nginx.js": "operator before candidate-transport-orchestrator.sh",
   "deployment/shared-host/scripts/execute-cutover.sh": "operator (outer entry)",
   "deployment/shared-host/scripts/execute-rollback.sh": "operator (outer entry)",
 };

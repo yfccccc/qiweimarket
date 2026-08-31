@@ -16,6 +16,8 @@ const read = name => fs.readFileSync(path.join(scripts, name), "utf8");
 assert.match(read("minute-zero-api-from-stdin.sh"), /bash "\$wrapper"/);
 assert.match(read("minute-zero-api-from-stdin.sh"), /bash "\$gate"/);
 assert.match(read("api-gate-observable.sh"), /bash "\$curl_wrapper"/);
+assert.match(read("candidate-transport-orchestrator.sh"), /bash "\$task"/);
+assert.match(read("candidate-transport-orchestrator.sh"), /child_exit=\$\?/);
 assert.match(read("execute-cutover.sh"), /sh "\$target" switch-candidate/);
 assert.match(read("execute-rollback.sh"), /sh "\$target"/);
 assert.match(read("rollback.sh"), /sh "\$profile_dir\/scripts\/nginx-atomic\.sh" rollback-verified/);
