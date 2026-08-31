@@ -98,11 +98,15 @@ assert.doesNotMatch(deploy, /compose (?:pull|up)[^\n]*postgres|docker build/);
 assert.doesNotMatch(deploy, /nginx -s reload/);
 const nginxAtomic = read("deployment/shared-host/scripts/nginx-atomic.sh");
 const rollback = read("deployment/shared-host/scripts/rollback.sh");
+const observe = read("deployment/shared-host/scripts/observe.sh");
 assert.match(nginxAtomic, /restore_previous/);
 assert.match(nginxAtomic, /switch-candidate/);
 assert.match(nginxAtomic, /rollback-verified/);
 assert.match(nginxAtomic, /MARKETCLAW_MIGRATED_VHOST_SHA256/);
 assert.match(rollback, /SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK/);
+assert.match(observe, /MARKETCLAW_ACTIVE_PORT.*3212/);
+assert.match(observe, /MARKETCLAW_ROLLBACK_PORT.*3212/);
+assert.doesNotMatch(observe, /continue-on-error|\|\|\s*true/);
 assert.doesNotMatch(`${common}\n${deploy}\n${healthCheck}\n${nginxAtomic}\n${rollback}`, /127\.0\.0\.1:(?:3202|3210)/, "active deployment paths must not contain stale fixed ports");
 assert.match(read("deployment/shared-host/tools/pm2-expected-services.js"), /classification === "required"/);
 assert.doesNotMatch(read("deployment/shared-host/tools/pm2-expected-services.js"), /maxia-market/);
@@ -161,6 +165,7 @@ function assertShellFailure(fragment, env, args = []) {
   assert.notEqual(result.status, 0, `shell contract unexpectedly passed\n${result.stdout || ""}\n${result.stderr || ""}`);
 }
 for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);
+run("node", [path.join(profile, "tests", "observation-decision.test.js")]);
 
 const syntheticPm2 = JSON.stringify([{ name: "required-service", pm2_env: { status: "online", SECRET: "must-not-leak" } }, { name: "maxia-market", pm2_env: { status: "stopped" } }]);
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-rc8-gate-"));
