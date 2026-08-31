@@ -9,7 +9,11 @@ require_topology_contract
   exit 1
 }
 [ "$MARKETCLAW_ROLLBACK_APPROVED" = SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK ] || { printf '%s\n' 'explicit verified MarketClaw rollback approval is required' >&2; exit 1; }
-if [ "$dry_run" = true ]; then print_plan 'verify-sealed-active,exact-target-backup,install-verified-rollback-upstream,nginx-test,reload,active-health,preserve-candidate-and-dark-slot'; exit 0; fi
+if [ "$dry_run" = true ]; then
+  if [ "${MARKETCLAW_EXECUTION_CONTRACT_PROBE:-false}" = true ]; then sh "$profile_dir/scripts/nginx-atomic.sh" rollback-verified >/dev/null; fi
+  print_plan 'verify-sealed-active,exact-target-backup,install-verified-rollback-upstream,nginx-test,reload,active-health,preserve-candidate-and-dark-slot'
+  exit 0
+fi
 verify_active_rollback_target
 rollback_count=$(grep -Ec "^[[:space:]]*server 127\\.0\\.0\\.1:$MARKETCLAW_ROLLBACK_PORT;[[:space:]]*$" "$MARKETCLAW_NGINX_UPSTREAM_PATH" || true)
 server_count=$(grep -Ec '^[[:space:]]*server ' "$MARKETCLAW_NGINX_UPSTREAM_PATH" || true)

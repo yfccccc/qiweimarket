@@ -50,6 +50,10 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/observe.sh",
   "deployment/shared-host/scripts/security-boundary-acceptance.sh",
   "deployment/shared-host/scripts/api-gate-observable.sh",
+  "deployment/shared-host/scripts/execute-cutover.sh",
+  "deployment/shared-host/tests/final-package-execution-contract.test.js",
+  "deployment/shared-host/tools/final-package-manifest.js",
+  "deployment/shared-host/tools/normalize-final-package.js",
   "deployment/shared-host/tests/observation-decision.test.js",
   "deployment/shared-host/tests/rollback-package.test.js",
   "deployment/shared-host/tests/security-boundary-acceptance.test.js",
@@ -58,9 +62,13 @@ const sharedHostNginxExceptionFiles = new Set([
   ,"scripts/rc8-shared-host-gate.js"
   ,"docs/operations/SECURITY_BOUNDARY_ROOT_CAUSE.md"
   ,"docs/operations/ROLLBACK_PACKAGE_FIX_EVIDENCE.md"
+  ,"docs/operations/FINAL_PACKAGE_EXECUTION_CONTRACT_ROOT_CAUSE.md"
+  ,"docs/operations/SCRIPT_CALL_GRAPH.md"
+  ,"docs/operations/CLEAN_LINUX_EXTRACTION_TEST.md"
   ,"docs/version-history/2026-08-31-rc13-security-boundary-and-rollback-package-fix-v1.md"
   ,"docs/version-history/2026-08-31-rc13-production-topology-binding-v1.md"
   ,"docs/version-history/2026-08-31-rc13-hairpin-observation-gate-v1.md"
+  ,"docs/version-history/2026-08-31-final-package-execution-contract-v1.md"
 ]);
 const sharedHostRedisDeclarationFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
