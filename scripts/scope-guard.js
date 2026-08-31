@@ -53,6 +53,7 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/execute-cutover.sh",
   "deployment/shared-host/tests/final-package-execution-contract.test.js",
   "deployment/shared-host/tools/final-package-manifest.js",
+  "deployment/shared-host/tools/normalize-final-package.js",
   "deployment/shared-host/tests/observation-decision.test.js",
   "deployment/shared-host/tests/rollback-package.test.js",
   "deployment/shared-host/tests/security-boundary-acceptance.test.js",
