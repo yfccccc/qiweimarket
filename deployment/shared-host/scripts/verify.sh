@@ -5,7 +5,11 @@ set -eu
 for variable in MARKETCLAW_VERIFY_ADMIN_EMAIL MARKETCLAW_VERIFY_ADMIN_PASSWORD MARKETCLAW_VERIFY_SALES_EMAIL MARKETCLAW_VERIFY_SALES_PASSWORD MARKETCLAW_VERIFY_CROSS_TENANT_PATH MARKETCLAW_EXPECTED_COMMIT MARKETCLAW_EXPECTED_RELEASE_TAG MARKETCLAW_CANDIDATE_PORT; do require_value "$variable"; done
 require_port_number MARKETCLAW_CANDIDATE_PORT
 case "$MARKETCLAW_VERIFY_CROSS_TENANT_PATH" in /api/*) ;; *) printf '%s\n' 'cross-tenant path must be an approved /api/ path' >&2; exit 1 ;; esac
-if [ "$dry_run" = true ]; then print_plan 'health,unauth-build-info-401,login,authenticated-build-info-identity,wrong-password,roles,session,logout,tenant-isolation,restart-recovery'; exit 0; fi
+if [ "$dry_run" = true ]; then
+  if [ "${MARKETCLAW_EXECUTION_CONTRACT_PROBE:-false}" = true ]; then sh "$profile_dir/scripts/health-check.sh" >/dev/null; fi
+  print_plan 'health,unauth-build-info-401,login,authenticated-build-info-identity,wrong-password,roles,session,logout,tenant-isolation,restart-recovery'
+  exit 0
+fi
 
 base_url=${MARKETCLAW_HEALTH_URL:-http://127.0.0.1:$MARKETCLAW_CANDIDATE_PORT}
 verify_restart=${MARKETCLAW_VERIFY_RESTART:-true}
@@ -22,7 +26,7 @@ login() {
   [ "$status" = 200 ]
 }
 
-"$profile_dir/scripts/health-check.sh"
+sh "$profile_dir/scripts/health-check.sh"
 [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "${base_url%/}/api/build-info")" = 401 ]
 login MARKETCLAW_VERIFY_ADMIN_EMAIL MARKETCLAW_VERIFY_ADMIN_PASSWORD "$work_dir/admin.cookies" "$work_dir/admin.json"
 login MARKETCLAW_VERIFY_SALES_EMAIL MARKETCLAW_VERIFY_SALES_PASSWORD "$work_dir/sales.cookies" "$work_dir/sales.json"
@@ -41,5 +45,5 @@ logout_status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -b "$work_
 case "$logout_status" in 200|204) ;; *) exit 1 ;; esac
 post_logout_status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -b "$work_dir/admin.cookies" "${base_url%/}/api/state")
 case "$post_logout_status" in 401|403|307|308) ;; *) printf 'sessionRevocation=FAIL httpStatus=%s\n' "$post_logout_status" >&2; exit 1 ;; esac
-if [ "$verify_restart" = true ]; then compose restart app caddy; attempts=0; until "$profile_dir/scripts/health-check.sh" >/dev/null 2>&1; do attempts=$((attempts+1)); [ "$attempts" -lt 24 ] || exit 1; sleep 5; done; fi
+if [ "$verify_restart" = true ]; then compose restart app caddy; attempts=0; until sh "$profile_dir/scripts/health-check.sh" >/dev/null 2>&1; do attempts=$((attempts+1)); [ "$attempts" -lt 24 ] || exit 1; sleep 5; done; fi
 printf 'verify=PASS buildInfoProtected=true authenticatedBuildInfo=true roles=true session=true logout=true tenantIsolation=true restartRecovery=%s secretExposed=false\n' "$verify_restart"

@@ -14,6 +14,7 @@ forwarded_proto=${MARKETCLAW_GATE_FORWARDED_PROTO:-https}
 forwarded_host=${MARKETCLAW_GATE_FORWARDED_HOST:-$host}
 forwarded_port=${MARKETCLAW_GATE_FORWARDED_PORT:-443}
 curl_bin=${MARKETCLAW_GATE_CURL_BIN:-curl}
+curl_wrapper=${MARKETCLAW_GATE_CURL_WRAPPER:-}
 curl_config=${MARKETCLAW_GATE_CURL_CONFIG:-}
 cookie_name=${MARKETCLAW_GATE_COOKIE_NAME:-marketclaw_v1_session}
 reached_nginx=${MARKETCLAW_GATE_REACHED_NGINX:-true}
@@ -95,7 +96,12 @@ request_assertion() {
   [[ -n $curl_config ]] && args+=(--config "$curl_config")
   set +e
   local actual
-  actual=$("$curl_bin" "${args[@]}" "$base_url$path")
+  if [[ -n $curl_wrapper ]]; then
+    [[ -r $curl_wrapper ]] || { printf 'apiGate=FAIL helper=%s reason=not-readable line=%s\n' "$curl_wrapper" "$LINENO" >&2; return 126; }
+    actual=$(bash "$curl_wrapper" "${args[@]}" "$base_url$path")
+  else
+    actual=$("$curl_bin" "${args[@]}" "$base_url$path")
+  fi
   local curl_exit=$?
   set -e
   [[ $actual =~ ^[0-9]{3}$ ]] || actual=000
@@ -119,7 +125,7 @@ request_assertion() {
     business_result=FAIL
     business_failure_assertion=$name
     failed_line=$LINENO
-    failed_command="$curl_bin $method $path"
+    failed_command="$([[ -n $curl_wrapper ]] && echo 'bash [CURL_WRAPPER]' || echo "$curl_bin") $method $path"
     failed_exit_code=$([[ $curl_exit -ne 0 ]] && echo "$curl_exit" || echo 1)
     return 1
   fi
