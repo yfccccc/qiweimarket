@@ -24,6 +24,8 @@ const callers = {
   "deployment/shared-host/scripts/candidate-transport-preflight.sh": "candidate-transport-orchestrator.sh;operator",
   "deployment/shared-host/scripts/candidate-transport-orchestrator.sh": "operator (outer entry)",
   "deployment/shared-host/tools/render-candidate-transport-nginx.js": "operator before candidate-transport-orchestrator.sh",
+  "deployment/shared-host/scripts/fixture-stage-observable.sh": "operator (synthetic fixture stage or cleanup entry)",
+  "deployment/shared-host/scripts/fixture-stage-command.sh": "fixture-stage-observable.sh only",
   "deployment/shared-host/scripts/execute-cutover.sh": "operator (outer entry)",
   "deployment/shared-host/scripts/execute-rollback.sh": "operator (outer entry)",
 };
@@ -69,7 +71,7 @@ files.forEach((file, index) => {
   const key = `file.${String(index + 1).padStart(3, "0")}`;
   const relative = path.relative(root, file).split(path.sep).join("/");
   const buffer = fs.readFileSync(file);
-  const mode = (/^deployment\/shared-host\/scripts\/[^/]+\.sh$/.test(relative) || executableNodeTools.has(relative) ? 0o755 : 0o644).toString(8).padStart(4, "0");
+  const mode = (relative.endsWith(".sh") || executableNodeTools.has(relative) ? 0o755 : 0o644).toString(8).padStart(4, "0");
   lines.push(`${key}.path=${relative}`);
   lines.push(`${key}.sha256=${crypto.createHash("sha256").update(buffer).digest("hex")}`);
   lines.push(`${key}.size=${buffer.length}`);

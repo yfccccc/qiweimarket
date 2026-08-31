@@ -70,11 +70,13 @@ const sharedHostNginxExceptionFiles = new Set([
   ,"docs/operations/SCRIPT_CALL_GRAPH.md"
   ,"docs/operations/CLEAN_LINUX_EXTRACTION_TEST.md"
   ,"docs/operations/CANDIDATE_TRANSPORT_ORCHESTRATOR_ROOT_CAUSE.md"
+  ,"docs/operations/RC13_CHANGE_WRAPPER_FORENSIC_AND_REBUILD_V1.md"
   ,"docs/version-history/2026-08-31-rc13-security-boundary-and-rollback-package-fix-v1.md"
   ,"docs/version-history/2026-08-31-rc13-production-topology-binding-v1.md"
   ,"docs/version-history/2026-08-31-rc13-hairpin-observation-gate-v1.md"
   ,"docs/version-history/2026-08-31-final-package-execution-contract-v1.md"
   ,"docs/version-history/2026-08-31-candidate-transport-orchestrator-v1.md"
+  ,"docs/version-history/2026-08-31-rc13-change-wrapper-forensic-and-rebuild-v1.md"
 ]);
 const sharedHostRedisDeclarationFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
