@@ -152,6 +152,7 @@ assert.deepEqual(
 );
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
+const bash = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe") : "bash";
 const toShellPath = (value) => process.platform === "win32" ? value.replace(/^([A-Za-z]):/, (_, drive) => `/${drive.toLowerCase()}`).replace(/\\/g, "/") : value;
 function shellResult(fragment, env = process.env, args = []) {
   return spawnSync(shell, ["-c", fragment, "marketclaw-contract-test", ...args], { cwd: root, encoding: "utf8", env });
@@ -164,10 +165,11 @@ function assertShellFailure(fragment, env, args = []) {
   const result = shellResult(fragment, env, args);
   assert.notEqual(result.status, 0, `shell contract unexpectedly passed\n${result.stdout || ""}\n${result.stderr || ""}`);
 }
-for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(shell, ["-n", path.join(profile, "scripts", name)]);
+for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) => name.endsWith(".sh"))) run(name === "api-gate-observable.sh" ? bash : shell, ["-n", path.join(profile, "scripts", name)]);
 run("node", [path.join(profile, "tests", "observation-decision.test.js")]);
 run("node", [path.join(profile, "tests", "rollback-package.test.js")]);
 run("node", [path.join(profile, "tests", "security-boundary-acceptance.test.js")]);
+run("node", [path.join(profile, "tests", "api-gate-observable.test.js")]);
 
 const syntheticPm2 = JSON.stringify([{ name: "required-service", pm2_env: { status: "online", SECRET: "must-not-leak" } }, { name: "maxia-market", pm2_env: { status: "stopped" } }]);
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-rc8-gate-"));
