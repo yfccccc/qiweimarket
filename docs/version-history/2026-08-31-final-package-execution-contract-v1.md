@@ -31,7 +31,8 @@ Eliminate the final production package's dependence on accidentally preserved ne
 ## Tests and Evidence
 
 - Windows static and existing observable API-gate tests: PASS.
-- Clean Linux archive/extraction test, full CI, PR merge, exact post-merge archive hashes, server extraction and candidate gate: pending.
+- Clean Linux archive/extraction test: PASS for commit `0db3e387d0c4db78ff315962c3e2165a2b19c8bc`; 36/36 manifest entries matched, CRLF hits were zero, the destructive no-execute-bit call graph passed with 15 minute-zero/API records, and production upstream was unchanged.
+- Full CI, PR merge, exact post-merge archive hashes, final server extraction and candidate gate: pending.
 
 ## Current Conclusion
 

@@ -63,6 +63,7 @@ const sharedHostNginxExceptionFiles = new Set([
   ,"docs/operations/ROLLBACK_PACKAGE_FIX_EVIDENCE.md"
   ,"docs/operations/FINAL_PACKAGE_EXECUTION_CONTRACT_ROOT_CAUSE.md"
   ,"docs/operations/SCRIPT_CALL_GRAPH.md"
+  ,"docs/operations/CLEAN_LINUX_EXTRACTION_TEST.md"
   ,"docs/version-history/2026-08-31-rc13-security-boundary-and-rollback-package-fix-v1.md"
   ,"docs/version-history/2026-08-31-rc13-production-topology-binding-v1.md"
   ,"docs/version-history/2026-08-31-rc13-hairpin-observation-gate-v1.md"
