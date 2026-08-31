@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-08-31 | `RC13_SECURITY_BOUNDARY_AND_ROLLBACK_PACKAGE_FIX_V1` | BLOCKED_SAFE | Shared-host security acceptance, rollback package wrappers, LF regression | [原始记录](./2026-08-31-rc13-security-boundary-and-rollback-package-fix-v1.md) |
 | 2026-08-31 | `RC13_HAIRPIN_OBSERVATION_GATE_V1` | IN_PROGRESS | Shared-host multi-path observation, hairpin classification, verified rollback | [原始记录](./2026-08-31-rc13-hairpin-observation-gate-v1.md) |
 | 2026-08-31 | `RC13_PRODUCTION_TOPOLOGY_BINDING_V1` | IN_PROGRESS | Shared-host topology binding, candidate port, verified rollback, backup source | [原始记录](./2026-08-31-rc13-production-topology-binding-v1.md) |
 | 2026-08-30 | `RC13_DEPLOYMENT_CONTRACT_REMEDIATION_V1` | IN_PROGRESS | Shared-host release identity, dynamic migration reconciliation, deployment gates | [原始记录](./2026-08-30-rc13-deployment-contract-remediation-v1.md) |

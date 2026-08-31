@@ -31,7 +31,7 @@ case "$decision_status" in
       printf '%s\n' 'rollback decision emitted; explicit verified rollback approval is required' >&2
       exit 2
     }
-    "$profile_dir/scripts/rollback.sh"
+    sh "$profile_dir/scripts/rollback.sh"
     exit 2
     ;;
   *) exit "$decision_status" ;;

@@ -48,9 +48,15 @@ const sharedHostNginxExceptionFiles = new Set([
   "deployment/shared-host/scripts/nginx-atomic.sh",
   "deployment/shared-host/scripts/prepare-offline-image.sh",
   "deployment/shared-host/scripts/observe.sh",
+  "deployment/shared-host/scripts/security-boundary-acceptance.sh",
   "deployment/shared-host/tests/observation-decision.test.js",
+  "deployment/shared-host/tests/rollback-package.test.js",
+  "deployment/shared-host/tests/security-boundary-acceptance.test.js",
   "scripts/rc7-shared-host-gate.js"
   ,"scripts/rc8-shared-host-gate.js"
+  ,"docs/operations/SECURITY_BOUNDARY_ROOT_CAUSE.md"
+  ,"docs/operations/ROLLBACK_PACKAGE_FIX_EVIDENCE.md"
+  ,"docs/version-history/2026-08-31-rc13-security-boundary-and-rollback-package-fix-v1.md"
   ,"docs/version-history/2026-08-31-rc13-production-topology-binding-v1.md"
   ,"docs/version-history/2026-08-31-rc13-hairpin-observation-gate-v1.md"
 ]);
