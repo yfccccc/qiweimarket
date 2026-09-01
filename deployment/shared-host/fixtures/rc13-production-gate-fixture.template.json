@@ -1,0 +1,76 @@
+{
+  "cleanup": {
+    "delete_order": [
+      "battle_records",
+      "users",
+      "customers",
+      "business_packs",
+      "enterprises"
+    ],
+    "expected_remaining": 0
+  },
+  "external_send_enabled": false,
+  "fixture_version": "rc13-production-gate-v1",
+  "schema_version": 1,
+  "synthetic": true,
+  "tenants": [
+    {
+      "business_pack": {
+        "id": "rc13-{{FIXTURE_SUFFIX}}-pack-a",
+        "name": "RC13 synthetic gate pack A {{CHANGE_WINDOW_ID}}"
+      },
+      "customer": {
+        "contact": "Synthetic Contact A",
+        "id": "rc13-{{FIXTURE_SUFFIX}}-customer-a",
+        "name": "RC13 synthetic gate customer A {{CHANGE_WINDOW_ID}}"
+      },
+      "enterprise": {
+        "id": "rc13-{{FIXTURE_SUFFIX}}-enterprise-a",
+        "name": "RC13 synthetic gate enterprise A {{CHANGE_WINDOW_ID}}"
+      },
+      "key": "a",
+      "users": [
+        {
+          "credential_slot": "admin",
+          "email": "rc13-{{FIXTURE_SUFFIX}}-admin-a@example.invalid",
+          "id": "rc13-{{FIXTURE_SUFFIX}}-user-admin-a",
+          "name": "RC13 Synthetic Admin A",
+          "role": "admin"
+        },
+        {
+          "credential_slot": "sales",
+          "email": "rc13-{{FIXTURE_SUFFIX}}-sales-a@example.invalid",
+          "id": "rc13-{{FIXTURE_SUFFIX}}-user-sales-a",
+          "name": "RC13 Synthetic Sales A",
+          "role": "sales"
+        }
+      ]
+    },
+    {
+      "business_pack": {
+        "id": "rc13-{{FIXTURE_SUFFIX}}-pack-b",
+        "name": "RC13 synthetic gate pack B {{CHANGE_WINDOW_ID}}"
+      },
+      "customer": {
+        "contact": "Synthetic Contact B",
+        "id": "rc13-{{FIXTURE_SUFFIX}}-customer-b",
+        "name": "RC13 synthetic gate customer B {{CHANGE_WINDOW_ID}}"
+      },
+      "enterprise": {
+        "id": "rc13-{{FIXTURE_SUFFIX}}-enterprise-b",
+        "name": "RC13 synthetic gate enterprise B {{CHANGE_WINDOW_ID}}"
+      },
+      "key": "b",
+      "users": [
+        {
+          "credential_slot": "other",
+          "email": "rc13-{{FIXTURE_SUFFIX}}-other-b@example.invalid",
+          "id": "rc13-{{FIXTURE_SUFFIX}}-user-other-b",
+          "name": "RC13 Synthetic Sales B",
+          "role": "sales"
+        }
+      ]
+    }
+  ],
+  "window_binding": "{{CHANGE_WINDOW_ID}}"
+}

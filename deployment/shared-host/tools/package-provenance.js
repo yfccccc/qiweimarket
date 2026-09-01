@@ -26,6 +26,11 @@ function sha256(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
+function canonicalTextSha256(file) {
+  const buffer = fs.readFileSync(file);
+  return sha256(buffer.includes(0) ? buffer : Buffer.from(buffer.toString("utf8").replace(/\r\n/g, "\n"), "utf8"));
+}
+
 function provenanceManifestKey(manifest) {
   const count = Number(manifest.get("file_count"));
   for (let index = 1; index <= count; index += 1) {
@@ -72,14 +77,16 @@ function render(values) {
     `source_date_epoch=${values.sourceDateEpoch}`,
     `archive_file_count=${values.fileCount}`,
     `archive_manifest_sha256=${values.manifestSha}`,
+    `fixture_authority_sha256=${values.fixtureAuthoritySha}`,
+    `runtime_dependency_lock_sha256=${values.runtimeDependencyLockSha}`,
   ].join("\n")}\n`;
 }
 
 const [command, ...args] = process.argv.slice(2);
 if (command === "create") {
-  const [identityArg, outputArg, wrapperCommit, wrapperRef, sourceDateEpoch, fileCount] = args;
-  if (!identityArg || !outputArg || !wrapperCommit || !wrapperRef || !sourceDateEpoch || !fileCount) {
-    fail("usage: package-provenance.js create <identity> <output> <wrapper-commit> <wrapper-ref> <source-date-epoch> <file-count>");
+  const [identityArg, fixtureAuthorityArg, runtimeDependencyLockArg, outputArg, wrapperCommit, wrapperRef, sourceDateEpoch, fileCount] = args;
+  if (!identityArg || !fixtureAuthorityArg || !runtimeDependencyLockArg || !outputArg || !wrapperCommit || !wrapperRef || !sourceDateEpoch || !fileCount) {
+    fail("usage: package-provenance.js create <identity> <fixture-authority> <runtime-lock> <output> <wrapper-commit> <wrapper-ref> <source-date-epoch> <file-count>");
   }
   if (!/^[a-f0-9]{40}$/.test(wrapperCommit)) fail("wrapper commit must be 40 lowercase hex characters");
   if (!/^\d+$/.test(sourceDateEpoch) || !/^\d+$/.test(fileCount)) fail("invalid numeric provenance field");
@@ -90,6 +97,12 @@ if (command === "create") {
   const digest = requireIdentity(identity, "image_digest", /^sha256:[a-f0-9]{64}$/);
   if (digest !== requireIdentity(identity, "registry_digest", /^sha256:[a-f0-9]{64}$/)) fail("identity authority digest mismatch");
   const output = path.resolve(outputArg);
+  const fixtureAuthorityFile = path.resolve(fixtureAuthorityArg);
+  const fixtureAuthority = parseProperties(fixtureAuthorityFile);
+  if (requireIdentity(fixtureAuthority, "fixture_authority_verdict") !== "PASS" || requireIdentity(fixtureAuthority, "fixture_source_mode") !== "EMBEDDED_SEALED") fail("fixture authority is not sealed PASS");
+  const runtimeDependencyLockFile = path.resolve(runtimeDependencyLockArg);
+  const runtimeDependencyLock = parseProperties(runtimeDependencyLockFile);
+  if (requireIdentity(runtimeDependencyLock, "forbidden_unsealed_external_input_count") !== "0" || requireIdentity(runtimeDependencyLock, "unknown_runtime_dependency_count") !== "0") fail("runtime dependency lock is not closed");
   writeAtomic(output, render({
     repository: requireIdentity(identity, "repository"),
     wrapperCommit,
@@ -102,7 +115,9 @@ if (command === "create") {
     imageUser: requireIdentity(identity, "image_user"),
     sourceDateEpoch,
     fileCount,
+    fixtureAuthoritySha: canonicalTextSha256(fixtureAuthorityFile),
     manifestSha: "0".repeat(64),
+    runtimeDependencyLockSha: canonicalTextSha256(runtimeDependencyLockFile),
   }));
   console.log("packageProvenanceCreate=PASS");
 } else if (command === "finalize") {

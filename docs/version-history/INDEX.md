@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-01 | `RC13_SELF_CONTAINED_FIXTURE_AND_RUNTIME_CLOSURE_V1` | READY_FOR_DRAFT_PR | Embedded production Fixture, runtime dependency closure, SCA binding and clean-room package verification | [原始记录](./2026-09-01-rc13-self-contained-fixture-and-runtime-closure-v1.md) |
 | 2026-09-01 | `RC13_PROVENANCE_AND_FAIL_CLOSED_REPAIR_V1` | READY_FOR_DRAFT_PR | Application identity authority, package provenance, deterministic fail-closed build and validation | [原始记录](./2026-09-01-rc13-provenance-and-fail-closed-repair-v1.md) |
 | 2026-08-31 | `RC13_CHANGE_WRAPPER_FORENSIC_AND_REBUILD_V1` | READY_FOR_DRAFT_PR | Fixture-stage forensic boundary, atomic wrapper telemetry, redaction, fault injection | [原始记录](./2026-08-31-rc13-change-wrapper-forensic-and-rebuild-v1.md) |
 | 2026-08-31 | `CANDIDATE_TRANSPORT_ORCHESTRATOR_V1` | IN_PROGRESS | Candidate transport preflight, temporary edge observability, explicit child status propagation | [原始记录](./2026-08-31-candidate-transport-orchestrator-v1.md) |

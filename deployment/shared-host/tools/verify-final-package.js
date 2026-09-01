@@ -153,6 +153,9 @@ try {
 
   const provenance = parseProperties(path.join(packageRoot, "PACKAGE_PROVENANCE.properties"));
   const authority = parseProperties(path.join(packageRoot, "deployment", "shared-host", "release", "RC13_APPLICATION_IDENTITY_AUTHORITY.properties"));
+  const profileRoot = path.join(packageRoot, "deployment", "shared-host");
+  const fixtureAuthorityFile = path.join(profileRoot, "fixtures", "FIXTURE_ASSET_AUTHORITY.properties");
+  const runtimeDependencyLockFile = path.join(profileRoot, "RUNTIME_DEPENDENCY_LOCK.properties");
   assert.equal(required(provenance, "provenance_schema_version"), "1");
   assert.equal(required(authority, "identity_verdict"), "PASS");
   const actualWrapper = required(provenance, "wrapper_source_commit", /^[a-f0-9]{40}$/);
@@ -169,6 +172,12 @@ try {
   assert.equal(required(authority, "image_user"), required(provenance, "application_image_user"));
   assert.equal(Number(required(provenance, "archive_file_count", /^\d+$/)), count);
   assert.equal(required(provenance, "archive_manifest_sha256", /^[a-f0-9]{64}$/), canonicalManifestSha(manifestFile, manifest), "canonical manifest hash mismatch");
+  assert.equal(required(provenance, "fixture_authority_sha256", /^[a-f0-9]{64}$/), sha256(fs.readFileSync(fixtureAuthorityFile)), "fixture authority provenance mismatch");
+  assert.equal(required(provenance, "runtime_dependency_lock_sha256", /^[a-f0-9]{64}$/), sha256(fs.readFileSync(runtimeDependencyLockFile)), "runtime dependency lock provenance mismatch");
+  const fixtureVerification = spawnSync(process.execPath, [path.join(profileRoot, "tools", "verify-fixture-assets.js"), "--profile-root", profileRoot, "--authority", fixtureAuthorityFile], { encoding: "utf8" });
+  assert.equal(fixtureVerification.status, 0, fixtureVerification.stderr || fixtureVerification.stdout || "fixture asset verification failed");
+  const dependencyVerification = spawnSync(process.execPath, [path.join(profileRoot, "tools", "runtime-dependency-lock.js"), "check", profileRoot, runtimeDependencyLockFile], { encoding: "utf8" });
+  assert.equal(dependencyVerification.status, 0, dependencyVerification.stderr || dependencyVerification.stdout || "runtime dependency closure failed");
   console.log([
     "finalPackageVerification=PASS",
     `expected_wrapper_commit=${expectedWrapper}`,
@@ -183,6 +192,9 @@ try {
     "archive_modes=true",
     "archive_owners=root:root",
     "provenance=true",
+    "fixture_authority=true",
+    "runtime_dependency_closure=true",
+    "external_fixture_source_required=false",
   ].join(" "));
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
