@@ -63,7 +63,7 @@ check("all-production-state-paths-bound", () => {
 });
 
 check("capacity-sql-remains-stdin-readonly", () => {
-  assert.match(capacity, /sealed-readonly-query\.sh" database-capacity FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION/);
+  assert.match(capacity, /bash "\$script_dir\/sealed-readonly-query\.sh" database-capacity FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION/);
   assert.match(readonlyRunner, /-v ON_ERROR_STOP=1/);
   assert.match(readonlyRunner, /< "\$sql_file"/);
   assert.doesNotMatch(`${capacity}\n${readonlyRunner}`, /psql[^\n]+-c/);

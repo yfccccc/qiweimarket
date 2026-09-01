@@ -97,11 +97,11 @@ function verifyImplementation(root) {
   const common = read(root, "scripts/common.sh");
   const health = read(root, "scripts/health-check.sh");
   const literalDispatches = [
-    [capacity, 'sealed-readonly-query.sh" database-capacity FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION', "database-capacity"],
-    [backup, 'sealed-readonly-query.sh" restored-table-count BACKUP_ISOLATED_RESTORE_VERIFY "$verify_database"', "restored-table-count"],
-    [common, 'sealed-readonly-query.sh" migration-count CANDIDATE_HEALTH_CHECK', "migration-count"],
-    [common, 'sealed-readonly-query.sh" migration-names CANDIDATE_HEALTH_CHECK', "migration-names"],
-    [common, 'sealed-readonly-query.sh" migration-exception-counts CANDIDATE_HEALTH_CHECK', "migration-exception-counts"],
+    [capacity, 'bash "$script_dir/sealed-readonly-query.sh" database-capacity FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION', "database-capacity"],
+    [backup, 'bash "$profile_dir/scripts/sealed-readonly-query.sh" restored-table-count BACKUP_ISOLATED_RESTORE_VERIFY "$verify_database"', "restored-table-count"],
+    [common, 'bash "$profile_dir/scripts/sealed-readonly-query.sh" migration-count CANDIDATE_HEALTH_CHECK', "migration-count"],
+    [common, 'bash "$profile_dir/scripts/sealed-readonly-query.sh" migration-names CANDIDATE_HEALTH_CHECK', "migration-names"],
+    [common, 'bash "$profile_dir/scripts/sealed-readonly-query.sh" migration-exception-counts CANDIDATE_HEALTH_CHECK', "migration-exception-counts"],
   ];
   for (const [source, literal, queryId] of literalDispatches) {
     if (occurrences(source, literal) !== 1) fail(`dispatch-count-mismatch:${queryId}`);

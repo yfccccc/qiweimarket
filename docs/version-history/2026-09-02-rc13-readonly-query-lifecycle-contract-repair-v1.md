@@ -49,6 +49,7 @@ That interpretation was impossible to satisfy truthfully. The capacity query is 
 - Package fail-closed/determinism and clean-room replay embedded in the RC8 gate: PASS; package test secret scan hits `0`, synthetic remaining `0`, production accessed `false`.
 - PR #34 initial remote run: 8/10 PASS. `shared-host release chain` and `release-gate` failed only in the real Linux kernel-noexec test fixture because the capacity wrapper's new transitive `sealed-readonly-query.sh` dependency was not copied into that isolated fixture. The production package manifest already included the runner; no runtime gate was bypassed.
 - Linux-fixture correction: add the sealed runner to the isolated kernel package and add a platform-independent structural assertion for that transitive dependency. Local execution-root regression returns 21/21 PASS; the corrected remote rerun remains pending.
+- PR #34 second remote run: again 8/10 PASS. The real kernel-noexec fixture passed, then Linux correctly exposed that source-checkout mode `0644` made direct nested runner execution fail in the capacity regression. All four Bash controllers now invoke the nested sealed runner through its declared `bash` interpreter, matching the existing final-package execution contract; Authority verification and a platform-independent capacity assertion enforce this without relying on execute bits. A third remote rerun remains pending.
 
 ## Current Conclusion
 

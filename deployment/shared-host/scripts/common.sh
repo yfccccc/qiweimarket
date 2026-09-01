@@ -267,7 +267,7 @@ database_restore_list() {
 }
 
 migration_count() {
-  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" migration-count CANDIDATE_HEALTH_CHECK
+  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container bash "$profile_dir/scripts/sealed-readonly-query.sh" migration-count CANDIDATE_HEALTH_CHECK
 }
 
 image_migration_names() {
@@ -285,11 +285,11 @@ image_migration_names() {
 }
 
 database_completed_migration_names() {
-  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" migration-names CANDIDATE_HEALTH_CHECK
+  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container bash "$profile_dir/scripts/sealed-readonly-query.sh" migration-names CANDIDATE_HEALTH_CHECK
 }
 
 database_migration_exception_counts() {
-  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" migration-exception-counts CANDIDATE_HEALTH_CHECK
+  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container bash "$profile_dir/scripts/sealed-readonly-query.sh" migration-exception-counts CANDIDATE_HEALTH_CHECK
 }
 
 prisma_migration_status() {
