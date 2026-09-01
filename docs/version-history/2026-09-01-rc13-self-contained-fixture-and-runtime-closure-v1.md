@@ -126,6 +126,8 @@ Any local/remote test failure, changed PR head, unexpected scope, nondeterminist
 - `deployment/shared-host/tests/fixture-runner-contract.test.js` — isolated setup/counts/cleanup and zero-residue proof.
 - `deployment/shared-host/tools/clean-room-package.js` — package-only final rehearsal entry.
 
+Post-merge deterministic package scan found one static high-confidence match in the fault driver's deliberately simulated PostgreSQL diagnostic. No production value was present. The follow-up closure keeps the runtime redaction injection intact while constructing the protocol token separately, so the sealed package contains no credential-shaped connection-string literal. The runtime lock was regenerated and all gates must pass again before the final package is rebuilt.
+
 ## Index Update
 
 - `docs/version-history/INDEX.md` updated: true

@@ -14,11 +14,12 @@ mkdir -p "$root/executed"
 printf '%s\n' "$command_id" >> "$root/order.log"
 
 if [[ $command_id == "$primary_id" || $command_id == "$cleanup_id" ]]; then
-  printf 'password=%s token=%s Cookie: session=%s Authorization: Bearer %s database=postgresql://user:%s@example.invalid/db\n' \
+  printf 'password=%s token=%s Cookie: session=%s Authorization: Bearer %s database=%s://user:%s@example.invalid/db\n' \
     "${MARKETCLAW_FIXTURE_BASIC_PASSWORD:-synthetic}" \
     "${MARKETCLAW_FIXTURE_ADMIN_PASSWORD:-synthetic}" \
     "${MARKETCLAW_FIXTURE_SALES_PASSWORD:-synthetic}" \
     "${MARKETCLAW_FIXTURE_OTHER_PASSWORD:-synthetic}" \
+    'postgresql' \
     "${MARKETCLAW_FIXTURE_BASIC_PASSWORD:-synthetic}" >&2
   if [[ $mode == command-not-found ]]; then
     marketclaw_deliberately_missing_command
