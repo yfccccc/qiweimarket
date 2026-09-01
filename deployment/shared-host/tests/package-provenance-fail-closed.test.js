@@ -131,6 +131,7 @@ try {
     ["cleanup-failure", "FINAL_CLEANUP"],
     ["err-exit-early", "VALIDATE_SOURCE"],
     ["atomic-rename-failure", "ATOMIC_RENAME"],
+    ["release-authority-child-nonzero", "VALIDATE_SOURCE"],
   ];
   let passCount = 0;
   for (const [name, expectedLastStage] of injected) {
@@ -165,7 +166,7 @@ try {
   }
   passCount += 1;
 
-  assert.equal(passCount, 18);
+  assert.equal(passCount, 19);
   const first = invokeBuilder("success-one", "none");
   assert.equal(first.result.status, 0, first.result.stderr);
   assert.equal(properties(first.status).get("packageBuild"), "PASS");
@@ -180,12 +181,16 @@ try {
   assert.equal(secretHits(first.directory), 0);
   assert.match(first.result.stdout, /fixture_authority=true/);
   assert.match(first.result.stdout, /runtime_dependency_closure=true/);
+  assert.match(first.result.stdout, /release_manifest_authority=true/);
+  assert.match(first.result.stdout, /external_identity_object_lock=true/);
   assert.match(first.result.stdout, /external_fixture_source_required=false/);
   const provenanceListing = run("tar", ["-tzf", first.archive], { encoding: "utf8" });
   assert.equal(provenanceListing.status, 0, provenanceListing.stderr);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/PACKAGE_PROVENANCE\.properties$/m);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/fixtures\/FIXTURE_ASSET_AUTHORITY\.properties$/m);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/RUNTIME_DEPENDENCY_LOCK\.properties$/m);
+  assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/release\/RELEASE_MANIFEST_IDENTITY_AUTHORITY\.properties$/m);
+  assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/release\/EXTERNAL_IDENTITY_OBJECT_LOCK\.properties$/m);
   const cleanRoom = run(process.execPath, [path.join(repo, "deployment", "shared-host", "tools", "clean-room-package.js"), "--archive", first.archive, "--manifest", first.manifest, "--expected-wrapper-commit", mainCommit, "--expected-application-commit", "4e72ae716bb9e4f45e544545bdbb85126027bbeb", "--expected-image-digest", "sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd"], { cwd: repo });
   assert.equal(cleanRoom.status, 0, `${cleanRoom.stdout}\n${cleanRoom.stderr}`);
   assert.match(cleanRoom.stdout, /cleanRoomDryRun=PASS/);
@@ -193,7 +198,7 @@ try {
   assert.match(cleanRoom.stdout, /externalFixtureSourceRequired=false/);
   assert.match(cleanRoom.stdout, /fixtureCleanupDryRun=PASS/);
   assert.match(cleanRoom.stdout, /syntheticRemaining=0/);
-  console.log(`packageProvenanceFaultInjection=PASS passCount=${passCount} failCount=0 successfulBuildTest=true deterministicBuildMatch=true packageProvenanceEmbedded=true fixtureAuthorityEmbedded=true runtimeDependencyLockEmbedded=true cleanRoomPackageOnly=true cleanRoomDryRun=PASS fixtureCleanupDryRun=PASS syntheticRemaining=0 failClosedBuild=true powershellPropagation=${powershellPropagation} secretScanHits=0 productionAccessed=false`);
+  console.log(`packageProvenanceFaultInjection=PASS passCount=${passCount} failCount=0 successfulBuildTest=true deterministicBuildMatch=true packageProvenanceEmbedded=true fixtureAuthorityEmbedded=true runtimeDependencyLockEmbedded=true releaseManifestAuthorityEmbedded=true externalIdentityObjectLockEmbedded=true cleanRoomPackageOnly=true cleanRoomDryRun=PASS fixtureCleanupDryRun=PASS syntheticRemaining=0 failClosedBuild=true powershellPropagation=${powershellPropagation} secretScanHits=0 productionAccessed=false`);
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
 }

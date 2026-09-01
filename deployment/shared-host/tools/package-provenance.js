@@ -63,7 +63,7 @@ function writeAtomic(file, content) {
 
 function render(values) {
   return `${[
-    "provenance_schema_version=1",
+    "provenance_schema_version=2",
     `repository=${values.repository}`,
     `wrapper_source_commit=${values.wrapperCommit}`,
     `wrapper_source_ref=${values.wrapperRef}`,
@@ -79,14 +79,16 @@ function render(values) {
     `archive_manifest_sha256=${values.manifestSha}`,
     `fixture_authority_sha256=${values.fixtureAuthoritySha}`,
     `runtime_dependency_lock_sha256=${values.runtimeDependencyLockSha}`,
+    `release_manifest_identity_authority_sha256=${values.releaseManifestAuthoritySha}`,
+    `external_identity_object_lock_sha256=${values.externalIdentityLockSha}`,
   ].join("\n")}\n`;
 }
 
 const [command, ...args] = process.argv.slice(2);
 if (command === "create") {
-  const [identityArg, fixtureAuthorityArg, runtimeDependencyLockArg, outputArg, wrapperCommit, wrapperRef, sourceDateEpoch, fileCount] = args;
-  if (!identityArg || !fixtureAuthorityArg || !runtimeDependencyLockArg || !outputArg || !wrapperCommit || !wrapperRef || !sourceDateEpoch || !fileCount) {
-    fail("usage: package-provenance.js create <identity> <fixture-authority> <runtime-lock> <output> <wrapper-commit> <wrapper-ref> <source-date-epoch> <file-count>");
+  const [identityArg, fixtureAuthorityArg, runtimeDependencyLockArg, releaseManifestAuthorityArg, externalIdentityLockArg, outputArg, wrapperCommit, wrapperRef, sourceDateEpoch, fileCount] = args;
+  if (!identityArg || !fixtureAuthorityArg || !runtimeDependencyLockArg || !releaseManifestAuthorityArg || !externalIdentityLockArg || !outputArg || !wrapperCommit || !wrapperRef || !sourceDateEpoch || !fileCount) {
+    fail("usage: package-provenance.js create <identity> <fixture-authority> <runtime-lock> <release-manifest-authority> <external-identity-lock> <output> <wrapper-commit> <wrapper-ref> <source-date-epoch> <file-count>");
   }
   if (!/^[a-f0-9]{40}$/.test(wrapperCommit)) fail("wrapper commit must be 40 lowercase hex characters");
   if (!/^\d+$/.test(sourceDateEpoch) || !/^\d+$/.test(fileCount)) fail("invalid numeric provenance field");
@@ -103,6 +105,15 @@ if (command === "create") {
   const runtimeDependencyLockFile = path.resolve(runtimeDependencyLockArg);
   const runtimeDependencyLock = parseProperties(runtimeDependencyLockFile);
   if (requireIdentity(runtimeDependencyLock, "forbidden_unsealed_external_input_count") !== "0" || requireIdentity(runtimeDependencyLock, "unknown_runtime_dependency_count") !== "0") fail("runtime dependency lock is not closed");
+  const releaseManifestAuthorityFile = path.resolve(releaseManifestAuthorityArg);
+  const releaseManifestAuthority = parseProperties(releaseManifestAuthorityFile);
+  if (requireIdentity(releaseManifestAuthority, "authority_verdict") !== "PASS" || requireIdentity(releaseManifestAuthority, "authority_created_from_verified_source") !== "true") fail("release manifest authority is not verified PASS");
+  const externalIdentityLockFile = path.resolve(externalIdentityLockArg);
+  const externalIdentityLock = parseProperties(externalIdentityLockFile);
+  if (requireIdentity(externalIdentityLock, "unknown_identity_object_count") !== "0" || requireIdentity(externalIdentityLock, "cross_object_hash_comparison_count") !== "0" || requireIdentity(externalIdentityLock, "unsealed_identity_object_count") !== "0") fail("external identity object lock is not closed");
+  const releaseManifestAuthoritySha = sha256(fs.readFileSync(releaseManifestAuthorityFile));
+  if (requireIdentity(identity, "release_manifest_identity_authority_sha256", /^[a-f0-9]{64}$/) !== releaseManifestAuthoritySha) fail("application authority release manifest authority hash mismatch");
+  if (requireIdentity(identity, "release_manifest_identity_authority_path") !== "release/RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties") fail("application authority release manifest authority path mismatch");
   writeAtomic(output, render({
     repository: requireIdentity(identity, "repository"),
     wrapperCommit,
@@ -118,6 +129,8 @@ if (command === "create") {
     fixtureAuthoritySha: canonicalTextSha256(fixtureAuthorityFile),
     manifestSha: "0".repeat(64),
     runtimeDependencyLockSha: canonicalTextSha256(runtimeDependencyLockFile),
+    releaseManifestAuthoritySha,
+    externalIdentityLockSha: sha256(fs.readFileSync(externalIdentityLockFile)),
   }));
   console.log("packageProvenanceCreate=PASS");
 } else if (command === "finalize") {

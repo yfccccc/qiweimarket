@@ -72,12 +72,14 @@ function writeSyntheticPackage(name) {
   fs.cpSync(sourceProfile, profile, { recursive: true });
   const provenance = path.join(packageRoot, "PACKAGE_PROVENANCE.properties");
   fs.writeFileSync(provenance, [
-    "provenance_schema_version=1",
+    "provenance_schema_version=2",
     "wrapper_source_commit=1111111111111111111111111111111111111111",
     "application_commit=4e72ae716bb9e4f45e544545bdbb85126027bbeb",
     "application_image_digest=sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd",
     `fixture_authority_sha256=${sha256(authorityFile(profile))}`,
     `runtime_dependency_lock_sha256=${sha256(path.join(profile, "RUNTIME_DEPENDENCY_LOCK.properties"))}`,
+    `release_manifest_identity_authority_sha256=${sha256(path.join(profile, "release", "RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties"))}`,
+    `external_identity_object_lock_sha256=${sha256(path.join(profile, "release", "EXTERNAL_IDENTITY_OBJECT_LOCK.properties"))}`,
     "",
   ].join("\n"));
   const archive = path.join(temporary, name, "package.tar.gz");
@@ -99,6 +101,8 @@ function writeSyntheticPackage(name) {
     `fixture_renderer_sha256=${fixtureAuthority.fixture_renderer_sha256}`,
     `fixture_instance_sha256=${sha256(rendered.output)}`,
     `runtime_dependency_lock_sha256=${sha256(path.join(profile, "RUNTIME_DEPENDENCY_LOCK.properties"))}`,
+    `release_manifest_identity_authority_sha256=${sha256(path.join(profile, "release", "RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties"))}`,
+    `external_identity_object_lock_sha256=${sha256(path.join(profile, "release", "EXTERNAL_IDENTITY_OBJECT_LOCK.properties"))}`,
     "change_window_id=window-fixture-test-0001",
     "expires_at=2099-01-01T00:00:00Z",
     "",

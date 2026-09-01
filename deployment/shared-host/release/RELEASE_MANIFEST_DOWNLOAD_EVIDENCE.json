@@ -1,0 +1,42 @@
+{
+  "evidence_schema_version": 1,
+  "repository": "yinuocheng123-cloud/qiweimarket",
+  "source_object_kind": "GITHUB_ACTIONS_ARTIFACT_ZIP",
+  "workflow_run_id": 33324786607,
+  "workflow_artifact_id": 9735933644,
+  "workflow_artifact_name": "marketclaw-v1-release-metadata-v1.0.0-rc13-4e72ae716bb9e4f45e544545bdbb85126027bbeb",
+  "api_digest": "sha256:7168445c1ae7516c8489345a6f6221d6f1085362d8a1a741265ba326128b7d18",
+  "api_updated_at": "2026-08-30T17:18:56Z",
+  "downloads": [
+    {
+      "download_index": 1,
+      "downloaded_at": "2026-09-01T06:42:13.7681995Z",
+      "archive_filename": "actions-artifact-9735933644.zip",
+      "archive_size": 635,
+      "archive_sha256": "7168445c1ae7516c8489345a6f6221d6f1085362d8a1a741265ba326128b7d18",
+      "inner_manifest_path": "release-build.json",
+      "inner_manifest_size": 919,
+      "inner_manifest_sha256": "fb78599561e2045ece2e6a0f418a3477dc5a8e3e1f548d7502b469f3823d7b6c"
+    },
+    {
+      "download_index": 2,
+      "downloaded_at": "2026-09-01T06:42:17.0259709Z",
+      "archive_filename": "actions-artifact-9735933644.zip",
+      "archive_size": 635,
+      "archive_sha256": "7168445c1ae7516c8489345a6f6221d6f1085362d8a1a741265ba326128b7d18",
+      "inner_manifest_path": "release-build.json",
+      "inner_manifest_size": 919,
+      "inner_manifest_sha256": "fb78599561e2045ece2e6a0f418a3477dc5a8e3e1f548d7502b469f3823d7b6c"
+    },
+    {
+      "download_index": 3,
+      "downloaded_at": "2026-09-01T06:42:20.6193197Z",
+      "archive_filename": "actions-artifact-9735933644.zip",
+      "archive_size": 635,
+      "archive_sha256": "7168445c1ae7516c8489345a6f6221d6f1085362d8a1a741265ba326128b7d18",
+      "inner_manifest_path": "release-build.json",
+      "inner_manifest_size": 919,
+      "inner_manifest_sha256": "fb78599561e2045ece2e6a0f418a3477dc5a8e3e1f548d7502b469f3823d7b6c"
+    }
+  ]
+}

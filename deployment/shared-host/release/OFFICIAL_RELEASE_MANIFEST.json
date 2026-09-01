@@ -1,0 +1,18 @@
+{
+  "repository": "yinuocheng123-cloud/qiweimarket",
+  "releaseTag": "v1.0.0-rc13",
+  "tagObjectSHA": "4e72ae716bb9e4f45e544545bdbb85126027bbeb",
+  "commitSHA": "4e72ae716bb9e4f45e544545bdbb85126027bbeb",
+  "sourceDateEpoch": "1788109185",
+  "baseImage": "node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6",
+  "imageTag": "ghcr.io/yinuocheng123-cloud/marketclaw:v1.0.0-rc13",
+  "imageDigest": "sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd",
+  "immutableImage": "ghcr.io/yinuocheng123-cloud/marketclaw@sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd",
+  "dockerfileSHA256": "5fc46283a5e4396d8017b60901a2110c44f6c9760df860644e02d35b275ef10d",
+  "workflow": "MarketClaw V1 Release Image",
+  "runID": "33324786607",
+  "runAttempt": "1",
+  "generatedAt": "2026-08-30T17:18:55Z",
+  "registryPush": true,
+  "deployment": false
+}
