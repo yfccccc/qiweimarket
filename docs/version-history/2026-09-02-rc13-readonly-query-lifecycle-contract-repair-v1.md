@@ -4,10 +4,10 @@
 
 - Version ID: `RC13_READONLY_QUERY_LIFECYCLE_CONTRACT_REPAIR_V1`
 - Date: `2026-09-02`
-- Status: `READY_FOR_DRAFT_PR`
+- Status: `IN_REVIEW`
 - Modules: staged readonly-query Authority, initial preflight controller, topology capacity gate, backup isolated-restore verification, candidate migration health gate, deterministic package closure
 - Baseline commit: `bd78a2bf43e2138cf08d5403afdd82ec3929886d`
-- Result commit/PR/package: `PENDING`
+- Result implementation commit/PR/package: `365357e800a83024feb833ad2b1aa1922bda10f7` / PR #34 / post-merge package `PENDING`
 
 ## Objective
 
