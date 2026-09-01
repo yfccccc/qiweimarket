@@ -7,11 +7,12 @@ const { spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const script = path.join(root, "scripts", "database-capacity-observable.sh");
+const runner = path.join(root, "scripts", "sealed-readonly-query.sh");
 const sql = path.join(root, "sql", "database-capacity-readonly.sql");
 const windowsGitBash = "C:\\Program Files\\Git\\bin\\bash.exe";
 const bash = process.env.BASH_EXE || (process.platform === "win32" && fs.existsSync(windowsGitBash) ? windowsGitBash : "bash");
 const bashPath = value => process.platform === "win32" ? `/${value[0].toLowerCase()}${value.slice(2).replaceAll("\\", "/")}` : value;
-const expectedCommandLine = fs.readFileSync(script, "utf8").split(/\r?\n/).findIndex(line => line.startsWith("docker exec -i")) + 1;
+const expectedCommandLine = fs.readFileSync(runner, "utf8").split(/\r?\n/).findIndex(line => line.startsWith("docker exec -i")) + 1;
 const cases = [
   ["success", 0, "17"], ["psql-missing", 127, ""], ["connection-failure", 7, ""],
   ["sql-nonzero", 3, ""], ["empty", 0, ""], ["nonnumeric", 0, "not-a-number"],
@@ -32,9 +33,11 @@ for (const [name, childExit, output] of cases) {
   const result = spawnSync(bash, [bashPath(script)], {encoding:"utf8", env:{...process.env, PATH:`${bashPath(bin)}:${process.env.PATH}`, MARKETCLAW_CAPACITY_EVIDENCE_DIR:bashPath(evidence), MARKETCLAW_SHARED_DATABASE_CONTAINER:"synthetic-postgres", MARKETCLAW_CAPACITY_SQL_FILE:bashPath(sql)}});
   if (result.status === 0) fs.writeFileSync(later, "called");
   assert.ok(fs.existsSync(path.join(evidence, "DB_CAPACITY_001_READONLY_QUERY.json")), `${name}: ${result.stderr || result.stdout}`);
+  assert.ok(fs.existsSync(path.join(evidence, "DB_CAPACITY_001_READONLY_QUERY.started.json")), `${name}: started record missing`);
   const record = JSON.parse(fs.readFileSync(path.join(evidence, "DB_CAPACITY_001_READONLY_QUERY.json"), "utf8"));
   const redacted = fs.readFileSync(path.join(evidence, record.redacted_stderr_path), "utf8");
   assert.equal(record.stage_id, "FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION");
+  assert.equal(record.lifecycle_phase, "FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION");
   assert.equal(record.command_id, "DB_CAPACITY_001_READONLY_QUERY");
   assert.equal(record.command_label, "database-capacity-readonly-stdin");
   assert.ok(Number.isInteger(record.line_number) && record.line_number > 0);

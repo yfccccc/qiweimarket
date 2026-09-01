@@ -11,6 +11,7 @@ const contract = fs.readFileSync(path.join(scripts, "execution-root-contract.sh"
 const dispatcher = fs.readFileSync(path.join(scripts, "execute-package-entry.sh"), "utf8");
 const cleanup = fs.readFileSync(path.join(scripts, "cleanup-window-state.sh"), "utf8");
 const capacity = fs.readFileSync(path.join(scripts, "database-capacity-observable.sh"), "utf8");
+const readonlyRunner = fs.readFileSync(path.join(scripts, "sealed-readonly-query.sh"), "utf8");
 const manifestTool = fs.readFileSync(path.join(profile, "tools", "final-package-manifest.js"), "utf8");
 
 let pass = 0;
@@ -61,14 +62,15 @@ check("all-production-state-paths-bound", () => {
 });
 
 check("capacity-sql-remains-stdin-readonly", () => {
-  assert.match(capacity, /-v ON_ERROR_STOP=1/);
-  assert.match(capacity, /< "\$sql_file"/);
-  assert.doesNotMatch(capacity, /psql[^\n]+-c/);
+  assert.match(capacity, /sealed-readonly-query\.sh" database-capacity FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION/);
+  assert.match(readonlyRunner, /-v ON_ERROR_STOP=1/);
+  assert.match(readonlyRunner, /< "\$sql_file"/);
+  assert.doesNotMatch(`${capacity}\n${readonlyRunner}`, /psql[^\n]+-c/);
   assert.match(fs.readFileSync(path.join(profile, "sql", "database-capacity-readonly.sql"), "utf8"), /BEGIN READ ONLY/);
 });
 
 check("capacity-telemetry-remains-complete", () => {
-  for (const token of ["command_label", "line_number", "exit_code", "pipeline_exit_codes", "stderr_sha256", "redacted_stderr_path"]) assert.match(capacity, new RegExp(token));
+  for (const token of ["command_label", "line_number", "exit_code", "pipeline_exit_codes", "stderr_sha256", "redacted_stderr_path", "secondary_cleanup_exit_code"]) assert.match(readonlyRunner, new RegExp(token));
 });
 
 check("affected-entry-closure", () => {
