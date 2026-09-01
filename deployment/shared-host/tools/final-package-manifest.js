@@ -27,6 +27,8 @@ const callers = {
   "deployment/shared-host/scripts/minute-zero-api-from-stdin.sh": "operator (outer entry)",
   "deployment/shared-host/scripts/candidate-transport-preflight.sh": "candidate-transport-orchestrator.sh;operator",
   "deployment/shared-host/scripts/candidate-transport-orchestrator.sh": "operator (outer entry)",
+  "deployment/shared-host/scripts/database-capacity-observable.sh": "operator before snapshot/backup (outer fail-closed entry)",
+  "deployment/shared-host/sql/database-capacity-readonly.sql": "database-capacity-observable.sh stdin only",
   "deployment/shared-host/tools/render-candidate-transport-nginx.js": "operator before candidate-transport-orchestrator.sh",
   "deployment/shared-host/scripts/fixture-stage-observable.sh": "operator (synthetic fixture stage or cleanup entry)",
   "deployment/shared-host/scripts/fixture-stage-command.sh": "fixture-stage-observable.sh only",
