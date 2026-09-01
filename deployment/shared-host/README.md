@@ -1,5 +1,11 @@
 # Shared-host topology-bound deployment profile
 
+## Immutable execution root and noexec window state
+
+Production uses two disjoint roots. `MARKETCLAW_PACKAGE_EXEC_ROOT` must resolve below `/opt/marketclaw/execution-packages`, be root-owned, non-symlinked, non-writable by group/other, and reside on an exec-capable mount. It contains the authorized archive, external Manifest and extracted `marketclaw-final-package`; `execution-root-contract.sh verify` revalidates every archive hash, size, mode, owner and Authority before writing an attestation.
+
+`MARKETCLAW_WINDOW_STATE_ROOT` must resolve to the current `/run/marketclaw-rc13-*` directory, be `root:root 0700`, and reside on a `noexec` mount. It stores only state, locks, PID files, redacted evidence and minimum-permission temporary data. Executable files in this root are rejected. All production entries are launched through `scripts/execute-package-entry.sh` as direct executables resolved beneath the verified package root. No package script is extracted to or interpreted from `/run`; remount, chmod bypass and onsite copies are forbidden. Success, blocked and rollback finalizers invoke sealed `cleanup-window-state.sh`; it rechecks the attested contract, deletes only the exact state root without following symlinks or crossing mounts, and never invokes Docker or touches images, volumes, networks or another window.
+
 This directory is the only approved `SHARED_HOST_NGINX_COMPAT` implementation. It is limited to `market.zhengmu.cn` on the existing shared host. It never manages another vhost, Nginx global configuration, DNS, certificates, or unrelated services.
 
 Every deployment requires a fresh read-only topology snapshot. The operator must seal the active, rollback, occupied dark-slot, and candidate loopback ports; active app and Caddy container names; active image ID; active storage volume; and the exact pre-migration and migrated MarketClaw vhost SHA-256 values. No port has a silent release-specific default. The active and rollback ports must match, while the candidate and occupied dark-slot ports must be distinct. Drift fails before the image is pulled or a candidate is started.

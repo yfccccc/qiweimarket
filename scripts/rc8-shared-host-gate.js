@@ -74,6 +74,7 @@ const deploy = read("deployment/shared-host/scripts/deploy.sh");
 const common = read("deployment/shared-host/scripts/common.sh");
 const healthCheck = read("deployment/shared-host/scripts/health-check.sh");
 const environmentExample = read("deployment/shared-host/.env.example");
+run(process.execPath, ["deployment/shared-host/tests/execution-root-contract.test.js"]);
 for (const token of ["capacity_gate", "verify_sealed_predeploy_topology", "require_shared_database_topology", "MARKETCLAW_SHARED_STORAGE_VOLUME", "pull_with_retry", "offline", "verify_repo_digest"]) assert.match(deploy, new RegExp(token));
 for (const token of ["MARKETCLAW_RELEASE_TAG", "MARKETCLAW_IMAGE_DIGEST", "MARKETCLAW_EXPECTED_REVISION", "verify_release_image_identity"]) assert.match(common, new RegExp(token));
 for (const token of ["MARKETCLAW_ACTIVE_PORT", "MARKETCLAW_ROLLBACK_PORT", "MARKETCLAW_CANDIDATE_PORT", "MARKETCLAW_OCCUPIED_DARK_PORT", "MARKETCLAW_TOPOLOGY_VHOST_SHA256", "MARKETCLAW_MIGRATED_VHOST_SHA256", "verify_active_rollback_target"]) assert.match(common, new RegExp(token));

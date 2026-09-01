@@ -81,6 +81,9 @@ const sharedHostNginxExceptionFiles = new Set([
   ,"docs/version-history/2026-09-01-rc13-provenance-and-fail-closed-repair-v1.md"
   ,"deployment/shared-host/tools/runtime-dependency-lock.js"
   ,"docs/version-history/2026-09-01-rc13-self-contained-fixture-and-runtime-closure-v1.md"
+  ,"deployment/shared-host/scripts/execute-package-entry.sh"
+  ,"deployment/shared-host/tests/execution-root-contract.test.js"
+  ,"docs/operations/RC13_EXECUTION_ROOT_NOEXEC_ROOT_CAUSE.md"
 ]);
 const sharedHostRedisDeclarationFiles = new Set([
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",

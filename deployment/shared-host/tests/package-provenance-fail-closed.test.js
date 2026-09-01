@@ -17,13 +17,20 @@ function run(command, args, options = {}) {
   return spawnSync(command, args, { encoding: "utf8", ...options });
 }
 
+function isolatedGitEnvironment(overrides = {}) {
+  const env = { ...process.env, ...overrides };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
+  return env;
+}
+
 function must(result, message) {
   assert.equal(result.status, 0, `${message}\nstdout=${result.stdout}\nstderr=${result.stderr}`);
   return result;
 }
 
 function git(args, options = {}) {
-  return run("git", args, { cwd: repo, ...options });
+  return run("git", args, { cwd: repo, ...options, env: isolatedGitEnvironment(options.env) });
 }
 
 function bashPath(value) {
@@ -68,6 +75,8 @@ function invokeBuilder(caseName, injection, controller = "bash") {
     MARKETCLAW_PACKAGE_BUILD_MODE: "production",
     MARKETCLAW_PACKAGE_INJECT_FAILURE: injection,
   };
+  delete env.GIT_DIR;
+  delete env.GIT_WORK_TREE;
   let result;
   if (controller === "powershell") {
     const script = path.join(repo, "deployment", "shared-host", "scripts", "build-final-package.ps1");
@@ -102,7 +111,7 @@ function sha256(file) {
 try {
   fs.mkdirSync(path.join(repo, "deployment"), { recursive: true });
   fs.cpSync(path.join(sourceRoot, "deployment", "shared-host"), path.join(repo, "deployment", "shared-host"), { recursive: true });
-  must(run("git", ["init", "-b", "main", repo]), "git init");
+  must(run("git", ["init", "-b", "main", repo], { env: isolatedGitEnvironment() }), "git init");
   must(git(["config", "user.name", "MarketClaw Package Test"]), "git name");
   must(git(["config", "user.email", "package-test@example.invalid"]), "git email");
   must(git(["add", "deployment/shared-host"]), "git add");

@@ -18,6 +18,9 @@ const root = path.resolve(rootArg);
 const output = path.resolve(outputArg);
 const expectedOwner = process.env.MARKETCLAW_PACKAGE_EXPECTED_OWNER || "root:root";
 const callers = {
+  "deployment/shared-host/scripts/execution-root-contract.sh": "operator once after extraction; execute-package-entry.sh before every entry",
+  "deployment/shared-host/scripts/execute-package-entry.sh": "operator (only production package entry dispatcher)",
+  "deployment/shared-host/scripts/cleanup-window-state.sh": "success, blocked and rollback finalizers through execute-package-entry.sh",
   "deployment/shared-host/scripts/common.sh": "all shared-host shell scripts (dot/source)",
   "deployment/shared-host/scripts/health-check.sh": "deploy.sh;verify.sh;operator",
   "deployment/shared-host/scripts/nginx-atomic.sh": "execute-cutover.sh;rollback.sh;operator",
@@ -28,6 +31,7 @@ const callers = {
   "deployment/shared-host/scripts/candidate-transport-preflight.sh": "candidate-transport-orchestrator.sh;operator",
   "deployment/shared-host/scripts/candidate-transport-orchestrator.sh": "operator (outer entry)",
   "deployment/shared-host/scripts/database-capacity-observable.sh": "operator before snapshot/backup (outer fail-closed entry)",
+  "deployment/shared-host/tests/execution-root-kernel-noexec.test.sh": "execution-root-contract.test.js on Linux CI",
   "deployment/shared-host/sql/database-capacity-readonly.sql": "database-capacity-observable.sh stdin only",
   "deployment/shared-host/tools/render-candidate-transport-nginx.js": "operator before candidate-transport-orchestrator.sh",
   "deployment/shared-host/scripts/fixture-stage-observable.sh": "operator (synthetic fixture stage or cleanup entry)",

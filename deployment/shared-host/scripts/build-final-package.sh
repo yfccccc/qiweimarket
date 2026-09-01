@@ -169,7 +169,16 @@ if [[ $injection == provenance-missing || $injection == provenance-format-error 
   SOURCE_DATE_EPOCH=$source_date_epoch MARKETCLAW_PACKAGE_INJECT_FAILURE=none node "$normalizer" "$package_root"
   node "$manifest_tool" "$package_root" "$temporary_manifest"
 fi
-if [[ $injection == manifest-validation-failure ]]; then sed -i '0,/\.size=/{s/\.size=[0-9][0-9]*/.size=999999999/}' "$temporary_manifest"; fi
+if [[ $injection == manifest-validation-failure ]]; then
+  node -e '
+    const fs = require("node:fs");
+    const target = process.argv[1];
+    const original = fs.readFileSync(target, "utf8");
+    const changed = original.replace(/^(file\.\d+\.size)=\d+$/m, "$1=999999999");
+    if (changed === original) throw new Error("manifest size field not found");
+    fs.writeFileSync(target, changed, { mode: 0o600 });
+  ' "$temporary_manifest"
+fi
 
 record_stage CREATE_TAR
 if [[ $injection == tar-create-failure ]]; then printf '%s\n' 'injected tar creation failure' >&2; (exit 79); fi
