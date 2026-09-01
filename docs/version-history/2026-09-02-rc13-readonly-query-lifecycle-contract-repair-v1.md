@@ -4,10 +4,10 @@
 
 - Version ID: `RC13_READONLY_QUERY_LIFECYCLE_CONTRACT_REPAIR_V1`
 - Date: `2026-09-02`
-- Status: `IN_REVIEW`
+- Status: `READY_FOR_MERGE`
 - Modules: staged readonly-query Authority, initial preflight controller, topology capacity gate, backup isolated-restore verification, candidate migration health gate, deterministic package closure
 - Baseline commit: `bd78a2bf43e2138cf08d5403afdd82ec3929886d`
-- Result implementation commit/PR/package: `365357e800a83024feb833ad2b1aa1922bda10f7` / PR #34 / post-merge package `PENDING`
+- Result implementation commits/PR/package: `365357e800a83024feb833ad2b1aa1922bda10f7`, `832e568`, `7e8328e` / PR #34 / post-merge package `PENDING`
 
 ## Objective
 
@@ -50,10 +50,11 @@ That interpretation was impossible to satisfy truthfully. The capacity query is 
 - PR #34 initial remote run: 8/10 PASS. `shared-host release chain` and `release-gate` failed only in the real Linux kernel-noexec test fixture because the capacity wrapper's new transitive `sealed-readonly-query.sh` dependency was not copied into that isolated fixture. The production package manifest already included the runner; no runtime gate was bypassed.
 - Linux-fixture correction: add the sealed runner to the isolated kernel package and add a platform-independent structural assertion for that transitive dependency. Local execution-root regression returns 21/21 PASS; the corrected remote rerun remains pending.
 - PR #34 second remote run: again 8/10 PASS. The real kernel-noexec fixture passed, then Linux correctly exposed that source-checkout mode `0644` made direct nested runner execution fail in the capacity regression. All four Bash controllers now invoke the nested sealed runner through its declared `bash` interpreter, matching the existing final-package execution contract; Authority verification and a platform-independent capacity assertion enforce this without relying on execute bits. A third remote rerun remains pending.
+- PR #34 third remote run: 10/10 PASS on exact head `7e8328e34de32a8a6e936d99fdb3d2bc525a1a29`, including the real Linux kernel-noexec test, shared-host release chain, Release Gate and security scan.
 
 ## Current Conclusion
 
-The local contract and all required local gates are internally consistent and ready for a dedicated operations-only Draft PR. This status does not authorize merge, production access, package upload, credentials, login, candidate start, cutover or rollback. V9 remains closed and may not be resumed.
+The contract and all required local and remote gates are internally consistent. PR #34 is `MERGEABLE/CLEAN` and ready for human merge. Repository history states only that an operations branch may merge after all gates pass; it does not explicitly authorize this task to merge automatically, so the task stops at `READY_FOR_MERGE`. No post-merge package may be generated yet. This status does not authorize production access, package upload, credentials, login, candidate start, cutover or rollback. V9 remains closed and may not be resumed.
 
 ## Known Risks, Open Items and Rollback
 
