@@ -91,7 +91,7 @@ function assertFailure(item, label, expectedLastStage) {
   assert.equal(state.get("secret_scan_hits"), "0");
   const trace = fs.readFileSync(item.trace, "utf8").trim().split(/\r?\n/);
   assert.equal(trace.includes("PACKAGE_PASS"), false, `${label} executed a later PASS stage`);
-  assert.equal(trace.at(-1), expectedLastStage, `${label} executed an unexpected downstream stage`);
+  assert.equal(trace.at(-1), expectedLastStage, `${label} executed an unexpected downstream stage\nstdout=${item.result.stdout}\nstderr=${item.result.stderr}`);
   assert.equal(secretHits(item.directory), 0, `${label} secret scan hit`);
 }
 
@@ -178,10 +178,22 @@ try {
   assert.equal(sha256(first.archive), sha256(second.archive), "deterministic package mismatch");
   assert.equal(sha256(first.manifest), sha256(second.manifest), "deterministic manifest mismatch");
   assert.equal(secretHits(first.directory), 0);
+  assert.match(first.result.stdout, /fixture_authority=true/);
+  assert.match(first.result.stdout, /runtime_dependency_closure=true/);
+  assert.match(first.result.stdout, /external_fixture_source_required=false/);
   const provenanceListing = run("tar", ["-tzf", first.archive], { encoding: "utf8" });
   assert.equal(provenanceListing.status, 0, provenanceListing.stderr);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/PACKAGE_PROVENANCE\.properties$/m);
-  console.log(`packageProvenanceFaultInjection=PASS passCount=${passCount} failCount=0 successfulBuildTest=true deterministicBuildMatch=true packageProvenanceEmbedded=true failClosedBuild=true powershellPropagation=${powershellPropagation} secretScanHits=0 productionAccessed=false`);
+  assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/fixtures\/FIXTURE_ASSET_AUTHORITY\.properties$/m);
+  assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/RUNTIME_DEPENDENCY_LOCK\.properties$/m);
+  const cleanRoom = run(process.execPath, [path.join(repo, "deployment", "shared-host", "tools", "clean-room-package.js"), "--archive", first.archive, "--manifest", first.manifest, "--expected-wrapper-commit", mainCommit, "--expected-application-commit", "4e72ae716bb9e4f45e544545bdbb85126027bbeb", "--expected-image-digest", "sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd"], { cwd: repo });
+  assert.equal(cleanRoom.status, 0, `${cleanRoom.stdout}\n${cleanRoom.stderr}`);
+  assert.match(cleanRoom.stdout, /cleanRoomDryRun=PASS/);
+  assert.match(cleanRoom.stdout, /cleanRoomPackageOnly=true/);
+  assert.match(cleanRoom.stdout, /externalFixtureSourceRequired=false/);
+  assert.match(cleanRoom.stdout, /fixtureCleanupDryRun=PASS/);
+  assert.match(cleanRoom.stdout, /syntheticRemaining=0/);
+  console.log(`packageProvenanceFaultInjection=PASS passCount=${passCount} failCount=0 successfulBuildTest=true deterministicBuildMatch=true packageProvenanceEmbedded=true fixtureAuthorityEmbedded=true runtimeDependencyLockEmbedded=true cleanRoomPackageOnly=true cleanRoomDryRun=PASS fixtureCleanupDryRun=PASS syntheticRemaining=0 failClosedBuild=true powershellPropagation=${powershellPropagation} secretScanHits=0 productionAccessed=false`);
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
 }

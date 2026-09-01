@@ -5,10 +5,34 @@ set -Eeuo pipefail
 mode=$1
 script_name=${0##*/}
 script_dir=$(CDPATH= cd -- "${0%/*}" && pwd)
-driver=${MARKETCLAW_FIXTURE_COMMAND_DRIVER:-$script_dir/fixture-stage-command.sh}
+profile_dir=$(CDPATH= cd -- "$script_dir/.." && pwd)
+fixture_mode=${MARKETCLAW_FIXTURE_MODE:-PRODUCTION}
+external_override_detected=false
+if [[ $fixture_mode == PRODUCTION ]]; then
+  [[ -z ${MARKETCLAW_FIXTURE_SOURCE:-} ]] || external_override_detected=true
+  [[ -z ${MARKETCLAW_FIXTURE_COMMAND_DRIVER:-} ]] || external_override_detected=true
+  driver=$script_dir/fixture-stage-command.sh
+  MARKETCLAW_FIXTURE_SOURCE=$profile_dir/fixtures/rc13-production-gate-fixture-runner.js
+elif [[ $fixture_mode == LOCAL_TEST ]]; then
+  driver=${MARKETCLAW_FIXTURE_COMMAND_DRIVER:-$script_dir/fixture-stage-command.sh}
+  MARKETCLAW_FIXTURE_SOURCE=${MARKETCLAW_FIXTURE_SOURCE:-$profile_dir/fixtures/rc13-production-gate-fixture-runner.js}
+else
+  printf '%s\n' 'fixtureStageWrapper=FAIL reason=invalid-fixture-mode' >&2
+  exit 2
+fi
 evidence=${MARKETCLAW_CHANGE_EVIDENCE_DIR:?MARKETCLAW_CHANGE_EVIDENCE_DIR is required}
 run_id=${MARKETCLAW_CHANGE_RUN_ID:?MARKETCLAW_CHANGE_RUN_ID is required}
 [[ $run_id =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{7,80}$ ]] || { printf '%s\n' 'fixtureStageWrapper=FAIL reason=invalid-run-id' >&2; exit 2; }
+change_window_id=${MARKETCLAW_CHANGE_WINDOW_ID:-$run_id}
+[[ $change_window_id =~ ^[A-Za-z0-9][A-Za-z0-9._+-]{7,80}$ ]] || { printf '%s\n' 'fixtureStageWrapper=FAIL reason=invalid-change-window-id' >&2; exit 2; }
+MARKETCLAW_FIXTURE_PROFILE_ROOT=$profile_dir
+MARKETCLAW_FIXTURE_AUTHORITY=$profile_dir/fixtures/FIXTURE_ASSET_AUTHORITY.properties
+MARKETCLAW_FIXTURE_SCHEMA=$profile_dir/fixtures/rc13-production-gate-fixture.schema.json
+MARKETCLAW_FIXTURE_TEMPLATE=$profile_dir/fixtures/rc13-production-gate-fixture.template.json
+MARKETCLAW_FIXTURE_RENDERER=$profile_dir/tools/render-production-gate-fixture.js
+MARKETCLAW_FIXTURE_VERIFIER=$profile_dir/tools/verify-fixture-assets.js
+MARKETCLAW_FIXTURE_EXTERNAL_OVERRIDE_DETECTED=$external_override_detected
+export MARKETCLAW_FIXTURE_MODE MARKETCLAW_FIXTURE_PROFILE_ROOT MARKETCLAW_FIXTURE_AUTHORITY MARKETCLAW_FIXTURE_SCHEMA MARKETCLAW_FIXTURE_TEMPLATE MARKETCLAW_FIXTURE_RENDERER MARKETCLAW_FIXTURE_VERIFIER MARKETCLAW_FIXTURE_SOURCE MARKETCLAW_FIXTURE_EXTERNAL_OVERRIDE_DETECTED MARKETCLAW_CHANGE_WINDOW_ID
 
 stage_id=SYNTHETIC_FIXTURE_STAGING
 if [[ $mode == cleanup ]]; then stage_id=SYNTHETIC_FIXTURE_CLEANUP; fi
@@ -230,19 +254,21 @@ run_primary() {
 }
 
 run_primary FIXTURE_001_VALIDATE_CONTRACT validate-static-contract false "$LINENO"
-run_primary FIXTURE_002_VALIDATE_FIXTURE_CONFIG validate-fixture-config false "$LINENO"
+run_primary FIXTURE_002_VALIDATE_EMBEDDED_ASSETS validate-embedded-assets false "$LINENO"
 run_primary FIXTURE_003_CREATE_RUNTIME create-private-runtime false "$LINENO"
-run_primary FIXTURE_004_BACKUP_AUTH_FILE backup-basic-auth false "$LINENO"
-run_primary FIXTURE_005_PREPARE_AUTH_FILE prepare-basic-auth-copy false "$LINENO"
-run_primary FIXTURE_006_INSTALL_AUTH_ATOMICALLY install-basic-auth-atomically false "$LINENO"
-run_primary FIXTURE_007_VERIFY_AUTH_ACCESS verify-basic-auth-worker-access false "$LINENO"
-run_primary FIXTURE_008_NETWORK_HEALTH_PROBE verify-candidate-health false "$LINENO"
-run_primary FIXTURE_009_COPY_FIXTURE copy-fixture false "$LINENO"
-run_primary FIXTURE_010_SET_FIXTURE_PERMISSION set-fixture-permission false "$LINENO"
-run_primary FIXTURE_011_SETUP_FIXTURE setup-fixture-subprocess false "$LINENO"
-run_primary FIXTURE_012_VALIDATE_SETUP_JSON validate-setup-json false "$LINENO"
-run_primary FIXTURE_013_VERIFY_FIXTURE_COUNTS verify-fixture-counts false "$LINENO"
-run_primary FIXTURE_014_PERSIST_STAGE_RESULT persist-fixture-result false "$LINENO"
+run_primary FIXTURE_004_RENDER_WINDOW_INSTANCE render-window-bound-instance false "$LINENO"
+run_primary FIXTURE_005_SEAL_WINDOW_INSTANCE seal-window-bound-instance false "$LINENO"
+run_primary FIXTURE_006_BACKUP_AUTH_FILE backup-basic-auth false "$LINENO"
+run_primary FIXTURE_007_PREPARE_AUTH_FILE prepare-basic-auth-copy false "$LINENO"
+run_primary FIXTURE_008_INSTALL_AUTH_ATOMICALLY install-basic-auth-atomically false "$LINENO"
+run_primary FIXTURE_009_VERIFY_AUTH_ACCESS verify-basic-auth-worker-access false "$LINENO"
+run_primary FIXTURE_010_NETWORK_HEALTH_PROBE verify-candidate-health false "$LINENO"
+run_primary FIXTURE_011_COPY_FIXTURE_ASSETS copy-fixture-assets false "$LINENO"
+run_primary FIXTURE_012_SET_FIXTURE_PERMISSION set-fixture-permission false "$LINENO"
+run_primary FIXTURE_013_SETUP_FIXTURE setup-fixture-subprocess false "$LINENO"
+run_primary FIXTURE_014_VALIDATE_SETUP_JSON validate-setup-json false "$LINENO"
+run_primary FIXTURE_015_VERIFY_FIXTURE_COUNTS verify-fixture-counts false "$LINENO"
+run_primary FIXTURE_016_PERSIST_STAGE_RESULT persist-fixture-result false "$LINENO"
 
 if [[ $primary_exit -ne 0 ]]; then
   failed_command=$current_command_id

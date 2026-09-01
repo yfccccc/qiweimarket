@@ -1,0 +1,185 @@
+{
+  "$id": "https://marketclaw.invalid/schemas/rc13-production-gate-fixture-v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cleanup": {
+      "additionalProperties": false,
+      "properties": {
+        "delete_order": {
+          "items": {
+            "enum": [
+              "battle_records",
+              "users",
+              "customers",
+              "business_packs",
+              "enterprises"
+            ],
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "expected_remaining": {
+          "const": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "delete_order",
+        "expected_remaining"
+      ],
+      "type": "object"
+    },
+    "external_send_enabled": {
+      "const": false,
+      "type": "boolean"
+    },
+    "fixture_version": {
+      "const": "rc13-production-gate-v1",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "synthetic": {
+      "const": true,
+      "type": "boolean"
+    },
+    "tenants": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "business_pack": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "customer": {
+            "additionalProperties": false,
+            "properties": {
+              "contact": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "contact",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "enterprise": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "key": {
+            "enum": [
+              "a",
+              "b"
+            ],
+            "type": "string"
+          },
+          "users": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "credential_slot": {
+                  "enum": [
+                    "admin",
+                    "sales",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "email": {
+                  "pattern": "^[^@]+@example\\.invalid$",
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "admin",
+                    "sales"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "credential_slot",
+                "email",
+                "id",
+                "name",
+                "role"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "business_pack",
+          "customer",
+          "enterprise",
+          "key",
+          "users"
+        ],
+        "type": "object"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "window_binding": {
+      "minLength": 8,
+      "type": "string"
+    }
+  },
+  "required": [
+    "cleanup",
+    "external_send_enabled",
+    "fixture_version",
+    "schema_version",
+    "synthetic",
+    "tenants",
+    "window_binding"
+  ],
+  "title": "MarketClaw RC13 production gate fixture",
+  "type": "object"
+}

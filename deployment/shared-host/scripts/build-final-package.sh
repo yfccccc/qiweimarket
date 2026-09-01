@@ -17,6 +17,10 @@ normalizer=$profile_dir/tools/normalize-final-package.js
 manifest_tool=$profile_dir/tools/final-package-manifest.js
 provenance_tool=$profile_dir/tools/package-provenance.js
 validator=$profile_dir/tools/verify-final-package.js
+fixture_verifier=$profile_dir/tools/verify-fixture-assets.js
+runtime_dependency_tool=$profile_dir/tools/runtime-dependency-lock.js
+fixture_authority=$profile_dir/fixtures/FIXTURE_ASSET_AUTHORITY.properties
+runtime_dependency_lock=$profile_dir/RUNTIME_DEPENDENCY_LOCK.properties
 build_mode=${MARKETCLAW_PACKAGE_BUILD_MODE:-production}
 injection=${MARKETCLAW_PACKAGE_INJECT_FAILURE:-none}
 trace=${status}.trace
@@ -99,7 +103,7 @@ record_stage VALIDATE_SOURCE
 for tool in git node tar gzip mktemp mv rm cp sed; do
   command -v "$tool" >/dev/null 2>&1 || { printf 'required tool missing: %s\n' "$tool" >&2; exit 127; }
 done
-for helper in "$identity_file" "$normalizer" "$manifest_tool" "$provenance_tool" "$validator"; do
+for helper in "$identity_file" "$normalizer" "$manifest_tool" "$provenance_tool" "$validator" "$fixture_verifier" "$runtime_dependency_tool" "$fixture_authority" "$runtime_dependency_lock"; do
   [[ -r $helper ]] || { printf 'required helper unreadable: %s\n' "$helper" >&2; exit 126; }
 done
 [[ $build_mode == production || $build_mode == test ]] || { printf 'invalid build mode: %s\n' "$build_mode" >&2; exit 2; }
@@ -134,10 +138,12 @@ git -C "$repo_root" archive --format=tar --prefix=marketclaw-final-package/ "$wr
 tar -xf "$source_tar" -C "$temporary"
 
 file_count=$(node -e 'const fs=require("fs"),p=require("path");let n=1;function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const x=p.join(d,e.name);if(e.isDirectory())w(x);else if(e.isFile())n++;}}w(process.argv[1]);process.stdout.write(String(n));' "$package_root")
-node "$provenance_tool" create "$identity_file" "$package_root/PACKAGE_PROVENANCE.properties" "$wrapper_commit" "$wrapper_ref" "$source_date_epoch" "$file_count"
+node "$provenance_tool" create "$identity_file" "$package_root/deployment/shared-host/fixtures/FIXTURE_ASSET_AUTHORITY.properties" "$package_root/deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties" "$package_root/PACKAGE_PROVENANCE.properties" "$wrapper_commit" "$wrapper_ref" "$source_date_epoch" "$file_count"
 
 record_stage NORMALIZE_MODES
 SOURCE_DATE_EPOCH=$source_date_epoch MARKETCLAW_PACKAGE_INJECT_FAILURE=$injection node "$normalizer" "$package_root"
+node "$package_root/deployment/shared-host/tools/verify-fixture-assets.js" --profile-root "$package_root/deployment/shared-host" --authority "$package_root/deployment/shared-host/fixtures/FIXTURE_ASSET_AUTHORITY.properties"
+node "$package_root/deployment/shared-host/tools/runtime-dependency-lock.js" check "$package_root/deployment/shared-host" "$package_root/deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties"
 
 record_stage GENERATE_MANIFEST
 MARKETCLAW_PACKAGE_INJECT_FAILURE=$injection node "$manifest_tool" "$package_root" "$temporary_manifest"

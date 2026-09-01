@@ -11,7 +11,7 @@ const driver = path.join(root, "deployment/shared-host/tests/fixtures/fixture-st
 const source = fs.readFileSync(wrapper, "utf8");
 const primaryCommands = [...source.matchAll(/^run_primary (FIXTURE_[0-9]{3}_[A-Z_]+) /gm)].map(match => match[1]);
 const cleanupCommands = [...source.matchAll(/^  run_command (CLEANUP_[0-9]{3}_[A-Z_]+) /gm)].map(match => match[1]);
-assert.equal(primaryCommands.length, 14);
+assert.equal(primaryCommands.length, 16);
 assert.equal(cleanupCommands.length, 4);
 assert.doesNotMatch(source, /BASH_COMMAND/);
 assert.doesNotMatch(source, /execute-cutover|server-cutover|ATOMIC_CUTOVER/i);
@@ -56,12 +56,13 @@ function baseEnv(caseRoot, overrides = {}) {
   return {
     ...process.env,
     MARKETCLAW_CHANGE_RUN_ID: `isolated-${path.basename(caseRoot)}`,
+    MARKETCLAW_CHANGE_WINDOW_ID: `isolated-${path.basename(caseRoot)}`,
     MARKETCLAW_CHANGE_EVIDENCE_DIR: toWorkspacePath(path.join(caseRoot, "evidence")),
+    MARKETCLAW_FIXTURE_MODE: "LOCAL_TEST",
     MARKETCLAW_FIXTURE_COMMAND_DRIVER: toWorkspacePath(driver),
     MARKETCLAW_FAULT_DRIVER_ROOT: toWorkspacePath(path.join(caseRoot, "driver")),
     MARKETCLAW_FIXTURE_RUNTIME_DIR: toWorkspacePath(path.join(caseRoot, "runtime")),
     MARKETCLAW_FIXTURE_CANDIDATE_CONTAINER: "isolated-candidate",
-    MARKETCLAW_FIXTURE_SOURCE: toWorkspacePath(driver),
     MARKETCLAW_FIXTURE_TARGET: "/tmp/isolated-fixture.js",
     MARKETCLAW_FIXTURE_HTPASSWD: toWorkspacePath(path.join(caseRoot, "htpasswd")),
     MARKETCLAW_FIXTURE_SUFFIX: "isolated-fixture",
@@ -96,11 +97,11 @@ function expectedLine(commandId) {
 function injectedExit(commandId, index) {
   const exact = {
     FIXTURE_001_VALIDATE_CONTRACT: 127,
-    FIXTURE_004_BACKUP_AUTH_FILE: 74,
-    FIXTURE_010_SET_FIXTURE_PERMISSION: 77,
-    FIXTURE_012_VALIDATE_SETUP_JSON: 65,
-    FIXTURE_008_NETWORK_HEALTH_PROBE: 7,
-    FIXTURE_011_SETUP_FIXTURE: 42,
+    FIXTURE_006_BACKUP_AUTH_FILE: 74,
+    FIXTURE_012_SET_FIXTURE_PERMISSION: 77,
+    FIXTURE_014_VALIDATE_SETUP_JSON: 65,
+    FIXTURE_010_NETWORK_HEALTH_PROBE: 7,
+    FIXTURE_013_SETUP_FIXTURE: 42,
   };
   return exact[commandId] || 50 + index;
 }
@@ -143,7 +144,7 @@ try {
   for (const [index, cleanupId] of cleanupCommands.entries()) {
     const caseRoot = path.join(temporary, `cleanup-${String(index + 1).padStart(2, "0")}`);
     const result = run(caseRoot, "stage", {
-      MARKETCLAW_INJECT_PRIMARY_ID: "FIXTURE_011_SETUP_FIXTURE",
+      MARKETCLAW_INJECT_PRIMARY_ID: "FIXTURE_013_SETUP_FIXTURE",
       MARKETCLAW_INJECT_CLEANUP_ID: cleanupId,
       MARKETCLAW_INJECT_EXIT_CODE: "73",
     });
@@ -186,7 +187,7 @@ try {
   assert.equal(secretHits(path.join(dryRunRoot, "evidence")), 0);
   assert.equal(fs.existsSync(path.join(dryRunRoot, "driver", "executed", "ATOMIC_CUTOVER")), false);
 
-  const output = `faultInjection=PASS passCount=${faultInjectionPassCount} failCount=0 primaryCommands=${primaryCommands.length} cleanupCommands=${cleanupCommands.length} commandNotFound=true fileCopyFailure=true permissionFailure=true jsonConfigFailure=true networkFailure=true childNonzero=true sensitiveStderrRedacted=true cleanupFailureObservable=true successfulDryRun=true secretScanHits=0 cutoverAttempted=false cutoverCount=0`;
+  const output = `faultInjection=PASS passCount=${faultInjectionPassCount} failCount=0 primaryCommands=${primaryCommands.length} cleanupCommands=${cleanupCommands.length} commandNotFound=true fileCopyFailure=true permissionFailure=true jsonConfigFailure=true networkFailure=true childNonzero=true sensitiveStderrRedacted=true cleanupFailureObservable=true successfulDryRun=true externalFixtureSourceRequired=false secretScanHits=0 cutoverAttempted=false cutoverCount=0`;
   console.log(output);
   if (process.env.MARKETCLAW_FAULT_EVIDENCE_FILE) fs.writeFileSync(process.env.MARKETCLAW_FAULT_EVIDENCE_FILE, `${output}\n`);
 } finally {

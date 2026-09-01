@@ -21,10 +21,16 @@ const fixedTime = new Date(sourceDateEpoch * 1000);
 
 let normalized = 0;
 const executableNodeTools = new Set([
+  "deployment/shared-host/fixtures/rc13-production-gate-fixture-runner.js",
+  "deployment/shared-host/tools/clean-room-package.js",
   "deployment/shared-host/tools/nginx-upstream-transform.js",
   "deployment/shared-host/tools/offline-image-manifest.js",
   "deployment/shared-host/tools/observation-decision.js",
   "deployment/shared-host/tools/pm2-expected-services.js",
+  "deployment/shared-host/tools/render-production-gate-fixture.js",
+  "deployment/shared-host/tools/runtime-dependency-lock.js",
+  "deployment/shared-host/tools/sealed-change-authority.js",
+  "deployment/shared-host/tools/verify-fixture-assets.js",
 ]);
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {

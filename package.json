@@ -8,6 +8,7 @@
     "test:rc7-shared-host": "node scripts/rc7-shared-host-gate.js",
     "test:rc8-shared-host": "node scripts/rc8-shared-host-gate.js",
     "test:rc13-change-wrapper": "node deployment/shared-host/tests/fixture-stage-observable.test.js",
+    "test:fixture-runtime-closure": "node deployment/shared-host/tests/fixture-runtime-closure.test.js && node deployment/shared-host/tests/fixture-runner-contract.test.js",
     "test:package-provenance": "node deployment/shared-host/tests/package-provenance-fail-closed.test.js",
     "test:rc8-shared-database": "node scripts/rc8-shared-database-acceptance.js",
     "test:build-info": "node scripts/build-info-acceptance.js",
