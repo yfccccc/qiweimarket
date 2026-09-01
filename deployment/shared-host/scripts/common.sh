@@ -267,7 +267,7 @@ database_restore_list() {
 }
 
 migration_count() {
-  docker exec "$source_database_container" sh -eu -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL"'
+  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" migration-count
 }
 
 image_migration_names() {
@@ -285,11 +285,11 @@ image_migration_names() {
 }
 
 database_completed_migration_names() {
-  docker exec "$source_database_container" sh -eu -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT migration_name FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name"'
+  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" migration-names
 }
 
 database_migration_exception_counts() {
-  docker exec "$source_database_container" sh -eu -c 'psql -At -F "|" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FILTER (WHERE finished_at IS NULL AND rolled_back_at IS NULL AND COALESCE(length(trim(logs)), 0) > 0), count(*) FILTER (WHERE finished_at IS NULL AND rolled_back_at IS NULL AND COALESCE(length(trim(logs)), 0) = 0), count(*) FILTER (WHERE rolled_back_at IS NOT NULL) FROM \"_prisma_migrations\""'
+  MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" migration-exception-counts
 }
 
 prisma_migration_status() {

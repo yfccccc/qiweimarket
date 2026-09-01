@@ -46,6 +46,7 @@ try {
   run(process.execPath, [path.join(profile, "tools", "verify-fixture-assets.js"), "--profile-root", profile, "--authority", path.join(profile, "fixtures", "FIXTURE_ASSET_AUTHORITY.properties")]);
   run(process.execPath, [path.join(profile, "tools", "runtime-dependency-lock.js"), "check", profile, path.join(profile, "RUNTIME_DEPENDENCY_LOCK.properties")]);
   run(process.execPath, [path.join(profile, "tools", "verify-release-manifest-authority.js"), "--profile-root", profile]);
+  run(process.execPath, [path.join(profile, "tools", "verify-readonly-query-authority.js"), "check", profile, path.join(profile, "READONLY_QUERY_AUTHORITY.properties")]);
   const runtime = path.join(room, "runtime");
   fs.mkdirSync(runtime, { mode: 0o700 });
   const instance = path.join(runtime, "fixture-instance.json");
@@ -92,7 +93,7 @@ try {
   assert.equal(cleanup.status, 0, `${cleanup.stdout}\n${cleanup.stderr}`);
   fs.rmSync(runtime, { recursive: true, force: true });
   assert.equal(fs.existsSync(instance), false);
-  console.log(`cleanRoomDryRun=PASS cleanRoomPackageOnly=true releaseManifestAuthority=PASS externalIdentityObjectLock=PASS externalFixtureSourceRequired=false fixtureStageDryRun=PASS fixtureCleanupDryRun=PASS syntheticRemaining=0 unsealedExternalDependencyCount=0 fixtureInstanceSha256=${meta.fixture_instance_sha256}`);
+  console.log(`cleanRoomDryRun=PASS cleanRoomPackageOnly=true releaseManifestAuthority=PASS readonlyQueryAuthority=PASS externalIdentityObjectLock=PASS externalFixtureSourceRequired=false fixtureStageDryRun=PASS fixtureCleanupDryRun=PASS syntheticRemaining=0 unsealedExternalDependencyCount=0 fixtureInstanceSha256=${meta.fixture_instance_sha256}`);
 } finally {
   fs.rmSync(room, { recursive: true, force: true });
 }
