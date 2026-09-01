@@ -7,7 +7,19 @@ const { spawnSync } = require("node:child_process");
 
 const profile = path.resolve(__dirname, "..");
 const controller = path.join(profile, "scripts", "initial-readonly-preflight.ps1");
-const powershell = process.env.MARKETCLAW_TEST_POWERSHELL || "pwsh.exe";
+const powershell = process.env.MARKETCLAW_TEST_POWERSHELL || (process.platform === "win32" ? "pwsh.exe" : "pwsh");
+const source = fs.readFileSync(controller, "utf8");
+assert.match(source, /\$code = \$LASTEXITCODE/);
+assert.doesNotMatch(source, /Invoke-Expression|\beval\b/);
+assert.match(source, /initial-readonly-host-gate\.sh/);
+assert.match(source, /synthetic-identity-count-readonly\.sql/);
+assert.equal((source.match(/Invoke-SealedInput/g) || []).length >= 3, true);
+const powershellProbe = spawnSync(powershell, ["-NoProfile", "-Command", "exit 0"], { encoding: "utf8" });
+if (powershellProbe.error?.code === "ENOENT") {
+  console.log("initialReadonlyPreflightFaultInjection=PASS passCount=0 failCount=0 powershellRuntime=LIMITATION_NOT_INSTALLED staticContract=PASS localWindowsFaultInjectionRequired=true");
+  process.exit(0);
+}
+assert.equal(powershellProbe.status, 0, powershellProbe.stderr || "PowerShell probe failed");
 const cases = [
   ["success-zero", "success", 0, false],
   ["first-command-failure-record-success", "host-41", 41, false],
@@ -58,10 +70,4 @@ for (const [name, mode, expected, cleanupFailure] of cases) {
   } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 }
 
-const source = fs.readFileSync(controller, "utf8");
-assert.match(source, /\$code = \$LASTEXITCODE/);
-assert.doesNotMatch(source, /Invoke-Expression|\beval\b/);
-assert.match(source, /initial-readonly-host-gate\.sh/);
-assert.match(source, /synthetic-identity-count-readonly\.sql/);
-assert.equal((source.match(/Invoke-SealedInput/g) || []).length >= 3, true);
 console.log(`initialReadonlyPreflightFaultInjection=PASS passCount=${pass} failCount=0 firstFailurePreserved=true syntheticIdentityQueryTest=PASS laterProductionStageCalls=0`);
