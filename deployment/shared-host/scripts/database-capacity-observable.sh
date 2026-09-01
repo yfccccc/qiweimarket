@@ -11,7 +11,7 @@ evidence_dir=${MARKETCLAW_CAPACITY_EVIDENCE_DIR:?MARKETCLAW_CAPACITY_EVIDENCE_DI
 database_container=${MARKETCLAW_SHARED_DATABASE_CONTAINER:?MARKETCLAW_SHARED_DATABASE_CONTAINER is required}
 record=$evidence_dir/${command_id}.json
 stderr_redacted=$evidence_dir/${command_id}.stderr.redacted
-line_number=$LINENO
+line_number=0
 completed=false
 
 mkdir -p "$evidence_dir"
@@ -49,6 +49,7 @@ trap on_exit EXIT HUP INT TERM
 started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 [[ -f $sql_file && ! -L $sql_file ]] || { printf '%s\n' 'sealed SQL file missing or unsafe' > "$stderr_raw"; completed=true; persist 66 FAILED "$started_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; exit 66; }
 
+line_number=$((LINENO + 2))
 set +e
 docker exec -i "$database_container" sh -eu -c 'exec psql -X -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$sql_file" > "$stdout_raw" 2> "$stderr_raw"
 child_exit=$?

@@ -56,7 +56,7 @@ check("direct-exec-no-shell-bypass", () => {
 });
 
 check("all-production-state-paths-bound", () => {
-  for (const name of ["CAPACITY_EVIDENCE_DIR", "CHANGE_EVIDENCE_DIR", "FIXTURE_RUNTIME_DIR", "ORCHESTRATOR_OUTPUT_DIR", "PREFLIGHT_OUTPUT_DIR", "MINUTE_ZERO_OUTPUT_DIR", "NGINX_EVIDENCE_ROOT", "SNAPSHOT_ROOT"]) assert.match(dispatcher, new RegExp(`MARKETCLAW_${name}`));
+  for (const name of ["CAPACITY_EVIDENCE_DIR", "READONLY_EVIDENCE_DIR", "CHANGE_EVIDENCE_DIR", "FIXTURE_RUNTIME_DIR", "ORCHESTRATOR_OUTPUT_DIR", "PREFLIGHT_OUTPUT_DIR", "MINUTE_ZERO_OUTPUT_DIR", "NGINX_EVIDENCE_ROOT", "SNAPSHOT_ROOT"]) assert.match(dispatcher, new RegExp(`MARKETCLAW_${name}`));
   assert.match(dispatcher, /state-path-outside-root/);
 });
 
@@ -72,9 +72,9 @@ check("capacity-telemetry-remains-complete", () => {
 });
 
 check("affected-entry-closure", () => {
-  const required = ["database-capacity-observable.sh", "snapshot.sh", "backup.sh", "restore.sh", "deploy.sh", "health-check.sh", "verify.sh", "fixture-stage-observable.sh", "fixture-stage-command.sh", "api-gate-observable.sh", "minute-zero-api-from-stdin.sh", "candidate-transport-orchestrator.sh", "candidate-transport-preflight.sh", "security-boundary-acceptance.sh", "nginx-atomic.sh", "execute-cutover.sh", "observe.sh", "execute-rollback.sh", "rollback.sh"];
+  const required = ["database-capacity-observable.sh", "sealed-readonly-query.sh", "snapshot.sh", "backup.sh", "restore.sh", "deploy.sh", "health-check.sh", "verify.sh", "fixture-stage-observable.sh", "fixture-stage-command.sh", "api-gate-observable.sh", "minute-zero-api-from-stdin.sh", "candidate-transport-orchestrator.sh", "candidate-transport-preflight.sh", "security-boundary-acceptance.sh", "nginx-atomic.sh", "execute-cutover.sh", "observe.sh", "execute-rollback.sh", "rollback.sh"];
   for (const entry of required) assert.ok(fs.existsSync(path.join(scripts, entry)), entry);
-  assert.equal(required.length, 19);
+  assert.equal(required.length, 20);
 });
 
 check("package-includes-new-entries", () => {
@@ -105,4 +105,4 @@ const capacityRegression = spawnSync(process.execPath, [path.join(__dirname, "da
 assert.equal(capacityRegression.status, 0, `${capacityRegression.stdout}\n${capacityRegression.stderr}`);
 assert.match(capacityRegression.stdout, /passCount=7 failCount=0/);
 
-console.log(`executionRootFaultInjection=PASS passCount=${pass + 7} failCount=0 productionExecutionEntryCount=20 affectedV3ExecutableEntryCount=36 noexecBypassUsed=false`);
+console.log(`executionRootFaultInjection=PASS passCount=${pass + 7} failCount=0 productionExecutionEntryCount=21 affectedV3ExecutableEntryCount=36 noexecBypassUsed=false`);

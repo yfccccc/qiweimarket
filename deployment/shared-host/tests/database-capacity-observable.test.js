@@ -11,6 +11,7 @@ const sql = path.join(root, "sql", "database-capacity-readonly.sql");
 const windowsGitBash = "C:\\Program Files\\Git\\bin\\bash.exe";
 const bash = process.env.BASH_EXE || (process.platform === "win32" && fs.existsSync(windowsGitBash) ? windowsGitBash : "bash");
 const bashPath = value => process.platform === "win32" ? `/${value[0].toLowerCase()}${value.slice(2).replaceAll("\\", "/")}` : value;
+const expectedCommandLine = fs.readFileSync(script, "utf8").split(/\r?\n/).findIndex(line => line.startsWith("docker exec -i")) + 1;
 const cases = [
   ["success", 0, "17"], ["psql-missing", 127, ""], ["connection-failure", 7, ""],
   ["sql-nonzero", 3, ""], ["empty", 0, ""], ["nonnumeric", 0, "not-a-number"],
@@ -37,6 +38,7 @@ for (const [name, childExit, output] of cases) {
   assert.equal(record.command_id, "DB_CAPACITY_001_READONLY_QUERY");
   assert.equal(record.command_label, "database-capacity-readonly-stdin");
   assert.ok(Number.isInteger(record.line_number) && record.line_number > 0);
+  assert.equal(record.line_number, expectedCommandLine);
   assert.match(record.stderr_sha256, /^[a-f0-9]{64}$/);
   assert.equal(redacted.includes(simulatedSecret), false); assert.equal(redacted.includes(simulatedToken), false); assert.doesNotMatch(redacted, /demo:secret/);
   if (name === "success") {

@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-01 | `RC13_SEALED_INITIAL_READONLY_QUERY_AND_EXIT_PROPAGATION_REPAIR_V1` | READY_FOR_DRAFT_PR | Sealed initial/read-only SQL, SSH stdin transport, exact exit propagation and query Authority | [原始记录](./2026-09-01-rc13-sealed-initial-readonly-query-and-exit-propagation-repair-v1.md) |
 | 2026-09-01 | `RC13_EXECUTION_ROOT_NOEXEC_COMPATIBILITY_REPAIR_V1` | READY_FOR_DRAFT_PR | Exec-capable immutable package root, noexec window state root, entry dispatcher and kernel tests | [原始记录](./2026-09-01-rc13-execution-root-noexec-compatibility-repair-v1.md) |
 | 2026-09-01 | `RC13_DATABASE_CAPACITY_QUERY_QUOTING_REPAIR_V1` | READY_FOR_DRAFT_PR | Read-only database capacity query stdin boundary, observable fail-closed wrapper and package closure | [原始记录](./2026-09-01-rc13-database-capacity-query-quoting-repair-v1.md) |
 | 2026-09-01 | `RC13_RELEASE_MANIFEST_IDENTITY_AUTHORITY_REPAIR_V1` | READY_FOR_DRAFT_PR | Actions Artifact/inner Manifest/canonical identity authority, external identity closure and SCA integration | [原始记录](./2026-09-01-rc13-release-manifest-identity-authority-repair-v1.md) |

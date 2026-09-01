@@ -15,7 +15,8 @@ package_real=$(realpath -e -- "$package_root")
 [[ $target_real == "$package_real"/* && -f $target_real && -x $target_real && ! -L $target ]] || { printf '%s\n' 'packageEntry=FAIL reason=unsealed-entry' >&2; exit 126; }
 
 "$script_dir/execution-root-contract.sh" check >/dev/null
-for name in MARKETCLAW_CAPACITY_EVIDENCE_DIR MARKETCLAW_CHANGE_EVIDENCE_DIR MARKETCLAW_FIXTURE_RUNTIME_DIR MARKETCLAW_ORCHESTRATOR_OUTPUT_DIR MARKETCLAW_PREFLIGHT_OUTPUT_DIR MARKETCLAW_MINUTE_ZERO_OUTPUT_DIR MARKETCLAW_NGINX_EVIDENCE_ROOT MARKETCLAW_SNAPSHOT_ROOT; do
+if [[ -z ${MARKETCLAW_READONLY_EVIDENCE_DIR:-} ]]; then export MARKETCLAW_READONLY_EVIDENCE_DIR=$state_root/readonly-query-evidence; fi
+for name in MARKETCLAW_CAPACITY_EVIDENCE_DIR MARKETCLAW_READONLY_EVIDENCE_DIR MARKETCLAW_CHANGE_EVIDENCE_DIR MARKETCLAW_FIXTURE_RUNTIME_DIR MARKETCLAW_ORCHESTRATOR_OUTPUT_DIR MARKETCLAW_PREFLIGHT_OUTPUT_DIR MARKETCLAW_MINUTE_ZERO_OUTPUT_DIR MARKETCLAW_NGINX_EVIDENCE_ROOT MARKETCLAW_SNAPSHOT_ROOT; do
   value=${!name:-}
   [[ -z $value ]] && continue
   value_real=$(realpath -m -- "$value")

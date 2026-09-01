@@ -23,7 +23,9 @@ trap 'rm -rf -- "$migration_temporary"' EXIT HUP INT TERM
 expected_migrations="$migration_temporary/image-migrations.txt"
 database_migrations="$migration_temporary/database-migrations.txt"
 image_migration_names > "$expected_migrations"
-database_completed_migration_names | tr -d '\r' | LC_ALL=C sort > "$database_migrations"
+database_migrations_raw="$migration_temporary/database-migrations.raw"
+database_completed_migration_names > "$database_migrations_raw"
+tr -d '\r' < "$database_migrations_raw" | LC_ALL=C sort > "$database_migrations"
 status_counts=$(database_migration_exception_counts)
 old_ifs=$IFS
 IFS='|'

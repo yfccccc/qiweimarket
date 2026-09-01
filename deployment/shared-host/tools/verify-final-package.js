@@ -158,6 +158,7 @@ try {
   const runtimeDependencyLockFile = path.join(profileRoot, "RUNTIME_DEPENDENCY_LOCK.properties");
   const releaseManifestAuthorityFile = path.join(profileRoot, "release", "RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties");
   const externalIdentityLockFile = path.join(profileRoot, "release", "EXTERNAL_IDENTITY_OBJECT_LOCK.properties");
+  const readonlyQueryAuthorityFile = path.join(profileRoot, "READONLY_QUERY_AUTHORITY.properties");
   assert.equal(required(provenance, "provenance_schema_version"), "2");
   assert.equal(required(authority, "identity_verdict"), "PASS");
   const actualWrapper = required(provenance, "wrapper_source_commit", /^[a-f0-9]{40}$/);
@@ -187,6 +188,8 @@ try {
   assert.equal(dependencyVerification.status, 0, dependencyVerification.stderr || dependencyVerification.stdout || "runtime dependency closure failed");
   const releaseManifestVerification = spawnSync(process.execPath, [path.join(profileRoot, "tools", "verify-release-manifest-authority.js"), "--profile-root", profileRoot], { encoding: "utf8" });
   assert.equal(releaseManifestVerification.status, 0, releaseManifestVerification.stderr || releaseManifestVerification.stdout || "release manifest authority verification failed");
+  const readonlyQueryVerification = spawnSync(process.execPath, [path.join(profileRoot, "tools", "verify-readonly-query-authority.js"), "check", profileRoot, readonlyQueryAuthorityFile], { encoding: "utf8" });
+  assert.equal(readonlyQueryVerification.status, 0, readonlyQueryVerification.stderr || readonlyQueryVerification.stdout || "readonly query authority verification failed");
   console.log([
     "finalPackageVerification=PASS",
     `expected_wrapper_commit=${expectedWrapper}`,
@@ -204,6 +207,7 @@ try {
     "fixture_authority=true",
     "runtime_dependency_closure=true",
     "release_manifest_authority=true",
+    "readonly_query_authority=true",
     "external_identity_object_lock=true",
     "external_fixture_source_required=false",
   ].join(" "));
