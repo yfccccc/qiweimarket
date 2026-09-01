@@ -19,8 +19,11 @@ provenance_tool=$profile_dir/tools/package-provenance.js
 validator=$profile_dir/tools/verify-final-package.js
 fixture_verifier=$profile_dir/tools/verify-fixture-assets.js
 runtime_dependency_tool=$profile_dir/tools/runtime-dependency-lock.js
+release_authority_verifier=$profile_dir/tools/verify-release-manifest-authority.js
 fixture_authority=$profile_dir/fixtures/FIXTURE_ASSET_AUTHORITY.properties
 runtime_dependency_lock=$profile_dir/RUNTIME_DEPENDENCY_LOCK.properties
+release_manifest_authority=$profile_dir/release/RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties
+external_identity_lock=$profile_dir/release/EXTERNAL_IDENTITY_OBJECT_LOCK.properties
 build_mode=${MARKETCLAW_PACKAGE_BUILD_MODE:-production}
 injection=${MARKETCLAW_PACKAGE_INJECT_FAILURE:-none}
 trace=${status}.trace
@@ -103,7 +106,7 @@ record_stage VALIDATE_SOURCE
 for tool in git node tar gzip mktemp mv rm cp sed; do
   command -v "$tool" >/dev/null 2>&1 || { printf 'required tool missing: %s\n' "$tool" >&2; exit 127; }
 done
-for helper in "$identity_file" "$normalizer" "$manifest_tool" "$provenance_tool" "$validator" "$fixture_verifier" "$runtime_dependency_tool" "$fixture_authority" "$runtime_dependency_lock"; do
+for helper in "$identity_file" "$normalizer" "$manifest_tool" "$provenance_tool" "$validator" "$fixture_verifier" "$runtime_dependency_tool" "$release_authority_verifier" "$fixture_authority" "$runtime_dependency_lock" "$release_manifest_authority" "$external_identity_lock"; do
   [[ -r $helper ]] || { printf 'required helper unreadable: %s\n' "$helper" >&2; exit 126; }
 done
 [[ $build_mode == production || $build_mode == test ]] || { printf 'invalid build mode: %s\n' "$build_mode" >&2; exit 2; }
@@ -123,6 +126,10 @@ application_commit=$(sed -n 's/^tag_commit=//p' "$identity_file")
 image_digest=$(sed -n 's/^image_digest=//p' "$identity_file")
 [[ $application_commit =~ ^[a-f0-9]{40}$ && $image_digest =~ ^sha256:[a-f0-9]{64}$ ]] || { printf '%s\n' 'identity authority is malformed' >&2; exit 69; }
 
+release_authority_injection=none
+if [[ $injection == release-authority-child-nonzero ]]; then release_authority_injection=child-nonzero; fi
+MARKETCLAW_RELEASE_AUTHORITY_INJECT_FAILURE=$release_authority_injection node "$release_authority_verifier" --profile-root "$profile_dir"
+
 if [[ $injection == err-exit-early ]]; then printf '%s\n' 'injected ERR/EXIT early failure' >&2; false; fi
 
 temporary=$(mktemp -d "${archive_dir}/.marketclaw-package-build.XXXXXX")
@@ -138,7 +145,7 @@ git -C "$repo_root" archive --format=tar --prefix=marketclaw-final-package/ "$wr
 tar -xf "$source_tar" -C "$temporary"
 
 file_count=$(node -e 'const fs=require("fs"),p=require("path");let n=1;function w(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const x=p.join(d,e.name);if(e.isDirectory())w(x);else if(e.isFile())n++;}}w(process.argv[1]);process.stdout.write(String(n));' "$package_root")
-node "$provenance_tool" create "$identity_file" "$package_root/deployment/shared-host/fixtures/FIXTURE_ASSET_AUTHORITY.properties" "$package_root/deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties" "$package_root/PACKAGE_PROVENANCE.properties" "$wrapper_commit" "$wrapper_ref" "$source_date_epoch" "$file_count"
+node "$provenance_tool" create "$identity_file" "$package_root/deployment/shared-host/fixtures/FIXTURE_ASSET_AUTHORITY.properties" "$package_root/deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties" "$package_root/deployment/shared-host/release/RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties" "$package_root/deployment/shared-host/release/EXTERNAL_IDENTITY_OBJECT_LOCK.properties" "$package_root/PACKAGE_PROVENANCE.properties" "$wrapper_commit" "$wrapper_ref" "$source_date_epoch" "$file_count"
 
 record_stage NORMALIZE_MODES
 SOURCE_DATE_EPOCH=$source_date_epoch MARKETCLAW_PACKAGE_INJECT_FAILURE=$injection node "$normalizer" "$package_root"

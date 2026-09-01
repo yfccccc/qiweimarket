@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 
 function blocked(reason) {
   console.error(`authority_state=BLOCKED reason=${reason}`);
@@ -65,6 +66,8 @@ function main() {
   const fixtureAuthority = properties(fixtureAuthorityFile);
   const runtimeLockFile = path.join(profileRoot, "RUNTIME_DEPENDENCY_LOCK.properties");
   const runtimeLock = properties(runtimeLockFile);
+  const releaseManifestAuthorityFile = path.join(profileRoot, "release", "RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties");
+  const externalIdentityLockFile = path.join(profileRoot, "release", "EXTERNAL_IDENTITY_OBJECT_LOCK.properties");
   const instanceFile = path.resolve(args.get("--fixture-instance"));
   const instance = JSON.parse(fs.readFileSync(instanceFile, "utf8"));
   const bindings = [
@@ -78,6 +81,8 @@ function main() {
     ["fixture_renderer_sha256", sha256(safeEmbedded(profileRoot, required(fixtureAuthority, "fixture_renderer_path")))],
     ["fixture_instance_sha256", sha256(instanceFile)],
     ["runtime_dependency_lock_sha256", sha256(runtimeLockFile)],
+    ["release_manifest_identity_authority_sha256", sha256(releaseManifestAuthorityFile)],
+    ["external_identity_object_lock_sha256", sha256(externalIdentityLockFile)],
   ];
   for (const [key, actual] of bindings) if (required(authority, key) !== actual) blocked(`${key}-mismatch`);
   const changeWindowId = required(authority, "change_window_id", /^[A-Za-z0-9][A-Za-z0-9._+-]{7,80}$/);
@@ -85,11 +90,15 @@ function main() {
   if (required(fixtureAuthority, "fixture_authority_verdict") !== "PASS" || required(fixtureAuthority, "fixture_source_mode") !== "EMBEDDED_SEALED") blocked("fixture-authority-not-pass");
   if (required(provenance, "fixture_authority_sha256") !== sha256(fixtureAuthorityFile)) blocked("provenance-fixture-authority-mismatch");
   if (required(provenance, "runtime_dependency_lock_sha256") !== sha256(runtimeLockFile)) blocked("provenance-runtime-lock-mismatch");
+  if (required(provenance, "release_manifest_identity_authority_sha256") !== sha256(releaseManifestAuthorityFile)) blocked("provenance-release-manifest-authority-mismatch");
+  if (required(provenance, "external_identity_object_lock_sha256") !== sha256(externalIdentityLockFile)) blocked("provenance-external-identity-lock-mismatch");
   if (required(runtimeLock, "forbidden_unsealed_external_input_count") !== "0" || required(runtimeLock, "unknown_runtime_dependency_count") !== "0") blocked("runtime-dependency-closure-open");
+  const releaseManifestVerification = spawnSync(process.execPath, [path.join(profileRoot, "tools", "verify-release-manifest-authority.js"), "--profile-root", profileRoot], { encoding: "utf8" });
+  if (releaseManifestVerification.status !== 0) blocked("release-manifest-authority-verifier-nonzero");
   const expiresAt = required(authority, "expires_at");
   const expiry = Date.parse(expiresAt);
   if (!Number.isFinite(expiry) || expiry <= Date.now()) blocked("authority-expired");
-  console.log(`authority_state=TRANSITION_AUTHORIZED authority_bundle_match=true production_guard=PASS change_window_id=${changeWindowId} expires_at=${expiresAt} fixture_instance_sha256=${sha256(instanceFile)} external_fixture_source_required=false`);
+  console.log(`authority_state=TRANSITION_AUTHORIZED authority_bundle_match=true production_guard=PASS change_window_id=${changeWindowId} expires_at=${expiresAt} fixture_instance_sha256=${sha256(instanceFile)} release_manifest_authority=true external_identity_object_lock=true external_fixture_source_required=false`);
 }
 
 if (require.main === module) main();

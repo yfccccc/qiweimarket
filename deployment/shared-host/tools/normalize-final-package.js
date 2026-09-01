@@ -29,7 +29,9 @@ const executableNodeTools = new Set([
   "deployment/shared-host/tools/pm2-expected-services.js",
   "deployment/shared-host/tools/render-production-gate-fixture.js",
   "deployment/shared-host/tools/runtime-dependency-lock.js",
+  "deployment/shared-host/tools/release-manifest-canonicalizer.js",
   "deployment/shared-host/tools/sealed-change-authority.js",
+  "deployment/shared-host/tools/verify-release-manifest-authority.js",
   "deployment/shared-host/tools/verify-fixture-assets.js",
 ]);
 function walk(directory) {
