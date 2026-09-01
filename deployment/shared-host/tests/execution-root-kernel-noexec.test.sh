@@ -29,7 +29,7 @@ sudo install -d -m 0700 -o root -g root "$state_root" "$bad_state"
 sudo chown root:root "$state_root"
 sudo chmod 0700 "$state_root"
 
-sudo cp "$profile/scripts/execution-root-contract.sh" "$profile/scripts/execute-package-entry.sh" "$profile/scripts/cleanup-window-state.sh" "$profile/scripts/database-capacity-observable.sh" "$package_root/deployment/shared-host/scripts/"
+sudo cp "$profile/scripts/execution-root-contract.sh" "$profile/scripts/execute-package-entry.sh" "$profile/scripts/cleanup-window-state.sh" "$profile/scripts/database-capacity-observable.sh" "$profile/scripts/sealed-readonly-query.sh" "$package_root/deployment/shared-host/scripts/"
 sudo cp "$profile/sql/database-capacity-readonly.sql" "$package_root/deployment/shared-host/sql/"
 sudo touch "$package_root/deployment/shared-host/tools/verify-final-package.js" "$package_root/deployment/shared-host/tools/verify-final-package-manifest.js" "$case_root/package.tar.gz" "$case_root/SHA256SUMS.properties"
 sudo chmod 0755 "$package_root/deployment/shared-host/scripts/"*.sh

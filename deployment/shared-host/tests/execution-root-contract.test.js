@@ -12,6 +12,7 @@ const dispatcher = fs.readFileSync(path.join(scripts, "execute-package-entry.sh"
 const cleanup = fs.readFileSync(path.join(scripts, "cleanup-window-state.sh"), "utf8");
 const capacity = fs.readFileSync(path.join(scripts, "database-capacity-observable.sh"), "utf8");
 const readonlyRunner = fs.readFileSync(path.join(scripts, "sealed-readonly-query.sh"), "utf8");
+const kernelNoexec = fs.readFileSync(path.join(__dirname, "execution-root-kernel-noexec.test.sh"), "utf8");
 const manifestTool = fs.readFileSync(path.join(profile, "tools", "final-package-manifest.js"), "utf8");
 
 let pass = 0;
@@ -84,6 +85,11 @@ check("package-includes-new-entries", () => {
   assert.ok(fs.existsSync(path.join(scripts, "execution-root-contract.sh")));
   assert.ok(fs.existsSync(path.join(scripts, "execute-package-entry.sh")));
   assert.ok(fs.existsSync(path.join(scripts, "cleanup-window-state.sh")));
+});
+
+check("kernel-capacity-fixture-includes-transitive-sealed-runner", () => {
+  assert.match(kernelNoexec, /scripts\/sealed-readonly-query\.sh/);
+  assert.match(kernelNoexec, /sql\/database-capacity-readonly\.sql/);
 });
 
 check("cleanup-is-window-scoped-and-docker-free", () => {

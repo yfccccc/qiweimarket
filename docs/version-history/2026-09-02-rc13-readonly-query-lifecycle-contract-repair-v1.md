@@ -47,7 +47,8 @@ That interpretation was impossible to satisfy truthfully. The capacity query is 
 - Full RC8/shared-host regression: PASS; all 24 child gates completed, including execution roots, lifecycle Authority, observation, rollback, security, package provenance and clean-room coverage.
 - Static/build gates: scope guard PASS, TypeScript PASS, Prisma validation PASS and production Next.js build PASS.
 - Package fail-closed/determinism and clean-room replay embedded in the RC8 gate: PASS; package test secret scan hits `0`, synthetic remaining `0`, production accessed `false`.
-- Remote PR checks: pending at this record stage.
+- PR #34 initial remote run: 8/10 PASS. `shared-host release chain` and `release-gate` failed only in the real Linux kernel-noexec test fixture because the capacity wrapper's new transitive `sealed-readonly-query.sh` dependency was not copied into that isolated fixture. The production package manifest already included the runner; no runtime gate was bypassed.
+- Linux-fixture correction: add the sealed runner to the isolated kernel package and add a platform-independent structural assertion for that transitive dependency. Local execution-root regression returns 21/21 PASS; the corrected remote rerun remains pending.
 
 ## Current Conclusion
 
