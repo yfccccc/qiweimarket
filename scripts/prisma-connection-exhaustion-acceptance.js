@@ -66,7 +66,7 @@ assert.match(capacitySql, /superuser_reserved_connections/);
 assert.match(capacitySql, /backend_type = 'client backend'/);
 assert.doesNotMatch(capacitySql, /datname = current_database\(\)/, "capacity must include every database consumer");
 const capacityController = read("deployment/shared-host/scripts/database-capacity-observable.sh");
-for (const expected of ["candidate_web_connections=2", "fixture_or_migration_connections=2", "safety_reserve_connections=2", "value <= required_connections"]) assert.ok(capacityController.includes(expected));
+for (const expected of ["candidate_web_connections=2", "migration_connections=2", "fixture_connections=2", "auxiliary_connections=2", "safety_reserve_connections=5", "value < required_connections"]) assert.ok(capacityController.includes(expected));
 const soak = read("scripts/prisma-connection-double-instance-soak.js");
 for (const expected of ["configuration.minutes < 90", "idle_in_transaction", "P2037", "too many clients", "restart_count", "foreign_data_leaked: false", "external_message_count: 0"]) assert.ok(soak.includes(expected));
 
@@ -106,4 +106,37 @@ assert.equal(measuredTopologyPeak, 25);
 assert.equal(measuredTopologyPeak + safetyReserve < ordinaryLimit, false, "the observed snapshot must not be presented as satisfying the strict reserve-inclusive budget");
 assert.equal(20 + candidateWeb + transientFixture + safetyReserve < ordinaryLimit, true);
 
-console.log("prismaConnectionExhaustionRegression=PASS runtimeConstructionSites=1 productionSingletonInstances=1 connectionLimit=2 poolTimeout=10 customerSandboxInitialQueryCount=8 customerSandboxMaxParallelism=6 measuredTopologyPeak=25 ordinaryConnectionLimit=27 safetyReserve=2 strictSnapshotBudget=FAIL worstCaseBudget=UNPROVEN fixtureConnectionRelease=PASS");
+const legacy = require("../deployment/shared-host/tools/legacy-pool-capacity");
+const originalContainer = {Name:`/${legacy.targets[0]}`,Image:`sha256:${"a".repeat(64)}`,Config:{Image:"original-tag",Env:["DATABASE_URL=postgresql://synthetic.invalid/db?sslmode=require","AUTH_HASH=synthetic$literal$unchanged"],Cmd:["npm","run","start"],User:"node",Labels:{purpose:"synthetic"}},HostConfig:{AutoRemove:false,RestartPolicy:{Name:"unless-stopped"},Binds:["synthetic-volume:/storage"]},NetworkSettings:{Networks:{synthetic:{IPAMConfig:null,Aliases:["app"],Links:null}}}};
+const originalCopy = structuredClone(originalContainer);
+const preserved = legacy.preservedContainerRequest(originalContainer);
+assert.deepEqual(originalContainer, originalCopy, "inspect evidence must not be mutated");
+assert.equal(preserved.Image, originalContainer.Image);
+assert.deepEqual(preserved.HostConfig, originalContainer.HostConfig);
+assert.deepEqual(preserved.Env.slice(1), originalContainer.Config.Env.slice(1), "non-datasource environment must be byte-identical");
+assert.equal(preserved.Env[0], "DATABASE_URL=postgresql://synthetic.invalid/db?sslmode=require&connection_limit=1&pool_timeout=10");
+assert.deepEqual(preserved.NetworkingConfig.EndpointsConfig.synthetic.Aliases, ["app"]);
+assert.throws(()=>legacy.preservedContainerRequest({...originalContainer,Name:"/marketclaw-rc11-production-app"}));
+assert.throws(()=>legacy.preservedContainerRequest({...originalContainer,HostConfig:{...originalContainer.HostConfig,AutoRemove:true}}));
+const retained = legacy.targets.map(name => ({ name, running: true, processes: 1, poolLimit: 1, poolTimeout: 10 }));
+assert.deepEqual(legacy.connectionBudget(retained), { rc11: 10, legacy: 4, candidate: 2, migration: 2, fixture: 2, auxiliary: 2, demand: 22, ordinaryCapacity: 27, reserve: 5, budgetClosed: true });
+assert.equal(legacy.connectionBudget(retained.map(x => ({...x, running: false, classification: "INACTIVE_RECOVERABLE", recoveryVerified: true}))).demand, 18);
+for (const patch of [{poolLimit: 2}, {poolLimit: undefined}, {processes: 2}, {poolTimeout: 0}, {running: false}, {running: false, classification: "INACTIVE_RECOVERABLE", recoveryVerified: false}]) {
+  assert.throws(() => legacy.connectionBudget([{...retained[0], ...patch}, retained[1]]));
+}
+assert.throws(() => legacy.connectionBudget([retained[0],retained[0]]));
+for (const raw of ["postgresql://synthetic.invalid/db", "postgresql://synthetic.invalid:5432/db?schema=public&sslmode=require", "postgresql://synthetic.invalid/db?connection_limit=5&pool_timeout=0&sslmode=require&options=-c%20search_path%3Dpublic", "postgresql://synthetic.invalid/db?%63onnection_limit=9&pool_timeout=99&connection_limit=10"]) {
+  const patched = legacy.limitDatasource(raw);
+  assert.equal(new URL(patched).searchParams.get("connection_limit"), "1");
+  assert.equal(new URL(patched).searchParams.get("pool_timeout"), "10");
+  assert.equal(legacy.limitDatasource(patched), patched);
+}
+for (const quote of ["", '"', "'"]) {
+  const content = `# preserved\r\nDATABASE_URL=${quote}postgresql://synthetic.invalid/db?sslmode=require${quote}\r\nUNCHANGED=value\r\n`;
+  const patched = legacy.limitEnvironmentFile(content);
+  assert.equal(patched, content.replace("?sslmode=require", "?sslmode=require&connection_limit=1&pool_timeout=10"));
+  assert.equal(legacy.limitEnvironmentFile(patched), patched);
+}
+assert.throws(() => legacy.limitEnvironmentFile("UNCHANGED=value\n"));
+assert.throws(() => legacy.limitEnvironmentFile("DATABASE_URL=postgresql://synthetic.invalid/db\nDATABASE_URL=postgresql://synthetic.invalid/db\n"));
+console.log("prismaConnectionExhaustionRegression=PASS runtimeConstructionSites=1 productionSingletonInstances=1 connectionLimit=2 poolTimeout=10 customerSandboxInitialQueryCount=8 customerSandboxMaxParallelism=6 configuredLegacyBudget=4 totalBudget=22 ordinaryConnectionLimit=27 safetyReserve=5 legacyPerPoolLimit=1 productionGovernance=NOT_ASSERTED_BY_UNIT_TEST fixtureConnectionRelease=PASS");

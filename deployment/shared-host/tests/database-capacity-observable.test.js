@@ -17,7 +17,7 @@ const cases = [
   ["success", 0, "17"], ["psql-missing", 127, ""], ["connection-failure", 7, ""],
   ["sql-nonzero", 3, ""], ["empty", 0, ""], ["nonnumeric", 0, "not-a-number"],
   ["secret-stderr", 9, ""], ["insufficient-ordinary-capacity", 0, "5"],
-  ["exact-reserve-boundary", 0, "6"], ["strict-minimum-capacity", 0, "7"]
+  ["below-five-slot-reserve", 0, "12"], ["minimum-five-slot-reserve", 0, "13"]
 ];
 let pass = 0;
 for (const [name, childExit, output] of cases) {
@@ -45,14 +45,14 @@ for (const [name, childExit, output] of cases) {
   assert.equal(record.line_number, expectedCommandLine);
   assert.match(record.stderr_sha256, /^[a-f0-9]{64}$/);
   assert.equal(redacted.includes(simulatedSecret), false); assert.equal(redacted.includes(simulatedToken), false); assert.doesNotMatch(redacted, /demo:secret/);
-  if (name === "success" || name === "strict-minimum-capacity") {
-    assert.equal(result.status, 0); assert.match(result.stdout, new RegExp(`availableOrdinaryConnections=${output} requiredConnections=6`));
+  if (name === "success" || name === "minimum-five-slot-reserve") {
+    assert.equal(result.status, 0); assert.match(result.stdout, new RegExp(`availableOrdinaryConnections=${output} requiredConnections=13`));
     const sent = fs.readFileSync(path.join(tmp, "stdin.sql"), "utf8");
     assert.equal(sent, fs.readFileSync(sql, "utf8"));
     assert.match(sent, /current_setting\('max_connections'\)/);
     assert.match(sent, /BEGIN READ ONLY/); assert.match(sent, /ON_ERROR_STOP/);
-  } else if (name === "insufficient-ordinary-capacity" || name === "exact-reserve-boundary") {
-    assert.equal(result.status, 69); assert.match(result.stderr, new RegExp(`availableOrdinaryConnections=${output} requiredConnections=6`));
+  } else if (name === "insufficient-ordinary-capacity" || name === "below-five-slot-reserve") {
+    assert.equal(result.status, 69); assert.match(result.stderr, new RegExp(`availableOrdinaryConnections=${output} requiredConnections=13`));
     assert.equal(fs.existsSync(later), false);
     assert.equal(record.exit_code, 0, "the sealed query completed before the capacity policy rejected its result");
   } else {
