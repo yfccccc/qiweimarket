@@ -66,7 +66,7 @@ assert.match(capacitySql, /superuser_reserved_connections/);
 assert.match(capacitySql, /backend_type = 'client backend'/);
 assert.doesNotMatch(capacitySql, /datname = current_database\(\)/, "capacity must include every database consumer");
 const capacityController = read("deployment/shared-host/scripts/database-capacity-observable.sh");
-for (const expected of ["candidate_web_connections=2", "fixture_or_migration_connections=2", "safety_reserve_connections=2", "value < required_connections"]) assert.ok(capacityController.includes(expected));
+for (const expected of ["candidate_web_connections=2", "fixture_or_migration_connections=2", "safety_reserve_connections=2", "value <= required_connections"]) assert.ok(capacityController.includes(expected));
 const soak = read("scripts/prisma-connection-double-instance-soak.js");
 for (const expected of ["configuration.minutes < 90", "idle_in_transaction", "P2037", "too many clients", "restart_count", "foreign_data_leaked: false", "external_message_count: 0"]) assert.ok(soak.includes(expected));
 
@@ -100,9 +100,10 @@ const ordinaryLimit = 30 - 3;
 const observedExisting = 21;
 const candidateWeb = 2;
 const transientFixture = 2;
-const expectedPeak = observedExisting + candidateWeb + transientFixture;
-assert.equal(expectedPeak, 25);
-assert.ok(expectedPeak < ordinaryLimit);
-assert.equal(ordinaryLimit - expectedPeak, 2);
+const measuredTopologyPeak = observedExisting + candidateWeb + transientFixture;
+const safetyReserve = 2;
+assert.equal(measuredTopologyPeak, 25);
+assert.equal(measuredTopologyPeak + safetyReserve < ordinaryLimit, false, "the observed snapshot must not be presented as satisfying the strict reserve-inclusive budget");
+assert.equal(20 + candidateWeb + transientFixture + safetyReserve < ordinaryLimit, true);
 
-console.log("prismaConnectionExhaustionRegression=PASS runtimeConstructionSites=1 productionSingletonInstances=1 connectionLimit=2 poolTimeout=10 customerSandboxInitialQueryCount=8 customerSandboxMaxParallelism=6 expectedBlueGreenPeak=25 ordinaryConnectionLimit=27 safetyReserve=2 fixtureConnectionRelease=PASS");
+console.log("prismaConnectionExhaustionRegression=PASS runtimeConstructionSites=1 productionSingletonInstances=1 connectionLimit=2 poolTimeout=10 customerSandboxInitialQueryCount=8 customerSandboxMaxParallelism=6 measuredTopologyPeak=25 ordinaryConnectionLimit=27 safetyReserve=2 strictSnapshotBudget=FAIL worstCaseBudget=UNPROVEN fixtureConnectionRelease=PASS");

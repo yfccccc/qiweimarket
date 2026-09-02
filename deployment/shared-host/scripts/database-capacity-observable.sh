@@ -10,7 +10,7 @@ candidate_web_connections=2
 fixture_or_migration_connections=2
 safety_reserve_connections=2
 required_connections=$((candidate_web_connections + fixture_or_migration_connections + safety_reserve_connections))
-if (( value < required_connections )); then
+if (( value <= required_connections )); then
   printf 'databaseCapacity=FAIL availableOrdinaryConnections=%s requiredConnections=%s candidateWebConnections=%s transientConnections=%s safetyReserveConnections=%s readonly=true commandId=DB_CAPACITY_001_READONLY_QUERY\n' \
     "$value" "$required_connections" "$candidate_web_connections" "$fixture_or_migration_connections" "$safety_reserve_connections" >&2
   exit 69

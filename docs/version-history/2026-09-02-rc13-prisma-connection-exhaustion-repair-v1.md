@@ -4,11 +4,11 @@
 
 - Version ID: `RC13_PRISMA_CONNECTION_EXHAUSTION_REPAIR_V1`
 - Date: `2026-09-02`
-- Status: `READY_FOR_PR`
+- Status: `FIX_REQUIRED`
 - Modules: Prisma runtime singleton, PostgreSQL pool budget, customer-sandbox query fanout, shared-host capacity gate, fixture connection lifecycle
 - Baseline commit: `4cada858d4a62fdf43eed026f44e569c5957266f`
 - Failed candidate: RC13 V11; production safely restored to RC11 on port 3212
-- Result commit/PR/package: `PENDING`
+- Result PR: `#36`, Draft; merge and candidate package remain blocked by the unproven aggregate maximum connection budget.
 
 ## Objective
 
@@ -18,7 +18,7 @@ Prove the exact cause of the post-cutover Prisma `P2037` / PostgreSQL `FATAL: so
 
 The controlled production read-only snapshot reports `max_connections=30`, `superuser_reserved_connections=3`, and 21 existing client backends, all idle. The three client groups were 10, 10 and 1 connections. RC11 was one healthy Next server process with zero restarts; its redacted `DATABASE_URL` had neither `connection_limit` nor `pool_timeout`. There were no idle-in-transaction sessions or long transactions.
 
-The V11 build contained two compiled copies of the Prisma module. Each used `globalThis.prisma ?? new PrismaClient()`, but production skipped assignment to the global slot. One Next server process could therefore create two independent, unbounded Prisma pools. An isolated PostgreSQL reproduction with the production limits and 21 held connections produced `P2037` / `too many clients`; two unbounded clients reached 28 connections in the calibrated topology.
+The V11 build contained two compiled copies of the Prisma module. Each used `globalThis.prisma ?? new PrismaClient()`, but production skipped assignment to the global slot. One Next server process could therefore create two independent default-sized Prisma pools. These pools are finite and CPU-dependent, not unlimited. An isolated PostgreSQL reproduction with the production limits and 21 held connections produced `P2037` / `too many clients`; two default-pool clients reached 28 connections in the calibrated topology. The exact historical production peak and per-module runtime instance count were not sampled.
 
 The customer-sandbox path was the trigger, not the primary defect. Before repair its initial server render resolved the same BusinessPack twice and issued nine database queries with maximum parallelism six. No evidence supports long transactions, a Prisma schema/migration mismatch, production database corruption, or a need to raise `max_connections`.
 
@@ -28,7 +28,7 @@ The customer-sandbox path was the trigger, not the primary defect. Before repair
 - Seal application and fixture Prisma URLs to `connection_limit=2` and `pool_timeout=10`; reject configuration drift instead of silently accepting a larger pool.
 - Reuse the already-resolved BusinessPack when reading battle state, reducing the customer-sandbox initial render from nine queries to eight while preserving the six-query parallel read and all tenant checks.
 - Compute ordinary database capacity globally as `max_connections - superuser_reserved_connections - all client backends`, then require room for candidate web 2 + transient migration/fixture 2 + safety reserve 2.
-- Preserve RC11 as the rollback instance. With 21 observed existing connections, candidate 2 and transient 2, the worst expected peak is 25 against an ordinary limit of 27, leaving a reserve of 2.
+- Preserve RC11 as the rollback instance. With 21 observed existing connections, candidate 2 and transient 2, the measured-topology peak is 25. This is NOT a worst-case bound. Including the required reserve of 2 gives 27, which fails the requested strict inequality against the ordinary limit of 27. The existing capacity gate therefore rejects available capacity of 6 or less; 7 is its minimum passing value.
 - Keep the fixture runner's existing unconditional `$disconnect()` and add deterministic proof that both success and injected failure paths call it.
 - Bump readonly-query Authority from V2 to V3 because the sealed capacity SQL and controller hashes and semantics changed; the six-query lifecycle assignment is unchanged.
 - Re-seal the modified fixture runner in the existing Fixture Authority and regenerate the existing runtime dependency lock. No database schema or migration changes are made.
@@ -45,15 +45,19 @@ The customer-sandbox path was the trigger, not the primary defect. Before repair
 
 ## Validation Result
 
-- Isolated P2037 reproduction before repair: PASS; two unbounded clients reached 28 connections and returned P2037 / too-many-clients.
+- Isolated P2037 reproduction before repair: PASS; two default-pool clients reached 28 connections and returned P2037 / too-many-clients.
 - Fresh database migrations: 10/10 PASS; repeat and restored forward migration: no pending.
 - Fixture/runtime closure: 23/23 PASS; runner setup/counts/cleanup PASS; success and injected-failure disconnect PASS; synthetic remaining 0.
 - ADMIN browser and core path PASS; SALES login PASS and admin access denied; same tenant 200; cross tenant 404/context unavailable; foreign data leaked false.
-- Production-topology-equivalent dual instance soak: PASS for 90 uninterrupted minutes, 91 samples and 2730 requests. Observed peak 25 with a two-connection transient pool, ending baseline 23, HTTP errors 0, P2037 0, too-many-clients 0, idle-in-transaction 0, restarts 0 and monotonic growth false.
+- Measured-topology dual instance soak: PASS for 90 uninterrupted minutes, 91 samples and 2730 requests. Observed peak 25 with a two-connection transient pool, ending baseline 23, HTTP errors 0, P2037 0, too-many-clients 0, idle-in-transaction 0, restarts 0 and monotonic growth false. Fixed synthetic other-service holders do not prove the maximum budgets of the unchanged RC11, RC9 and internal-pilot consumers.
 - Typecheck, lint/scope, production build, unit, integration, security, adversarial, shared-host release chain, package provenance/clean-room, dependency audit and modified/evidence secret scans: PASS.
 - Production remained RC11 on port 3212; production cutover, database mutation, restart, reverse-proxy change and external message counts are all zero.
 
 ## Safety and Rollback
+
+- Final review: do not merge PR #36 or generate a candidate package while existing consumer maxima are unknown. The original 21-connection snapshot and the completed soak are not a configured aggregate bound. RC11's tagged source retains the production-only global-assignment omission, and the snapshot contains no RC9/internal-pilot pool maxima.
+- The reserve-inclusive inequality is strict. The equality boundary is now a deterministic failure case; this tightens the existing gate and does not add a lifecycle phase, query or production action. Authority V3 is still an unmerged draft, so its controller hash and dependency lock are regenerated in the same PR.
+- Final-head GitHub checks must pass again after this boundary correction. Prior 10/10 checks on `2eb5c3a1ebfc5edc69d4dd9af4441e15c0c7b153` do not certify a later head.
 
 - Production remains RC11 active on port 3212; this version performs no production deployment, cutover, rollback, restart, reverse-proxy change, database mutation, credential submission or external message.
 - The code repair has no migration. Before deployment, rollback is reverting the repair commit. A later production window must retain RC11 and must stop before cutover if the global connection budget or any hard gate is not closed.

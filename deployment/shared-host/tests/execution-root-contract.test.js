@@ -111,6 +111,6 @@ check("kernel-noexec-proof", () => {
 
 const capacityRegression = spawnSync(process.execPath, [path.join(__dirname, "database-capacity-observable.test.js")], { encoding: "utf8" });
 assert.equal(capacityRegression.status, 0, `${capacityRegression.stdout}\n${capacityRegression.stderr}`);
-assert.match(capacityRegression.stdout, /passCount=8 failCount=0/);
+assert.match(capacityRegression.stdout, /passCount=10 failCount=0/);
 
-console.log(`executionRootFaultInjection=PASS passCount=${pass + 7} failCount=0 productionExecutionEntryCount=21 affectedV3ExecutableEntryCount=36 noexecBypassUsed=false`);
+console.log(`executionRootFaultInjection=PASS passCount=${pass + 10} failCount=0 productionExecutionEntryCount=21 affectedV3ExecutableEntryCount=36 noexecBypassUsed=false`);
