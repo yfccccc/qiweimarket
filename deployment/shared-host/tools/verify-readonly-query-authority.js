@@ -127,7 +127,7 @@ function render(root) {
   const postRestoreCount = queries.filter(query => query.phase === "BACKUP_ISOLATED_RESTORE_VERIFY").length;
   const lines = [
     "readonly_query_authority_schema_version=2",
-    "authority_version=2",
+    "authority_version=3",
     "authority_verdict=PASS",
     `readonly_query_entry_count=${queries.length}`,
     `lifecycle_phase_count=${phases.length}`,
@@ -176,4 +176,4 @@ if (mode === "bootstrap") {
   const properties = parse(authority);
   if (properties.get("authority_verdict") !== "PASS" || properties.get("lifecycle_coverage") !== "PASS" || properties.get("unassigned_query_count") !== "0" || properties.get("duplicate_dispatch_count") !== "0" || properties.get("unsealed_readonly_query_count") !== "0" || properties.get("masked_exit_risk_count") !== "0") fail("authority-not-closed");
 }
-console.log(`readonlyQueryAuthority=PASS authorityVersion=2 readonlyQueryEntryCount=${queries.length} initialPhaseQueryCount=${queries.filter(query => query.phase === "PRODUCTION_INITIAL_READONLY_GATE").length} postRestorePhaseQueryCount=${queries.filter(query => query.phase === "BACKUP_ISOLATED_RESTORE_VERIFY").length} unassignedQueryCount=0 duplicateDispatchCount=0 lifecycleCoverage=PASS unsealedReadonlyQueryCount=0 maskedExitRiskCount=0 authoritySha256=${sha256(Buffer.from(content))}`);
+console.log(`readonlyQueryAuthority=PASS authorityVersion=3 readonlyQueryEntryCount=${queries.length} initialPhaseQueryCount=${queries.filter(query => query.phase === "PRODUCTION_INITIAL_READONLY_GATE").length} postRestorePhaseQueryCount=${queries.filter(query => query.phase === "BACKUP_ISOLATED_RESTORE_VERIFY").length} unassignedQueryCount=0 duplicateDispatchCount=0 lifecycleCoverage=PASS unsealedReadonlyQueryCount=0 maskedExitRiskCount=0 authoritySha256=${sha256(Buffer.from(content))}`);

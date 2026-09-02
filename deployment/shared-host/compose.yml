@@ -6,6 +6,8 @@ services:
     env_file: ${MARKETCLAW_ENV_FILE:-.env}
     environment:
       MARKETCLAW_RELEASE_ID: ${MARKETCLAW_RELEASE_ID:?MARKETCLAW_RELEASE_ID is required}
+      MARKETCLAW_PRISMA_CONNECTION_LIMIT: "2"
+      MARKETCLAW_PRISMA_POOL_TIMEOUT_SECONDS: "10"
     expose:
       - "3000"
     networks:

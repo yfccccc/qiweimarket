@@ -119,6 +119,8 @@ jobs:
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
         run: npm run test:rc8-shared-host
+      - name: Verify Prisma singleton, pool budget, and request fanout regression
+        run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions
         run: npm run test:scope-guard
       - name: Verify RC9 WeCom callback protocol security

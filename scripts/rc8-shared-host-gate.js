@@ -78,6 +78,7 @@ run(process.execPath, ["deployment/shared-host/tests/execution-root-contract.tes
 run(process.execPath, ["deployment/shared-host/tests/readonly-query-contract.test.js"]);
 run(process.execPath, ["deployment/shared-host/tests/sealed-readonly-query.test.js"]);
 run(process.execPath, ["deployment/shared-host/tests/initial-readonly-preflight.test.js"]);
+run(process.execPath, ["scripts/prisma-connection-exhaustion-acceptance.js"]);
 for (const token of ["capacity_gate", "verify_sealed_predeploy_topology", "require_shared_database_topology", "MARKETCLAW_SHARED_STORAGE_VOLUME", "pull_with_retry", "offline", "verify_repo_digest"]) assert.match(deploy, new RegExp(token));
 for (const token of ["MARKETCLAW_RELEASE_TAG", "MARKETCLAW_IMAGE_DIGEST", "MARKETCLAW_EXPECTED_REVISION", "verify_release_image_identity"]) assert.match(common, new RegExp(token));
 for (const token of ["MARKETCLAW_ACTIVE_PORT", "MARKETCLAW_ROLLBACK_PORT", "MARKETCLAW_CANDIDATE_PORT", "MARKETCLAW_OCCUPIED_DARK_PORT", "MARKETCLAW_TOPOLOGY_VHOST_SHA256", "MARKETCLAW_MIGRATED_VHOST_SHA256", "verify_active_rollback_target"]) assert.match(common, new RegExp(token));
@@ -147,7 +148,10 @@ const COMMERCIAL_READINESS_AUTHORIZED_FILES = [
   // Authorized post-RC8 commercial-readiness hardening: production-mode BusinessPack fixture rejection.
   "lib/arena/businesspack-studio-service.ts",
   // Authorized RC13 container security remediation: exact production Dockerfile only.
-  "Dockerfile"
+  "Dockerfile",
+  // Authorized RC13 connection-exhaustion repair: one production singleton and fixed pool policy.
+  "lib/prisma.ts",
+  "lib/prisma-connection-policy.ts"
 ];
 assert.deepEqual(
   [...new Set([...protectedNames, ...protectedUntracked])].sort(),
