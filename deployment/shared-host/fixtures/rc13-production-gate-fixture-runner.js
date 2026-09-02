@@ -86,7 +86,6 @@ async function setup(instance) {
     for (const tenant of instance.tenants) {
       await tx.enterprise.create({ data: { id: tenant.enterprise.id, name: tenant.enterprise.name } });
       await tx.businessPack.create({ data: {
-        configJson: { change_window_id: instance.window_binding, external_send_enabled: false, synthetic: true },
         enabled: true,
         enterpriseId: tenant.enterprise.id,
         id: tenant.business_pack.id,

@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-02 | `RC13_BUSINESSPACK_FIXTURE_SHAPE_SURGICAL_REPAIR_V1` | READY_FOR_PR | BusinessPack compatibility shape, fixture 013, Fixture Authority and deterministic regression | [原始记录](./2026-09-02-rc13-businesspack-fixture-shape-surgical-repair-v1.md) |
 | 2026-09-02 | `RC13_READONLY_QUERY_LIFECYCLE_CONTRACT_REPAIR_V1` | READY_FOR_MERGE | Staged readonly-query Authority, initial/restore/candidate controllers, lifecycle coverage and first-failure evidence | [原始记录](./2026-09-02-rc13-readonly-query-lifecycle-contract-repair-v1.md) |
 | 2026-09-01 | `RC13_SEALED_INITIAL_READONLY_QUERY_AND_EXIT_PROPAGATION_REPAIR_V1` | READY_FOR_DRAFT_PR | Sealed initial/read-only SQL, SSH stdin transport, exact exit propagation and query Authority | [原始记录](./2026-09-01-rc13-sealed-initial-readonly-query-and-exit-propagation-repair-v1.md) |
 | 2026-09-01 | `RC13_EXECUTION_ROOT_NOEXEC_COMPATIBILITY_REPAIR_V1` | READY_FOR_DRAFT_PR | Exec-capable immutable package root, noexec window state root, entry dispatcher and kernel tests | [原始记录](./2026-09-01-rc13-execution-root-noexec-compatibility-repair-v1.md) |
