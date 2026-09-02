@@ -1,33 +1,36 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-[[ $# -ge 1 && $# -le 2 ]] || { printf '%s\n' 'usage: sealed-readonly-query.sh <query-id> [database-name]' >&2; exit 2; }
+[[ $# -ge 2 && $# -le 3 ]] || { printf '%s\n' 'usage: sealed-readonly-query.sh <query-id> <lifecycle-phase> [database-name]' >&2; exit 2; }
 query_id=$1
-database_name=${2:-__MARKETCLAW_DEFAULT_DATABASE__}
+requested_phase=$2
+database_name=${3:-__MARKETCLAW_DEFAULT_DATABASE__}
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 sql_root=$script_dir/../sql
 evidence_dir=${MARKETCLAW_READONLY_EVIDENCE_DIR:?MARKETCLAW_READONLY_EVIDENCE_DIR is required}
 database_container=${MARKETCLAW_SHARED_DATABASE_CONTAINER:?MARKETCLAW_SHARED_DATABASE_CONTAINER is required}
 
 case "$query_id" in
-  synthetic-identity-count) sql_name=synthetic-identity-count-readonly.sql; schema=zero; command_id=INITIAL_RO_001_SYNTHETIC_IDENTITY_COUNT ;;
-  migration-count) sql_name=migration-count-readonly.sql; schema=integer; command_id=READONLY_DB_002_MIGRATION_COUNT ;;
-  migration-names) sql_name=migration-names-readonly.sql; schema=names; command_id=READONLY_DB_003_MIGRATION_NAMES ;;
-  migration-exception-counts) sql_name=migration-exception-counts-readonly.sql; schema=triplet; command_id=READONLY_DB_004_MIGRATION_EXCEPTIONS ;;
-  restored-table-count) sql_name=restored-table-count-readonly.sql; schema=positive; command_id=READONLY_DB_005_RESTORED_TABLE_COUNT ;;
+  synthetic-identity-count) sql_name=synthetic-identity-count-readonly.sql; schema=zero; authorized_phase=PRODUCTION_INITIAL_READONLY_GATE; command_id=INITIAL_RO_001_SYNTHETIC_IDENTITY_COUNT; command_label=sealed-initial-synthetic-identity-query-stdin ;;
+  database-capacity) sql_name=database-capacity-readonly.sql; schema=integer; authorized_phase=FRESH_TOPOLOGY_SNAPSHOT_PRECONDITION; command_id=DB_CAPACITY_001_READONLY_QUERY; command_label=database-capacity-readonly-stdin ;;
+  migration-count) sql_name=migration-count-readonly.sql; schema=integer; authorized_phase=CANDIDATE_HEALTH_CHECK; command_id=READONLY_DB_002_MIGRATION_COUNT; command_label=sealed-migration-count-readonly-stdin ;;
+  migration-names) sql_name=migration-names-readonly.sql; schema=names; authorized_phase=CANDIDATE_HEALTH_CHECK; command_id=READONLY_DB_003_MIGRATION_NAMES; command_label=sealed-migration-names-readonly-stdin ;;
+  migration-exception-counts) sql_name=migration-exception-counts-readonly.sql; schema=triplet; authorized_phase=CANDIDATE_HEALTH_CHECK; command_id=READONLY_DB_004_MIGRATION_EXCEPTIONS; command_label=sealed-migration-exceptions-readonly-stdin ;;
+  restored-table-count) sql_name=restored-table-count-readonly.sql; schema=positive; authorized_phase=BACKUP_ISOLATED_RESTORE_VERIFY; command_id=READONLY_DB_005_RESTORED_TABLE_COUNT; command_label=sealed-restored-table-count-readonly-stdin ;;
   *) printf '%s\n' 'unknown sealed readonly query id' >&2; exit 64 ;;
 esac
 
-stage_id=SEALED_READONLY_DATABASE_QUERY
-command_label=sealed-readonly-query-stdin
+stage_id=$authorized_phase
 script_name=$(basename "$0")
 sql_file=$sql_root/$sql_name
 record=$evidence_dir/${command_id}.json
+started_record=$evidence_dir/${command_id}.started.json
 stderr_redacted=$evidence_dir/${command_id}.stderr.redacted
 completed=false
 started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 line_number=0
 primary_exit=0
+secondary_cleanup_exit=0
 umask 077
 mkdir -p "$evidence_dir"
 stderr_raw=$(mktemp "$evidence_dir/.readonly-stderr.XXXXXX")
@@ -41,42 +44,62 @@ redact() {
     "$stderr_raw" > "$stderr_redacted"
 }
 
-persist() {
+persist_started() {
+  local temporary=$started_record.tmp.$$
+  printf '{"state":"STARTED","started_at":"%s","completed_at":null,"stage_id":"%s","lifecycle_phase":"%s","authorized_phase":"%s","requested_phase":"%s","command_id":"%s","command_label":"%s","query_id":"%s","script_name":"%s","line_number":%s,"exit_code":null,"pipeline_exit_codes":[]}\n' \
+    "$started_at" "$stage_id" "$stage_id" "$authorized_phase" "$requested_phase" "$command_id" "$command_label" "$query_id" "$script_name" "$line_number" > "$temporary"
+  mv -f -- "$temporary" "$started_record"
+}
+
+persist_final() {
   local exit_code=$1 state=$2 completed_at=$3 stderr_sha temporary
   redact
   stderr_sha=$(sha256sum "$stderr_redacted" | cut -d' ' -f1)
   temporary=$record.tmp.$$
-  printf '{"state":"%s","started_at":"%s","completed_at":"%s","stage_id":"%s","command_id":"%s","command_label":"%s","query_id":"%s","script_name":"%s","line_number":%s,"exit_code":%s,"pipeline_exit_codes":[%s],"redacted_stderr_path":"%s","stderr_sha256":"%s"}\n' \
-    "$state" "$started_at" "$completed_at" "$stage_id" "$command_id" "$command_label" "$query_id" "$script_name" "$line_number" "$exit_code" "$exit_code" "$(basename "$stderr_redacted")" "$stderr_sha" > "$temporary"
+  printf '{"state":"%s","started_at":"%s","completed_at":"%s","stage_id":"%s","lifecycle_phase":"%s","authorized_phase":"%s","requested_phase":"%s","command_id":"%s","command_label":"%s","query_id":"%s","script_name":"%s","line_number":%s,"exit_code":%s,"pipeline_exit_codes":[%s],"primary_failure_exit_code":%s,"secondary_cleanup_exit_code":%s,"redacted_stderr_path":"%s","stderr_sha256":"%s"}\n' \
+    "$state" "$started_at" "$completed_at" "$stage_id" "$stage_id" "$authorized_phase" "$requested_phase" "$command_id" "$command_label" "$query_id" "$script_name" "$line_number" "$exit_code" "$exit_code" "$primary_exit" "$secondary_cleanup_exit" "$(basename "$stderr_redacted")" "$stderr_sha" > "$temporary"
   mv -f -- "$temporary" "$record"
+}
+
+capture_cleanup_status() {
+  rm -f -- "$stdout_raw" || secondary_cleanup_exit=$?
+  if [[ ${MARKETCLAW_INJECT_INITIAL_READONLY_CLEANUP_FAILURE:-false} == true && $secondary_cleanup_exit -eq 0 ]]; then secondary_cleanup_exit=73; fi
 }
 
 finish_failure() {
   local code=$1 message=$2
   [[ $primary_exit -ne 0 ]] || primary_exit=$code
   printf '%s\n' "$message" >> "$stderr_raw"
+  capture_cleanup_status
+  persist_final "$primary_exit" FAILED "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   completed=true
-  persist "$primary_exit" FAILED "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  rm -f -- "$stderr_raw" || true
   exit "$primary_exit"
 }
 
 on_exit() {
-  local observed=$? cleanup_exit=0
+  local observed=$?
   trap - EXIT HUP INT TERM
   if [[ $completed == false ]]; then
     [[ $primary_exit -ne 0 ]] || primary_exit=$observed
     [[ $primary_exit -ne 0 ]] || primary_exit=1
     printf '%s\n' 'unexpected sealed query wrapper exit' >> "$stderr_raw"
-    persist "$primary_exit" FAILED "$(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
+    capture_cleanup_status
+    persist_final "$primary_exit" FAILED "$(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
   fi
-  rm -f -- "$stderr_raw" "$stdout_raw" || cleanup_exit=$?
-  if [[ $completed == true && $observed -eq 0 && $cleanup_exit -ne 0 ]]; then exit "$cleanup_exit"; fi
+  rm -f -- "$stderr_raw" "$stdout_raw" || true
   exit "$observed"
 }
-trap on_exit EXIT HUP INT TERM
+trap on_exit EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
+persist_started
+[[ $requested_phase == "$authorized_phase" ]] || finish_failure 64 'sealed readonly query lifecycle phase mismatch'
 [[ -f $sql_file && ! -L $sql_file ]] || finish_failure 66 'sealed SQL asset is missing or unsafe'
 [[ $database_name == __MARKETCLAW_DEFAULT_DATABASE__ || $database_name =~ ^[A-Za-z0-9_]+$ ]] || finish_failure 64 'database name is not an exact identifier'
+if [[ $query_id == restored-table-count && $database_name == __MARKETCLAW_DEFAULT_DATABASE__ ]]; then finish_failure 64 'restored table query requires the created temporary database name'; fi
 
 line_number=$((LINENO + 2))
 set +e
@@ -107,6 +130,15 @@ case "$schema" in
     ;;
 esac
 
+primary_exit=0
+capture_cleanup_status
+if [[ $secondary_cleanup_exit -ne 0 ]]; then
+  persist_final "$secondary_cleanup_exit" FAILED "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  completed=true
+  rm -f -- "$stderr_raw" || true
+  exit "$secondary_cleanup_exit"
+fi
+persist_final 0 COMPLETED "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 completed=true
-persist 0 COMPLETED "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+rm -f -- "$stderr_raw" || true
 printf '%s\n' "${rows[@]}"

@@ -23,6 +23,9 @@ trap 'rm -rf -- "$migration_temporary"' EXIT HUP INT TERM
 expected_migrations="$migration_temporary/image-migrations.txt"
 database_migrations="$migration_temporary/database-migrations.txt"
 image_migration_names > "$expected_migrations"
+database_migration_count_raw="$migration_temporary/database-migration-count.raw"
+migration_count > "$database_migration_count_raw"
+database_migration_count=$(tr -d '\r\n' < "$database_migration_count_raw")
 database_migrations_raw="$migration_temporary/database-migrations.raw"
 database_completed_migration_names > "$database_migrations_raw"
 tr -d '\r' < "$database_migrations_raw" | LC_ALL=C sort > "$database_migrations"
@@ -34,4 +37,5 @@ IFS=$old_ifs
 [ "$#" = 3 ] || { printf '%s\n' 'migrationGate=FAIL invalid-database-status-response' >&2; exit 1; }
 validate_migration_sets "$expected_migrations" "$database_migrations" "$1" "$2" "$3"
 count=$(wc -l < "$expected_migrations" | tr -d ' ')
+[ "$database_migration_count" = "$(wc -l < "$database_migrations" | tr -d ' ')" ] || { printf '%s\n' 'migrationGate=FAIL database-count-and-name-set-size-mismatch' >&2; exit 1; }
 printf 'healthCheck=PASS releaseTag=%s migrationCount=%s buildInfoProtected=true loopbackOnly=true\n' "$MARKETCLAW_RELEASE_TAG" "$count"

@@ -37,7 +37,7 @@ docker exec "$source_database_container" sh -eu -c 'createdb -U "$POSTGRES_USER"
 cleanup_verify_database() { docker exec "$source_database_container" sh -eu -c 'dropdb --if-exists -U "$POSTGRES_USER" "$1"' sh "$verify_database" >/dev/null 2>&1 || true; }
 trap cleanup_verify_database EXIT HUP INT TERM
 docker exec -i "$source_database_container" sh -eu -c 'pg_restore --exit-on-error --no-owner --no-acl -U "$POSTGRES_USER" -d "$1"' sh "$verify_database" < "$backup_dir/database.dump"
-restored_tables=$(MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container "$profile_dir/scripts/sealed-readonly-query.sh" restored-table-count "$verify_database")
+restored_tables=$(MARKETCLAW_SHARED_DATABASE_CONTAINER=$source_database_container bash "$profile_dir/scripts/sealed-readonly-query.sh" restored-table-count BACKUP_ISOLATED_RESTORE_VERIFY "$verify_database")
 [ "$restored_tables" -gt 0 ]
 cleanup_verify_database
 trap - EXIT HUP INT TERM

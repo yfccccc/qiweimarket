@@ -12,8 +12,11 @@ const source = fs.readFileSync(controller, "utf8");
 assert.match(source, /\$code = \$LASTEXITCODE/);
 assert.doesNotMatch(source, /Invoke-Expression|\beval\b/);
 assert.match(source, /initial-readonly-host-gate\.sh/);
-assert.match(source, /synthetic-identity-count-readonly\.sql/);
-assert.equal((source.match(/Invoke-SealedInput/g) || []).length >= 3, true);
+assert.match(source, /READONLY_QUERY_AUTHORITY\.properties/);
+assert.match(source, /verify-readonly-query-authority\.js/);
+assert.match(source, /foreach \(\$query in \$initialQueries\)/);
+assert.match(source, /Invoke-SealedInput \$query\.SqlPath/);
+assert.doesNotMatch(source, /synthetic-identity-count-readonly\.sql/);
 const powershellProbe = spawnSync(powershell, ["-NoProfile", "-Command", "exit 0"], { encoding: "utf8" });
 if (powershellProbe.error?.code === "ENOENT") {
   console.log("initialReadonlyPreflightFaultInjection=PASS passCount=0 failCount=0 powershellRuntime=LIMITATION_NOT_INSTALLED staticContract=PASS localWindowsFaultInjectionRequired=true");
@@ -52,8 +55,13 @@ for (const [name, mode, expected, cleanupFailure] of cases) {
     assert.equal(result.status, expected, `${name}: ${result.stdout}\n${result.stderr}`);
     const hostFailure = mode.startsWith("host-");
     const recordName = hostFailure ? "INITIAL_RO_000_HOST_PREFLIGHT.json" : "INITIAL_RO_001_SYNTHETIC_IDENTITY_COUNT.json";
+    const startedName = hostFailure ? "INITIAL_RO_000_HOST_PREFLIGHT.started.json" : "INITIAL_RO_001_SYNTHETIC_IDENTITY_COUNT.started.json";
+    const started = JSON.parse(fs.readFileSync(path.join(evidence, startedName), "utf8"));
     const record = JSON.parse(fs.readFileSync(path.join(evidence, recordName), "utf8"));
+    assert.equal(started.state, "STARTED");
+    assert.equal(started.lifecycle_phase, "PRODUCTION_INITIAL_READONLY_GATE");
     assert.equal(record.stage_id, "PRODUCTION_INITIAL_READONLY_GATE");
+    assert.equal(record.lifecycle_phase, "PRODUCTION_INITIAL_READONLY_GATE");
     assert.equal(record.command_id, hostFailure ? "INITIAL_RO_000_HOST_PREFLIGHT" : "INITIAL_RO_001_SYNTHETIC_IDENTITY_COUNT");
     assert.equal(record.command_label, hostFailure ? "sealed-initial-host-preflight-stdin" : "sealed-initial-synthetic-identity-query-stdin");
     assert.equal(record.exit_code, expected);
