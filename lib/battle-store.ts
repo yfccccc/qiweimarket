@@ -147,8 +147,7 @@ async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   return enabled[0].id;
 }
 
-export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
-  const businessPackId = await resolveBusinessPackId(enterpriseId, requested);
+async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
   const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
@@ -177,6 +176,10 @@ export async function getBattleState(enterpriseId: string, requested?: string, o
       createdAt: item.createdAt.toISOString()
     }))
   };
+}
+
+export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
+  return readBattleState(enterpriseId, await resolveBusinessPackId(enterpriseId, requested), options);
 }
 
 function identifySalesScenario(communication: string, intents: SalesIntent[]): SalesScenario {
@@ -636,7 +639,7 @@ export async function resolveBattleContext(input: { enterpriseId: string; busine
   const resolvedBusinessPackId = failure === "customer_business_pack_mismatch"
     ? requestedBusinessPack!.id
     : requestedCustomer?.businessPackId ?? requestedBusinessPack?.id ?? await resolveBusinessPackId(input.enterpriseId);
-  const state = await getBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal });
+  const state = await readBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal });
   const resolvedCustomerId = failure ? "" : requestedCustomer?.id ?? (input.autoSelectSingleCustomer !== false && state.customers.length === 1 ? state.customers[0].id : "");
   return {
     state,

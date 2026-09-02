@@ -59,7 +59,8 @@ for (const [name, queryId, output, childExit, expected, databaseName, cleanupFai
     const env = { ...process.env, PATH: `${bashPath(bin)}:${process.env.PATH}`, MARKETCLAW_READONLY_EVIDENCE_DIR: bashPath(evidence), MARKETCLAW_SHARED_DATABASE_CONTAINER: "synthetic-postgres" };
     if (cleanupFailure) env.MARKETCLAW_INJECT_INITIAL_READONLY_CLEANUP_FAILURE = "true";
     else delete env.MARKETCLAW_INJECT_INITIAL_READONLY_CLEANUP_FAILURE;
-    const result = spawnSync(bash, args, { encoding: "utf8", env });
+    const result = spawnSync(bash, args, { encoding: "utf8", env, timeout: 30000 });
+    assert.equal(result.error, undefined, `${name}: sealed query child timed out`);
     assert.equal(result.status, expected, `${name}: ${result.stdout}\n${result.stderr}`);
     const started = JSON.parse(fs.readFileSync(path.join(evidence, `${commandId}.started.json`), "utf8"));
     const record = JSON.parse(fs.readFileSync(path.join(evidence, `${commandId}.json`), "utf8"));
@@ -89,7 +90,8 @@ for (const [name, queryId, output, childExit, expected, databaseName, cleanupFai
   const temporary = fs.mkdtempSync(path.join(path.resolve(profile, "../.."), ".tmp-sealed-query-phase-mismatch-"));
   try {
     const evidence = path.join(temporary, "evidence"); fs.mkdirSync(evidence);
-    const result = spawnSync(bash, [bashPath(script), "restored-table-count", "PRODUCTION_INITIAL_READONLY_GATE", "temporary_restore"], { encoding: "utf8", env: { ...process.env, MARKETCLAW_READONLY_EVIDENCE_DIR: bashPath(evidence), MARKETCLAW_SHARED_DATABASE_CONTAINER: "synthetic-postgres" } });
+    const result = spawnSync(bash, [bashPath(script), "restored-table-count", "PRODUCTION_INITIAL_READONLY_GATE", "temporary_restore"], { encoding: "utf8", timeout: 30000, env: { ...process.env, MARKETCLAW_READONLY_EVIDENCE_DIR: bashPath(evidence), MARKETCLAW_SHARED_DATABASE_CONTAINER: "synthetic-postgres" } });
+    assert.equal(result.error, undefined, "phase mismatch case timed out");
     assert.equal(result.status, 64, result.stderr);
     const record = JSON.parse(fs.readFileSync(path.join(evidence, "READONLY_DB_005_RESTORED_TABLE_COUNT.json"), "utf8"));
     assert.equal(record.authorized_phase, "BACKUP_ISOLATED_RESTORE_VERIFY");
@@ -102,7 +104,8 @@ for (const [name, queryId, output, childExit, expected, databaseName, cleanupFai
   const temporary = fs.mkdtempSync(path.join(path.resolve(profile, "../.."), ".tmp-sealed-query-restore-target-required-"));
   try {
     const evidence = path.join(temporary, "evidence"); fs.mkdirSync(evidence);
-    const result = spawnSync(bash, [bashPath(script), "restored-table-count", "BACKUP_ISOLATED_RESTORE_VERIFY"], { encoding: "utf8", env: { ...process.env, MARKETCLAW_READONLY_EVIDENCE_DIR: bashPath(evidence), MARKETCLAW_SHARED_DATABASE_CONTAINER: "synthetic-postgres" } });
+    const result = spawnSync(bash, [bashPath(script), "restored-table-count", "BACKUP_ISOLATED_RESTORE_VERIFY"], { encoding: "utf8", timeout: 30000, env: { ...process.env, MARKETCLAW_READONLY_EVIDENCE_DIR: bashPath(evidence), MARKETCLAW_SHARED_DATABASE_CONTAINER: "synthetic-postgres" } });
+    assert.equal(result.error, undefined, "restore target case timed out");
     assert.equal(result.status, 64, result.stderr);
     const record = JSON.parse(fs.readFileSync(path.join(evidence, "READONLY_DB_005_RESTORED_TABLE_COUNT.json"), "utf8"));
     assert.equal(record.exit_code, 64);

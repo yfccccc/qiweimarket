@@ -26,9 +26,12 @@ const fs = require("node:fs");
 const file = process.env.MARKETCLAW_STUB_STATE;
 function load(){return fs.existsSync(file)?JSON.parse(fs.readFileSync(file,"utf8")):{battleRecord:[],businessPack:[],customer:[],enterprise:[],user:[]};}
 function save(value){fs.writeFileSync(file,JSON.stringify(value));}
+function disconnected(){const all=load();all.disconnectCount=(all.disconnectCount||0)+1;save(all);}
 function ids(where,key){return where?.[key]?.in||[];}
 class PrismaClient {
-  constructor(){
+  constructor(options){
+    const url=new URL(options?.datasourceUrl||"");
+    if(url.searchParams.get("connection_limit")!=="2"||url.searchParams.get("pool_timeout")!=="10")throw new Error("fixture pool policy missing");
     for(const model of ["battleRecord","businessPack","customer","enterprise","user"]){
       this[model]={
         count:async({where}={})=>{const s=load()[model];if(!where)return s.length;if(model==="customer"&&where.enterpriseId&&where.id)return s.filter(x=>x.enterpriseId===where.enterpriseId&&x.id===where.id).length;if(where.id?.in)return s.filter(x=>where.id.in.includes(x.id)).length;if(model==="battleRecord"&&where.OR)return 0;if(model==="user"&&where.OR){const userIds=ids(where.OR[0],"id"),emails=ids(where.OR[1],"email");return s.filter(x=>userIds.includes(x.id)||emails.includes(x.email)).length;}return s.length;},
@@ -38,7 +41,7 @@ class PrismaClient {
     }
   }
   async $transaction(callback){return callback(this);}
-  async $disconnect(){}
+  async $disconnect(){disconnected();}
 }
 module.exports={PrismaClient};
 `);
@@ -52,6 +55,9 @@ module.exports={PrismaClient};
   };
   const env = {
     ...process.env,
+    DATABASE_URL: "postgresql://synthetic.invalid/marketclaw_fixture_contract?schema=public",
+    MARKETCLAW_PRISMA_CONNECTION_LIMIT: "2",
+    MARKETCLAW_PRISMA_POOL_TIMEOUT_SECONDS: "10",
     MARKETCLAW_STUB_STATE: state,
     NODE_PATH: path.join(temporary, "node_modules"),
     RC13_ACCEPTANCE_ADMIN_PASSWORD: secrets.admin,
@@ -81,7 +87,10 @@ module.exports={PrismaClient};
   assert.deepEqual(cleanup, { fixture: "CLEAN", secretValuesPrinted: false, syntheticRemaining: 0 });
   const afterCleanup = JSON.parse(run(process.execPath, [runner, "counts", instance], { env }).stdout);
   assert.equal(afterCleanup.syntheticRemaining, 0);
-  console.log("fixtureRunnerContract=PASS setup=PASS counts=PASS tenantIsolation=true recordsA=0 foreignVisibleFromA=0 cleanup=PASS syntheticRemaining=0 plaintextCredentialsPersisted=false externalMessageCount=0");
+  const injectedFailure = spawnSync(process.execPath, [runner, "unsupported-action", instance], { encoding: "utf8", env });
+  assert.notEqual(injectedFailure.status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(state, "utf8")).disconnectCount, 5, "every successful and failed fixture invocation must disconnect");
+  console.log("fixtureRunnerContract=PASS setup=PASS counts=PASS tenantIsolation=true recordsA=0 foreignVisibleFromA=0 cleanup=PASS syntheticRemaining=0 successDisconnect=true failurePathDisconnect=true plaintextCredentialsPersisted=false externalMessageCount=0");
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
 }

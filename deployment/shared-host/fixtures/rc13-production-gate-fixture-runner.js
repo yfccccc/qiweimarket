@@ -7,7 +7,15 @@ const { promisify } = require("node:util");
 const { PrismaClient } = require("@prisma/client");
 
 const pbkdf2 = promisify(crypto.pbkdf2);
-const prisma = new PrismaClient();
+const rawDatabaseUrl = process.env.DATABASE_URL;
+if (!rawDatabaseUrl) throw new Error("fixtureRunner=FAIL reason=missing-database-url");
+const controlledDatabaseUrl = new URL(rawDatabaseUrl);
+if (!['postgresql:', 'postgres:'].includes(controlledDatabaseUrl.protocol)) throw new Error("fixtureRunner=FAIL reason=database-protocol");
+if ((process.env.MARKETCLAW_PRISMA_CONNECTION_LIMIT || "2") !== "2") throw new Error("fixtureRunner=FAIL reason=connection-limit-policy");
+if ((process.env.MARKETCLAW_PRISMA_POOL_TIMEOUT_SECONDS || "10") !== "10") throw new Error("fixtureRunner=FAIL reason=pool-timeout-policy");
+controlledDatabaseUrl.searchParams.set("connection_limit", "2");
+controlledDatabaseUrl.searchParams.set("pool_timeout", "10");
+const prisma = new PrismaClient({ datasourceUrl: controlledDatabaseUrl.toString() });
 
 function fail(message) {
   throw new Error(`fixtureRunner=FAIL reason=${message}`);

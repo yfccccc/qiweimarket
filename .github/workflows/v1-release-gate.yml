@@ -51,6 +51,7 @@ jobs:
       - run: npm run test:scope-guard
       - run: npm run test:build-info
       - run: npm run test:rc8-shared-host
+      - run: npm run test:prisma-connection-exhaustion
       - run: npm run test:rc8-shared-database
       - run: npx next typegen
       - run: npx tsc --noEmit

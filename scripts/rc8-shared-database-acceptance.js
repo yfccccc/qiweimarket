@@ -18,11 +18,14 @@ function namesHash(names) {
 
 async function main() {
   assert.ok(process.env.DATABASE_URL, "DATABASE_URL is required");
-  const first = new PrismaClient();
-  const second = new PrismaClient();
+  const { limitDatasource } = require("../deployment/shared-host/tools/legacy-pool-capacity");
+  const datasourceUrl = limitDatasource(process.env.DATABASE_URL);
+  const first = new PrismaClient({ datasourceUrl });
+  const second = new PrismaClient({ datasourceUrl });
   const suffix = `${Date.now()}-${process.pid}`;
   const firstId = `TEST_ONLY_RC8_FIRST_${suffix}`;
   const secondId = `TEST_ONLY_RC8_SECOND_${suffix}`;
+  let primaryFailure;
   try {
     const expected = expectedMigrationNames();
     assert.ok(expected.length > 0, "the repository migration set must not be empty");
@@ -39,12 +42,26 @@ async function main() {
     assert.equal((await second.enterprise.findUnique({ where: { id: firstId } }))?.name, firstId);
     await second.enterprise.create({ data: { id: secondId, name: secondId } });
     assert.equal((await first.enterprise.findUnique({ where: { id: secondId } }))?.name, secondId);
+    const queued = await Promise.all(Array.from({ length: 24 }, (_, index) =>
+      (index % 2 ? first : second).enterprise.findUnique({ where: { id: index % 2 ? firstId : secondId } })));
+    assert.equal(queued.length, 24);
+    assert.ok(queued.every(row => row && [firstId, secondId].includes(row.id)), "single-connection pools must drain concurrent synthetic reads");
+  } catch (error) {
+    primaryFailure = error;
   } finally {
-    await first.enterprise.deleteMany({ where: { id: { in: [firstId, secondId] } } }).catch(() => undefined);
-    await Promise.all([first.$disconnect(), second.$disconnect()]);
+    try {
+      await first.enterprise.deleteMany({ where: { id: { in: [firstId, secondId] } } });
+      assert.equal(await first.enterprise.count({ where: { id: { in: [firstId, secondId] } } }), 0);
+    } catch (error) {
+      primaryFailure ||= error;
+    } finally {
+      const disconnected = await Promise.allSettled([first.$disconnect(), second.$disconnect()]);
+      for (const result of disconnected) if (result.status === "rejected") primaryFailure ||= result.reason;
+    }
   }
+  if (primaryFailure) throw primaryFailure;
   const expected = expectedMigrationNames();
-  console.log(`rc8SharedDatabaseAcceptance=PASS twoClients=true bidirectionalVisibility=true migrationCount=${expected.length} migrationNamesHash=${namesHash(expected)} cleanup=true`);
+  console.log(`rc8SharedDatabaseAcceptance=PASS twoClients=true perPoolLimit=1 poolTimeout=10 concurrentReads=24 bidirectionalVisibility=true migrationCount=${expected.length} migrationNamesHash=${namesHash(expected)} cleanup=true syntheticRemaining=0 external_message_count=0`);
 }
 
 main().catch((error) => { console.error(error); process.exit(1); });

@@ -9,6 +9,8 @@
     "test:rc8-shared-host": "node scripts/rc8-shared-host-gate.js",
     "test:rc13-change-wrapper": "node deployment/shared-host/tests/fixture-stage-observable.test.js",
     "test:database-capacity": "node deployment/shared-host/tests/database-capacity-observable.test.js",
+    "test:prisma-connection-exhaustion": "node scripts/prisma-connection-exhaustion-acceptance.js",
+    "test:prisma-connection-soak": "node scripts/prisma-connection-double-instance-soak.js",
     "test:readonly-queries": "node deployment/shared-host/tests/readonly-query-contract.test.js && node deployment/shared-host/tests/sealed-readonly-query.test.js && node deployment/shared-host/tests/initial-readonly-preflight.test.js",
     "test:execution-roots": "node deployment/shared-host/tests/execution-root-contract.test.js",
     "test:fixture-runtime-closure": "node deployment/shared-host/tests/fixture-runtime-closure.test.js && node deployment/shared-host/tests/fixture-runner-contract.test.js",

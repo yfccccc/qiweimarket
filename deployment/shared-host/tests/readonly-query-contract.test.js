@@ -13,7 +13,7 @@ const verify = spawnSync(process.execPath, [verifier, "check", profile, authorit
 assert.equal(verify.status, 0, `${verify.stdout}\n${verify.stderr}`);
 const properties = Object.fromEntries(fs.readFileSync(authority, "utf8").trim().split(/\r?\n/).map(line => line.split(/=(.*)/s).slice(0, 2)));
 assert.equal(properties.readonly_query_authority_schema_version, "2");
-assert.equal(properties.authority_version, "2");
+assert.equal(properties.authority_version, "3");
 assert.equal(properties.readonly_query_entry_count, "6");
 assert.equal(properties.lifecycle_phase_count, "4");
 assert.equal(properties.initial_phase_query_count, "1");
@@ -83,4 +83,4 @@ rejectMutation("sql/migration-count-readonly.sql", text => text.replace("BEGIN R
 rejectMutation("READONLY_QUERY_AUTHORITY.properties", text => text.replace("query.001.phase=PRODUCTION_INITIAL_READONLY_GATE", "query.001.phase="));
 rejectMutation("READONLY_QUERY_AUTHORITY.properties", text => text.replace("query.006.id=migration-exception-counts", "query.006.id=migration-names"));
 
-console.log("readonlyQueryContract=PASS authorityVersion=2 readonlyQueryEntryCount=6 initialPhaseQueryCount=1 postRestorePhaseQueryCount=1 unassignedQueryCount=0 duplicateDispatchCount=0 lifecycleCoverage=PASS missingDispatchRejected=true duplicateDispatchRejected=true phaseMismatchRejected=true unsealedSqlRejected=true firstFailurePreserved=true");
+console.log("readonlyQueryContract=PASS authorityVersion=3 readonlyQueryEntryCount=6 initialPhaseQueryCount=1 postRestorePhaseQueryCount=1 unassignedQueryCount=0 duplicateDispatchCount=0 lifecycleCoverage=PASS missingDispatchRejected=true duplicateDispatchRejected=true phaseMismatchRejected=true unsealedSqlRejected=true firstFailurePreserved=true");
