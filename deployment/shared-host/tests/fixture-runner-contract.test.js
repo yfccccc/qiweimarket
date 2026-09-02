@@ -32,7 +32,7 @@ class PrismaClient {
     for(const model of ["battleRecord","businessPack","customer","enterprise","user"]){
       this[model]={
         count:async({where}={})=>{const s=load()[model];if(!where)return s.length;if(model==="customer"&&where.enterpriseId&&where.id)return s.filter(x=>x.enterpriseId===where.enterpriseId&&x.id===where.id).length;if(where.id?.in)return s.filter(x=>where.id.in.includes(x.id)).length;if(model==="battleRecord"&&where.OR)return 0;if(model==="user"&&where.OR){const userIds=ids(where.OR[0],"id"),emails=ids(where.OR[1],"email");return s.filter(x=>userIds.includes(x.id)||emails.includes(x.email)).length;}return s.length;},
-        create:async({data})=>{const all=load();all[model].push(data);save(all);return data;},
+        create:async({data})=>{if(model==="businessPack"){const shapeFields=["projectId","revision","lifecycle","configJson","contentHash"];if(!shapeFields.every(key=>data[key]==null)){const error=new Error("BusinessPack_shape_guard_check");error.code="23514";throw error;}}const all=load();all[model].push(data);save(all);return data;},
         deleteMany:async()=>{const all=load();const count=all[model].length;all[model]=[];save(all);return{count};}
       };
     }
@@ -67,6 +67,14 @@ module.exports={PrismaClient};
   assert.equal(afterSetup.users, 3);
   assert.equal(afterSetup.recordsA, 0);
   assert.equal(afterSetup.foreignVisibleFromA, 0);
+  const stored = JSON.parse(fs.readFileSync(state, "utf8"));
+  assert.equal(stored.businessPack.length, 2);
+  for (const pack of stored.businessPack) {
+    for (const field of ["projectId", "revision", "lifecycle", "configJson", "contentHash"]) {
+      assert.equal(pack[field] ?? null, null, `compatibility BusinessPack must leave ${field} null`);
+    }
+    assert.equal(pack.enabled, true);
+  }
   const persisted = fs.readFileSync(state, "utf8");
   for (const secret of Object.values(secrets)) assert.equal(persisted.includes(secret), false);
   const cleanup = JSON.parse(run(process.execPath, [runner, "cleanup", instance], { env }).stdout);
