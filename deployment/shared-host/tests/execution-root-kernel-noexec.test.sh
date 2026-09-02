@@ -44,7 +44,7 @@ base_env=(MARKETCLAW_PACKAGE_EXEC_ROOT="$case_root" MARKETCLAW_WINDOW_STATE_ROOT
 sudo env "${base_env[@]}" "$package_root/deployment/shared-host/scripts/execution-root-contract.sh" verify >/dev/null
 sudo install -d -m 0700 -o root -g root "$state_root/evidence"
 sudo env "${base_env[@]}" MARKETCLAW_CAPACITY_EVIDENCE_DIR="$state_root/evidence" MARKETCLAW_SHARED_DATABASE_CONTAINER=synthetic-postgres "$package_root/deployment/shared-host/scripts/execute-package-entry.sh" deployment/shared-host/scripts/database-capacity-observable.sh > /tmp/marketclaw-kernel-result-$$
-grep -Fq 'availableConnections=17 readonly=true' /tmp/marketclaw-kernel-result-$$
+grep -Fq 'availableOrdinaryConnections=17 requiredConnections=6' /tmp/marketclaw-kernel-result-$$
 sudo rm -f -- /tmp/marketclaw-kernel-result-$$
 
 printf '#!/bin/sh\nexit 0\n' | sudo tee "$state_root/must-not-execute.sh" >/dev/null
