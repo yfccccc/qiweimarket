@@ -100,8 +100,12 @@ export async function PATCH(request: Request) {
   const enabled = Boolean(body.enabled);
   const id = String(body.id || "");
   if (body.kind === "arsenal") {
-    const owned = await prisma.arsenalItem.findFirst({ where: { id, enterpriseId }, select: { id: true } });
+    const owned = await prisma.arsenalItem.findFirst({ where: { id, enterpriseId }, select: { id: true, sourceAssetId: true } });
     if (!owned) return NextResponse.json({ error: "条目不存在或不可访问" }, { status: 404 });
+    if (owned.sourceAssetId) {
+      await prisma.contentSupplyAudit.create({data:{enterpriseId,actorId:identity.userId,arsenalId:owned.id,action:"GENERIC_ADMIN_MUTATION_DENIED"}});
+      return NextResponse.json({error:"来源资产必须通过武器库的人工审核操作处理"},{status:403});
+    }
     return NextResponse.json(await prisma.arsenalItem.update({ where: { id: owned.id }, data: { title: String(body.title), status: enabled ? "published" : "disabled" } }));
   }
   if (body.kind === "phrase") {

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
 
 const EXACT_PUBLIC_PATHS = new Set([
+  "/api/integrations/content-supply/v1/assets", // Dedicated server signature authentication; never session auth.
   "/login",
   "/api/auth/login",
   "/api/auth/logout",
