@@ -8,7 +8,7 @@ import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sa
 import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sales/business-reasoning";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
-import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
+import { availableArsenalWhere, rejectSuppliedSendRecord } from "@/lib/integration/arsenal-access";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
@@ -1959,6 +1959,7 @@ export async function saveBattleRecord(input: {
   assertCustomerFacingContent(finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
   assertCustomerFacingContent(actionTaken, { businessPackId, customerId: input.customerId }, "Action Log customer-facing action copy");
   assertCustomerFacingContent(nextAction, { businessPackId, customerId: input.customerId }, "Action Log next action copy");
+  await rejectSuppliedSendRecord(prisma,input.enterpriseId,businessPackId,input.arsenalIds);
   const analysis = await analyzeCustomer({ enterpriseId: input.enterpriseId, customerId: input.customerId, communication: input.originalCommunication, businessPackId });
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {

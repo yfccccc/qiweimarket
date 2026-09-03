@@ -1140,7 +1140,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                     <div className="advisor-material-meta"><span>{materialCategoryLabel(item.category)}</span><em>{materialFit(item, customer, analysis)}</em></div>
                     <p>{item.description}</p>
                     <small>{analysis.recommendedArsenalReasons?.[item.id] || "这份资料与本轮已识别的关注方向相关；使用前仍需核对客户的具体条件。"}</small>
-                    <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>
+                    {item.sourceAssetId ? <a className="link-action" href={hrefWithCustomer("/wecom-sidebar/arsenal")}>核对来源并人工复制</a> : <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>}
                   </div>
                 </details>
               </article>)}</div> : <p className="empty-hint">{emptyMaterialHint}</p>}
@@ -1236,7 +1236,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <p><b>推荐原因：</b>{item.description}</p>
             <p><b>客户匹配点：</b>{customer.coreNeed} / {customer.obstacle}</p>
             <small>{analysis?.recommendedArsenalReasons?.[item.id] || "这份资料仅作为通用参考；使用前需核对当前客户的明确事实。"}</small>
-            <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "加入本次记录"}</button>
+            {item.sourceAssetId ? <a className="link-action" href={hrefWithCustomer("/wecom-sidebar/arsenal")}>核对来源并人工复制</a> : <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "加入本次记录"}</button>}
           </article>)}</div>
         </section>
 

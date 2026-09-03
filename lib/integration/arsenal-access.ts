@@ -15,6 +15,16 @@ export function assertSameOrigin(request: Request) {
 export function availableArsenalWhere(now = new Date()): Prisma.ArsenalItemWhereInput {
   return {status:"published",OR:[{sourceAssetId:null},{sourceState:"ACTIVE",reviewedAt:{not:null},sourceValidFrom:{lte:now},sourceExpiresAt:{gt:now},businessPack:{enabled:true}}]};
 }
+
+export async function rejectSuppliedSendRecord(db: PrismaClient, enterpriseId:string, businessPackId:string, ids:string[]) {
+  // Check imported identity independently of active status: never silently discard a
+  // withdrawn/draft ID and turn that request into an apparently successful send record.
+  const imported=await db.arsenalItem.findFirst({where:{id:{in:ids},enterpriseId,businessPackId,sourceAssetId:{not:null}},select:{id:true}});
+  if (imported) {
+    await db.contentSupplyAudit.create({data:{enterpriseId,arsenalId:imported.id,action:"GENERIC_SEND_RECORD_DENIED"}});
+    throw new IntakeError("SOURCE_ASSET_REQUIRES_HUMAN_COPY",403);
+  }
+}
 type Identity = { enterpriseId:string; userId:string; role:string };
 export async function listSuppliedArsenal(db: PrismaClient, identity: Identity) {
   const items = await db.arsenalItem.findMany({where:{enterpriseId:identity.enterpriseId,sourceAssetId:{not:null}},include:{businessPack:{select:{enabled:true}}},orderBy:[{sourceAssetId:"asc"},{sourceVersion:"desc"}],take:100});

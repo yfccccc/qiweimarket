@@ -8,7 +8,7 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 const root = path.resolve(__dirname,"..");
 const { validateArsenalEnvelope,sealArsenalEnvelope,canonicalJson,ARSENAL_PATH } = loadTypescriptModule(path.join(root,"lib/integration/arsenal-envelope-v1.ts"));
 const { receiveContentSupply,intakeMappings,boundedJson } = loadTypescriptModule(path.join(root,"lib/integration/content-supply-intake.ts"));
-const { listSuppliedArsenal,suppliedArsenalAction,availableArsenalWhere,assertSameOrigin } = loadTypescriptModule(path.join(root,"lib/integration/arsenal-access.ts"));
+const { listSuppliedArsenal,suppliedArsenalAction,availableArsenalWhere,assertSameOrigin,rejectSuppliedSendRecord } = loadTypescriptModule(path.join(root,"lib/integration/arsenal-access.ts"));
 let db, admin, schema, env;
 const secret = randomBytes(48).toString("base64url"), otherSecret = randomBytes(48).toString("base64url");
 const who = {enterpriseId:"qa-enterprise-a",userId:"qa-admin-a",role:"admin"};
@@ -189,4 +189,15 @@ test("expiry: time-bound recommendation query rejects the version even without a
     assert.equal((await listSuppliedArsenal(db,sales)).items.find(i=>i.id===item.id).envelope,null);
     await assert.rejects(suppliedArsenalAction(db,sales,{id:item.id,action:"PREPARE_COPY",confirmed:true}),code("ASSET_UNAVAILABLE"));
   }finally{await db.businessPack.update({where:{id:"qa-pack-a"},data:{enabled:true}});}
+});
+
+test("generic send history rejects imported draft, approved and withdrawn IDs instead of silently dropping them",async()=>{
+  const p=envelope();await ingest(p);const item=await itemFor(p);
+  await assert.rejects(rejectSuppliedSendRecord(db,who.enterpriseId,"qa-pack-a",[item.id]),code("SOURCE_ASSET_REQUIRES_HUMAN_COPY"));
+  await suppliedArsenalAction(db,who,{id:item.id,action:"REVIEW",confirmed:true});
+  await assert.rejects(rejectSuppliedSendRecord(db,who.enterpriseId,"qa-pack-a",[item.id]),code("SOURCE_ASSET_REQUIRES_HUMAN_COPY"));
+  await ingest(reseal(p,{eventType:"ASSET_WITHDRAWN",withdrawnAt:new Date().toISOString(),deliveryId:randomUUID(),idempotencyKey:randomUUID()}));
+  await assert.rejects(rejectSuppliedSendRecord(db,who.enterpriseId,"qa-pack-a",[item.id]),code("SOURCE_ASSET_REQUIRES_HUMAN_COPY"));
+  assert.equal(await db.contentSupplyAudit.count({where:{arsenalId:item.id,action:"GENERIC_SEND_RECORD_DENIED"}}),3);
+  assert.equal(await db.battleRecord.count(),0);
 });

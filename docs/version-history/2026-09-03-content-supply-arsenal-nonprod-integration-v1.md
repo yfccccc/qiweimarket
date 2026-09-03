@@ -40,6 +40,12 @@ real JavaScript requests to assert the initial disabled state before releasing t
 No test assertion was removed or weakened. Imported cards use neutral source labels,
 not generic heuristic labels that could imply delivery guarantees from a process fact.
 
+Fixed-head review additionally found generic send history could silently drop an
+inactive imported ID and still return success for a manual record. All imported IDs,
+including draft/superseded/withdrawn, now fail with an audit entry before analysis.
+Recommendation cards link to the live authorized copy flow instead of offering the
+generic send-history selector. Permanent database and real HTTP regressions cover this.
+
 ## Verification and evidence
 
 Permanent receiver suite: `scripts/content-supply-regression.test.js`.
