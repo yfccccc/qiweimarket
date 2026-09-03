@@ -19,6 +19,9 @@ model Enterprise {
   actions       ActionOption[]
   businessPacks BusinessPack[]
   projects      Project[]
+  contentDeliveries ContentSupplyDelivery[]
+  contentNonces ContentSupplyNonce[]
+  contentAudits ContentSupplyAudit[]
   createdAt     DateTime       @default(now())
 }
 
@@ -41,6 +44,7 @@ model BusinessPack {
   knowledgeSources KnowledgeSource[]
   arenaRuns        ArenaRun[]
   releases         BusinessPackRelease[] @relation("ReleaseSourceBusinessPack")
+  contentDeliveries ContentSupplyDelivery[]
 
   @@unique([projectId, revision])
   @@unique([id, enterpriseId])
@@ -58,7 +62,10 @@ model User {
   passwordHash String?
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+  contentSupplyAudits ContentSupplyAudit[]
+  reviewedSourceAssets ArsenalItem[] @relation("SourceAssetReviewer")
 
+  @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
 }
 
@@ -116,10 +123,77 @@ model ArsenalItem {
   script         String
   contentJson    String       @default("{}")
   status         String       @default("published")
+  sourceTenantId String?
+  sourceAssetId  String?
+  sourceVersion  Int?
+  sourceChecksum String?
+  sourceIdentity String?
+  sourceEnvelope Json?
+  sourceValidFrom DateTime?
+  sourceExpiresAt DateTime?
+  sourceState String?
+  reviewedBy String?
+  reviewedAt DateTime?
+  contentDeliveries ContentSupplyDelivery[]
+  contentAudits ContentSupplyAudit[]
+  sourceReviewer User? @relation("SourceAssetReviewer", fields: [reviewedBy, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
   businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([businessPackId, enterpriseId])
+  @@unique([id, enterpriseId, businessPackId])
+  @@unique([id, enterpriseId])
+  @@unique([enterpriseId, sourceTenantId, sourceAssetId, sourceVersion])
+}
+
+// Transport history for existing Arsenal items, never a parallel content library.
+model ContentSupplyDelivery {
+  id String @id @default(cuid())
+  enterpriseId String
+  businessPackId String
+  sourceTenantId String
+  sourceAssetId String
+  sourceVersion Int
+  deliveryId String
+  idempotencyKey String
+  eventType String
+  checksum String
+  contentIdentity String
+  arsenalId String?
+  status String
+  receivedAt DateTime @default(now())
+  enterprise Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  businessPack BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  arsenal ArsenalItem? @relation(fields: [arsenalId, enterpriseId, businessPackId], references: [id, enterpriseId, businessPackId], onDelete: Restrict, onUpdate: Restrict)
+  @@unique([sourceTenantId, deliveryId])
+  @@unique([sourceTenantId, idempotencyKey])
+  @@unique([sourceTenantId, sourceAssetId, sourceVersion, eventType])
+  @@index([enterpriseId, businessPackId, sourceAssetId])
+}
+
+model ContentSupplyNonce {
+  id String @id @default(cuid())
+  enterpriseId String
+  sourceTenantId String
+  nonceHash String
+  expiresAt DateTime
+  enterprise Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  @@unique([sourceTenantId, nonceHash])
+  @@index([expiresAt])
+}
+
+model ContentSupplyAudit {
+  id String @id @default(cuid())
+  enterpriseId String?
+  actorId String?
+  arsenalId String?
+  action String
+  operationId String? @unique
+  createdAt DateTime @default(now())
+  enterprise Enterprise? @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  arsenal ArsenalItem? @relation(fields: [arsenalId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  actor User? @relation(fields: [actorId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  @@index([enterpriseId, arsenalId, createdAt])
 }
 
 model SystemPrompt {

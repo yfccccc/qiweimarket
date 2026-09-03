@@ -8,6 +8,7 @@ import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sa
 import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sales/business-reasoning";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
+import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
@@ -153,7 +154,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
     prisma.customer.findMany({ where: { enterpriseId }, orderBy: { name: "asc" } }),
-    prisma.arsenalItem.findMany({ where: options.enterpriseArsenal ? { enterpriseId, status: "published" } : { enterpriseId, businessPackId, status: "published" }, orderBy: { title: "asc" } }),
+    prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, orderBy: { title: "asc" } }),
     prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
   ]);
   return {
@@ -161,7 +162,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
     businessPacks: businessPacks.map(item => ({ id: item.id, name: productionDisplayName(item.name, "基础业务包"), enabled: item.enabled })),
     currentBusinessPack: { id: currentBusinessPack.id, name: productionDisplayName(currentBusinessPack.name, "基础业务包"), enabled: currentBusinessPack.enabled },
     customers: customers.map(toCustomer),
-    arsenal: arsenal.map(item => ({ id: item.id, title: productionDisplayName(item.title, "企业资料"), category: item.category, description: item.description, script: item.script, stage: normalizeStage(item.category) })),
+    arsenal: arsenal.map(item => ({ id: item.id, title: productionDisplayName(item.title, "企业资料"), category: item.category, description: item.description, script: item.script, stage: normalizeStage(item.category), ...(item.sourceAssetId ? { sourceAssetId:item.sourceAssetId } : {}) })),
     records: records.map(item => ({
       id: item.id,
       customerId: item.customerId,
@@ -1870,7 +1871,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   const detectedIntents = signalAnalysis.intents;
   const scenario = identifySalesScenario(input.communication, detectedIntents);
   const [arsenal, phrases] = await Promise.all([
-    prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, status: "published" } }),
+    prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
   const recommendedArsenalIds = rankArsenalForSignals(arsenal, retrievalSignals, scenario, domain);
@@ -1962,7 +1963,8 @@ export async function saveBattleRecord(input: {
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {
     const customer = await tx.customer.findFirstOrThrow({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
-    const allowedArsenal = await tx.arsenalItem.findMany({ where: { id: { in: input.arsenalIds }, enterpriseId: input.enterpriseId, businessPackId }, select: { id: true } });
+    const allowedArsenal = await tx.arsenalItem.findMany({ where: { id: { in: input.arsenalIds }, enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() }, select: { id: true, sourceAssetId:true } });
+    if (allowedArsenal.some(item => item.sourceAssetId)) throw new Error("来源资产只能通过显式人工复制操作记录使用，不能推断已发送");
     const record = await tx.battleRecord.create({ data: {
       customerId: customer.id,
       businessPackId,

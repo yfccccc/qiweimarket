@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AdvisorAnalysis, ArsenalItem, BattleRecord, BattleState, Customer, ReplyMode, SalesIntent } from "@/lib/types";
 import { WeComChannelAdapter } from "@/components/wecom-channel-adapter";
+import { ContentSupplyArsenal } from "@/components/content-supply-arsenal";
 
 const stageLabels: Record<Customer["stage"], string> = {
   new: "初步了解",
@@ -166,7 +167,7 @@ function customerStateLabel(value: string) {
     .replace(/^risk_or_stalled[:：]\s*/, "存在风险 / 推进可能停滞：");
 }
 
-const arsenalScenarios = ["全部", "产品介绍", "客户案例", "价格解释", "品质证明", "交付保障", "异议处理", "成交工具", "活动邀约"] as const;
+const arsenalScenarios = ["全部", "产品介绍", "客户案例", "价格解释", "品质证明", "交付保障", "异议处理", "成交工具", "活动邀约", "来源资产"] as const;
 type ArsenalScenario = typeof arsenalScenarios[number];
 
 function cleanWeaponTitle(title: string) {
@@ -174,6 +175,7 @@ function cleanWeaponTitle(title: string) {
 }
 
 function weaponScenario(item: ArsenalItem): ArsenalScenario {
+  if (item.sourceAssetId) return "来源资产";
   const source = `${item.title} ${item.category} ${item.description} ${item.script}`;
   if (/价格|费用|报价|成本|投入|预算/.test(source)) return "价格解释";
   if (/案例|客户|成功|行业/.test(source)) return "客户案例";
@@ -186,6 +188,7 @@ function weaponScenario(item: ArsenalItem): ArsenalScenario {
 }
 
 function weaponUseCase(item: ArsenalItem) {
+  if (item.sourceAssetId) return "按已批准事实与当前客户问题核对，不扩大能力或效果承诺。";
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return "客户质疑费用或投入时，用来拆清报价依据、范围和隐性工作量。";
   if (scenario === "品质证明") return "客户不确定能力基础时，用来解释人员、设备、方法和体系证据。";
@@ -207,6 +210,7 @@ function arsenalWeaponName(item: ArsenalItem) {
 }
 
 function arsenalProblemKeywords(item: ArsenalItem) {
+  if (item.sourceAssetId) return ["事实核对", "授权范围", "人工确认"];
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return ["价格贵", "费用预算", "报价解释"];
   if (scenario === "品质证明") return ["品质疑虑", "能力证明", "客户不信任"];
@@ -219,6 +223,7 @@ function arsenalProblemKeywords(item: ArsenalItem) {
 }
 
 function arsenalUseMoment(item: ArsenalItem) {
+  if (item.sourceAssetId) return "当前客户的问题与已批准事实匹配，并经人工核对授权时。";
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return "客户觉得价格高、想先知道费用或拿其他方案比价时。";
   if (scenario === "品质证明") return "客户担心能力、质量、认证基础或交付可靠性时。";
@@ -235,6 +240,7 @@ function arsenalProblemSolved(item: ArsenalItem) {
 }
 
 function arsenalHowToUse(item: ArsenalItem) {
+  if (item.sourceAssetId) return "在来源资产区核对原事实、证据和授权，人工确认后复制；不会自动发送。";
   const scenario = weaponScenario(item);
   if (scenario === "成交工具") return "先让客户按清单补齐关键信息，再约定评估或报价节奏。";
   if (scenario === "价格解释") return "不要直接甩文件，先点出客户比较口径，再用资料解释整单成本和范围。";
@@ -374,6 +380,8 @@ type ContextFailure = "invalid_customer" | "invalid_business_pack" | "customer_b
 
 export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean }) {
   const router = useRouter();
+  const [clientReady, setClientReady] = useState(false);
+  useEffect(() => setClientReady(true), []);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const requestedInitialCustomerId = initialCustomerId?.trim() || "";
@@ -785,7 +793,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "选择本次跟进客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{stageLabels[customer.stage]}</span> : null}</div>
         </div>
         {!hideIdentity && customer?.id ? <span className="customer-context-summary">{customer.contact} · {customer.coreNeed}</span> : null}
-        {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
+        {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select disabled={!clientReady} value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
       </header>
     </>;
   }
@@ -810,7 +818,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <p className="eyebrow">客户</p>
         <h1>{hasCustomers ? "选择本次跟进客户" : "暂无客户"}</h1>
         <p>{hasCustomers ? "选择后即可查看客户判断、准备回复并记录下一步动作。" : "添加第一位客户开始工作，或等待客户从企业微信进入。"}</p>
-        {hasCustomers ? <label className="customer-context-switch customer-entry-picker"><span>客户</span><select value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty-state-actions"><a className="primary-action" href="/customers/new">添加第一个客户</a><a className="secondary-action" href="/wecom-sidebar/customer-sandbox">等待企微客户进入</a></div>}
+        {hasCustomers ? <label className="customer-context-switch customer-entry-picker"><span>客户</span><select disabled={!clientReady} value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty-state-actions"><a className="primary-action" href="/customers/new">添加第一个客户</a><a className="secondary-action" href="/wecom-sidebar/customer-sandbox">等待企微客户进入</a></div>}
         <small>系统不会替你猜选客户；客户信息只在当前企业内可见；系统不会自动发送客户消息。</small>
         </section>
       </section>
@@ -948,6 +956,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       {renderCustomerContextNav(false, true)}
 
       <section className="arsenal-focus-main">
+        <ContentSupplyArsenal />
         <section className="work-section arsenal-discovery-section">
           <div className="section-heading"><small>{customer.id ? `当前客户：${customer.name}` : "企业资料库"}</small><h2>{customer.id ? "优先查看与当前客户匹配的资料" : "查找当前企业的有效资料"}</h2></div>
           <input
@@ -1000,10 +1009,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 </div> : null}
                 <div className="weapon-actions">
                   <button className="secondary-action" type="button" onClick={() => setExpandedArsenalId(expanded ? "" : item.id)}>{expanded ? "收起详情" : "查看资料"}</button>
-                  {expanded ? <button className="primary-action" type="button" onClick={() => {
+                  {expanded && !item.sourceAssetId ? <button className="primary-action" type="button" onClick={() => {
                     setSelectedMaterialIds(previous => previous.includes(item.id) ? previous : [...previous, item.id]);
                     setNotice(`已标记“${displayName}”用于客户沟通。这里只做人工使用准备，不会自动发送给客户。`);
                   }}>用于客户沟通</button> : null}
+                  {expanded && item.sourceAssetId ? <p>请在“来源资产 · 审核与复制”中实时核对授权并人工确认。</p> : null}
                 </div>
               </article>;
             })}
@@ -1065,7 +1075,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         <section className="advisor-customer-summary" data-testid="current-customer-pin" data-current-customer-id={customer.id}>
           <div className="advisor-summary-primary">
             <div className="advisor-summary-identity"><small>当前客户</small><strong>{customer.name}</strong><span>{customer.contact}</span></div>
-            <label className="advisor-customer-switch"><span>切换客户</span><select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
+            <label className="advisor-customer-switch"><span>切换客户</span><select disabled={!clientReady} value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
           </div>
           <div className="advisor-summary-secondary">
             <span><small>阶段</small><strong>{stageLabels[customer.stage]}</strong></span>
@@ -1081,7 +1091,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
               <div className="section-heading"><small>客户原话</small><h2>本轮沟通内容</h2></div>
               <div className="advisor-question-block">
                 <div className="advisor-question-label"><span>先确认本轮问题，再生成判断和建议。</span></div>
-                <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
+                <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
                 <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在生成……" : advisorGenerationState === "error" ? "重新生成" : regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成客户判断和推荐回复"}</button></div>
                 <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div>
               </div>
@@ -1169,7 +1179,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     <div className="golden-layout">
       <aside className="golden-sidebar">
         <label>业务包<select value={packId} onChange={event => void selectPack(event.target.value)}>{state.businessPacks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>客户<select value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
+        <label>客户<select disabled={!clientReady} value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
         <nav className="module-nav" aria-label="作战模块">{modules.map(item => <button key={item.id} className={module === item.id ? "active" : ""} onClick={() => setModule(item.id)} type="button">{item.label}</button>)}</nav>
         <section className="safety-card">
           <strong>人工发送边界</strong>
@@ -1189,7 +1199,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <article><small>历史沟通摘要</small><p>{customer.lastCommunication}</p></article>
             <article><small>决策关系</small><p>{customer.stakeholderRead}</p></article>
           </div>
-          <textarea className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
+          <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
           <button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成参谋分析与三档回复"}</button>
         </section>
 

@@ -765,3 +765,10 @@ button:disabled, input:disabled, textarea:disabled, select:disabled { opacity: .
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+/* Existing Arsenal visual language; source identifiers wrap at narrow widths. */
+.supplied-arsenal { display: grid; gap: 1rem; min-width: 0; }
+.supplied-arsenal .weapon-card { min-width: 0; overflow-wrap: anywhere; }
+.supplied-arsenal label { display: flex; align-items: flex-start; gap: .5rem; }
+.supplied-arsenal input[type="checkbox"] { width: auto; flex-shrink: 0; }
+.supplied-body { white-space: pre-wrap; }
+.supplied-checksum { overflow-wrap: anywhere; }

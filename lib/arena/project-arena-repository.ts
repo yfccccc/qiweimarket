@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { buildBusinessBrainSnapshot, hashBusinessBrainSnapshot, hashCanonical } from "@/lib/arena/canonical-snapshot";
 import { resolveProductionBrainContract } from "@/lib/arena/release-contract";
 
@@ -42,7 +43,8 @@ async function buildV1CompatibilitySnapshot(db: ArenaDb, input: { enterpriseId: 
   if (!pack) throw new Error("Approved V1 BusinessPack is unavailable or already assigned to a Project");
   const [arsenal, replyPhrases] = await Promise.all([
     db.arsenalItem.findMany({
-      where: { enterpriseId: input.enterpriseId, businessPackId: pack.id, status: "published" },
+      // Imported assets stay live and revocable; do not freeze them into a BusinessPack snapshot.
+      where: { enterpriseId: input.enterpriseId, businessPackId: pack.id, ...availableArsenalWhere(), sourceAssetId:null },
       orderBy: { id: "asc" }
     }),
     db.replyPhrase.findMany({

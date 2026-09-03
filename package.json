@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",
     "lint": "node scripts/scope-guard.js",
     "test:scope-guard": "node scripts/scope-guard-regression.js",
     "test:rc7-shared-host": "node scripts/rc7-shared-host-gate.js",

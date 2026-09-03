@@ -145,6 +145,16 @@ const RC8_REVIEWED_PROTECTED_FILES = [
   "prisma/schema.prisma"
 ];
 const COMMERCIAL_READINESS_AUTHORIZED_FILES = [
+  // User-authorized non-production content-supply integration. Exact scope, not a wildcard.
+  "app/api/integrations/content-supply/v1/assets/route.ts",
+  "app/api/arsenal/content-supply/route.ts",
+  "components/content-supply-arsenal.tsx",
+  "lib/integration/arsenal-envelope-v1.ts",
+  "lib/integration/content-supply-intake.ts",
+  "lib/integration/arsenal-access.ts",
+  "lib/arena/project-arena-repository.ts",
+  "prisma/migrations/20260903100000_content_supply_arsenal_intake/migration.sql",
+  "proxy.ts",
   // Authorized post-RC8 commercial-readiness hardening: production-mode BusinessPack fixture rejection.
   "lib/arena/businesspack-studio-service.ts",
   // Authorized RC13 container security remediation: exact production Dockerfile only.

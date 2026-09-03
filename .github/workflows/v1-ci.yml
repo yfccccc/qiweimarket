@@ -197,6 +197,10 @@ jobs:
         run: npm run test:rc-multi-tenant-isolation
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify content supply intake security and lifecycle
+        run: npm run test:content-supply
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify pilot multi-user and role boundaries
         run: npm run test:pilot-multi-user
         env:

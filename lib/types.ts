@@ -413,6 +413,7 @@ export type Customer = {
 };
 
 export type ArsenalItem = {
+  sourceAssetId?: string;
   id: string;
   title: string;
   category: string;
