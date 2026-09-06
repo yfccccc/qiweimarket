@@ -4,7 +4,7 @@ import { reasoningArchitectureMode, runV3Shadow } from "@/lib/ai/reasoning-v3-ru
 import { configuredProductionLLMProvider } from "@/lib/ai/configured-production-llm-provider";
 import { ProductionV3ModelProvider } from "@/lib/ai/reasoning-v3-production-provider";
 
-export const V3_SAFE_UNAVAILABLE_MESSAGE = "客户判断暂时无法完成，请稍后再试；当前客户资料和作战记录没有被修改。";
+export const V3_SAFE_UNAVAILABLE_MESSAGE = "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。";
 
 export function configuredProductionV3Provider(): V3ModelProvider | undefined {
   const provider = configuredProductionLLMProvider();

@@ -1,7 +1,7 @@
 import { BattleConsole } from "@/components/battle-console";
 import { resolveBattleContext } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
   const identity = await requireApplicationIdentity();
   const safeContextUnavailable = query?.context === "unavailable";
   const context = await resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: safeContextUnavailable ? undefined : query?.businessPackId, customerId: safeContextUnavailable ? undefined : query?.customerId });
-  if (!safeContextUnavailable && context.failure) redirect(`/?context=unavailable`);
+  if (!safeContextUnavailable && context.failure) notFound();
   const renderedFailure = safeContextUnavailable ? "invalid_business_pack" : context.failure;
   const requestedBusinessPackId = query?.businessPackId?.trim() || "";
   const requestedCustomerId = query?.customerId?.trim() || "";

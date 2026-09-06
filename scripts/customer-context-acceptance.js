@@ -41,30 +41,33 @@ function sourceContracts() {
   const customerRoute = read("app/api/customers/route.ts");
   const wecomRoute = read("app/api/channel/wecom-context/route.ts");
   const loginPage = read("app/login/page.tsx");
+  const wecomAdapter = read("components/wecom-channel-adapter.tsx");
   const schema = read("prisma/schema.prisma");
 
   for (const route of ["advisor", "customer-sandbox", "arsenal", "action-log"]) {
     const source = read(`app/wecom-sidebar/${route}/page.tsx`);
     assert.match(source, /const renderedFailure = safeContextUnavailable \? "invalid_business_pack" : context\.failure/);
     assert.match(source, /contextFailure=\{renderedFailure\}/);
-    assert.match(source, /!safeContextUnavailable && context\.failure.*context=unavailable/);
+    if (route === "arsenal") assert.match(source, /!safeContextUnavailable && context\.failure.*context=unavailable/);
+    else assert.match(source, /!safeContextUnavailable && context\.failure\) notFound\(\)/);
     assert.match(source, /!safeContextUnavailable && !context\.failure && context\.resolvedCustomerId/);
     assert.match(source, /autoSelectSingleCustomer: false/);
     assert.match(source, /autoSelectSingleCustomer=\{false\}/);
   }
   assert.match(read("app/wecom-sidebar/arsenal/page.tsx"), /enterpriseArsenal: true/);
   assert.match(consoleSource, /data-testid=\{hasCustomers \? "customer-selection" : "zero-customer-state"\}/);
-  assert.match(consoleSource, /添加第一个客户/);
-  assert.match(consoleSource, /等待企微客户进入/);
-  assert.match(consoleSource, /系统不会替你猜选客户/);
+  assert.match(wecomAdapter, /手动选择本次要跟进的客户/);
+  assert.match(wecomAdapter, /不会自动识别外部联系人/);
   assert.match(consoleSource, /企业资料库还是空的/);
   assert.match(consoleSource, /next\.businessPackId !== packId/);
   assert.match(read("app/page.tsx"), /contextFailure=\{renderedFailure\}/);
+  assert.match(read("app/page.tsx"), /!safeContextUnavailable && context\.failure\) notFound\(\)/);
   assert.match(customerRoute, /requireApplicationIdentity/);
   assert.match(customerRoute, /resolveOrCreateDefaultBusinessPackId/);
   assert.doesNotMatch(read("app/customers/new/page.tsx"), /businessPackId.*name=|customerId.*name=/);
   assert.match(wecomRoute, /enterpriseId: identity\.enterpriseId, wecomExternalUserId: externalUserId/);
-  assert.doesNotMatch(read("components/wecom-channel-adapter.tsx"), />externalUserId/);
+  assert.doesNotMatch(wecomAdapter, />externalUserId/);
+  assert.match(wecomAdapter, /不会自动识别外部联系人/);
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
   assert.match(adminRoute, /requireAdminIdentity/);
   assert.match(adminPage, /<h2>企业成员<\/h2>/);
@@ -72,8 +75,9 @@ function sourceContracts() {
   assert.match(adminPage, /<h2>资料管理<\/h2>/);
   assert.doesNotMatch(adminPage, /TEST_ONLY=true|example\.invalid|Provider：|Runtime：|试点基础配置/);
   assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/);
-  assert.match(consoleSource, /系统不会自动发送客户消息/);
-  assert.match(consoleSource, /确认人工发送后保存作战记录/);
+  assert.match(wecomAdapter, /不会读取完整聊天/);
+  assert.match(wecomAdapter, /销售人工发送/);
+  assert.match(consoleSource, /本次分析已自动记录。/);
 }
 
 async function main() {

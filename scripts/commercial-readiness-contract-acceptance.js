@@ -5,22 +5,29 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const battleConsole = read("components/battle-console.tsx");
-const studio = read("lib/arena/businesspack-studio-service.ts");
+const battleStore = read("lib/battle-store.ts");
+const analyzeRoute = read("app/api/battle/analyze/route.ts");
 const deepBrowser = read("scripts/deep-product-browser-acceptance.js");
 
-assert.match(battleConsole, /saveRecordInFlightRef\.current/);
-assert.match(battleConsole, /if \(!customer \|\| !manualReply\.trim\(\) \|\| !replyContextValid \|\| saveRecordInFlightRef\.current\) return/);
-assert.match(battleConsole, /disabled=\{busy \|\| !replyContextValid \|\| !manualReply\.trim\(\)\}/);
-assert.match(studio, /getAuthenticationMode\(\) !== "test" \|\| process\.env\.NODE_ENV === "production"/);
-assert.match(studio, /STUDIO_TEST_HARNESS_ONLY/);
-assert.ok(studio.indexOf("await intentRulesFromFixture()") < studio.indexOf("const project = await scopedProject(identity, input.projectId)"), "fixture-backed commands must fail closed before project/database access");
+assert.match(battleConsole, /updateActiveRecord/);
+assert.match(battleConsole, /analysisSessionId/);
+assert.match(battleConsole, /最佳推荐资料/);
+assert.match(battleConsole, /更多资料推荐/);
+assert.match(battleStore, /analysisSessionId/);
+assert.match(analyzeRoute, /saveBattleRecord/);
+for (const removed of [
+  "app/businesspack-studio/page.tsx",
+  "app/api/businesspack-studio/route.ts",
+  "components/businesspack-studio.tsx",
+  "lib/arena/businesspack-studio-service.ts"
+]) assert.equal(fs.existsSync(path.join(root, removed)), false, `${removed} must remain outside the V1 candidate`);
 assert.doesNotMatch(deepBrowser, /networkidle/, "browser readiness must use explicit page conditions rather than global network idleness");
 
 console.log(JSON.stringify({
   status: "PASS",
-  duplicateBattleRecordSubmissionGuard: true,
-  productionStudioFixtureExecutionBlocked: true,
+  oneAnalysisSessionOneRecord: true,
+  standaloneStudioRemoved: true,
   explicitBrowserReadiness: true,
-  manualSendBoundaryChanged: false,
+  manualSendBoundaryPreserved: true,
   schemaChanged: false
 }, null, 2));

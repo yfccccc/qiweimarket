@@ -51,6 +51,43 @@ const INTERNAL_REASONING_PROSE_PATTERNS = [
   /(?:客户意图判断|回复策略说明|策略上应该)/
 ];
 
+const CUSTOMER_REPLY_FORBIDDEN_PATTERNS: Array<[string, RegExp]> = [
+  ["internal confirmation", /内部(?:确认|评审|核对|审查)/i],
+  ["manual review", /人工(?:复核|核实|确认)/i],
+  ["local acceptance", /本地验收/i],
+  ["model wording", /模型/i],
+  ["risk review", /风险审查/i],
+  ["technical field", /技术字段/i],
+  ["HTTP marker", /\bHTTP\b/i],
+  ["internal conclusion instruction", /不要直接下结论|不能自行具体化/i],
+  ["sales operation instruction", /这对销售意味着|指导销售|销售应该|销售判断/i],
+  ["system reasoning", /系统(?:推断|判断|分析)|分析性推断/i],
+  ["technical reasoning marker", /\bNeed\s*=|\bArsenal\b/i],
+  ["internal analysis narration", /这是一条可用于|下一步先做|这里对客户表达的分析|不能视为信息不足|先区分客户明说/i]
+];
+
+const CUSTOMER_REPLY_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/内部确认|内部评审/g, "确认"],
+  [/内部核对|内部审查/g, "核对"],
+  [/人工复核|人工核实|人工确认|人工核对/g, "核实"],
+  [/本地验收|风险审查|技术字段|\bHTTP\b/gi, ""],
+  [/模型/g, "方案"],
+  [/不要直接下结论|不能自行具体化/g, "先确认具体情况"],
+  [/这对销售意味着需要/g, ""],
+  [/指导销售|销售应该/g, ""],
+  [/供人工确认/g, "供您确认"],
+  [/仍需人工核实后再确认/g, "核实后再回复"],
+  [/相关结论仍需人工确认/g, "相关结论核实后再回复"]
+];
+
+const ARSENAL_INTERNAL_SCRIPT_PATTERNS = [
+  /(?:为什么|推荐)(?:该|这份|这个)?资料|推荐依据|客户(?:风险|判断)/,
+  /(?:销售|业务员).{0,10}(?:使用|复制|发送|跟进|判断|说明)/,
+  /(?:适用|使用)(?:场景|时机|说明)|建议用法|内部参考/,
+  /系统(?:字段|说明|分析)|人工(?:复核|核实|确认|审核)/,
+  /不承诺结果|不能直接等同|再判断是否|用来(?:解释|说明|推进)/
+];
+
 const GENERIC_ROLE_ONLY = /^(?:采购|品质|质量|项目|销售|业务|技术|生产|行政|财务|部门)?\s*(?:负责人|联系人|经办人|采购|品质|质量|项目|销售|业务|技术|生产|行政|财务)$/;
 
 function escapeRegExp(value: string) {
@@ -70,7 +107,12 @@ export function internalMetadataLeaks(text: string, context: MetadataContext = {
 }
 
 export function assertCustomerFacingContent(text: string, context: MetadataContext = {}, label = "customer-facing content") {
-  const leaks = internalMetadataLeaks(text, context);
+  const leaks = [
+    ...internalMetadataLeaks(text, context),
+    ...(/reply/i.test(label)
+      ? CUSTOMER_REPLY_FORBIDDEN_PATTERNS.filter(([, pattern]) => pattern.test(String(text || ""))).map(([name]) => name)
+      : [])
+  ];
   if (leaks.length) throw new Error(`Internal metadata boundary violation in ${label}: ${leaks.join(", ")}`);
 }
 
@@ -80,37 +122,145 @@ export function sanitizeVisibleSalesOutput(text: string) {
   return value.replace(/[ \t]{2,}/g, " ").replace(/\s+([，。；：！？])/g, "$1").trim();
 }
 
-export function formatHumanSendDraft(text: string, fallbackAction = "确认本轮事实、相关对象和需要核实的事项") {
-  const raw = String(text || "").trim();
-  const sanitized = sanitizeVisibleSalesOutput(raw);
-  if (!raw) return sanitized;
-  const containsInternalReasoning = INTERNAL_REASONING_PROSE_PATTERNS.some(pattern => pattern.test(raw));
-  if (!internalMetadataLeaks(raw).length && !containsInternalReasoning) return sanitized;
-  const candidateAction = !String(fallbackAction || "").trim() || internalMetadataLeaks(fallbackAction).length
-    ? "确认本轮事实、相关对象和需要核实的事项"
-    : sanitizeVisibleSalesOutput(fallbackAction).replace(/[。；;]+$/g, "");
-  return `目前信息还不足以给出准确结论。建议先${candidateAction}；相关事实和边界确认后，我们再给您明确回复。`;
+const CUSTOMER_TIME_EXPRESSION = /今天|今日|明天(?:上午|下午|晚上)?(?:\d{1,2}(?:点|时)(?:半)?)?(?:前|之前|以内)?|后天(?:上午|下午|晚上)?(?:前|之前)?|(?:本|下)周[一二三四五六日天]?(?:前|之前)?|\d{1,2}月\d{1,2}[日号](?:上午|下午|晚上)?(?:前|之前)?|\d{1,2}(?:个)?小时内|24小时内|下午前|尽快/g;
+
+export function sanitizeCustomerReplyCommitments(text: string, groundingText = "") {
+  let removedUnsupportedTime = false;
+  const grounded = String(groundingText || "");
+  let value = String(text || "").replace(CUSTOMER_TIME_EXPRESSION, expression => {
+    if (grounded.includes(expression)) return expression;
+    removedUnsupportedTime = true;
+    return /今天|今日/.test(expression) ? "" : "核对清楚后";
+  });
+  if (removedUnsupportedTime) {
+    value = value
+      .replace(/核对清楚后(?:前)?给您明确的原因判断、处理方案和后续预防办法/g, "核对清楚后再和您确认原因判断及下一步处理建议")
+      .replace(/核对清楚后(?:前)?(?:给|向)您明确(?:的)?(?:答复|回复|结果)/g, "核对清楚后再给您反馈")
+      .replace(/核对清楚后核对清楚后/g, "核对清楚后")
+      .replace(/我\s+(?=先|会|把|整理|核对|确认)/g, "我")
+      .replace(/，\s*，/g, "，")
+      .replace(/；\s*；/g, "；");
+  }
+  value = value
+    .replace(/(?:给|向)您第一版原因判断和处理方案/g, "再和您确认原因判断及下一步处理建议")
+    .replace(/直到问题有清楚结论/g, "并根据核对结果继续确认后续安排")
+    .replace(/收到后我会逐项整理，并给出清晰的处理方案和下一步安排/g, "收到后我会逐项核对，再和您确认可执行的处理建议和下一步安排");
+  return sanitizeVisibleSalesOutput(value);
 }
 
-export function sanitizeAdvisorVisibleOutput(analysis: AdvisorAnalysis): AdvisorAnalysis {
-  const sanitize = (value: string) => sanitizeVisibleSalesOutput(value);
-  const sanitizedAction = sanitize(analysis.recommendedAction);
+export function formatHumanSendDraft(text: string, fallbackAction = "确认本轮事实、相关对象和需要核实的事项", groundingText = "") {
+  const raw = String(text || "").trim();
+  let sanitized = sanitizeVisibleSalesOutput(raw);
+  for (const [pattern, replacement] of CUSTOMER_REPLY_REPLACEMENTS) sanitized = sanitized.replace(pattern, replacement);
+  sanitized = sanitizeCustomerReplyCommitments(sanitized, groundingText);
+  if (!raw) return sanitized;
+  const containsInternalReasoning = INTERNAL_REASONING_PROSE_PATTERNS.some(pattern => pattern.test(raw));
+  const containsForbiddenLanguage = CUSTOMER_REPLY_FORBIDDEN_PATTERNS.some(([, pattern]) => pattern.test(sanitized));
+  if (!internalMetadataLeaks(raw).length && !containsInternalReasoning && !containsForbiddenLanguage) return sanitized;
+  const fallback = "我理解您的关注。为了给您准确答复，我会先把相关对象、条件和需要核实的事项确认清楚，核对清楚后再给您反馈。";
+  return sanitizeCustomerReplyCommitments(CUSTOMER_REPLY_REPLACEMENTS.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), fallback), groundingText);
+}
+
+export function isCustomerSendableScript(text: string) {
+  const value = String(text || "").replace(/\s+/g, " ").trim();
+  if (value.length < 12 || !/[您你]/.test(value)) return false;
+  if (internalMetadataLeaks(value).length) return false;
+  if (CUSTOMER_REPLY_FORBIDDEN_PATTERNS.some(([, pattern]) => pattern.test(value))) return false;
+  return !ARSENAL_INTERNAL_SCRIPT_PATTERNS.some(pattern => pattern.test(value));
+}
+
+function replySentences(value: string) {
+  return value.match(/[^。！？!?]+[。！？!?]?/g)?.map(item => item.trim()).filter(Boolean) ?? [];
+}
+
+function limitReply(value: string, maximum: number) {
+  const normalized = value.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maximum) return normalized;
+  const fitted: string[] = [];
+  for (const sentence of replySentences(normalized)) {
+    if (`${fitted.join("")}${sentence}`.length > maximum) break;
+    fitted.push(sentence);
+  }
+  if (fitted.length) return fitted.join("");
+  return `${normalized.slice(0, Math.max(1, maximum - 1)).replace(/[，、；：\s]+$/g, "")}。`;
+}
+
+function extendReply(value: string, minimum: number, maximum: number, additions: string[]) {
+  let result = value;
+  for (const addition of additions) {
+    if (result.length >= minimum) break;
+    if (!result.includes(addition) && result.length + addition.length <= maximum) result += addition;
+  }
+  return limitReply(result, maximum);
+}
+
+function customerReplySet(source: Record<string, unknown>, fallbackAction: string, groundingText: string) {
+  const rawShort = formatHumanSendDraft(stringValue(source.short), fallbackAction, groundingText);
+  const rawStandard = formatHumanSendDraft(stringValue(source.standard), fallbackAction, groundingText);
+  const rawDetailed = formatHumanSendDraft(stringValue(source.detailed), fallbackAction, groundingText);
+  const short = extendReply(limitReply(rawShort, 70), 40, 70, ["方便告诉我您现在最希望优先确认的是哪一个方面吗？"]);
+  const standard = extendReply(limitReply(rawStandard, 160), 90, 160, [
+    "方便的话，请把相关对象、条件和已有资料发我；我会逐项核对，核对清楚后再给您反馈并确认下一步。"
+  ]);
+  let detailed = extendReply(limitReply(rawDetailed, 320), 180, 320, [
+    "为了让后续答复更准确，麻烦您补充相关对象、当前情况、期望结果和时间要求；收到后我会逐项整理，并给出清晰的处理方案和下一步安排。",
+    "如果有现成的规格、数量、照片、报价或时间节点，也可以一起发来，便于我们一次把关键问题核对清楚。",
+    "信息确认后，我会把回应依据、可执行方案和预计时间一起说明，避免您反复补充。"
+  ]);
+  if (detailed === standard) detailed = extendReply(detailed, 180, 320, ["我也会把必要依据和可执行方案一并说明，方便您完整判断。"]);
+  return { short, standard, detailed };
+}
+
+export function formatSalesNextAction(text: string) {
+  let core = sanitizeVisibleSalesOutput(text)
+    .replace(/人工(?:核对|复核|确认|核实)(?:后处理)?/g, "核对")
+    .replace(/内部(?:确认|评审|核对|审查)/g, "确认")
+    .replace(/^(?:下一步|建议)[：:\s]*/g, "")
+    .replace(/[。；;]+$/g, "")
+    .trim();
+  if (!core || /^(?:确认具体事项|结合实际情况|进一步沟通|持续跟进)$/.test(core)) {
+    core = "梳理客户本轮提出的对象、条件和期望时间";
+  }
+  core = core.replace(/^等待客户/, "联系客户确认并请其");
+  return `${core}。`;
+}
+
+function recordValue(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function stringValue(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+export function sanitizeAdvisorVisibleOutput(analysis: unknown): AdvisorAnalysis {
+  const source = recordValue(analysis);
+  const replies = recordValue(source.replies);
+  const sanitize = (value: unknown) => sanitizeVisibleSalesOutput(stringValue(value));
+  const sanitizedAction = formatSalesNextAction(sanitize(source.recommendedAction));
+  const formattedReplies = customerReplySet(replies, sanitizedAction, stringValue(source.summary));
+  const risks = Array.isArray(source.risks) ? source.risks.filter((value): value is string => typeof value === "string") : [];
+  const recommendedArsenalIds = Array.isArray(source.recommendedArsenalIds)
+    ? source.recommendedArsenalIds.filter((value): value is string => typeof value === "string")
+    : [];
+  const recommendedArsenalReasons = Object.entries(recordValue(source.recommendedArsenalReasons))
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string");
   return {
-    ...analysis,
-    realNeed: sanitize(analysis.realNeed),
-    relationshipRead: sanitize(analysis.relationshipRead),
-    possibility: sanitize(analysis.possibility),
-    strategy: sanitize(analysis.strategy),
+    ...source,
+    summary: stringValue(source.summary),
+    customerState: stringValue(source.customerState),
+    realNeed: sanitize(source.realNeed),
+    relationshipRead: sanitize(source.relationshipRead),
+    cooperationStage: stringValue(source.cooperationStage),
+    possibility: sanitize(source.possibility),
+    strategy: sanitize(source.strategy),
     recommendedAction: sanitizedAction,
-    recommendedReply: formatHumanSendDraft(analysis.recommendedReply, sanitizedAction),
-    replies: {
-      short: formatHumanSendDraft(analysis.replies.short, sanitizedAction),
-      standard: formatHumanSendDraft(analysis.replies.standard, sanitizedAction),
-      detailed: formatHumanSendDraft(analysis.replies.detailed, sanitizedAction)
-    },
-    risks: analysis.risks.map(sanitize),
-    recommendedArsenalReasons: Object.fromEntries(Object.entries(analysis.recommendedArsenalReasons || {}).map(([id, value]) => [id, sanitize(value)]))
-  };
+    recommendedReply: formattedReplies.standard,
+    replies: formattedReplies,
+    risks: risks.map(sanitize),
+    recommendedArsenalIds,
+    recommendedArsenalReasons: Object.fromEntries(recommendedArsenalReasons.map(([id, value]) => [id, sanitize(value)]))
+  } as AdvisorAnalysis;
 }
 
 export function safeCustomerSalutation(customer: Pick<Customer, "contact" | "id">) {

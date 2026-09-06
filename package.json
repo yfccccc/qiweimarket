@@ -86,11 +86,7 @@
     "check:v3-provider-health": "node scripts/v3-provider-health-check.js",
     "run:v3-production-validation": "node scripts/v3-production-runtime-execution.js",
     "test:reasoning-v3-shadow-evidence": "node scripts/reasoning-v3-shadow-evidence.js",
-    "test:reasoning-v3-anti-overfitting": "node scripts/reasoning-v3-anti-overfitting.js",
-    "test:project-arena-snapshot": "node scripts/project-arena-snapshot-acceptance.js",
-    "test:project-arena-sequence1": "node scripts/project-arena-sequence1-acceptance.js",
-    "test:project-arena-sequence2": "node scripts/project-arena-sequence2-acceptance.js",
-    "test:project-arena-sequence3": "node scripts/project-arena-sequence3-acceptance.js"
+    "test:reasoning-v3-anti-overfitting": "node scripts/reasoning-v3-anti-overfitting.js"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

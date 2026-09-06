@@ -24,8 +24,8 @@ const advisorGenerationMessages: Record<AdvisorGenerationState, string> = {
   idle: "当前内容尚未生成。点击生成后，系统才会开始分析。",
   dirty: "新内容尚未生成。请点击“生成客户判断和推荐回复”。",
   loading: "正在核对客户信息并生成回复，请勿重复提交……",
-  success: "客户判断已完成，并生成了回复和推荐资料。",
-  error: "生成失败，请重试。当前客户数据和作战记录未被修改。"
+  success: "建议回复已生成。本次分析已自动记录。",
+  error: "生成失败，请重试。当前客户数据和跟进记录未被修改。"
 };
 
 function SidebarWorkbenchHeader({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
@@ -249,8 +249,44 @@ function arsenalHowToUse(item: ArsenalItem) {
   return "先说明这是一份通用资料，再结合客户已确认的问题选择对应内容；不要把素材案例改写成当前客户事实。";
 }
 
-function recordSummary(record: BattleRecord) {
-  return record.finalReply.replace(/\s+/g, " ").slice(0, 96);
+function compactSummary(value: string | null | undefined, length = 88) {
+  const normalized = value?.replace(/\s+/g, " ").trim() ?? "";
+  return normalized.length > length ? `${normalized.slice(0, length)}…` : normalized;
+}
+
+function customerIssueForMaterial(communication: string) {
+  const source = compactSummary(communication, 180);
+  if (/色差|颜色|开裂|质量|品质|批次|稳定/.test(source)) return "您提到产品出现色差、开裂或批次稳定性方面的问题";
+  if (/交期|周期|交付|排期|排产|急单|物流/.test(source)) return "您提到交期和排期安排，希望确认可执行的交付节点";
+  if (/价格|费用|成本|报价|预算|自备料|供料/.test(source)) return "您提到报价和供料方式，希望把费用范围与整单成本比较清楚";
+  if (/考虑|观望|再看看|比较|评估|商量|决定|决策/.test(source)) return "您目前还在比较和评估，希望先把合作条件与判断依据看清楚";
+  return "您刚才提到的问题";
+}
+
+function materialCustomerCopy(item: ArsenalItem, communication: string) {
+  if (item.recommendedScript.trim()) return item.recommendedScript.trim();
+  const description = compactSummary(item.description, 160).replace(/[。；;，,\s]+$/, "");
+  if (!description) return "";
+  const resourceEntry = item.url ? `资料入口：${item.url}。` : "";
+  return `您好，${customerIssueForMaterial(communication)}。为了方便您核对，我把《${cleanWeaponTitle(item.title)}》的要点整理给您：${description}。${resourceEntry}您可以先看一下；看完后把最需要确认的部分告诉我，我再结合您的实际情况逐项核对。`;
+}
+
+function salesDoNotSay(analysis: AdvisorAnalysis) {
+  const source = `${analysis.realNeed} ${analysis.possibility} ${analysis.strategy} ${analysis.risks.join(" ")}`;
+  if (/色差|开裂|质量|品质|稳定/.test(source)) return "不要说“以后绝对不会再出问题”。";
+  if (/价格|报价|费用|成本/.test(source)) return "不要只说“我们的价格就是这样”。";
+  if (/交期|排期|时间|进度/.test(source)) return "不要在核对排期前承诺具体日期。";
+  if (/合伙人|决策|商量|考虑/.test(source)) return "不要催客户马上做决定。";
+  return "不要替客户下结论，也不要承诺尚未确认的结果。";
+}
+
+function recordReplyStatus(record: BattleRecord) {
+  const copiedReply = record.actionTaken.includes("已复制回复");
+  const copiedMaterial = record.actionTaken.includes("已复制资料") && record.arsenalIds.length > 0;
+  if (copiedReply && copiedMaterial) return "回复和资料已备好";
+  if (copiedReply) return "回复已备好";
+  if (copiedMaterial) return "资料已备好";
+  return "待人工处理";
 }
 
 function customerStageDecision(customer: Customer) {
@@ -302,27 +338,81 @@ function customerPrimaryConcern(customer: Customer) {
   return customer.coreNeed || "暂无已确认信息。";
 }
 
-function recommendedCustomerWeapons(customer: Customer, arsenal: ArsenalItem[]) {
-  const source = `${customer.coreNeed} ${customer.obstacle} ${customer.risk} ${customer.nextAction}`;
+function recommendedCustomerWeapons(customer: Customer, arsenal: ArsenalItem[], limit = 2, analysis?: AdvisorAnalysis | null, communication = "") {
+  const source = [
+    communication,
+    customer.coreNeed,
+    customer.obstacle,
+    customer.risk,
+    customer.nextAction,
+    customer.lastCommunication,
+    analysis?.realNeed,
+    analysis?.possibility,
+    analysis?.strategy,
+    analysis?.risks.join(" ")
+  ].filter(Boolean).join(" ");
   if (!source.trim()) return [];
+  const customerContext = `${customer.name} ${source}`;
+  const domains = [/CNAS|CMA|实验室|认可|评审|方法验证|设备校准/i, /整木|家居|木材|自备料|供料|色差|柜门/];
+  const needs = [
+    /价格|费用|成本|报价|预算|自备料|供料/,
+    /交期|周期|交付|排期|排产|急单|物流/,
+    /质量|品质|色差|颜色|开裂|批次|样品|样板|复核/,
+    /采购|合作|合伙人|决策|商量|方案|评估/,
+    /案例|客户实例/,
+    /申请|认可|评审|校准/
+  ];
+  const occurredQualityIssue = /(?:出现|发生|已经|已有|连续|多个|几个|影响|问题)/.test(communication)
+    && /(?:质量|品质|色差|开裂|批次|稳定性)/.test(communication);
+  const repeatedBatchConcern = /(?:连续|多个|几个|后续).*?批次|批次.*?(?:色差|开裂|一致性|稳定性)|(?:色差|开裂).*?(?:交付|稳定性)/.test(communication);
+  const sampleOrFirstOrderIntent = /样品|打样|首单|首批订单|首次合作|第一次合作|下单前/.test(communication);
   const ranked = arsenal
-    .map(item => {
+    .filter(item => {
       const text = `${item.title} ${item.category} ${item.description} ${item.script}`;
-      let score = item.stage === customer.stage ? 2 : 0;
-      ["价格", "费用", "成本", "报价", "周期", "交付", "质量", "品质", "案例", "信任", "风险", "异议", "清单", "评估"].forEach(keyword => {
-        if (source.includes(keyword) && text.includes(keyword)) score += 2;
-      });
-      if (weaponScenario(item) === "成交工具" && customer.stage === "deep_following") score += 1;
-      if (weaponScenario(item) === "异议处理" && customer.stage === "risk_or_stalled") score += 2;
-      return { item, score };
+      if (domains.some(domain => domain.test(text) && !domain.test(customerContext))) return false;
+      if (!materialCustomerCopy(item, communication)) return false;
+      const addressee = item.recommendedScript.match(/^\s*([\u4e00-\u9fff]{1,3}(?:经理|总|老师|主任|先生|女士))[，,：:]/)?.[1];
+      return !addressee || customer.contact.includes(addressee);
     })
-    .sort((left, right) => right.score - left.score);
-  return ranked.filter(entry => entry.score > 0).slice(0, 2).map(entry => entry.item);
+    .map((item, index) => {
+      // Match the material itself; generic copy and stage alone do not establish relevance.
+      const text = `${item.title} ${item.description}`;
+      const relevance = needs.filter(need => need.test(source) && need.test(text)).length;
+      const exactMatches = [/自备料/, /供料/, /整单成本/, /报价/, /色差/, /开裂/, /批次/, /样品/, /交期/, /排期/, /交付/, /合作/, /决策/]
+        .filter(term => term.test(source) && term.test(text)).length;
+      // The customer's current words carry the most weight; saved context and analysis may refine a tie but must not displace this turn's topic.
+      const currentRelevance = needs.filter(need => need.test(communication) && need.test(text)).length;
+      const currentExactMatches = [/自备料/, /供料/, /整单成本/, /报价/, /色差/, /开裂/, /批次/, /样品/, /交期/, /排期/, /交付/, /合作/, /决策/]
+        .filter(term => term.test(communication) && term.test(text)).length;
+      const batchQualityMaterial = /批次.*?(?:品质|质量|色差|一致性|控制)|(?:品质|质量|色差).*?批次|留样|样板确认/.test(text);
+      const sampleOrFirstOrderMaterial = /样品|打样|首单|首批订单|首次合作|下单前/.test(text);
+      const qualityStageFit = occurredQualityIssue && repeatedBatchConcern && batchQualityMaterial ? 90 : 0;
+      const sampleStageFit = sampleOrFirstOrderIntent && sampleOrFirstOrderMaterial ? 90 : 0;
+      const prematureSamplePenalty = occurredQualityIssue && repeatedBatchConcern && !sampleOrFirstOrderIntent && sampleOrFirstOrderMaterial ? 25 : 0;
+      const analysisPriority = analysis?.recommendedArsenalIds.indexOf(item.id) ?? -1;
+      const score = relevance
+        ? currentRelevance * 30 + currentExactMatches * 8 + relevance * 10 + exactMatches * 3
+          + qualityStageFit + sampleStageFit - prematureSamplePenalty + (item.stage === customer.stage ? 1 : 0)
+        : 0;
+      return { item, score, analysisPriority, index };
+    })
+    .sort((left, right) => right.score - left.score
+      || (left.analysisPriority < 0 ? Number.MAX_SAFE_INTEGER : left.analysisPriority) - (right.analysisPriority < 0 ? Number.MAX_SAFE_INTEGER : right.analysisPriority)
+      || left.index - right.index);
+  return ranked.filter(entry => entry.score > 0).slice(0, limit).map(entry => entry.item);
+}
+
+function actionLogItemSummary(record: BattleRecord) {
+  return compactSummary(record.analysis?.strategy || record.analysis?.realNeed, 120) || "本次跟进事项已记录，具体处理依据请查看详情。";
+}
+
+function actionLogCustomerConcern(record: BattleRecord, customer: Customer) {
+  return compactSummary(record.analysis?.realNeed || customer.coreNeed, 120) || "尚未从现有信息确定。";
 }
 
 function customerNextActions(customer: Customer, weapons: ArsenalItem[]) {
   const hasGroundedContext = Boolean(`${customer.coreNeed} ${customer.obstacle} ${customer.risk} ${customer.nextAction} ${customer.lastCommunication}`.trim());
-  if (!hasGroundedContext) return ["先回到参谋部，基于客户本轮原话生成判断；人工确认后再确定下一步。"];
+  if (!hasGroundedContext) return ["先回到智能回复，基于客户本轮原话生成判断；人工确认后再确定下一步。"];
   const actions = [customer.nextAction];
   if (weapons[0]) actions.push(`配合「${cleanWeaponTitle(weapons[0].title)}」解释：${weaponUseCase(weapons[0])}`);
   if (customer.stage === "new") actions.push("追问客户当前最急的产品、数量、交付时间和决策人。");
@@ -339,6 +429,7 @@ function formatSandboxDate(value: string) {
 }
 
 function actionLogMaterials(record: BattleRecord, arsenal: ArsenalItem[]) {
+  if (!record.actionTaken.includes("已复制资料")) return [];
   return record.arsenalIds
     .map(id => arsenal.find(item => item.id === id))
     .filter((item): item is ArsenalItem => Boolean(item));
@@ -346,7 +437,11 @@ function actionLogMaterials(record: BattleRecord, arsenal: ArsenalItem[]) {
 
 function actionLogDoneAction(record: BattleRecord, arsenal: ArsenalItem[]) {
   const materials = actionLogMaterials(record, arsenal).map(item => cleanWeaponTitle(item.title));
-  if (materials.length) return `已记录使用资料：${materials.join("、")}`;
+  const copiedReply = record.actionTaken.includes("已复制回复");
+  if (copiedReply && materials.length) return `已复制回复和资料“${materials.join("、")}”；系统未发送消息。`;
+  if (copiedReply) return "已复制回复；系统未发送消息。";
+  if (materials.length) return `已复制资料“${materials.join("、")}”；系统未发送消息。`;
+  if (record.actionTaken.startsWith("已生成建议")) return "已完成分析并生成建议；尚未复制或发送。";
   return record.actionTaken || "已完成人工确认的客户沟通动作";
 }
 
@@ -370,13 +465,24 @@ function actionLogTodos(customer: Customer, records: BattleRecord[]) {
 
 function actionLogResumePoint(customer: Customer, records: BattleRecord[], arsenal: ArsenalItem[]) {
   const latest = records[0];
-  if (!latest) return `还没有作战记录。先从「${customer.coreNeed}」切入，确认客户真实需求和下一步动作。`;
+  if (!latest) return `还没有跟进记录。先从「${customer.coreNeed}」切入，确认客户真实需求和下一步动作。`;
   const materials = actionLogMaterials(latest, arsenal).map(item => cleanWeaponTitle(item.title));
   const materialText = materials.length ? `上次已关联「${materials.join("、")}」。` : "";
   return `${customer.obstacle} ${materialText}下一步从「${latest.nextAction || customer.nextAction}」继续。`;
 }
 
 type ContextFailure = "invalid_customer" | "invalid_business_pack" | "customer_business_pack_mismatch" | null;
+type SandboxDraft = { facts: string; needs: string; risk: string; commitments: string };
+type SandboxSaveState = "idle" | "saving" | "saved" | "error";
+
+function sandboxDraftFor(customer: Customer | undefined): SandboxDraft {
+  return {
+    facts: customer?.lastCommunication ?? "",
+    needs: customer?.coreNeed ?? "",
+    risk: customer?.risk ?? "",
+    commitments: customer?.nextAction ?? ""
+  };
+}
 
 export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean }) {
   const router = useRouter();
@@ -392,7 +498,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     : autoSelectSingleCustomer && initialState.customers.length === 1
       ? initialState.customers[0]
       : undefined;
-  const explicitInvalidCustomer = Boolean(contextFailure || (requestedInitialCustomerId && !initialCustomer));
+  const explicitInvalidCustomer = Boolean((contextFailure && contextFailure !== "invalid_business_pack") || (requestedInitialCustomerId && !initialCustomer));
   const [state, setState] = useState(initialState);
   const [packId, setPackId] = useState(initialState.currentBusinessPack.id);
   const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
@@ -405,9 +511,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [manualReply, setManualReply] = useState("");
   const [replyDirty, setReplyDirty] = useState(false);
   const [regenerateConfirmed, setRegenerateConfirmed] = useState(false);
-  const [selectedMaterialIds, setSelectedMaterialIds] = useState<string[]>([]);
-  const [followUpAt, setFollowUpAt] = useState(initialCustomer?.nextFollowUpAt?.slice(0, 10) ?? "");
-  const [followUpStatus, setFollowUpStatus] = useState("待记录");
+  const [activeRecordId, setActiveRecordId] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -415,7 +519,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [arsenalQuery, setArsenalQuery] = useState("");
   const [arsenalScenario, setArsenalScenario] = useState<ArsenalScenario>("全部");
   const [expandedArsenalId, setExpandedArsenalId] = useState("");
-  const followUpInputRef = useRef<HTMLInputElement>(null);
+  const [expandedRecordId, setExpandedRecordId] = useState("");
+  const [entryCustomerId, setEntryCustomerId] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [sandboxDraft, setSandboxDraft] = useState<SandboxDraft>(() => sandboxDraftFor(initialCustomer));
+  const [sandboxEditing, setSandboxEditing] = useState(false);
+  const [sandboxSaveState, setSandboxSaveState] = useState<SandboxSaveState>("idle");
+  const [sandboxSaveMessage, setSandboxSaveMessage] = useState("");
   const activeCustomerIdRef = useRef(initialCustomer?.id ?? "");
   const activeBusinessPackIdRef = useRef(initialState.currentBusinessPack.id);
   const activeMessageFingerprintRef = useRef(fingerprintReplyMessage(initialCustomer?.lastCommunication ?? ""));
@@ -423,6 +533,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const customerContextVersionRef = useRef(0);
   const analysisRequestSequenceRef = useRef(0);
   const packRequestSequenceRef = useRef(0);
+  const sandboxSaveInFlightRef = useRef(false);
+  const analysisSessionIdRef = useRef("");
+  const recordUpdateQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveRecordInFlightRef = useRef(false);
 
   const customer = explicitInvalidCustomer || missingCustomerContext
@@ -446,21 +559,22 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
   const recommendedMaterials = useMemo(() => {
     const ids = analysis?.recommendedArsenalIds ?? [];
-    const rank = (id: string) => {
-      const index = ids.indexOf(id);
-      return index < 0 ? Number.MAX_SAFE_INTEGER : index;
-    };
-    return state.arsenal.filter(item => ids.includes(item.id)).sort((left, right) => rank(left.id) - rank(right.id)).slice(0, 8);
-  }, [analysis, state.arsenal]);
+    return customer && analysis
+      ? recommendedCustomerWeapons(
+          customer,
+          ids.map(id => state.arsenal.find(item => item.id === id)).filter((item): item is ArsenalItem => Boolean(item && !item.sourceAssetId)),
+          ids.length,
+          analysis,
+          communication
+        )
+      : [];
+  }, [analysis, communication, customer, state.arsenal]);
+  const bestRecommendedMaterial = recommendedMaterials[0];
+  const moreRecommendedMaterials = recommendedMaterials.slice(1);
   const arsenalWeapons = useMemo(() => {
     const query = arsenalQuery.trim().toLowerCase();
-    const customerRank = customer?.id ? recommendedCustomerWeapons(customer, state.arsenal).map(item => item.id) : [];
-    return [...state.arsenal]
-      .sort((left, right) => {
-        const leftRank = customerRank.indexOf(left.id);
-        const rightRank = customerRank.indexOf(right.id);
-        return (leftRank < 0 ? Number.MAX_SAFE_INTEGER : leftRank) - (rightRank < 0 ? Number.MAX_SAFE_INTEGER : rightRank);
-      })
+    const candidates = customer?.id ? recommendedCustomerWeapons(customer, state.arsenal, state.arsenal.length) : state.arsenal;
+    return candidates
       .map(item => ({
         item,
         scenario: weaponScenario(item),
@@ -484,6 +598,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const sandboxDeal = useMemo(() => customer ? customerDealPossibility(customer, customerRecords) : null, [customer, customerRecords]);
   const sandboxIntent = useMemo(() => customer ? customerIntentLevel(customer, customerRecords) : "待判断", [customer, customerRecords]);
   const latestRecord = customerRecords[0];
+  const latestSalesJudgment = latestRecord?.analysis;
   const actionLogTodoItems = useMemo(() => customer ? actionLogTodos(customer, customerRecords) : [], [customer, customerRecords]);
   const actionLogResume = useMemo(() => customer ? actionLogResumePoint(customer, customerRecords, state.arsenal) : "", [customer, customerRecords, state.arsenal]);
   const replyContextValid = Boolean(
@@ -498,7 +613,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   function hrefWithCustomer(targetPath: string, nextCustomerId = customer?.id || customerId, nextBusinessPackId = packId) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("businessPackId", nextBusinessPackId);
-    if (nextCustomerId) params.set("customerId", nextCustomerId);
+    if (nextCustomerId) {
+      params.set("customerId", nextCustomerId);
+      if (params.get("context") !== "manual") params.delete("context");
+    }
     else params.delete("customerId");
     const query = params.toString();
     return query ? `${targetPath}?${query}` : targetPath;
@@ -508,6 +626,14 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     if (!nextCustomerId) return;
     if (searchParams.get("customerId") === nextCustomerId && searchParams.get("businessPackId") === nextBusinessPackId) return;
     router.replace(hrefWithCustomer(pathname, nextCustomerId, nextBusinessPackId), { scroll: false });
+  }
+
+  function enterCustomerManually(nextCustomerId: string) {
+    const nextCustomer = state.customers.find(item => item.id === nextCustomerId);
+    if (!nextCustomer) return;
+    const target = new URL(hrefWithCustomer(pathname, nextCustomer.id, nextCustomer.businessPackId), window.location.origin);
+    target.searchParams.set("context", "manual");
+    window.location.assign(`${target.pathname}${target.search}`);
   }
 
   function resetForCustomer(next: Customer) {
@@ -523,15 +649,75 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setReplyDrafts({});
     setActiveReplyContextBase("");
     setManualReply("");
+    setActiveRecordId("");
+    analysisSessionIdRef.current = "";
     setReplyDirty(false);
     setRegenerateConfirmed(false);
-    setSelectedMaterialIds([]);
-    setFollowUpAt(next.nextFollowUpAt?.slice(0, 10) ?? "");
-    setFollowUpStatus("待记录");
     setNotice("");
     setError("");
     setBusy(false);
     setAdvisorGenerationState("idle");
+    setSandboxDraft(sandboxDraftFor(next));
+    setSandboxEditing(false);
+    setSandboxSaveState("idle");
+    setSandboxSaveMessage("");
+  }
+
+  function updateSandboxDraft(field: keyof SandboxDraft, value: string) {
+    setSandboxDraft(previous => ({ ...previous, [field]: value }));
+    setSandboxSaveState("idle");
+    setSandboxSaveMessage("");
+  }
+
+  async function saveCustomerSandbox() {
+    if (!customer?.id || sandboxSaveInFlightRef.current) return;
+    const requestCustomerId = customer.id;
+    const requestContextVersion = customerContextVersionRef.current;
+    sandboxSaveInFlightRef.current = true;
+    setSandboxSaveState("saving");
+    setSandboxSaveMessage("");
+    try {
+      const response = await fetch(`/api/customers/${encodeURIComponent(requestCustomerId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sandboxDraft)
+      });
+      const payload = await response.json().catch(() => null) as { customer?: Pick<Customer, "id" | "businessPackId" | "lastCommunication" | "coreNeed" | "risk" | "nextAction">; error?: string } | null;
+      if (!response.ok || !payload?.customer) throw new Error(payload?.error || "客户情况保存失败");
+      if (activeCustomerIdRef.current !== requestCustomerId || customerContextVersionRef.current !== requestContextVersion) return;
+      const saved = payload.customer;
+      setState(previous => ({
+        ...previous,
+        customers: previous.customers.map(item => item.id === requestCustomerId ? {
+          ...item,
+          lastCommunication: saved.lastCommunication,
+          coreNeed: saved.coreNeed,
+          risk: saved.risk,
+          nextAction: saved.nextAction
+        } : item)
+      }));
+      setSandboxDraft(sandboxDraftFor({ ...customer, ...saved }));
+      setCommunication(saved.lastCommunication);
+      activeMessageFingerprintRef.current = fingerprintReplyMessage(saved.lastCommunication);
+      activeReplyContextBaseRef.current = "";
+      analysisRequestSequenceRef.current += 1;
+      setAnalysis(null);
+      setReplyDrafts({});
+      setActiveReplyContextBase("");
+      setManualReply("");
+      setActiveRecordId("");
+      analysisSessionIdRef.current = "";
+      setSandboxEditing(false);
+      setSandboxSaveState("saved");
+      setSandboxSaveMessage("客户情况已保存。刷新或重新进入该客户后仍会保留。");
+    } catch (reason) {
+      if (activeCustomerIdRef.current === requestCustomerId && customerContextVersionRef.current === requestContextVersion) {
+        setSandboxSaveState("error");
+        setSandboxSaveMessage(reason instanceof Error ? reason.message : "客户情况保存失败");
+      }
+    } finally {
+      sandboxSaveInFlightRef.current = false;
+    }
   }
 
   function updateCommunication(value: string) {
@@ -546,7 +732,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setManualReply("");
       setReplyDirty(false);
       setRegenerateConfirmed(false);
-      setSelectedMaterialIds([]);
+      setActiveRecordId("");
+      analysisSessionIdRef.current = "";
       setNotice("");
       setError("");
       setBusy(false);
@@ -559,7 +746,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     const next = state.customers.find(item => item.id === id);
     if (next) {
       if (next.businessPackId !== packId) {
-        router.push(hrefWithCustomer(pathname, next.id, next.businessPackId));
+        window.location.assign(hrefWithCustomer(pathname, next.id, next.businessPackId));
         return;
       }
       resetForCustomer(next);
@@ -609,6 +796,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     const requestMessageFingerprint = fingerprintReplyMessage(requestCommunication);
     const requestSequence = analysisRequestSequenceRef.current + 1;
     analysisRequestSequenceRef.current = requestSequence;
+    const analysisSessionId = analysisSessionIdRef.current || crypto.randomUUID();
+    analysisSessionIdRef.current = analysisSessionId;
     activeMessageFingerprintRef.current = requestMessageFingerprint;
     const requestIsCurrent = () => analysisRequestSequenceRef.current === requestSequence
       && activeBusinessPackIdRef.current === requestBusinessPackId
@@ -622,15 +811,18 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       const response = await fetch("/api/battle/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enterpriseId: state.enterprise.id, businessPackId: requestBusinessPackId, customerId: requestCustomerId, channel, conversationContext: requestCommunication, communication: requestCommunication })
+        body: JSON.stringify({ enterpriseId: state.enterprise.id, businessPackId: requestBusinessPackId, customerId: requestCustomerId, channel, conversationContext: requestCommunication, communication: requestCommunication, analysisSessionId })
       });
       const payload = await response.json();
       if (!requestIsCurrent()) return;
       if (!response.ok) throw new Error(payload.error || "参谋分析失败");
+      if (payload.analysisSessionId !== analysisSessionId) throw new Error("分析会话上下文不一致");
       const nextAnalysis: AdvisorAnalysis = payload.analysis;
+      const automaticRecord: BattleRecord = payload.record;
       if (nextAnalysis.grounding?.businessPackId !== requestBusinessPackId || nextAnalysis.grounding?.customerId !== requestCustomerId || normalizeReplyMessage(nextAnalysis.summary) !== normalizeReplyMessage(requestCommunication)) {
         throw new Error("分析与回复客户上下文不一致");
       }
+      if (!automaticRecord || automaticRecord.customerId !== requestCustomerId || !automaticRecord.actionTaken.includes(`|analysis-session:${analysisSessionId}`)) throw new Error("本次分析未能绑定同一事项记录");
       const nextReplyContextBase = createReplyContextBase(requestBusinessPackId, requestCustomerId, requestMessageFingerprint, requestSequence);
       activeReplyContextBaseRef.current = nextReplyContextBase;
       setAnalysis(nextAnalysis);
@@ -638,12 +830,22 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setActiveReplyContextBase(nextReplyContextBase);
       setReplyMode("standard");
       setManualReply(nextAnalysis.replies.standard);
+      setActiveRecordId(automaticRecord.id);
       setReplyDirty(false);
       setRegenerateConfirmed(false);
-      setSelectedMaterialIds([]);
       setModule("reply");
       setAdvisorGenerationState("success");
-      if (!advisorFocus) setNotice("参谋分析完成，三档回复、资料和跟进建议已绑定当前客户。");
+      setState(previous => ({
+        ...previous,
+        records: [automaticRecord, ...previous.records.filter(item => item.id !== automaticRecord.id)],
+        customers: previous.customers.map(item => item.id === requestCustomerId ? {
+          ...item,
+          lastCommunication: requestCommunication,
+          nextAction: automaticRecord.nextAction,
+          nextFollowUpAt: automaticRecord.followUpAt
+        } : item)
+      }));
+      setNotice("本次分析已自动记录。");
     } catch (reason) {
       if (requestIsCurrent()) {
         activeReplyContextBaseRef.current = "";
@@ -651,6 +853,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         setReplyDrafts({});
         setActiveReplyContextBase("");
         setManualReply("");
+        setActiveRecordId("");
         setReplyDirty(false);
         setError(advisorFocus ? "" : reason instanceof Error ? reason.message : "参谋分析失败");
         setAdvisorGenerationState("error");
@@ -667,9 +870,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setManualReply("");
       return;
     }
+    const nextDraft = replyDrafts[createReplyContextKey(contextBase, mode)] || "";
     setReplyDrafts(previous => ({ ...previous, [createReplyContextKey(contextBase, replyMode)]: manualReply }));
     setReplyMode(mode);
-    setManualReply(replyDrafts[createReplyContextKey(contextBase, mode)] || "");
+    setManualReply(nextDraft);
+    if (nextDraft) void updateActiveRecord(nextDraft, "已生成建议");
   }
 
   function updateManualReply(value: string) {
@@ -682,98 +887,68 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setRegenerateConfirmed(false);
   }
 
+  async function updateActiveRecord(finalReply: string, status: "已生成建议" | "已复制回复" | "已复制资料", arsenalId = "") {
+    if (!customer || !activeRecordId || !finalReply.trim()) return false;
+    const requestCustomerId = customer.id;
+    const requestRecordId = activeRecordId;
+    const requestContextVersion = customerContextVersionRef.current;
+    let succeeded = false;
+    const queuedUpdate = recordUpdateQueueRef.current.catch(() => undefined).then(async () => {
+      try {
+        const response = await fetch("/api/battle/record", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            enterpriseId: state.enterprise.id,
+            businessPackId: packId,
+            customerId: requestCustomerId,
+            recordId: requestRecordId,
+            finalReply,
+            status,
+            arsenalId
+          })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "本次跟进更新失败");
+        if (customerContextVersionRef.current !== requestContextVersion || activeCustomerIdRef.current !== requestCustomerId) return;
+        if (payload.record?.id !== requestRecordId || payload.record?.customerId !== requestCustomerId) throw new Error("跟进记录客户上下文不一致");
+        setState(previous => ({
+          ...previous,
+          records: previous.records.map(item => item.id === requestRecordId ? payload.record : item)
+        }));
+        succeeded = true;
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : "本次跟进更新失败");
+      }
+    });
+    recordUpdateQueueRef.current = queuedUpdate;
+    await queuedUpdate;
+    return succeeded;
+  }
+
   async function copyReply() {
     try {
       await navigator.clipboard.writeText(manualReply);
-      setNotice("已复制人工编辑后的回复。仍需销售回到企业微信手动发送。");
+      if (await updateActiveRecord(manualReply, "已复制回复")) {
+        setNotice("回复已复制，本次跟进已更新为“已复制回复”。系统不会自动发送消息。");
+      }
     } catch {
       setError("剪贴板不可用，请手动选中文本复制。");
     }
   }
 
-  async function prepareDraft() {
-    if (!customer || !manualReply.trim() || !replyContextValid) return;
-    const requestCustomerId = customer.id;
-    const requestBusinessPackId = packId;
-    const requestContextVersion = customerContextVersionRef.current;
-    const requestMessageFingerprint = activeMessageFingerprintRef.current;
-    const requestReplyContextBase = activeReplyContextBaseRef.current;
-    const requestIsCurrent = () => customerContextVersionRef.current === requestContextVersion
-      && activeBusinessPackIdRef.current === requestBusinessPackId
-      && activeCustomerIdRef.current === requestCustomerId
-      && activeMessageFingerprintRef.current === requestMessageFingerprint
-      && activeReplyContextBaseRef.current === requestReplyContextBase;
-    setError("");
+  async function copyMaterialForCustomer(item: ArsenalItem) {
     try {
-      const response = await fetch("/api/channel/draft", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enterpriseId: state.enterprise.id, businessPackId: requestBusinessPackId, customerId: requestCustomerId, channel, conversationContext: communication, content: manualReply })
-      });
-      const payload = await response.json();
-      if (!requestIsCurrent()) return;
-      if (!response.ok) throw new Error(payload.error || "草稿准备失败");
-      if (payload.customerId !== requestCustomerId || payload.businessPackId !== requestBusinessPackId) throw new Error("草稿客户上下文不一致");
-      setNotice("企业微信草稿已经准备好，系统没有向客户发送；请由销售确认后人工发送。");
-    } catch (reason) {
-      if (requestIsCurrent()) setError(reason instanceof Error ? reason.message : "草稿准备失败");
+      const copy = materialCustomerCopy(item, communication);
+      if (!copy) throw new Error("资料话术不可用");
+      await navigator.clipboard.writeText(copy);
+      const updated = await updateActiveRecord(manualReply, "已复制资料", item.id);
+      setNotice(updated
+        ? `已复制“${cleanWeaponTitle(item.title)}”给客户的话术，本次跟进事项已更新。系统不会自动发送消息。`
+        : `已复制“${cleanWeaponTitle(item.title)}”给客户的话术。系统不会自动发送消息。`);
+    } catch {
+      setError("剪贴板不可用，请手动选择资料话术复制。");
     }
-  }
-
-  async function saveRecord() {
-    if (!customer || !manualReply.trim() || !replyContextValid || saveRecordInFlightRef.current) return;
-    saveRecordInFlightRef.current = true;
-    const requestCustomerId = customer.id;
-    const requestBusinessPackId = packId;
-    const requestContextVersion = customerContextVersionRef.current;
-    const requestIsCurrent = () => customerContextVersionRef.current === requestContextVersion && activeCustomerIdRef.current === requestCustomerId;
-    const requestCommunication = communication;
-    setBusy(true);
-    setError("");
-    try {
-      const selected = selectedMaterialIds;
-      const nextAction = analysis?.recommendedAction || customer.nextAction;
-      const confirmedFollowUpAt = followUpInputRef.current?.value || followUpAt;
-      const response = await fetch("/api/battle/record", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          enterpriseId: state.enterprise.id,
-          businessPackId: requestBusinessPackId,
-          customerId: requestCustomerId,
-          channel,
-          conversationContext: requestCommunication,
-          originalCommunication: requestCommunication,
-          finalReply: manualReply,
-          arsenalIds: selected,
-          actionTaken: `人工编辑${modes.find(item => item.id === replyMode)?.label || "标准"}回复，资料${selected.length}项，状态：${followUpStatus}`,
-          nextAction,
-          followUpAt: confirmedFollowUpAt ? `${confirmedFollowUpAt}T09:00:00.000Z` : customer.nextFollowUpAt
-        })
-      });
-      const payload = await response.json();
-      if (!requestIsCurrent()) return;
-      if (!response.ok) throw new Error(payload.error || "作战记录保存失败");
-      if (payload.record?.customerId !== requestCustomerId || payload.record?.businessPackId !== requestBusinessPackId) throw new Error("作战记录客户上下文不一致");
-      setState(previous => ({
-        ...previous,
-        records: [payload.record, ...previous.records],
-        customers: previous.customers.map(item => item.id === requestCustomerId ? { ...item, lastCommunication: requestCommunication, nextAction: payload.record.nextAction, nextFollowUpAt: payload.record.followUpAt } : item)
-      }));
-      setModule("record");
-      setFollowUpStatus("已记录");
-      setFollowUpAt(payload.record.followUpAt?.slice(0, 10) ?? "");
-      setNotice("作战记录、跟进状态和客户沙盘已同步保存。");
-    } catch (reason) {
-      if (requestIsCurrent()) setError(reason instanceof Error ? reason.message : "作战记录保存失败");
-    } finally {
-      saveRecordInFlightRef.current = false;
-      if (requestIsCurrent()) setBusy(false);
-    }
-  }
-
-  function toggleMaterial(id: string) {
-    setSelectedMaterialIds(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]);
   }
 
   function renderCustomerContextNav(hideIdentity = false, allowCustomerSwitch = false) {
@@ -781,19 +956,19 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       <nav className="workbench-module-nav customer-context-nav" aria-label="客户作战模块导航" data-current-customer-id={customer?.id || ""}>
         <a className="workbench-brand" href="/"><strong>MarketClaw</strong><small>客户作战台</small></a>
         <div className="customer-context-links">
-        <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>参谋部</a>
-        <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>客户沙盘</a>
-        <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
-        <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>作战记录</a>
+          <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>智能回复</a>
+          <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>参谋部</a>
+          <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
+          <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>跟进记录</a>
         </div>
-        <p className="workbench-safety-note">回复和资料须经人工确认后使用，系统不会自动向客户发送消息。</p>
+        <p className="workbench-safety-note">系统不会自动识别外部联系人，也不会读取完整聊天；回复和资料须经人工确认，系统不会自动向客户发送消息。</p>
       </nav>
       <header className="workbench-customer-bar">
         <div className="customer-context-identity">
-          <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "选择本次跟进客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{stageLabels[customer.stage]}</span> : null}</div>
+          <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "请手动选择本次要跟进的客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{stageLabels[customer.stage]}</span> : null}</div>
         </div>
         {!hideIdentity && customer?.id ? <span className="customer-context-summary">{customer.contact} · {customer.coreNeed}</span> : null}
-        {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select disabled={!clientReady} value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
+        {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select aria-label="切换当前客户" value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
       </header>
     </>;
   }
@@ -829,122 +1004,95 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
   if (actionLogFocus) {
     return <main className="shell action-log-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <SidebarWorkbenchHeader eyebrow="客户作战" title="作战记录" description="从待执行动作继续，历史事实与下一步计划分开呈现。" />
-
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, true)}
 
       <section className="action-log-main">
-        <section className="work-section action-log-next-card">
-          <div className="section-heading"><small>下一步 / 待执行</small><h2>今天从这里继续</h2></div>
-          <div className="action-log-customer-meta">
-            <span>{customer.contact}</span>
-            <span>{customerStageDecision(customer)}</span>
-            <span>{customer.coreNeed}</span>
-          </div>
-          <p className="action-log-resume"><small>续接点</small>{actionLogResume}</p>
-          {actionLogTodoItems.length ? <ol className="action-log-todo-list">
-            {actionLogTodoItems.map(item => <li key={item}><span>待执行</span>{item}</li>)}
-          </ol> : <p className="empty-hint">暂无明确待办。建议先回到参谋部确认下一次沟通动作，人工确认后再进入记录。</p>}
-        </section>
-
         <section className="work-section action-log-history-card">
-          <div className="section-heading"><small>作战时间线</small><h2>{customerRecords.length ? "最近记录" : "暂无历史记录"}</h2></div>
+          <div className="section-heading"><h2>跟进记录</h2><small>{customerRecords.length ? `${customerRecords.length} 条` : "暂无记录"}</small></div>
           {customerRecords.length ? <div className="action-log-timeline">
             {customerRecords.map(record => {
               const materials = actionLogMaterials(record, state.arsenal);
-              return <details key={record.id} className="action-log-record-row">
-                <summary>
-                  <span className="timeline-marker" aria-hidden="true" />
-                  <span className="record-summary-content"><small>{formatSandboxDate(record.createdAt)} · 已发生</small><strong>{actionLogDoneAction(record, state.arsenal)}</strong><em>下一步：{record.nextAction || "待人工确认"}</em></span>
-                </summary>
-                <div className="record-card-body">
-                  <section>
-                    <small>做了什么</small>
-                    <p>{actionLogDoneAction(record, state.arsenal)}</p>
-                    {materials.length ? <div className="record-materials">{materials.map(item => <a key={item.id} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>{cleanWeaponTitle(item.title)}</a>)}</div> : null}
-                  </section>
-                  <section>
-                    <small>客户反馈</small>
-                    <p>{actionLogCustomerFeedback(record)}</p>
-                  </section>
-                  <section>
-                    <small>当前结果</small>
-                    <p>{actionLogResult(record)}</p>
-                  </section>
-                  <section className="record-next-section">
-                    <small>下一步 / 待执行</small>
-                    <p>{record.nextAction || "待人工确认下一步。"}</p>
-                    <span>{record.followUpAt ? `${formatSandboxDate(record.followUpAt)} 跟进` : "时间待安排"}</span>
-                  </section>
-                </div>
-              </details>;
+              const expanded = expandedRecordId === record.id;
+              return <article key={record.id} className="action-log-record-row">
+                <time>{recordTimeLabel(record.createdAt)}</time>
+                <p><small>客户：</small>{customer.name}</p>
+                <p><small>事项摘要：</small>{actionLogItemSummary(record)}</p>
+                <p><small>客户关注：</small>{actionLogCustomerConcern(record, customer)}</p>
+                <p><small>本次处理：</small>{actionLogDoneAction(record, state.arsenal)}</p>
+                <p><small>下一步：</small>{compactSummary(record.nextAction, 120) || "尚未从现有信息确定。"}</p>
+                <p><small>跟进状态：</small>{recordReplyStatus(record)}</p>
+                <button className="record-detail-toggle" type="button" aria-expanded={expanded} onClick={() => setExpandedRecordId(expanded ? "" : record.id)}>{expanded ? "收起详情" : "查看详情"}</button>
+                {expanded ? <div className="record-card-body">
+                  <p><small>客户原话</small>{record.originalCommunication || "本条事项未保存客户原话。"}</p>
+                  <p><small>最终复制的回复</small>{record.actionTaken.includes("已复制回复") ? record.finalReply : "本次尚未复制回复。"}</p>
+                  <p><small>已复制资料</small>{materials.length ? materials.map(item => cleanWeaponTitle(item.title)).join("、") : "本次尚未复制资料。"}</p>
+                  <div className="record-judgement-evidence">
+                    <strong>判断依据</strong>
+                    <p><small>核心诉求</small>{record.analysis?.realNeed || "暂无已记录判断。"}</p>
+                    <p><small>当前顾虑</small>{record.analysis?.possibility || "暂无已记录顾虑。"}</p>
+                    <p><small>回应重点</small>{record.analysis?.strategy || "暂无已记录重点。"}</p>
+                    {record.analysis?.risks?.length ? <p><small>风险</small>{record.analysis.risks.join("；")}</p> : null}
+                  </div>
+                </div> : null}
+              </article>;
             })}
-          </div> : <p className="empty-hint">还没有人工确认后的业务动作。参谋部生成回复不等于已执行，只有人工发送并保存后才会进入这里。</p>}
+          </div> : <p className="empty-hint">还没有跟进记录。完成一次智能回复后会自动记录；生成或复制回复不代表已经发送。</p>}
         </section>
-
-        <details className="action-log-boundary-card">
-          <summary>事实与待执行边界</summary>
-          <p><strong>已发生：</strong>人工确认后保存的沟通、资料或跟进行为。</p>
-          <p><strong>待执行：</strong>系统或销售规划出的下一步，不会自动标记为已联系、已发送或客户已反馈。</p>
-        </details>
       </section>
     </main>;
   }
 
   if (customerSandboxFocus) {
     return <main className="shell customer-sandbox-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <SidebarWorkbenchHeader eyebrow="客户作战" title="客户沙盘" description="当前阶段、关键关注、主要障碍、风险与下一步判断。" />
-
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, true)}
 
       <section className="customer-sandbox-main">
-        <section className="work-section sandbox-situation-card">
-          <div className="section-heading"><small>当前态势</small><h2>{customerStageDecision(customer)} · {sandboxIntent}意向</h2></div>
-          <p className="sandbox-situation-lead">{customer.coreNeed || "暂无已确认的客户需求。"}</p>
-          <div className="sandbox-meta-line" aria-label="客户基础信息">
-            {customer.contact ? <span>{customer.contact}</span> : null}
-            {customer.enterprise ? <span>{customer.enterprise}</span> : null}
-            <span>最近沟通 {formatSandboxDate(latestRecord?.createdAt || customer.nextFollowUpAt)}</span>
-          </div>
-          <div className="sandbox-judgement-list">
-            <article><small>客户真正关心</small><p>{customerPrimaryConcern(customer)}</p></article>
-            <article><small>当前最大卡点</small><p>{customer.obstacle || "暂无已确认信息。"}</p></article>
-            <article><small>当前风险</small><p>{customer.risk || "暂无已确认信息。"}</p></article>
-          </div>
-          <div className="sandbox-possibility-row"><small>成交可能性</small><strong>{sandboxDeal?.level}</strong><p>{sandboxDeal?.reason}</p></div>
+        <section className="work-section advisor-focus-judgement">
+          <div className="section-heading"><h2>最新销售判断</h2></div>
+          {latestSalesJudgment ? <div className="advisor-judgement-grid">
+            <p><small>客户真正担心什么</small>{compactSummary(latestSalesJudgment.realNeed, 110) || "暂无足够信息，请自然补充询问。"}</p>
+            <p><small>这次沟通要达到什么目的</small>{compactSummary(latestSalesJudgment.strategy, 110) || "回应客户当前问题，并约定明确的下一步。"}</p>
+            <p><small>哪句话不要说</small>{salesDoNotSay(latestSalesJudgment)}</p>
+          </div> : <p className="empty-hint">完成一次智能回复后，这里将显示最新销售判断。</p>}
         </section>
-
-        <section className="work-section sandbox-next-card">
-          <div className="section-heading"><small>建议下一步</small><h2>下一步动作</h2></div>
-          <ol className="sandbox-action-list">
-            {sandboxActions.map(action => <li key={action}>{action}</li>)}
-          </ol>
-        </section>
-
-        {sandboxWeapons.length ? <section className="work-section sandbox-weapons-card">
-          <div className="section-heading"><small>推荐资料</small><h2>帮助推进当前问题</h2></div>
-          <div className="sandbox-weapon-list">
-            {sandboxWeapons.map(item => <article key={item.id}>
-              <small>{weaponScenario(item)}</small>
-              <strong>{cleanWeaponTitle(item.title)}</strong>
-              <p>{weaponUseCase(item)}</p>
-              <a className="link-action" href={hrefWithCustomer("/wecom-sidebar/arsenal")}>去武器库查看 / 使用</a>
-            </article>)}
+        {!sandboxEditing ? <section className="work-section sandbox-summary-card">
+          <div className="section-heading"><small>参谋部</small><h2>{customer.name}</h2></div>
+          <div className="sandbox-summary-list">
+            <article><small>客户现状</small><p>{sandboxDraft.facts.trim() || "暂未记录"}</p></article>
+            <article><small>客户关注</small><p>{sandboxDraft.needs.trim() || "暂未记录"}</p></article>
+            <article><small>风险提醒</small><p>{sandboxDraft.risk.trim() || "暂未记录"}</p></article>
+            <article className="sandbox-summary-next"><small>下一步</small><p>{sandboxDraft.commitments.trim() || "暂未记录"}</p></article>
           </div>
-        </section> : null}
-
-        <section className="work-section sandbox-record-card">
-          <div className="section-heading"><small>最近动作</small><h2>只预览关键记录</h2></div>
-          {customerRecords.length ? <div className="sandbox-record-list">
-            {customerRecords.slice(0, 3).map(record => <article key={record.id}>
-              <small>{formatSandboxDate(record.createdAt)}</small>
-              <p>{record.actionTaken || recordSummary(record)}</p>
-              <span>下一步：{record.nextAction}</span>
-            </article>)}
-          </div> : <p className="empty-hint">暂无作战记录。完整历史仍在作战记录模块，这里只保留最近关键动作。</p>}
-        </section>
+          <button className="secondary-action sandbox-summary-edit" type="button" onClick={() => { setSandboxEditing(true); setSandboxSaveState("idle"); setSandboxSaveMessage(""); }}>编辑客户情况</button>
+          {sandboxSaveMessage ? <p role="status" className="state-message success">{sandboxSaveMessage}</p> : null}
+        </section> : <form className="work-section sandbox-edit-card" onSubmit={event => { event.preventDefault(); void saveCustomerSandbox(); }}>
+          <div className="section-heading"><small>编辑客户情况</small><h2>{customer.name}</h2></div>
+          <p className="empty-hint">只保存销售确认过的信息。切换客户时，未保存内容不会带到下一位客户。</p>
+          <fieldset className="sandbox-edit-grid" disabled={sandboxSaveState === "saving"}>
+            <label>
+              <span>客户现状</span>
+              <textarea aria-label="客户现状" value={sandboxDraft.facts} onChange={event => updateSandboxDraft("facts", event.target.value)} maxLength={2000} placeholder="记录客户已明确表达或已经发生的事实" />
+            </label>
+            <label>
+              <span>客户关注</span>
+              <textarea aria-label="客户关注" value={sandboxDraft.needs} onChange={event => updateSandboxDraft("needs", event.target.value)} maxLength={2000} placeholder="记录客户当前明确需要解决的问题" />
+            </label>
+            <label>
+              <span>风险提醒</span>
+              <textarea aria-label="风险提醒" value={sandboxDraft.risk} onChange={event => updateSandboxDraft("risk", event.target.value)} maxLength={2000} placeholder="记录已确认的阻碍、顾虑或延期风险" />
+            </label>
+            <label>
+              <span>下一步</span>
+              <textarea aria-label="下一步" value={sandboxDraft.commitments} onChange={event => updateSandboxDraft("commitments", event.target.value)} maxLength={2000} placeholder="记录双方已确认的承诺和下一步行动" />
+            </label>
+          </fieldset>
+          <div className="sandbox-edit-actions">
+            <button className="primary-action" type="submit" disabled={sandboxSaveState === "saving"}>{sandboxSaveState === "saving" ? "正在保存…" : "保存客户情况"}</button>
+            {sandboxSaveMessage ? <p role={sandboxSaveState === "error" ? "alert" : "status"} className={`state-message ${sandboxSaveState === "error" ? "error" : "success"}`}>{sandboxSaveMessage}</p> : null}
+          </div>
+        </form>}
       </section>
     </main>;
   }
@@ -992,7 +1140,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 <div className="weapon-card-main">
                   <div className="weapon-card-tags">
                     <small>{scenario}</small>
-                    {alreadyUsed ? <small className="record-linked">历史作战记录已关联</small> : null}
+                    {alreadyUsed ? <small className="record-linked">历史跟进记录已关联</small> : null}
                   </div>
                   <h3>{displayName}</h3>
                   <p>{useMoment}</p>
@@ -1009,12 +1157,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 </div> : null}
                 <div className="weapon-actions">
                   <button className="secondary-action" type="button" onClick={() => setExpandedArsenalId(expanded ? "" : item.id)}>{expanded ? "收起详情" : "查看资料"}</button>
-                  {expanded && !item.sourceAssetId ? <button className="primary-action" type="button" onClick={() => {
-                    setSelectedMaterialIds(previous => previous.includes(item.id) ? previous : [...previous, item.id]);
-                    setNotice(`已标记“${displayName}”用于客户沟通。这里只做人工使用准备，不会自动发送给客户。`);
-                  }}>用于客户沟通</button> : null}
+                  {expanded && item.url ? <a className="secondary-action" href={item.url} target="_blank" rel="noreferrer">打开资料</a> : null}
+                  {expanded && !item.sourceAssetId ? <button className="primary-action" type="button" disabled={!item.recommendedScript.trim()} onClick={() => void navigator.clipboard.writeText(item.recommendedScript).then(() => setNotice(`已复制“${displayName}”给客户的话术。系统不会自动发送。`)).catch(() => setError("复制失败，请手动选择话术。"))}>复制给客户</button> : null}
                   {expanded && item.sourceAssetId ? <p>请在“来源资产 · 审核与复制”中实时核对授权并人工确认。</p> : null}
                 </div>
+                {expanded && !item.sourceAssetId && !item.recommendedScript.trim() ? <p className="weapon-script-empty">该资料尚未配置可直接发送的客户话术</p> : null}
               </article>;
             })}
           </div> : <div className="empty-hint"><strong>企业资料库还是空的</strong><p>管理员添加第一份资料后会显示在这里。资料不依赖客户上下文，也不会被自动发送。</p></div>}
@@ -1022,8 +1169,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
         <details className="arsenal-bridge-section">
           <summary>资料使用与记录说明</summary>
-          <p>参谋推荐、客户沙盘和作战记录使用同一份企业资料；销售找到匹配资料后，仍需人工确认再使用。</p>
-          {selectedMaterialIds.length ? <small>本次已标记 {selectedMaterialIds.length} 份资料可用。</small> : <small>还没有标记使用资料。</small>}
+          <p>智能回复、参谋部和跟进记录使用同一份企业资料；销售找到匹配资料后，仍需人工确认并复制使用。</p>
         </details>
 
         {notice ? <div className="state-message success">{notice}</div> : null}
@@ -1032,11 +1178,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     </main>;
   }
 
-  if (advisorFocus) {
+  if (advisorFocus || (!actionLogFocus && !customerSandboxFocus && !arsenalFocus)) {
     const intentSummary = analysis?.detectedIntents?.length
       ? analysis.detectedIntents.map(item => advisorIntentLabel(item, analysis)).join(" / ")
       : "待分析";
-    const activeReplyModeHint = modes.find(item => item.id === replyMode)?.hint ?? "";
     const advisorGenerationTone = advisorGenerationState === "loading"
       ? "loading"
       : advisorGenerationState === "success"
@@ -1046,107 +1191,72 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           : advisorGenerationState === "dirty"
             ? "pending"
             : "idle";
-    const emptyJudgementHeading = advisorGenerationState === "loading"
-      ? "正在生成客户判断"
-      : advisorGenerationState === "error"
-        ? "生成失败，可重新尝试"
-        : advisorGenerationState === "dirty"
-          ? "新内容待分析"
-          : "当前内容待生成";
-    const emptyJudgementHint = advisorGenerationState === "loading"
-      ? "正在分析当前客户信息，完成后会在这里展示判断。"
-      : advisorGenerationState === "error"
-        ? "本次生成未完成，请使用上方按钮重新生成。"
-        : advisorGenerationState === "dirty"
-          ? "新内容尚未生成；点击上方按钮后才会开始分析。"
-          : "点击上方按钮后，展示客户意图、状态、核心顾虑和沟通策略。";
-    const emptyMaterialHint = advisorGenerationState === "loading"
-      ? "正在生成当前客户判断，完成后再推荐资料。"
-      : advisorGenerationState === "error"
-        ? "本次生成失败；重新生成成功后再推荐资料。"
-        : "请先生成当前客户判断，再推荐资料。";
     return <main className="shell advisor-focus-shell" data-business-pack-id={packId} data-channel={channel}>
-      <SidebarWorkbenchHeader eyebrow="客户作战" title="本轮跟进" description="客户原话、当前判断、建议回复与下一步。" />
-
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, true)}
 
       <section className="advisor-focus-main">
-        <section className="advisor-customer-summary" data-testid="current-customer-pin" data-current-customer-id={customer.id}>
-          <div className="advisor-summary-primary">
-            <div className="advisor-summary-identity"><small>当前客户</small><strong>{customer.name}</strong><span>{customer.contact}</span></div>
-            <label className="advisor-customer-switch"><span>切换客户</span><select disabled={!clientReady} value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
-          </div>
-          <div className="advisor-summary-secondary">
-            <span><small>阶段</small><strong>{stageLabels[customer.stage]}</strong></span>
-            <span className="advisor-summary-focus"><small>核心问题</small><strong>{customer.coreNeed}</strong></span>
-            <span className="advisor-summary-obstacle"><small>主要阻碍</small><strong>{customer.obstacle}</strong></span>
-            <details><summary>查看完整风险</summary><p><b>主要阻碍：</b>{customer.obstacle}</p><p><b>风险：</b>{customer.risk}</p></details>
-          </div>
+        <section className="work-section advisor-input-section" data-testid="current-customer-pin" data-current-customer-id={customer.id}>
+          <div className="section-heading"><h2>粘贴客户原话</h2><small>{customer.name}</small></div>
+          <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴本轮需要分析的客户原话" aria-label="粘贴客户原话" />
+          <button className="primary-action advisor-analyze-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在分析…" : advisorGenerationState === "error" ? "重新分析" : regenerateConfirmed ? "重新分析并覆盖修改" : "开始分析"}</button>
+          {advisorGenerationState !== "idle" ? <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div> : null}
         </section>
 
-        <div className="advisor-workspace">
-          <div className="advisor-primary-column">
-            <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-              <div className="section-heading"><small>客户原话</small><h2>本轮沟通内容</h2></div>
-              <div className="advisor-question-block">
-                <div className="advisor-question-label"><span>先确认本轮问题，再生成判断和建议。</span></div>
-                <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
-                <div className="advisor-generate-row"><span>生成后可切换三档并人工编辑。</span><button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在生成……" : advisorGenerationState === "error" ? "重新生成" : regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成客户判断和推荐回复"}</button></div>
-                <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div>
+        {analysis ? <>
+          <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
+            <div className="section-heading"><h2>建议回复</h2><small>人工确认后发送</small></div>
+            <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}</button>)}</div>
+            <label className="advisor-reply-label"><span>编辑回复</span><textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} onBlur={() => void updateActiveRecord(manualReply, "已生成建议")} placeholder="选择一档回复后可直接编辑" aria-label="编辑回复" /></label>
+            <div className="action-row advisor-reply-actions">
+              <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
+            </div>
+          </section>
+
+          <section className="work-section advisor-recommended-materials">
+            <div className="section-heading"><h2>最佳推荐资料</h2><small>最适合本次问题</small></div>
+            {bestRecommendedMaterial ? <div className="weapon-list"><article key={bestRecommendedMaterial.id} className="weapon-card">
+              <div className="weapon-card-main">
+                <h3>{cleanWeaponTitle(bestRecommendedMaterial.title)}</h3>
+                <p>{compactSummary(bestRecommendedMaterial.description, 90)}</p>
               </div>
+              <div className="weapon-actions">
+                <button className="secondary-action" type="button" onClick={() => void copyMaterialForCustomer(bestRecommendedMaterial)}>复制给客户</button>
+                {bestRecommendedMaterial.url ? <a className="secondary-action" href={bestRecommendedMaterial.url} target="_blank" rel="noreferrer">查看资料</a> : null}
+              </div>
+            </article></div> : <p className="empty-hint">本次暂无合适资料</p>}
+          </section>
 
-              <section className="advisor-focus-judgement">
-                <div className="section-heading"><small>客户判断</small><h2>{analysis ? "当前判断" : emptyJudgementHeading}</h2></div>
-              {analysis ? <div className="analysis-grid compact-analysis">
-                <article><small>客户意图</small><p>{intentSummary}</p></article>
-                <article><small>当前状态</small><p>{customerStateLabel(analysis.customerState)}</p></article>
-                <article><small>核心顾虑</small><p>{analysis.realNeed}</p></article>
-                <article><small>沟通策略</small><p>{analysis.strategy}</p></article>
-              </div> : <p className="empty-hint">{emptyJudgementHint}</p>}
-              </section>
+          <details className="advisor-more-materials">
+            <summary>更多资料推荐{moreRecommendedMaterials.length ? `（${moreRecommendedMaterials.length}）` : ""}</summary>
+            {moreRecommendedMaterials.length ? <div className="weapon-list">{moreRecommendedMaterials.map(item => <article key={item.id} className="weapon-card">
+              <div className="weapon-card-main">
+                <h3>{cleanWeaponTitle(item.title)}</h3>
+                <p>{compactSummary(item.description, 90)}</p>
+              </div>
+              <div className="weapon-actions">
+                <button className="secondary-action" type="button" onClick={() => void copyMaterialForCustomer(item)}>复制给客户</button>
+                {item.url ? <a className="secondary-action" href={item.url} target="_blank" rel="noreferrer">查看资料</a> : null}
+              </div>
+            </article>)}</div> : <p className="empty-hint">本次暂无其他合适资料</p>}
+          </details>
 
-              <section className="advisor-reply-output">
-                <div className="section-heading"><small>建议回复</small><h2>确认后使用</h2></div>
-                <div className="reply-mode-control">
-                  <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}</button>)}</div>
-                  <small className="reply-mode-hint">当前：{modes.find(item => item.id === replyMode)?.label} · {activeReplyModeHint}</small>
-                </div>
-                <textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="生成后只显示当前所选档位的客户回复，可直接人工编辑。" aria-label="人工编辑回复" />
-                <div className="advisor-reply-footer"><p className="operation-order">推荐回复仅面向客户，不含销售内部判断；复制、草稿承接和发送均需人工确认。</p><div className="action-row">
-                  <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">准备企业微信草稿</button>
-                  <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
-                </div></div>
-              </section>
+          <section className="work-section advisor-next-step-section">
+            <div className="section-heading"><h2>下一步怎么做</h2></div>
+            <p className="advisor-next-action">{analysis.recommendedAction}</p>
+          </section>
 
-              <section className="advisor-next-step-section">
-                <div className="section-heading"><small>下一步</small><h2>下一步动作</h2></div>
-                {analysis ? <p className="advisor-next-action">{analysis.recommendedAction}</p> : <p className="empty-hint">生成判断后，这里会给出下一步动作。</p>}
-                <div className="advisor-record-row"><span>确认人工发送后，再把本次动作写入作战记录。</span><button className="secondary-action advisor-save-action" disabled={busy || !replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">人工发送后，保存作战记录</button></div>
-              </section>
-            </section>
-          </div>
-
-          <aside className="advisor-recommendation-column" aria-label="推荐资料">
-            <section className="work-section advisor-focus-material">
-              <div className="section-heading"><small>资料建议</small><h2>本轮可用资料</h2></div>
-              {analysis && recommendedMaterials.length ? <div className="material-list compact-material-list">{recommendedMaterials.slice(0, 3).map((item, index) => <article key={item.id} className={selectedMaterialIds.includes(item.id) ? "selected" : ""}>
-                <details className="advisor-material-details" open={index === 0}>
-                  <summary>
-                    <span className="advisor-material-rank">{index + 1}</span>
-                    <span className="advisor-material-summary"><strong className="advisor-material-name">{item.title}</strong><small>{arsenalUseMoment(item)}</small></span>
-                  </summary>
-                  <div className="advisor-material-expanded">
-                    <div className="advisor-material-meta"><span>{materialCategoryLabel(item.category)}</span><em>{materialFit(item, customer, analysis)}</em></div>
-                    <p>{item.description}</p>
-                    <small>{analysis.recommendedArsenalReasons?.[item.id] || "这份资料与本轮已识别的关注方向相关；使用前仍需核对客户的具体条件。"}</small>
-                    {item.sourceAssetId ? <a className="link-action" href={hrefWithCustomer("/wecom-sidebar/arsenal")}>核对来源并人工复制</a> : <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "＋ 加入"}</button>}
-                  </div>
-                </details>
-              </article>)}</div> : <p className="empty-hint">{emptyMaterialHint}</p>}
-            </section>
-          </aside>
-        </div>
+          <details className="advisor-evidence">
+            <summary>查看判断依据</summary>
+            <div className="analysis-grid compact-analysis">
+              <article><small>客户意图</small><p>{intentSummary}</p></article>
+              <article><small>当前状态</small><p>{customerStateLabel(analysis.customerState)}</p></article>
+              <article><small>判断说明</small><p>{analysis.possibility}</p></article>
+              <article><small>原话摘要</small><p>{compactSummary(analysis.summary, 180) || "暂无原话摘要。"}</p></article>
+              <article><small>风险细节</small>{analysis.risks.length ? <ul>{analysis.risks.map(item => <li key={item}>{item}</li>)}</ul> : <p>暂无额外风险。</p>}</article>
+            </div>
+          </details>
+        </> : null}
 
         {error ? <div className="state-message error">{error}</div> : null}
         {notice ? <div className="state-message success">{notice}</div> : null}
@@ -1154,113 +1264,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     </main>;
   }
 
-  return <main className={`shell cnas-golden-workbench ${channel === "wecom" ? "wecom-workbench" : "web-workbench"}`} data-business-pack-id={packId} data-channel={channel}>
-    <header className="golden-header">
-      <div>
-        <p className="eyebrow">{state.currentBusinessPack.name} / 当前客户连续跟进</p>
-        <h1>{channel === "wecom" ? "企业微信侧边栏作战台" : "MarketClaw 客户作战台"}</h1>
-        <p>粘贴客户原话，即可得到可直接发微信的回复、匹配资料和下一步跟进建议。</p>
-      </div>
-      <div className="header-meta">
-        <strong>{customer.name}</strong>
-        <span>{customer.contact} / {customerStageText(customer)}</span>
-        <small>{state.enterprise.name} / {state.currentBusinessPack.name}</small>
-      </div>
-    </header>
-
-    {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
-
-    <section className="customer-pin" data-testid="current-customer-pin">
-      <div><small>当前客户</small><strong>{customer.name}</strong><span>{customer.contact}</span></div>
-      <div><small>阶段与关注点</small><strong>{stageLabels[customer.stage]}</strong><span>{customer.coreNeed}</span></div>
-      <div><small>主要阻碍</small><strong>{customer.obstacle}</strong><span>{customer.risk}</span></div>
-    </section>
-
-    <div className="golden-layout">
-      <aside className="golden-sidebar">
-        <label>业务包<select value={packId} onChange={event => void selectPack(event.target.value)}>{state.businessPacks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-        <label>客户<select disabled={!clientReady} value={customer.id} onChange={event => selectCustomer(event.target.value)}>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name} / {item.contact}</option>)}</select></label>
-        <nav className="module-nav" aria-label="作战模块">{modules.map(item => <button key={item.id} className={module === item.id ? "active" : ""} onClick={() => setModule(item.id)} type="button">{item.label}</button>)}</nav>
-        <section className="safety-card">
-          <strong>人工发送边界</strong>
-          <p>系统只准备回复草稿和资料建议，不会自动联系客户。销售确认内容后再人工发送。</p>
-        </section>
-      </aside>
-
-      <section className="golden-main">
-        {busy ? <div className="state-message loading">正在核对客户信息并生成回复，请勿重复提交。</div> : null}
-        {error ? <div className="state-message error">{error}</div> : null}
-        {notice ? <div className="state-message success">{notice}</div> : null}
-
-        <section className="work-section advisor-section" data-module="advisor">
-          <div className="section-heading"><small>01 / 当前问题</small><h2>客户问题输入与上下文判断</h2></div>
-          <div className="context-grid">
-            <article><small>客户基础资料</small><p>{customer.enterprise} / {customer.contact}</p><p>{customer.opportunity}</p></article>
-            <article><small>历史沟通摘要</small><p>{customer.lastCommunication}</p></article>
-            <article><small>决策关系</small><p>{customer.stakeholderRead}</p></article>
-          </div>
-          <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户本轮原话，例如：你们价格比别人高，为什么？" aria-label="客户问题或沟通内容" />
-          <button className="primary-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{regenerateConfirmed ? "重新生成并覆盖人工修改" : "生成参谋分析与三档回复"}</button>
-        </section>
-
-        <section className="work-section analysis-section" data-module="analysis">
-          <div className="section-heading"><small>02 / 参谋分析</small><h2>意图、风险、策略、下一步</h2></div>
-          {analysis ? <div className="analysis-grid">
-            <article><small>客户当前关注</small><p>{analysis.detectedIntents?.length ? analysis.detectedIntents.map(item => advisorIntentLabel(item, analysis)).join(" / ") : "当前没有识别到明确推进信号，建议结合最近沟通人工确认"}</p></article>
-            <article><small>当前客户状态</small><p>{analysis.customerState}</p></article>
-            <article><small>客户真实关注点</small><p>{analysis.realNeed}</p></article>
-            <article><small>客户可能顾虑</small><p>{analysis.possibility}</p></article>
-            <article><small>沟通策略</small><p>{analysis.strategy}</p></article>
-            <article><small>风险判断</small><ul>{analysis.risks.map(item => <li key={item}>{item}</li>)}</ul></article>
-            <article><small>下一步行动</small><p>{analysis.recommendedAction}</p></article>
-          </div> : <p className="empty-hint">输入或选择客户问题后，参谋分析会在这里展开，并同步驱动回复、资料和跟进。</p>}
-        </section>
-
-        <section className="work-section reply-section" data-module="reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-          <div className="section-heading"><small>03 / 三档回复</small><h2>切换、编辑、复制和草稿承接</h2></div>
-          <div className="reply-switcher">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}<small>{item.hint}</small></button>)}</div>
-          <textarea className="reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="分析完成后在这里人工编辑回复。切换三档不会丢失当前编辑。" aria-label="人工编辑回复" />
-          <p className="operation-order"><strong>推荐顺序：</strong>1. 确认回复并复制或承接草稿 → 2. 回到企业微信人工发送 → 3. 确认已发送后保存作战记录。</p>
-          <div className="action-row">
-            <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void prepareDraft()} type="button">1. 企业微信草稿承接</button>
-            <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">1. 一键复制回复</button>
-            <button className="primary-action" disabled={busy || !replyContextValid || !manualReply.trim()} onClick={() => void saveRecord()} type="button">3. 确认人工发送后保存作战记录</button>
-          </div>
-        </section>
-
-        <section className="work-section material-section" data-module="arsenal">
-          <div className="section-heading"><small>04 / 资料推荐</small><h2>匹配当前客户的资料和话术</h2></div>
-          <div className="material-list">{recommendedMaterials.map(item => <article key={item.id} className={selectedMaterialIds.includes(item.id) ? "selected" : ""}>
-            <div className="material-title"><strong>{item.title}</strong><span>{materialFit(item, customer, analysis)}</span></div>
-            <p><b>类型：</b>{item.category}</p>
-            <p><b>推荐原因：</b>{item.description}</p>
-            <p><b>客户匹配点：</b>{customer.coreNeed} / {customer.obstacle}</p>
-            <small>{analysis?.recommendedArsenalReasons?.[item.id] || "这份资料仅作为通用参考；使用前需核对当前客户的明确事实。"}</small>
-            {item.sourceAssetId ? <a className="link-action" href={hrefWithCustomer("/wecom-sidebar/arsenal")}>核对来源并人工复制</a> : <button className="link-action" type="button" onClick={() => toggleMaterial(item.id)}>{selectedMaterialIds.includes(item.id) ? "已加入本次记录" : "加入本次记录"}</button>}
-          </article>)}</div>
-        </section>
-
-        <section className="work-section followup-section" data-module="followup">
-          <div className="section-heading"><small>05 / 跟进建议</small><h2>动作、时间、目标和状态</h2></div>
-          <div className="followup-grid">
-            <article><small>建议动作</small><p>{analysis?.recommendedAction || customer.nextAction}</p></article>
-            <article><small>跟进目标</small><p>确认{customer.obstacle}，推进{customer.coreNeed}。</p></article>
-            <article><small>风险提醒</small><p>{customer.risk}</p></article>
-            <label>跟进时间<input key={`${packId}:${customer.id}`} ref={followUpInputRef} type="date" defaultValue={followUpAt} onInput={event => setFollowUpAt(event.currentTarget.value)} onChange={event => setFollowUpAt(event.target.value)} /></label>
-            <label>当前状态<select value={followUpStatus} onChange={event => setFollowUpStatus(event.target.value)}><option>待记录</option><option>已记录</option><option>需补资料</option><option>需人工复核</option></select></label>
-          </div>
-        </section>
-
-        <section className="work-section record-section" data-module="record">
-          <div className="section-heading"><small>06 / 作战记录</small><h2>历史动作和本次闭环</h2></div>
-          <div className="record-list">{customerRecords.map(item => <article key={item.id}>
-            <small>{recordTimeLabel(item.createdAt)} / {recordOperatorLabel(item.operator)}</small>
-            <p>{recordSummary(item)}</p>
-            <span>{item.nextAction} / {item.followUpAt || "待安排"}</span>
-          </article>)}
-          {!customerRecords.length ? <p className="empty-hint">暂无历史作战记录。保存本次人工编辑回复后，会生成包含资料、跟进和渠道来源的记录。</p> : null}</div>
-        </section>
+  return <main className="shell advisor-focus-shell" data-business-pack-id={packId} data-channel={channel}>
+    {renderCustomerContextNav(false, true)}
+    <section className="advisor-focus-main">
+      <section className="work-section">
+        <div className="section-heading"><h2>当前页面不可用</h2></div>
+        <p>请从上方选择智能回复、参谋部、武器库或跟进记录。</p>
       </section>
-    </div>
+    </section>
   </main>;
 }

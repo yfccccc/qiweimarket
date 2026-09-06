@@ -118,11 +118,9 @@ async function main() {
 
     const adminRoute = fs.readFileSync(path.join(root, "app/api/admin/route.ts"), "utf8");
     const adminPage = fs.readFileSync(path.join(root, "app/admin/page.tsx"), "utf8");
-    const studioPage = fs.readFileSync(path.join(root, "app/businesspack-studio/page.tsx"), "utf8");
     assert.match(adminRoute, /data: \{ enterpriseId, name, email, role, passwordHash:/);
     assert.match(adminRoute, /where: \{ enterpriseId \}/);
     assert.match(adminPage, /当前账号无访问权限/);
-    assert.match(studioPage, /当前账号无访问权限/);
 
     console.log(JSON.stringify({
       status: "PILOT_MULTI_USER_PASS",

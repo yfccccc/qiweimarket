@@ -28,7 +28,7 @@ const leakedConsumedRealCases = realLanguageCorpus.cases
   .filter(item => item.text.replace(/\s/g, "").length >= 8)
   .filter(item => combined.includes(item.text));
 const caseLabelLeaks = sources.flatMap(item => [...item.source.matchAll(/\b(?:F\d{2}|H\d{2}|P\d{2}|C\d{1,2})\b/g)].map(match => `${item.file}:${match[0]}`));
-const legacyFixturePathAllowlist = new Set(["lib\\arena\\businesspack-studio-service.ts:scripts/fixtures"]);
+const legacyFixturePathAllowlist = new Set();
 const fixturePathLeaks = sources.flatMap(item => [...item.source.matchAll(/scripts[\\/]fixtures|holdout-generalization-acceptance|pilot-p0-factual-grounding-acceptance/g)].map(match => `${item.file}:${match[0]}`))
   .filter(item => !legacyFixturePathAllowlist.has(item));
 const prohibitedExactPhrases = ["你们就是说的好听"];
@@ -39,7 +39,9 @@ const exactSentenceBranchLeaks = sources.flatMap(item => [...item.source.matchAl
 const expectedMappingLeaks = sources.flatMap(item => [...item.source.matchAll(/expectedMeaning|expectedIntentMap|expectedReplyMap|expectedAssetMap|allowedForRegression|holdoutConsumed/g)].map(match => `${item.file}:${match[0]}`));
 const coreSource = fs.readFileSync(path.join(root, "lib", "battle-store.ts"), "utf8")
   + fs.readFileSync(path.join(root, "lib", "sales", "semantic-signals.ts"), "utf8");
-const anchoredRegexRuleCount = [...coreSource.matchAll(/\/[^/\r\n]*\^[^/\r\n]*\$[^/\r\n]*\/[gimyus]*/g)].length;
+// Count natural-language phrase rules, not technical identifier validation.
+const anchoredRegexRuleCount = [...coreSource.matchAll(/\/[^/\r\n]*\^[^/\r\n]*\$[^/\r\n]*\/[gimyus]*/g)]
+  .filter(match => /[\u4e00-\u9fff]/.test(match[0])).length;
 const literalIncludesCount = [...coreSource.matchAll(/\.includes\(\s*["'`][^"'`]*[\u4e00-\u9fff][^"'`]*["'`]\s*\)/g)].length;
 
 assert.equal(corpus.meta.classification, "SYNTHETIC");

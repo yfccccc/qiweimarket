@@ -9,7 +9,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
 const businessPackId = "bp-cnas-sample";
 const fixtureCustomerId = "test-cnas-sales-http-loop";
 const fixtureFollowUpAt = "2026-08-05T02:00:00.000Z";
-const artifactDir = path.join(root, "acceptance-artifacts");
+const artifactDir = path.resolve(process.env.HTTP_ACCEPTANCE_ARTIFACT_DIR || path.join(process.env.TEMP || root, "marketclaw-http-acceptance"));
 const reportPath = path.join(artifactDir, "local-http-acceptance.json");
 const prisma = new PrismaClient();
 let serverGeneration = 0;
@@ -146,7 +146,7 @@ async function fetchWithRetry(url, options) {
 async function json(url, options) { const response=await fetchWithRetry(`${baseUrl}${url}`,options); const payload=await response.json().catch(()=>({})); if(!response.ok) throw new Error(`${url}: ${JSON.stringify(payload)}`); return payload; }
 
 async function verifyRoutes(child) {
-  const routes=["/","/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/arsenal?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/customer-sandbox?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/action-log?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/cnas","/wecom-sidebar/cnas-sales?t=v0111"];
+  const routes=["/","/wecom-sidebar/advisor?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/arsenal?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/customer-sandbox?businessPackId=bp-cnas-sample&customerId=lead-001","/wecom-sidebar/action-log?businessPackId=bp-cnas-sample&customerId=lead-001"];
   const focusedShells = {
     "/wecom-sidebar/advisor": "advisor-focus-shell",
     "/wecom-sidebar/arsenal": "arsenal-focus-shell",

@@ -18,7 +18,7 @@ assert.deepEqual(forbidden, [], `UI phase changed protected application files: $
 assert.match(battleConsole, /className="workbench-module-nav customer-context-nav"/);
 assert.match(battleConsole, /className="workbench-customer-bar"/);
 assert.match(battleConsole, />客户原话</);
-assert.match(battleConsole, />客户判断</);
+assert.match(battleConsole, />最新销售判断</);
 assert.match(battleConsole, />建议回复</);
 assert.match(battleConsole, />下一步</);
 assert.match(battleConsole, /系统不会自动向客户发送消息/);

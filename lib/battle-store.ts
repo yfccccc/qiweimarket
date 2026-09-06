@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { V3_SAFE_UNAVAILABLE_MESSAGE, runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
 import { fastSalesResponseMode, prepareFastSalesContract, runFastSalesRuntime } from "@/lib/ai/fast-sales-runtime";
-import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, formatHumanSendDraft, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
+import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, formatHumanSendDraft, formatSalesNextAction, isCustomerSendableScript, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
 import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
 import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sales/business-reasoning";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
@@ -38,6 +38,23 @@ export function advisorDomainForBusinessPack(businessPackId: string): AdvisorDom
   if (businessPackId === DEFAULT_BUSINESS_PACK_ID) return "cnas";
   if (businessPackId === SALES_BUSINESS_PACK_ID) return "sales";
   return "generic_sales";
+}
+
+function currentTurnAdvisorDomain(packDomain: AdvisorDomain, communication: string, signals: SalesSignals): AdvisorDomain {
+  if (packDomain !== "cnas") return packDomain;
+  const explicitlyCnas = /CNAS|CMA|认可|认证|申请范围|能力范围|方法验证|体系运行|现场评审|拿证/i.test(communication);
+  const operationalCustomerIssue = signals.qualityConcern
+    || signals.colorConsistency
+    || signals.crackingConcern
+    || signals.deliveryIntent
+    || signals.stabilityConcern;
+  return operationalCustomerIssue && !explicitlyCnas ? "generic_sales" : packDomain;
+}
+
+function materialMatchesCurrentTurnDomain(item: RankableArsenal, packDomain: AdvisorDomain, currentDomain: AdvisorDomain) {
+  if (packDomain === currentDomain) return true;
+  const source = `${item.title} ${item.category} ${item.description} ${item.script}`;
+  return !/CNAS|CMA|认可|认证|实验室|申请条件|申请范围|能力范围|方法验证|体系运行|现场评审|校准|拿证/i.test(source);
 }
 
 const SIGNAL_ASSET_RELEVANCE: Array<{ enabled: (signals: SalesSignals) => boolean; weight: number; terms: string[] }> = [
@@ -148,6 +165,18 @@ async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   return enabled[0].id;
 }
 
+function arsenalResourceUrl(contentJson: string) {
+  try {
+    const value = JSON.parse(contentJson) as { url?: unknown };
+    const url = typeof value.url === "string" ? value.url.trim() : "";
+    if (!url) return "";
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
 async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
   const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
@@ -162,14 +191,24 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
     businessPacks: businessPacks.map(item => ({ id: item.id, name: productionDisplayName(item.name, "基础业务包"), enabled: item.enabled })),
     currentBusinessPack: { id: currentBusinessPack.id, name: productionDisplayName(currentBusinessPack.name, "基础业务包"), enabled: currentBusinessPack.enabled },
     customers: customers.map(toCustomer),
-    arsenal: arsenal.map(item => ({ id: item.id, title: productionDisplayName(item.title, "企业资料"), category: item.category, description: item.description, script: item.script, stage: normalizeStage(item.category), ...(item.sourceAssetId ? { sourceAssetId:item.sourceAssetId } : {}) })),
+    arsenal: arsenal.map(item => ({
+      id: item.id,
+      title: productionDisplayName(item.title, "企业资料"),
+      category: item.category,
+      description: item.description,
+      script: item.script,
+      recommendedScript: isCustomerSendableScript(item.script) ? item.script : "",
+      url: arsenalResourceUrl(item.contentJson),
+      stage: normalizeStage(item.category),
+      ...(item.sourceAssetId ? { sourceAssetId: item.sourceAssetId } : {})
+    })),
     records: records.map(item => ({
       id: item.id,
       customerId: item.customerId,
       operator: item.operator,
       originalCommunication: item.originalCommunication,
       analysis: sanitizeAdvisorVisibleOutput(JSON.parse(item.analysisJson)),
-      finalReply: formatHumanSendDraft(item.finalReply, item.nextAction),
+      finalReply: formatHumanSendDraft(item.finalReply, item.nextAction, item.originalCommunication),
       arsenalIds: JSON.parse(item.arsenalIdsJson),
       actionTaken: item.actionTaken,
       nextAction: item.nextAction,
@@ -428,7 +467,10 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     : ordinaryInquiry ? "ordinary_inquiry"
     : undefined;
   const decisionComparisonPending = comparisonIntent && hasAny(text, [/(?:老板|负责人|决策人|内部|领导).{0,10}(?:再|还要|需要|想|先)?(?:比较|对比)/]);
-  const decisionPending = decisionComparisonPending || hasAny(text, [/(?:老板|负责人|决策人|内部).{0,6}(?:还没定|没有定|没决定|未决定|未定|待定|还没拍板|尚未拍板)/]);
+  const decisionPending = decisionComparisonPending || hasAny(text, [
+    /(?:老板|负责人|决策人|内部).{0,6}(?:还没定|没有定|没决定|未决定|未定|待定|还没拍板|尚未拍板)/,
+    /合伙人.{0,8}(?:商量|确认|决定)|(?:商量|确认|决定).{0,8}合伙人/
+  ]);
   const decisionMakerIntent = decisionPending || hasAny(text, [/决策人|谁拍板|谁决定|老板决定|负责人决定|内部审批/]);
   const budgetConcern = hasAny(text, [/预算|预算有限|超预算|成本压力|资金压力/]);
   const milestoneIntent = hasAny(text, [/时间节点|关键节点|里程碑|月底|年底|上线时间|开业时间|投产时间/]);
@@ -1075,7 +1117,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       realNeed: `处理已明确发生的${factLabels}，并建立可核对的排查路径`,
       possibility: `客户本轮明确提到${factLabels}已经发生；原因、影响范围和责任仍待核对，不能改写成未来风险，也不能在核实前归责或保证不再发生。`,
       strategy: "先确认产品、问题批次、发生时间、范围、照片和对照标准，再按材料、结构、环境与工艺逐项核对；只回复已确认事实和下一步。",
-      action: "收集涉及产品和问题批次、发生时间与范围、现场照片及对照样板；收到后逐项核对并确认处理路径"
+      action: "先收集涉及的材料和问题批次、发生时间与范围、现场照片、对照样板、使用环境及当时的交付情况；资料收到后逐项核对，区分已知情况与待确认事项；核对清楚后向客户确认原因判断、处理建议及后续风险控制方式"
     };
   }
   if (signals.customerCommitments.length) {
@@ -1103,6 +1145,14 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       possibility: `本轮识别为${cooperationType}意向；合作条件和企业承诺仍需依据正式资料核对。`,
       strategy: "先确认合作对象、范围、数量、周期和决策人，再核对产品、供货能力与正式政策。",
       action: `确认${cooperationType}的范围、数量、周期、决策人和所需资料，再安排下一步沟通`
+    };
+  }
+  if (signals.decisionPending && !signals.comparisonIntent) {
+    return {
+      realNeed: "与共同决策人确认方案价值、投入范围和实施安排",
+      possibility: "客户尚未形成最终决定，需要和共同决策人商量；目前没有明确拒绝，也不能假定对方已经同意。",
+      strategy: "提供便于共同讨论的价值、投入和实施要点，并针对共同决策人的具体顾虑逐项回应。",
+      action: "整理方案价值、投入范围、实施安排和待确认事项，明天下午前发给客户供其与共同决策人讨论"
     };
   }
   const meaningGuidance = meaningDrivenGuidance(signals);
@@ -1370,14 +1420,19 @@ function statedFollowUpWindow(communication: string) {
 
 function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
   const recipient = salutationPrefix(customer);
+  if (signals.explicitPastColorIssue && signals.existingSupplier && signals.stabilityConcern) {
+    if (mode === "short") return `${recipient}收到。您担心品质稳定性，也提到之前使用其他供应商材料时出现过色差和交付不稳定。麻烦把涉及的材料、批次和交付情况发我，我先核对。`;
+    if (mode === "standard") return `${recipient}收到。您主要担心品质稳定性，也提到之前使用其他供应商材料时出现过色差和交付不稳定。麻烦把涉及的材料和批次、现场照片、对照样板、使用环境以及当时的交付情况发给我；我先逐项核对，核对清楚后再和您确认原因判断及下一步处理建议。`;
+    return `${recipient}收到。您主要担心品质稳定性，也提到之前使用其他供应商材料时出现过色差和交付不稳定，这些确实会影响后续合作判断。麻烦把涉及的材料和批次、发生色差的范围、现场照片、对照样板、使用环境以及当时的交付情况发给我。我先从材料、批次、使用条件和交付环节逐项核对，把已知情况和待确认事项分开整理；核对清楚后，再和您逐项确认原因判断、处理建议以及后续如何降低同类风险。`;
+  }
   if (signals.confirmedCustomerFacts.length) {
     const facts = [
       signals.confirmedCustomerFacts.includes("COLOR_DIFFERENCE_OCCURRED") ? "色差" : "",
       signals.confirmedCustomerFacts.includes("CRACKING_OCCURRED") ? "轻微开裂" : ""
     ].filter(Boolean).join("和");
-    if (mode === "short") return `${recipient}已收到，相关批次已经出现${facts}。请先提供涉及批次、发生范围和现场照片；核实前我们不判断原因，也不保证问题不会再次发生。`;
-    if (mode === "standard") return `${recipient}已收到：相关批次已经出现${facts}。我们不会在未核实前判断原因或保证不再发生。请先提供涉及产品和批次、发生时间与范围、现场照片及对照样板；收到后我们会按材料、结构、环境和工艺逐项核对，再确认处理路径。`;
-    return `${recipient}目前可以确认的事实是，相关批次已经出现${facts}；原因、影响范围和责任尚未核实。下一步请提供涉及产品和批次、发生时间与范围、现场照片、使用环境及对照样板。收到资料后，我们会把材料、结构、环境和工艺作为待验证方向逐项核对，再基于可验证结果说明处理路径；核实前不归责，也不承诺问题一定不会再次发生。`;
+    if (mode === "short") return `${recipient}收到，连续批次已经出现${facts}，确实影响交付。请把批次和现场照片发我，我先逐项核对。`;
+    if (mode === "standard") return `${recipient}收到。连续几个批次已经出现${facts}，确实会影响你们交付，这个问题我来跟进。麻烦把涉及的产品和批次、现场照片、对照样板以及使用环境发给我；我先逐项核对，核对清楚后再和您确认原因判断及下一步处理建议。`;
+    return `${recipient}收到。连续几个批次已经出现${facts}，您担心后续稳定性很正常，这个问题我会持续跟进。麻烦先把涉及的产品和批次、每批发生的范围、现场照片、对照样板、使用环境和发现问题的时间发给我。我先从材料、结构、环境和生产过程几个方面逐项核对，把问题涉及的批次和范围确认清楚，再和您商量是否需要暂停使用以及后续如何处理。核对清楚后，我再把原因判断、处理建议和预防措施逐项跟您确认。`;
   }
   if (signals.customerCommitments.length) {
     const materials = signals.customerCommitments.map(item => item.replace(/^提供/, "")).join("和");
@@ -1401,6 +1456,16 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     if (mode === "short") return `${recipient}理解您觉得价格偏高。除了单价，还要把材料损耗、品质责任和交付风险按同一口径算进整单成本；您把规格、数量和对比报价发我，我整理后给您确认。`;
     if (mode === "standard") return `${recipient}您觉得价格高很正常，我们不回避。除了单价，还需要把材料损耗、品质责任、返工风险和交付衔接一起放进整单成本，才看得出差异是否值得。您把对方报价对应的规格、数量和用料方式发我，我按同一口径整理一版给您确认。`;
     return `${recipient}理解您会比较价格，我们也愿意把差异说清楚。只看单价容易漏掉材料损耗、适配成本、品质责任、返工风险和交付衔接，这些都会影响最终整单成本。下一步请把双方报价对应的规格、数量和用料方式发我；我按同一口径整理差异，并把需要人工确认的价格边界一起说明。`;
+  }
+  if (signals.deliveryIntent || signals.timelineQuestionType || signals.resolutionTimelineQuestion) {
+    if (mode === "short") return `${recipient}理解您担心交付时间。我今天先确认当前节点和关键条件，明天下午前给您一份明确计划。`;
+    if (mode === "standard") return `${recipient}理解您需要明确的交付计划。为了确保时间可执行，我今天会核对当前进度、剩余环节和可能影响排期的条件，明天下午前把各节点、预计完成时间和需要双方配合的事项整理给您。`;
+    return `${recipient}理解您担心交付时间，也需要一份可以据此安排工作的明确计划。我今天会先核对当前进度、剩余环节、物料与排期条件，并确认每个节点的责任和预计完成时间；如果存在可能影响交付的事项，也会单独说明影响和处理办法。明天下午前，我会把完整时间表、需要您配合确认的内容以及后续反馈节奏一起发给您，便于双方按同一计划推进。`;
+  }
+  if ((signals.decisionPending || /合伙人.{0,8}(?:商量|确认|决定)|(?:商量|确认|决定).{0,8}合伙人/.test(communication)) && !signals.comparisonIntent) {
+    if (mode === "short") return `${recipient}理解，您先和合伙人商量。我把方案重点整理好，明天下午前发您，方便一起判断。`;
+    if (mode === "standard") return `${recipient}理解，这个方案需要您和合伙人一起确认。我今天会把核心价值、投入范围和需要共同决定的事项整理清楚，明天下午前发给您；如果合伙人有重点顾虑，也可以告诉我，我会一并回应。`;
+    return `${recipient}理解，这个方案需要您和合伙人共同商量后再决定。为了让讨论更高效，我今天会把方案解决的问题、主要价值、投入范围、实施安排和需要双方确认的事项整理成清晰要点，并把可能关注的价格、交付和配合边界一并说明。明天下午前我会发给您，您和合伙人可以直接围绕这些要点讨论，这样既能看清取舍，也能确认后续怎么推进。如果合伙人有新的问题或不同意见，也请发给我，我会逐项回应并补充必要依据。`;
   }
   const meaningGuidance = meaningDrivenGuidance(signals);
   const meaningReplyRequired = shouldUseMeaningFirst(signals, Boolean(meaningGuidance), intentCount);
@@ -1508,9 +1573,9 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     return `${recipient}您本轮询问的是开裂是否属于保障范围，并未表示已经发生开裂，因此现在不进入原因或责任判断。具体产品、使用条件、适用范围、排除项和正式政策都尚未明确，不能直接承诺质保覆盖、无条件赔偿、免费更换或具体期限。下一步先确认产品和所问情形，再按正式质保、售后政策或合同条款核对后准确说明。`;
   }
   if (signals.customerConfirmationPending) {
-    if (mode === "short") return `${recipient}这更像内部状态记录，不建议原样作为客户回复。请先记录待客户确认的具体事项、确认人和下一次检查节点；目前不能假定客户已经收到或会在某时确认。`;
-    if (mode === "standard") return `${recipient}“等客户确认”更像销售侧的内部状态，不是可以直接发给终端客户的话。目前只能确认正在等待客户确认，但还不知道确认哪项内容、由谁确认或何时回复。建议先补齐待确认事项、确认人和下一次检查节点；需要对客沟通时，再基于明确事项单独拟稿。`;
-    return `${recipient}当前输入应按内部业务状态处理：正在等待终端客户确认。它不能证明客户已经收到材料、同意方案、承诺回复时间或形成任何决策倾向，也不应原样作为客户回复。下一步先记录待确认事项、确认人、已提供的信息和下一次检查节点；如需联系客户，再针对已明确事项准备独立且需人工确认的消息。`;
+    if (mode === "short") return `${recipient}想跟您确认一下，之前的方案还有哪些地方需要补充？您方便时回我，我好继续安排。`;
+    if (mode === "standard") return `${recipient}想跟您确认一下之前发的方案。您这边如果还在比较或需要和其他人商量都没问题；方便告诉我目前最需要补充的是价格、交付还是方案细节吗？我今天把对应信息整理好，明天下午前发给您。`;
+    return `${recipient}想跟您确认一下之前发的方案，不着急催您做决定。您这边如果还在比较、需要和合伙人商量，或者有某个条件暂时没想清楚，都可以直接告诉我。为了不反复打扰，您只需要说一下目前最关心的是价格、交付、实施安排还是其他问题，我今天会把对应信息和可选方案整理清楚，明天下午前发给您。您方便时看一下，我们再按您的节奏确认是否继续推进以及下一次沟通时间。`;
   }
   if (signals.unresolvedPastIssue) {
     if (mode === "short") return `${recipient}明白，您认为上次的问题还没有解决。我先核对可用记录和当前状态；若记录不足，再只向您确认具体事项和仍待解决的部分。`;
@@ -1544,7 +1609,7 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
   }
   if (signals.deferralIntent) {
     const followUpWindow = statedFollowUpWindow(communication);
-    if (mode === "short") return `${recipient}理解，您先考虑，我这边不催。当前方案和关键问题我会保留好，${followUpWindow}再联系时可以直接接着聊；方便的话，告诉我您现在主要还在权衡价格、方案还是时间。`;
+    if (mode === "short") return `${recipient}理解，您先考虑，我这边不催。方便告诉我您主要还在权衡价格、方案还是时间吗？我今天先准备对应信息。`;
     if (mode === "standard") return `${recipient}理解，您先按自己的节奏考虑，我这边不反复打扰。当前方案、已确认条件和待解决问题我会保留好，${followUpWindow}再联系时可以直接接着聊，不用重新梳理。方便的话，告诉我您现在主要还在权衡价格、方案还是时间，我先把对应信息准备好。`;
     return `${recipient}理解您现在需要一点时间，我这边先不催促。为了下次沟通不从头开始，我会保留当前方案、已确认条件和还需要核对的问题，${followUpWindow}再联系时直接承接。您如果方便，只需要告诉我目前主要在权衡价格、方案、交期还是内部安排；我先把对应信息准备好，等您方便时再继续。`;
   }
@@ -1860,12 +1925,13 @@ function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: strin
 
 export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string }) {
   const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
-  const domain = advisorDomainForBusinessPack(businessPackId);
+  const packDomain = advisorDomainForBusinessPack(businessPackId);
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
   const signalAnalysis = analyzeSalesSignals(input.communication);
   const semanticSignals = signalAnalysis.signals;
+  const domain = currentTurnAdvisorDomain(packDomain, input.communication, semanticSignals);
   const historySignals = customer.lastCommunication ? analyzeSalesSignals(customer.lastCommunication).signals : undefined;
   const retrievalSignals = combineSalesSignalsForRetrieval(semanticSignals, historySignals);
   const detectedIntents = signalAnalysis.intents;
@@ -1874,7 +1940,8 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
   ]);
-  const recommendedArsenalIds = rankArsenalForSignals(arsenal, retrievalSignals, scenario, domain);
+  const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain));
+  const recommendedArsenalIds = rankArsenalForSignals(currentTurnArsenal, retrievalSignals, scenario, domain);
   const phrasePriority = domain === "cnas"
     ? SCENARIO_REPLY_PRIORITY[scenario]
     : semanticSignals.qualityConcern || semanticSignals.colorConsistency || semanticSignals.stabilityConcern || semanticSignals.trustConcern
@@ -1882,7 +1949,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       : SALES_REPLY_PRIORITY[scenario];
   const scopedPhrases = phrasePriority.map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
   const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
-  localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(arsenal.filter(item => recommendedArsenalIds.includes(item.id)), retrievalSignals, domain);
+  localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(currentTurnArsenal.filter(item => recommendedArsenalIds.includes(item.id)), retrievalSignals, domain);
   localAnalysis.grounding = {
     enterpriseId: input.enterpriseId,
     businessPackId,
@@ -1951,22 +2018,30 @@ export async function saveBattleRecord(input: {
   actionTaken: string;
   nextAction: string;
   followUpAt: string;
+  analysis?: AdvisorAnalysis;
+  analysisSessionId?: string;
 }) {
   const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
-  const finalReply = formatHumanSendDraft(input.finalReply, input.nextAction);
-  const actionTaken = sanitizeVisibleSalesOutput(input.actionTaken);
-  const nextAction = sanitizeVisibleSalesOutput(input.nextAction);
+  const finalReply = formatHumanSendDraft(input.finalReply, input.nextAction, input.originalCommunication);
+  const sessionId = String(input.analysisSessionId || "").trim();
+  if (sessionId && !/^[a-zA-Z0-9-]{8,80}$/.test(sessionId)) throw new Error("分析会话标识无效");
+  const sessionMarker = sessionId ? `|analysis-session:${sessionId}` : "";
+  const actionTaken = sessionId ? `已生成建议${sessionMarker}` : sanitizeVisibleSalesOutput(input.actionTaken);
+  const nextAction = formatSalesNextAction(input.nextAction);
   assertCustomerFacingContent(finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
   assertCustomerFacingContent(actionTaken, { businessPackId, customerId: input.customerId }, "Action Log customer-facing action copy");
   assertCustomerFacingContent(nextAction, { businessPackId, customerId: input.customerId }, "Action Log next action copy");
-  await rejectSuppliedSendRecord(prisma,input.enterpriseId,businessPackId,input.arsenalIds);
-  const analysis = await analyzeCustomer({ enterpriseId: input.enterpriseId, customerId: input.customerId, communication: input.originalCommunication, businessPackId });
+  await rejectSuppliedSendRecord(prisma, input.enterpriseId, businessPackId, input.arsenalIds);
+  const analysis = input.analysis
+    ? sanitizeAdvisorVisibleOutput(input.analysis)
+    : await analyzeCustomer({ enterpriseId: input.enterpriseId, customerId: input.customerId, communication: input.originalCommunication, businessPackId });
+  assertAdvisorCustomerFacingBoundary(analysis, { businessPackId, customerId: input.customerId });
   const followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
   return prisma.$transaction(async tx => {
     const customer = await tx.customer.findFirstOrThrow({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
-    const allowedArsenal = await tx.arsenalItem.findMany({ where: { id: { in: input.arsenalIds }, enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() }, select: { id: true, sourceAssetId:true } });
+    const allowedArsenal = await tx.arsenalItem.findMany({ where: { id: { in: input.arsenalIds }, enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() }, select: { id: true, sourceAssetId: true } });
     if (allowedArsenal.some(item => item.sourceAssetId)) throw new Error("来源资产只能通过显式人工复制操作记录使用，不能推断已发送");
-    const record = await tx.battleRecord.create({ data: {
+    const data = {
       customerId: customer.id,
       businessPackId,
       operator: input.operator,
@@ -1977,8 +2052,56 @@ export async function saveBattleRecord(input: {
       actionTaken,
       nextAction,
       followUpAt
-    } });
+    };
+    const existing = sessionMarker
+      ? await tx.battleRecord.findFirst({ where: { customerId: customer.id, businessPackId, actionTaken: { contains: sessionMarker } }, select: { id: true } })
+      : null;
+    const record = existing
+      ? await tx.battleRecord.update({ where: { id: existing.id }, data })
+      : await tx.battleRecord.create({ data });
     await tx.customer.update({ where: { id: customer.id }, data: { lastCommunication: input.originalCommunication, nextAction, nextFollowUpAt: followUpAt } });
     return { ...record, analysis, arsenalIds: allowedArsenal.map(item => item.id), followUpAt: record.followUpAt?.toISOString() ?? "", createdAt: record.createdAt.toISOString() };
   });
+}
+
+export async function updateBattleRecord(input: {
+  enterpriseId: string;
+  businessPackId?: string;
+  customerId: string;
+  recordId: string;
+  finalReply: string;
+  status: "已生成建议" | "已复制回复" | "已复制资料";
+  arsenalId?: string;
+}) {
+  const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
+  const existing = await prisma.battleRecord.findFirstOrThrow({
+    where: { id: input.recordId, customerId: input.customerId, businessPackId, customer: { enterpriseId: input.enterpriseId } }
+  });
+  const finalReply = formatHumanSendDraft(input.finalReply || existing.finalReply, existing.nextAction, existing.originalCommunication);
+  assertCustomerFacingContent(finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
+  const existingArsenalIds = JSON.parse(existing.arsenalIdsJson) as string[];
+  const requestedArsenal = input.arsenalId
+    ? await prisma.arsenalItem.findFirst({ where: { id: input.arsenalId, businessPackId, enterpriseId: input.enterpriseId, ...availableArsenalWhere(), sourceAssetId: null }, select: { id: true } })
+    : null;
+  if (input.arsenalId && !requestedArsenal) throw new Error("资料不可用或不属于当前客户范围");
+  const arsenalIds = Array.from(new Set([...existingArsenalIds, ...(requestedArsenal ? [requestedArsenal.id] : [])]));
+  const replyWasCopied = existing.actionTaken.includes("已复制回复");
+  const replyCopied = replyWasCopied || input.status === "已复制回复";
+  const sessionMarker = existing.actionTaken.match(/\|analysis-session:[a-zA-Z0-9-]{8,80}/)?.[0] ?? "";
+  const actionTaken = `${replyCopied ? "已复制回复" : "已生成建议"}${arsenalIds.length ? "；已复制资料" : ""}${sessionMarker}`;
+  const record = await prisma.battleRecord.update({
+    where: { id: existing.id },
+    data: {
+      ...(input.status === "已复制回复" || (!replyWasCopied && input.status === "已生成建议") ? { finalReply } : {}),
+      arsenalIdsJson: JSON.stringify(arsenalIds),
+      actionTaken
+    }
+  });
+  return {
+    ...record,
+    analysis: sanitizeAdvisorVisibleOutput(JSON.parse(record.analysisJson)),
+    arsenalIds,
+    followUpAt: record.followUpAt?.toISOString() ?? "",
+    createdAt: record.createdAt.toISOString()
+  };
 }

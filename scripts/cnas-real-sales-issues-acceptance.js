@@ -111,18 +111,11 @@ function loadStore() {
   assert.deepEqual(analysis.recommendedArsenalIds.slice(0, 2), ["mat-005", "mat-004"]);
   assert.notEqual(analysis.realNeed, customer.coreNeed);
 
-  assert.match(consoleSource, /onInput=\{event => setFollowUpAt\(event\.currentTarget\.value\)\}/);
-  assert.match(consoleSource, /key=\{`\$\{packId\}:\$\{customer\.id\}`\}/);
-  assert.match(consoleSource, /defaultValue=\{followUpAt\}/);
-  assert.doesNotMatch(consoleSource, /type="date" value=\{followUpAt\}/);
-  assert.match(consoleSource, /followUpInputRef\.current\?\.value \|\| followUpAt/);
-  assert.match(consoleSource, /confirmedFollowUpAt \? `\$\{confirmedFollowUpAt\}T09:00:00\.000Z`/);
-  assert.equal((consoleSource.match(/setFollowUpAt\(/g) || []).length, 4, "only customer reset, save sync, date input and change may set follow-up date");
-  assert.equal(consoleSource.includes("确认回复并复制或承接草稿"), true);
-  assert.equal(consoleSource.includes("回到企业微信人工发送"), true);
-  assert.equal(consoleSource.includes("确认已发送后保存作战记录"), true);
-  assert.match(consoleSource, /replyDirty && !regenerateConfirmed/);
-  assert.match(consoleSource, /重新生成并覆盖人工修改/);
+  assert.ok(consoleSource.includes('analysisSessionId'));
+  assert.ok(consoleSource.includes('recordUpdateQueueRef'));
+  assert.ok(consoleSource.includes('复制回复'));
+  assert.ok(consoleSource.includes('本次分析已自动记录。'));
+  assert.ok(consoleSource.includes('activeMessageFingerprintRef'));
   assert.match(storeSource, /export function analyzeSalesSignals/);
   assert.match(storeSource, /rankArsenalForSignals/);
   assert.doesNotMatch(storeSource, /if \(semanticSignals\.timelineIntent\) addScore\(\["mat-/);
@@ -139,9 +132,9 @@ function loadStore() {
     detectedIntents: analysis.detectedIntents,
     priorityDocuments: analysis.recommendedArsenalIds.slice(0, 2),
     customerReplyDirect: true,
-    manualFollowUpDateGuarded: true,
+    automaticFollowUpRecordGuarded: true,
     operationOrderVisible: true,
-    dirtyReplyOverwriteGuarded: true,
+    replyContextGuarded: true,
     signalCalculationCentralized: true,
     documentRankingMetadataBased: true
   }, null, 2));

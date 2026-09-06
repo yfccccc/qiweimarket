@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { analyzeCustomer } from "@/lib/battle-store";
+import { analyzeCustomer, saveBattleRecord } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
 
 const MAXIMUM_COMMUNICATION_CHARACTERS = 4_000;
@@ -12,8 +12,29 @@ export async function POST(request: Request) {
     const communication = String(body?.communication || "").trim();
     if (!communication) throw new Error("请输入客户本轮沟通内容");
     if (communication.length > MAXIMUM_COMMUNICATION_CHARACTERS) throw new Error("本次沟通内容过长，请保留最近一轮关键原话（最多 4000 字）");
-    return NextResponse.json({ analysis: await analyzeCustomer({ enterpriseId: identity.enterpriseId, businessPackId: String(body?.businessPackId || ""), customerId: String(body?.customerId || ""), communication }) });
+    const businessPackId = String(body?.businessPackId || "");
+    const customerId = String(body?.customerId || "");
+    const analysisSessionId = String(body?.analysisSessionId || "");
+    const analysis = await analyzeCustomer({ enterpriseId: identity.enterpriseId, businessPackId, customerId, communication });
+    const record = await saveBattleRecord({
+      enterpriseId: identity.enterpriseId,
+      businessPackId,
+      customerId,
+      operator: identity.userName,
+      originalCommunication: communication,
+      finalReply: analysis.replies.standard,
+      // Recommendations remain in analysisJson; this field records only materials the salesperson actually copies.
+      arsenalIds: [],
+      actionTaken: "已生成建议",
+      nextAction: analysis.recommendedAction,
+      followUpAt: "",
+      analysis,
+      analysisSessionId
+    });
+    return NextResponse.json({ analysisSessionId, analysis, record });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "分析失败" }, { status: 400 });
+    const message = error instanceof Error ? error.message : "分析失败";
+    const status = /企业上下文不匹配|不存在或不可访问|不属于当前 BusinessPack|客户不存在/.test(message) ? 404 : 400;
+    return NextResponse.json({ error: message }, { status });
   }
 }

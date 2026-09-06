@@ -16,9 +16,9 @@ const storeSource = fs.readFileSync(path.join(root, "lib", "battle-store.ts"), "
 assert.doesNotMatch(consoleSource, /<span>{customer\?\.id}<\/span>/, "customer workbench must not render an internal customer id as visible identity copy");
 assert.doesNotMatch(consoleSource, /CNAS销售助手|automaticSendEnabled=false/, "sales console must use business language instead of legacy or technical labels");
 assert.doesNotMatch(consoleSource, /<small>{item\.createdAt} \/ {item\.operator}<\/small>/, "action records must not expose raw operator identifiers or timestamps");
-assert.doesNotMatch(consoleSource, /当前入口没有可信 customerId|当前 BusinessPack|作战记录的 arsenalIds/, "sales console must not explain errors or records with internal identifiers");
-assert.ok(consoleSource.includes("粘贴客户原话，即可得到可直接发微信的回复"), "first screen must explain value and the starting action");
-assert.ok(consoleSource.includes("生成客户判断和推荐回复"), "primary generation action must use business language");
+assert.doesNotMatch(consoleSource, /当前入口没有可信 customerId|当前 BusinessPack|跟进记录的 arsenalIds/, "sales console must not explain errors or records with internal identifiers");
+assert.ok(consoleSource.includes("粘贴客户原话"), "first screen must explain value and the starting action");
+assert.ok(consoleSource.includes("开始分析"), "primary generation action must use business language");
 assert.doesNotMatch(storeSource, /enterprise:\s*"本地验收企业"/, "customer state must not fabricate a local acceptance enterprise");
 
 const message = "你们这个价格比我现在拿货的贵不少，差这么多我肯定不好做。";
@@ -63,13 +63,26 @@ const priceOnlyRecommendations = store.rankArsenalForSignals([
 ], canaryAnalysis.semanticSignals, "objection");
 assert.deepEqual(priceOnlyRecommendations, ["price"], "price-only scenario must not pad recommendations with unrelated delivery or quality assets");
 assert.match(consoleSource, /if \(!source\.trim\(\)\) return \[\];/, "empty customer context must not recommend Arsenal materials");
-assert.ok(consoleSource.includes("先回到参谋部，基于客户本轮原话生成判断；人工确认后再确定下一步。"), "empty customer context must use a safe Sandbox next step");
+assert.ok(consoleSource.includes("先回到智能回复，基于客户本轮原话生成判断；人工确认后再确定下一步。"), "empty customer context must use a safe Sandbox next step");
 
 const namedAnalysis = store.analyzeCommunication({ ...baseCustomer, id: "safe-customer", name: "安全客户", contact: "周经理 / 采购负责人" }, message, [], [], undefined, "sales");
 for (const reply of Object.values(namedAnalysis.replies)) assert.equal(reply.startsWith("周经理，"), true, "grounded salutation must be preserved");
 
 const roleOnlyAnalysis = store.analyzeCommunication({ ...baseCustomer, id: "role-only", name: "无称呼客户", contact: "采购负责人" }, message, [], [], undefined, "sales");
 for (const reply of Object.values(roleOnlyAnalysis.replies)) assert.equal(reply.startsWith("采购负责人"), false, "role-only fallback must not become a salutation");
+
+const occurredQualityAnalysis = store.analyzeCommunication(
+  { ...baseCustomer, id: "quality-customer", name: "品质客户", contact: "李经理 / 采购负责人" },
+  "连续多个批次的白蜡木柜门已经出现色差和轻微开裂，影响实际交付。",
+  [], [], undefined, "sales"
+);
+for (const [mode, reply] of Object.entries(occurredQualityAnalysis.replies)) {
+  assert.doesNotMatch(reply, /客户|该客户|对方/, `${mode} quality reply must address the recipient directly`);
+  assert.doesNotMatch(reply, /今天|明天|下午前|24小时内|尽快/, `${mode} quality reply must not invent a time commitment`);
+  assert.doesNotMatch(reply, /确认哪些批次需要暂停使用|哪些可以继续交付|承担责任|负责赔付|保证赔偿|确定处理结果/, `${mode} quality reply must not decide an operational outcome before verification`);
+}
+assert.match(occurredQualityAnalysis.replies.detailed, /您担心后续稳定性/);
+assert.match(occurredQualityAnalysis.replies.detailed, /再和您商量是否需要暂停使用以及后续如何处理/);
 
 const arsenalReasons = store.buildGroundedArsenalReasons([{ id: "sales-mat-price-supply", title: "成本对比", category: "价格", description: "", script: "" }], canaryAnalysis.semanticSignals);
 for (const reason of Object.values(arsenalReasons)) assertNoMetadata(reason, "Arsenal reason");
@@ -93,6 +106,34 @@ const historicalFormattedDraft = guard.formatHumanSendDraft(historicalReasoningR
 assert.equal(historicalFormattedDraft.includes("这段输入属于"), false, "historical internal reasoning prose must not remain visible");
 assert.equal(historicalFormattedDraft.includes("说话方的内部业务"), false, "historical internal reasoning prose must not remain visible");
 guard.assertCustomerFacingContent(historicalFormattedDraft, {}, "historical formatted human send draft");
+
+const unsupportedTimeAnalysis = guard.sanitizeAdvisorVisibleOutput({
+  summary: "连续几个批次出现色差和轻微开裂，请核对原因和处理建议。",
+  recommendedAction: "确认批次和现场照片",
+  replies: {
+    short: "李经理，收到，我今天先核对。",
+    standard: "李经理，请把批次和照片发我，明天下午前给您明确的原因判断、处理方案和后续预防办法。",
+    detailed: "李经理，请补充现场资料，我会在24小时内给您第一版原因判断和处理方案，直到问题有清楚结论。"
+  },
+  risks: [], recommendedArsenalIds: [], recommendedArsenalReasons: {}
+});
+for (const [mode, reply] of Object.entries(unsupportedTimeAnalysis.replies)) {
+  assert.doesNotMatch(reply, /今天|明天|下午前|24小时内|尽快/, `${mode} reply must not invent a time commitment`);
+  assert.doesNotMatch(reply, /给您第一版原因判断和处理方案|直到问题有清楚结论/, `${mode} reply must not promise an unverified result`);
+}
+const groundedTimeAnalysis = guard.sanitizeAdvisorVisibleOutput({
+  summary: "请明天下午前回复是否可以安排。",
+  recommendedAction: "核对安排",
+  replies: {
+    short: "收到，我会核对，明天下午前回复您。",
+    standard: "收到您的时间要求，我会核对安排，明天下午前回复您。",
+    detailed: "收到，您希望明天下午前得到回复。我会先核对现有安排，再按您提出的时间反馈。"
+  },
+  risks: [], recommendedArsenalIds: [], recommendedArsenalReasons: {}
+});
+for (const reply of Object.values(groundedTimeAnalysis.replies)) assert.match(reply, /明天下午前/, "an explicitly stated time may be referenced exactly");
+const narrowedTime = guard.sanitizeCustomerReplyCommitments("收到，我会明天下午前回复您。", "请明天回复我。");
+assert.doesNotMatch(narrowedTime, /明天下午前/, "a reply must not expand a stated day into an unsupported afternoon deadline");
 
 const factualCases = [
   "我担心品质不稳定。",
@@ -119,6 +160,9 @@ console.log(JSON.stringify({
   actionLogLeakResult: "PASS",
   historicalActionLogDisplayResult: "PASS",
   responseFormatterResult: "PASS",
+  unsupportedTimePromiseRegressionResult: "PASS",
+  directCustomerPerspectiveRegressionResult: "PASS",
+  unsupportedOperationalCommitmentRegressionResult: "PASS",
   factualGroundingRegressionResult: "PASS",
   fabricatedCustomerFactCount: 0,
   externalMessageSent: false
