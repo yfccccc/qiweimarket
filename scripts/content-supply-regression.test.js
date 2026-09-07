@@ -33,7 +33,7 @@ function reseal(p,changes) { const {checksum,...unsigned}=p; return sealArsenalE
 function code(expected) { return error => error.code === expected; }
 test.before(async () => {
   const url = new URL(process.env.DATABASE_URL || "");
-  assert.ok(["localhost","127.0.0.1"].includes(url.hostname) && /test|acceptance|^\/marketclaw_ci$/.test(url.pathname),"refuse non-test database");
+  assert.ok(["localhost","127.0.0.1"].includes(url.hostname) && /test|acceptance|_qa$|^\/marketclaw_ci$/.test(url.pathname),"refuse non-test database");
   schema="qa_cs_"+randomBytes(8).toString("hex");
   admin=new PrismaClient({datasourceUrl:url.toString()});
   await admin.$executeRawUnsafe('CREATE SCHEMA "'+schema+'"');

@@ -93,16 +93,17 @@ async function main() {
     assert.match(String(logs[0][1]?.correlationId || ""), /^[0-9a-f-]{36}$/i);
 
     const pageContracts = [
-      ["app/page.tsx", "/?context=unavailable"],
-      ["app/wecom-sidebar/customer-sandbox/page.tsx", "/wecom-sidebar/customer-sandbox?context=unavailable"],
+      ["app/page.tsx", "notFound"],
+      ["app/wecom-sidebar/customer-sandbox/page.tsx", "notFound"],
       ["app/wecom-sidebar/arsenal/page.tsx", "/wecom-sidebar/arsenal?context=unavailable"],
-      ["app/wecom-sidebar/action-log/page.tsx", "/wecom-sidebar/action-log?context=unavailable"],
-      ["app/wecom-sidebar/advisor/page.tsx", "/wecom-sidebar/advisor?context=unavailable"]
+      ["app/wecom-sidebar/action-log/page.tsx", "notFound"],
+      ["app/wecom-sidebar/advisor/page.tsx", "notFound"]
     ];
-    for (const [file, safeLocation] of pageContracts) {
+    for (const [file, behavior] of pageContracts) {
       const source = fs.readFileSync(path.join(root, file), "utf8");
       assert.match(source, /query\?\.context === "unavailable"/);
-      assert.ok(source.includes(`if (!safeContextUnavailable && context.failure) redirect(\`${safeLocation}\`)`));
+      if (behavior === "notFound") assert.match(source, /if \(!safeContextUnavailable && context\.failure\) notFound\(\)/);
+      else assert.ok(source.includes(`if (!safeContextUnavailable && context.failure) redirect(\`${behavior}\`)`));
       assert.match(source, /contextFailure=\{renderedFailure\}/);
     }
 

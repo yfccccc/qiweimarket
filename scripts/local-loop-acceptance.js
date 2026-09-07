@@ -7,9 +7,9 @@ const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const consoleSource = read("components/battle-console.tsx");
 const store = read("lib/battle-store.ts");
 const rootPage = read("app/page.tsx");
-const routes = ["advisor", "arsenal", "customer-sandbox", "action-log", "cnas-sales", "cnas"];
+const routes = ["advisor", "arsenal", "customer-sandbox", "action-log"];
 
-for (const text of ["当前客户", "客户问题输入与上下文判断", "参谋分析", "简短", "标准", "详细", "人工编辑", "企业微信草稿承接", "一键复制", "资料推荐", "跟进建议", "作战记录", "历史沟通", "风险判断", "人工发送边界"]) assert.ok(consoleSource.includes(text), `missing ${text}`);
+for (const text of ["当前客户", "粘贴客户原话", "开始分析", "简短", "标准", "详细", "编辑回复", "复制回复", "推荐资料", "下一步怎么做", "跟进记录", "最新销售判断", "保存客户情况"]) assert.ok(consoleSource.includes(text), `missing ${text}`);
 for (const route of routes) {
   const source = read(`app/wecom-sidebar/${route}/page.tsx`);
   assert.ok(source.includes("BattleConsole"), `${route} must render shared product core`);

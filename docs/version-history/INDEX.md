@@ -19,6 +19,8 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-07 | `ACCEPTED_SALES_WORKSPACE_CI_GATES_V1` | IN_VERIFICATION | Fast Sales contract, RC9 exact scope, Draft PR #38 CI gates | [原始记录](./2026-09-07-accepted-sales-workspace-ci-gates-v1.md) |
+| 2026-09-07 | `MAIN_ALIGNED_SALES_WORKSPACE_CANDIDATE_V1` | LOCAL_CANDIDATE | Accepted sales workspace, relevant material copy, item records, tenant isolation, Studio/Arena removal | [原始记录](./2026-09-07-main-aligned-sales-workspace-candidate-v1.md) |
 | 2026-09-03 | `CONTENT_SUPPLY_TO_MARKETCLAW_NONPROD_INTEGRATION_V1` | IN_VERIFICATION | Signed intake, existing Arsenal draft/review/copy, tenant/version/lifecycle safety | [原始记录](./2026-09-03-content-supply-arsenal-nonprod-integration-v1.md) |
 | 2026-09-02 | `RC13_LEGACY_POOL_CAPACITY_GOVERNANCE_V1` | FIX_REQUIRED | Legacy pool limits, five-slot reserve, reversible maintenance and production-topology acceptance | [原始记录](./2026-09-02-rc13-legacy-pool-capacity-governance-v1.md) |
 | 2026-09-02 | `RC13_PRISMA_CONNECTION_EXHAUSTION_REPAIR_V1` | FIX_REQUIRED | Prisma singleton, fixed pool budget, customer-sandbox fanout, capacity gate and double-instance soak | [原始记录](./2026-09-02-rc13-prisma-connection-exhaustion-repair-v1.md) |

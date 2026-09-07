@@ -51,7 +51,7 @@ export default function NewCustomerPage() {
       <label>联系人或角色（选填）<input name="contact" maxLength={120} placeholder="例如：采购负责人" /></label>
       <label>当前最关心的问题（选填）<textarea name="currentConcern" maxLength={1000} placeholder="粘贴一句客户原话，进入后即可生成第一份判断。" /></label>
       {error ? <p role="alert" className="state-message error">{error}</p> : null}
-      <div className="action-row"><a className="secondary-action" href="/">返回</a><button className="primary-action" disabled={submitting} type="submit">{submitting ? "正在创建…" : "创建并进入客户沙盘"}</button></div>
+      <div className="action-row"><a className="secondary-action" href="/">返回</a><button className="primary-action" disabled={submitting} type="submit">{submitting ? "正在创建…" : "创建并进入参谋部"}</button></div>
       <small>系统只保存你确认提交的信息，不会自动发送消息。</small>
     </form>
   </main>;

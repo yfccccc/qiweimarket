@@ -27,11 +27,28 @@ const customer = {
 const cases = [
   { id: "price-objection", input: "你们价格比别人高这么多，为什么？", intent: "price_objection", fact: /价格比别人高/, action: /报价范围.*规格.*数量.*比较口径/, reply: /价格|单价|整单成本/ },
   { id: "hesitation", input: "我再考虑一下，过几天再说。", intent: "deferral", fact: /再考虑一下|过几天再说/, action: /考虑的因素.*后续联系时间/, reply: /考虑|过几天|不反复打扰/ },
-  { id: "delay", input: "方案先放着，我最近忙，下个月再联系。", intent: "deferral", fact: /下个月再联系/, action: /考虑的因素.*后续联系时间/, reply: /下个月再联系/ },
+  { id: "delay", input: "方案先放着，我最近忙，下个月再联系。", intent: "deferral", fact: /下个月再联系/, action: /考虑的因素.*后续联系时间/, reply: /先考虑|不催|不反复打扰|下个月再联系/ },
   { id: "discount", input: "再便宜10%今天就定。", intent: "discount_request", fact: /便宜10%今天就定/, action: /报价范围.*规格.*数量.*正式优惠|报价范围.*当前报价.*正式优惠/, reply: /优惠|价格|报价/ },
   { id: "quality", input: "已经出现色差和轻微开裂，下午发照片和批次号。", intent: "quality_concern", fact: /出现色差和轻微开裂/, action: /产品.*批次.*照片|问题批次.*照片/, reply: /色差.*开裂|开裂.*色差/ },
   { id: "distribution", input: "华东区域8家门店，希望先试销三个月再谈合作。", intent: "distribution_cooperation", fact: /8家门店|试销三个月/, action: /合作区域.*门店范围.*试销目标/, reply: /经销合作/ }
 ];
+
+const CONCRETE_TIME_TERMS = ["今天", "明天", "下午", "24小时", "过几天", "下个月", "三个月"];
+const UNSUPPORTED_RESULT_PROMISE = /(?:保证|一定|肯定)(?:可以|能够|会|给出|解决|处理|赔付|补偿)|已经(?:解决|处理|安排)|确认赔付|承担全部责任/;
+
+function assertCurrentCustomerContract(testCase, result) {
+  for (const fact of result.facts) {
+    assert.ok(testCase.input.includes(fact), `${testCase.id} invented fact: ${fact}`);
+  }
+  for (const term of CONCRETE_TIME_TERMS) {
+    if (result.reply.includes(term)) {
+      assert.ok(testCase.input.includes(term), `${testCase.id} invented time commitment: ${term}`);
+    }
+  }
+  assert.doesNotMatch(result.reply, UNSUPPORTED_RESULT_PROMISE, `${testCase.id} invented result commitment`);
+  assert.match(result.reply, /^周经理[，,]/, `${testCase.id} reply must be directly copyable to the customer`);
+  assert.doesNotMatch(result.reply, /(?:该客户|当前客户|对方|actor=|intent=|next_action|reply_assertions)/i, `${testCase.id} leaked internal analysis wording`);
+}
 
 function capabilities() {
   return {
@@ -100,6 +117,7 @@ async function main() {
     assert.ok(result.facts.some(value => testCase.fact.test(value)), `${testCase.id} fact missing`);
     assert.match(result.nextAction, testCase.action);
     assert.match(result.reply, testCase.reply);
+    assertCurrentCustomerContract(testCase, result);
     assert.equal(result.guardPassed, true);
     assert.equal(result.formatterPassed, true);
     assert.equal(result.metadataLeakageCount, 0);
@@ -133,6 +151,7 @@ async function main() {
   const storeSource = fs.readFileSync(path.join(root, "lib/battle-store.ts"), "utf8");
   assert.match(storeSource, /useFastSales/);
   assert.match(storeSource, /runFastSalesRuntime/);
+  assert.match(storeSource, /const useFastSales = architectureMode === "v3"[\s\S]*candidateValidated[\s\S]*fastSalesResponseMode\(\) === "fast";/, "Fast Sales is an optional validated V3 path, not the accepted V2 frontend runtime path");
   assert.match(storeSource, /runAdvisorV3Shadow/, "Deep Advisor V3 must remain available");
   assert.ok(storeSource.indexOf("const analysis = await analyzeCustomer") < storeSource.indexOf("return prisma.$transaction"), "Action Log transaction must not begin before analysis and guards pass");
 

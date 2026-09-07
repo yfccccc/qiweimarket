@@ -419,6 +419,8 @@ export type ArsenalItem = {
   category: string;
   description: string;
   script: string;
+  recommendedScript: string;
+  url: string;
   stage: CustomerStage;
 };
 
