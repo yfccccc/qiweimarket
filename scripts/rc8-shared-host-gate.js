@@ -120,8 +120,19 @@ const migrations = fs.readdirSync(path.join(root, "prisma", "migrations"), { wit
 assert.ok(migrations.length > 0, "the reviewed migration set must not be empty");
 assert.equal(new Set(migrations).size, migrations.length, "migration directory names must be unique");
 run("git", ["cat-file", "-e", `${rc9Baseline}^{commit}`]);
-const protectedNames = run("git", ["diff", "--name-only", rc9Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
-const protectedUntracked = run("git", ["ls-files", "--others", "--exclude-standard", "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]).trim().split(/\r?\n/).filter(Boolean);
+const acceptedMainBaseline = "aaabe7dc6b7ae794aba38fae922fd7f3c4e883d8";
+const splitGitNames = (value) => value.trim().split(/\r?\n/).filter(Boolean);
+function protectedScopeNames() {
+  const tracked = splitGitNames(run("git", ["diff", "--name-only", rc9Baseline, "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]));
+  const untracked = splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard", "--", "app", "components", "lib", "prisma/schema.prisma", "prisma/migrations", "proxy.ts", "Dockerfile"]));
+  return [...new Set([...tracked, ...untracked])].sort();
+}
+
+function candidateScopeNames() {
+  const tracked = splitGitNames(run("git", ["diff", "--name-only", acceptedMainBaseline]));
+  const untracked = splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]));
+  return [...new Set([...tracked, ...untracked])].sort();
+}
 const RC8_REVIEWED_PROTECTED_FILES = [
   "app/admin/page.tsx",
   "app/api/admin/route.ts",
@@ -163,11 +174,127 @@ const COMMERCIAL_READINESS_AUTHORIZED_FILES = [
   "lib/prisma.ts",
   "lib/prisma-connection-policy.ts"
 ];
-assert.deepEqual(
-  [...new Set([...protectedNames, ...protectedUntracked])].sort(),
-  [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES].sort(),
-  "only the reviewed RC10/RC11 files and explicitly authorized commercial-readiness hardening may differ from RC9"
-);
+const ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES = [
+  "app/api/battle/analyze/route.ts",
+  "app/api/battle/record/route.ts",
+  "app/api/businesspack-studio/route.ts",
+  "app/api/customers/[id]/route.ts",
+  "app/businesspack-studio/page.tsx",
+  "app/businesspack-studio/studio.module.css",
+  "app/layout.tsx",
+  "app/wecom-sidebar/cnas-sales/page.tsx",
+  "app/wecom-sidebar/cnas/page.tsx",
+  "components/action-log-form.tsx",
+  "components/businesspack-studio.tsx",
+  "lib/ai/reasoning-v3-shadow.ts",
+  "lib/arena/canonical-snapshot.ts",
+  "lib/arena/knowledge-storage-contract.ts",
+  "lib/arena/release-contract.ts",
+  "lib/arena/studio-contract.ts",
+  "lib/arena/thin-arena-service.ts",
+  "lib/arena/thin-authoring-service.ts",
+  "lib/arena/thin-release-service.ts",
+  "lib/arena/trusted-gate-report.ts",
+  "lib/internal-metadata-guard.ts"
+];
+const ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES = [
+  "app/api/battle/analyze/route.ts",
+  "app/api/battle/record/route.ts",
+  "app/api/businesspack-studio/route.ts",
+  "app/api/customers/[id]/route.ts",
+  "app/businesspack-studio/page.tsx",
+  "app/businesspack-studio/studio.module.css",
+  "app/customers/new/page.tsx",
+  "app/globals.css",
+  "app/layout.tsx",
+  "app/page.tsx",
+  "app/wecom-sidebar/action-log/page.tsx",
+  "app/wecom-sidebar/advisor/page.tsx",
+  "app/wecom-sidebar/cnas-sales/page.tsx",
+  "app/wecom-sidebar/cnas/page.tsx",
+  "app/wecom-sidebar/customer-sandbox/page.tsx",
+  "components/action-log-form.tsx",
+  "components/battle-console.tsx",
+  "components/businesspack-studio.tsx",
+  "components/session-actions.tsx",
+  "components/wecom-channel-adapter.tsx",
+  "docs/version-history/2026-09-07-main-aligned-sales-workspace-candidate-v1.md",
+  "docs/version-history/INDEX.md",
+  "lib/ai/reasoning-v3-shadow.ts",
+  "lib/arena/businesspack-studio-service.ts",
+  "lib/arena/canonical-snapshot.ts",
+  "lib/arena/knowledge-storage-contract.ts",
+  "lib/arena/project-arena-repository.ts",
+  "lib/arena/release-contract.ts",
+  "lib/arena/studio-contract.ts",
+  "lib/arena/thin-arena-service.ts",
+  "lib/arena/thin-authoring-service.ts",
+  "lib/arena/thin-release-service.ts",
+  "lib/arena/trusted-gate-report.ts",
+  "lib/battle-store.ts",
+  "lib/internal-metadata-guard.ts",
+  "lib/types.ts",
+  "package.json",
+  "scripts/anti-overfitting-acceptance.js",
+  "scripts/business-pack-grounding-acceptance.js",
+  "scripts/cnas-real-sales-issues-acceptance.js",
+  "scripts/commercial-readiness-contract-acceptance.js",
+  "scripts/content-supply-regression.test.js",
+  "scripts/current-turn-binding-browser-acceptance.js",
+  "scripts/customer-context-acceptance.js",
+  "scripts/deep-product-browser-acceptance.js",
+  "scripts/fixtures/arena/original-materials-overview.md",
+  "scripts/fixtures/arena/original-materials-pilot.d.ts",
+  "scripts/fixtures/arena/original-materials-pilot.js",
+  "scripts/fixtures/arena/original-materials-sales-notes.txt",
+  "scripts/http-loop-acceptance.js",
+  "scripts/local-loop-acceptance.js",
+  "scripts/multi-enterprise-browser-isolation-acceptance.js",
+  "scripts/p0-internal-metadata-acceptance.js",
+  "scripts/pilot-multi-user-acceptance.js",
+  "scripts/project-arena-sequence1-acceptance.js",
+  "scripts/project-arena-sequence2-acceptance.js",
+  "scripts/project-arena-sequence3-acceptance.js",
+  "scripts/project-arena-snapshot-acceptance.js",
+  "scripts/rc11-api-state-tenant-contract-acceptance.js",
+  "scripts/recommendation-copywriting-browser-acceptance.js",
+  "scripts/ui-phase1-contract-acceptance.js",
+  "scripts/verify-marketclaw.js",
+  "tsconfig.json"
+];
+const CI_GATE_GOVERNANCE_FILES = [
+  "docs/version-history/2026-09-07-accepted-sales-workspace-ci-gates-v1.md",
+  "scripts/fast-sales-mode-acceptance.js",
+  "scripts/rc8-shared-host-gate.js"
+];
+assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
+assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
+assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
+assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
+const EXPECTED_PROTECTED_SCOPE = [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES].sort();
+const EXPECTED_CANDIDATE_SCOPE = [...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES].sort();
+const FORBIDDEN_CANDIDATE_PATH = /(^|\/)(?:\.env(?:\.|$)|PGDATA(?:\/|$)|node_modules(?:\/|$)|\.next(?:\/|$)|dist(?:\/|$)|build(?:\/|$)|coverage(?:\/|$)|logs?(?:\/|$)|screenshots?(?:\/|$)|acceptance-(?:snapshots?|artifacts?)(?:\/|$))|\.(?:db|sqlite3?|dump|bak|log|png|jpe?g|gif|webp|pem|key|p12|pfx)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^prisma\/migrations\/|^deployment\/|^\.github\/workflows\/|^Dockerfile$/i;
+function assertProtectedScope(actual) {
+  assert.deepEqual(actual, EXPECTED_PROTECTED_SCOPE, "only exact reviewed files may differ from RC9 in protected runtime scope");
+}
+function assertCandidateScope(actual) {
+  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
+  assert.deepEqual(actual, EXPECTED_CANDIDATE_SCOPE, "only the accepted 63-file candidate and exact CI governance files may differ from the fixed main baseline");
+}
+assertProtectedScope(protectedScopeNames());
+assertCandidateScope(candidateScopeNames());
+
+const negativeScopeProbe = path.join(root, "app", "__rc9_allowlist_negative_probe__.ts");
+assert.equal(fs.existsSync(negativeScopeProbe), false, "negative allowlist probe path must start absent");
+try {
+  fs.writeFileSync(negativeScopeProbe, "export const unauthorizedScopeProbe = true;\n", "utf8");
+  assert.throws(() => assertProtectedScope(protectedScopeNames()), /only exact reviewed files/);
+  assert.throws(() => assertCandidateScope(candidateScopeNames()), /only the accepted 63-file candidate/);
+} finally {
+  fs.rmSync(negativeScopeProbe, { force: true });
+}
+assertProtectedScope(protectedScopeNames());
+assertCandidateScope(candidateScopeNames());
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 const bash = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe") : "bash";
