@@ -40,8 +40,12 @@ require_release_contract() {
   for variable in MARKETCLAW_RELEASE_TAG MARKETCLAW_IMAGE_DIGEST MARKETCLAW_EXPECTED_REVISION MARKETCLAW_IMAGE; do
     require_value "$variable"
   done
-  printf '%s' "$MARKETCLAW_RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$' || {
-    printf '%s\n' 'MARKETCLAW_RELEASE_TAG must match v<major>.<minor>.<patch>-rc<number>' >&2
+  # Reject control characters before grep: anchors alone match individual lines.
+  case "$MARKETCLAW_RELEASE_TAG" in
+    *[!v0-9.rc-]*) printf '%s\n' 'MARKETCLAW_RELEASE_TAG contains invalid characters' >&2; exit 1 ;;
+  esac
+  printf '%s' "$MARKETCLAW_RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc[1-9][0-9]*)?$' || {
+    printf '%s\n' 'MARKETCLAW_RELEASE_TAG must match v<major>.<minor>.<patch> or v<major>.<minor>.<patch>-rc<number>' >&2
     exit 1
   }
   printf '%s' "$MARKETCLAW_IMAGE_DIGEST" | grep -Eq '^sha256:[0-9a-f]{64}$' || {
@@ -61,6 +65,11 @@ require_release_contract() {
     printf '%s\n' 'MARKETCLAW_RELEASE_ID must equal MARKETCLAW_RELEASE_TAG' >&2
     exit 1
   fi
+  # Derived metadata only; caller-supplied classification is never authoritative.
+  case "$MARKETCLAW_RELEASE_TAG" in
+    *-rc*) release_prerelease=true ;;
+    *) release_prerelease=false ;;
+  esac
 }
 
 verify_release_image_identity() {
