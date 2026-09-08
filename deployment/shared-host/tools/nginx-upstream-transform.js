@@ -24,8 +24,27 @@ function readExactFile(file) {
   return fs.readFileSync(absolute);
 }
 
-function verifyNamed(vhost, upstream, activePort, expectedHash, migratedHash) {
-  if (!vhost || !upstream || activePort !== "3212" || expectedHash !== NAMED_VHOST_SHA256 || migratedHash !== NAMED_VHOST_SHA256) {
+// Ports are supplied by the independently verified deployment context, never read
+// from the file under test. ACTIVE_PORT remains the round's original current target.
+function requireTopologyState(current, candidate, rollback, dark, phase, expected) {
+  for (const port of [current, candidate, rollback, dark, expected]) {
+    if (typeof port !== "string" || !/^[1-9][0-9]*$/.test(port) || String(Number(port)) !== port || Number(port) < 1024 || Number(port) > 65535) {
+      throw new Error("topology state requires canonical unprivileged TCP ports");
+    }
+  }
+  if (current !== rollback || new Set([current, candidate, dark]).size !== 3) throw new Error("topology context port identity mismatch");
+  const stages = Object.freeze({
+    predeploy: current, "candidate-started": current, "pre-cutover": current,
+    "post-cutover": candidate, acceptance: candidate, rollback: candidate,
+    "post-rollback": rollback,
+  });
+  if (!Object.hasOwn(stages, phase) || expected !== stages[phase]) throw new Error("topology phase expected-port mismatch");
+  return expected;
+}
+
+function verifyNamed(vhost, upstream, activePort, expectedHash, migratedHash, candidate, rollback, dark, phase, expected) {
+  const port = requireTopologyState(activePort, candidate, rollback, dark, phase, expected);
+  if (!vhost || !upstream || expectedHash !== NAMED_VHOST_SHA256 || migratedHash !== NAMED_VHOST_SHA256) {
     throw new Error("NAMED_RC11_V1 identity mismatch");
   }
   const directory = path.dirname(path.resolve(vhost));
@@ -41,10 +60,10 @@ function verifyNamed(vhost, upstream, activePort, expectedHash, migratedHash) {
     if (hash(readExactFile(path.join(directory, "includes", name))) !== digest) throw new Error("NAMED_RC11_V1 include contract mismatch");
   }
   const upstreamText = readExactFile(upstream).toString("utf8");
-  if (!/^upstream marketclaw_active \{\n    server 127\.0\.0\.1:3212;\n    keepalive 32;\n\}\n$/.test(upstreamText)) {
+  if (upstreamText !== `upstream marketclaw_active {\n    server 127.0.0.1:${port};\n    keepalive 32;\n}\n`) {
     throw new Error("NAMED_RC11_V1 upstream identity mismatch");
   }
-  return "namedTopology=PASS profile=NAMED_RC11_V1 httpReferences=8 httpsReferences=14 completeSources=true";
+  return `namedTopology=PASS profile=NAMED_RC11_V1 phase=${phase} expectedActivePort=${port} httpReferences=8 httpsReferences=14 completeSources=true`;
 }
 
 function count(text, needle) {
@@ -81,7 +100,7 @@ function transform(text, includePath, activePort) {
 if (require.main === module) {
   if (process.argv[2] === "verify-named") {
     try {
-      if (process.argv.length !== 8) throw new Error("verify-named requires vhost, upstream, active port and both snapshot hashes");
+      if (process.argv.length !== 13) throw new Error("verify-named requires vhost, upstream, current port, both hashes, candidate, rollback, dark, phase and expected port");
       console.log(verifyNamed(...process.argv.slice(3)));
     } catch (error) {
       console.error(String(error.message || error));
@@ -104,4 +123,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, NAMED_VHOST_SHA256, NAMED_INCLUDES };
+module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, requireTopologyState, NAMED_VHOST_SHA256, NAMED_INCLUDES };

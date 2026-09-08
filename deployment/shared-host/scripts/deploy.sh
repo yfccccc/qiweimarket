@@ -44,5 +44,6 @@ verify_release_image_identity
 if [ "${cleanup_offline_transfer:-false}" = true ]; then rm -f -- "$MARKETCLAW_OFFLINE_IMAGE_ARCHIVE" "$MARKETCLAW_OFFLINE_IMAGE_SHA256" "$MARKETCLAW_OFFLINE_IMAGE_MANIFEST"; fi
 compose up -d --no-build app caddy
 verify_candidate_topology
+verify_topology_vhost candidate-started "$MARKETCLAW_ACTIVE_PORT"
 sh "$profile_dir/scripts/health-check.sh"
 printf 'deploy=PASS profile=SHARED_HOST_NGINX_COMPAT imageSource=%s activePort=%s candidatePort=%s darkPort=%s publicUpstreamChanged=false activeStopped=false darkSlotModified=false secondWritableDatabaseCreated=false\n' "$image_source" "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_CANDIDATE_PORT" "$MARKETCLAW_OCCUPIED_DARK_PORT"

@@ -8,15 +8,16 @@ for variable in MARKETCLAW_RELEASE_ID MARKETCLAW_NGINX_VHOST_PATH MARKETCLAW_NGI
 require_marketclaw_path MARKETCLAW_NGINX_VHOST_PATH
 require_marketclaw_path MARKETCLAW_NGINX_UPSTREAM_PATH
 require_absolute_path MARKETCLAW_SNAPSHOT_ROOT
+require_release_contract
 require_topology_contract
-if [ "$source_name" = verified-active ]; then verify_predeploy_vhost; fi
+if [ "$source_name" = verified-active ]; then verify_topology_vhost; fi
 
 if [ "$dry_run" = true ]; then
   print_plan 'exact-source-identifiers,vhost,upstream-state,container-digests,compose,env-names,database-dump,restore-list,pm2-policy,volumes,disk,memory,ports,sha256'
   exit 0
 fi
 
-if [ "$source_name" = verified-active ]; then verify_sealed_predeploy_topology; fi
+if [ "$source_name" = verified-active ]; then verify_deployment_topology; fi
 
 test -f "$MARKETCLAW_NGINX_VHOST_PATH"
 test -f "$source_compose_file"
@@ -47,7 +48,7 @@ ss -ltn > "$snapshot_dir/listening-ports.txt"
 inline_count=$(grep -Fc "proxy_pass http://127.0.0.1:$MARKETCLAW_ACTIVE_PORT;" "$MARKETCLAW_NGINX_VHOST_PATH" || true)
 named_count=$(grep -Fc 'proxy_pass http://marketclaw_active;' "$MARKETCLAW_NGINX_VHOST_PATH" || true)
 vhost_sha=$(sha256sum "$MARKETCLAW_NGINX_VHOST_PATH" | awk '{print $1}')
-printf '%s\n' "source=$source_name" "activePort=$MARKETCLAW_ACTIVE_PORT" "rollbackPort=$MARKETCLAW_ROLLBACK_PORT" "occupiedDarkPort=$MARKETCLAW_OCCUPIED_DARK_PORT" "candidatePort=$MARKETCLAW_CANDIDATE_PORT" "inlineActiveProxyCount=$inline_count" "namedUpstreamProxyCount=$named_count" "vhostSha256=$vhost_sha" > "$snapshot_dir/nginx-state.txt"
+printf '%s\n' "source=$source_name" "activePort=${MARKETCLAW_EXPECTED_ACTIVE_PORT:-$MARKETCLAW_ACTIVE_PORT}" "initialCurrentPort=$MARKETCLAW_ACTIVE_PORT" "deploymentPhase=${MARKETCLAW_DEPLOYMENT_PHASE:-legacy-source}" "rollbackPort=$MARKETCLAW_ROLLBACK_PORT" "occupiedDarkPort=$MARKETCLAW_OCCUPIED_DARK_PORT" "candidatePort=$MARKETCLAW_CANDIDATE_PORT" "inlineActiveProxyCount=$inline_count" "namedUpstreamProxyCount=$named_count" "vhostSha256=$vhost_sha" > "$snapshot_dir/nginx-state.txt"
 printf '%s\n' "snapshotId=$snapshot_id" "source=$source_name" "sourceProject=$source_project" "releaseId=$MARKETCLAW_RELEASE_ID" "createdAt=$(date -u +%Y-%m-%dT%H:%M:%SZ)" "expiresAfterHours=24" "secretValuesRecorded=false" > "$snapshot_dir/manifest.txt"
 (
   cd "$snapshot_dir"

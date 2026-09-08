@@ -9,10 +9,7 @@ recheck_snapshot=${2-}
 [ -n "$initial_snapshot" ] && [ -f "$initial_snapshot" ] || { printf '%s\n' 'initial observation snapshot is required' >&2; exit 1; }
 
 require_topology_contract
-[ "$MARKETCLAW_ACTIVE_PORT" = 3212 ] && [ "$MARKETCLAW_ROLLBACK_PORT" = 3212 ] || {
-  printf '%s\n' 'observation rollback target must remain the sealed RC11 port 3212' >&2
-  exit 1
-}
+verify_topology_vhost
 
 set +e
 if [ -n "$recheck_snapshot" ]; then
@@ -31,7 +28,7 @@ case "$decision_status" in
       printf '%s\n' 'rollback decision emitted; explicit verified rollback approval is required' >&2
       exit 2
     }
-    sh "$profile_dir/scripts/rollback.sh"
+    MARKETCLAW_DEPLOYMENT_PHASE=rollback MARKETCLAW_EXPECTED_ACTIVE_PORT=$MARKETCLAW_CANDIDATE_PORT sh "$profile_dir/scripts/rollback.sh"
     exit 2
     ;;
   *) exit "$decision_status" ;;

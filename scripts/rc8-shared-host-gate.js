@@ -107,10 +107,12 @@ const observe = read("deployment/shared-host/scripts/observe.sh");
 assert.match(nginxAtomic, /restore_previous/);
 assert.match(nginxAtomic, /switch-candidate/);
 assert.match(nginxAtomic, /rollback-verified/);
-assert.match(nginxAtomic, /MARKETCLAW_MIGRATED_VHOST_SHA256/);
+assert.match(nginxAtomic, /verify_topology_vhost/);
+assert.match(common, /MARKETCLAW_MIGRATED_VHOST_SHA256/);
 assert.match(rollback, /SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK/);
-assert.match(observe, /MARKETCLAW_ACTIVE_PORT.*3212/);
-assert.match(observe, /MARKETCLAW_ROLLBACK_PORT.*3212/);
+assert.match(observe, /verify_topology_vhost/);
+assert.match(observe, /MARKETCLAW_DEPLOYMENT_PHASE=rollback/);
+assert.doesNotMatch(`${nginxAtomic}\n${rollback}\n${observe}\n${read("deployment/shared-host/tools/nginx-upstream-transform.js")}`, /3212/, "current production port must not be a permanent gate constant");
 assert.doesNotMatch(observe, /continue-on-error|\|\|\s*true/);
 assert.doesNotMatch(`${common}\n${deploy}\n${healthCheck}\n${nginxAtomic}\n${rollback}`, /127\.0\.0\.1:(?:3202|3210)/, "active deployment paths must not contain stale fixed ports");
 assert.match(read("deployment/shared-host/tools/pm2-expected-services.js"), /classification === "required"/);
@@ -281,12 +283,15 @@ const TOPOLOGY_BASELINE = "c773cf7428fccd246103bb00cce76d776b251de7";
 const TOPOLOGY_FILES = [
   "deployment/shared-host/scripts/common.sh", "deployment/shared-host/scripts/backup.sh",
   "deployment/shared-host/scripts/deploy.sh", "deployment/shared-host/scripts/snapshot.sh",
+  "deployment/shared-host/scripts/nginx-atomic.sh", "deployment/shared-host/scripts/rollback.sh", "deployment/shared-host/scripts/observe.sh",
   "deployment/shared-host/tools/nginx-upstream-transform.js",
+  "deployment/shared-host/tools/runtime-dependency-lock.js",
   "deployment/shared-host/tests/nginx-named-topology.test.js",
   "deployment/shared-host/tests/final-package-execution-contract.test.js",
+  "deployment/shared-host/tests/rollback-package.test.js",
   "deployment/shared-host/READONLY_QUERY_AUTHORITY.properties", "deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties",
   "deployment/shared-host/README.md", "scripts/rc8-shared-host-gate.js", "scripts/scope-guard.js",
-  "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md", "docs/version-history/INDEX.md"
+  "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md", "docs/version-history/2026-09-08-dynamic-topology-state-contract-v1.md", "docs/version-history/INDEX.md"
 ];
 assert.deepEqual([...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
@@ -518,8 +523,10 @@ const env = {
   ...operationFixture.env
 };
 for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["snapshot.sh", ["--source", "rc8-current"]], ["snapshot.sh", ["--source", "verified-active"]], ["backup.sh", ["--source", "rc5-current"]], ["backup.sh", ["--source", "rc8-current"]], ["backup.sh", ["--source", "verified-active"]], ["deploy.sh", []], ["health-check.sh", []], ["verify.sh", []], ["restore.sh", ["/mnt/offhost/marketclaw/test"]], ["rollback.sh", []], ["nginx-atomic.sh", ["migrate"]], ["nginx-atomic.sh", ["switch-candidate"]], ["nginx-atomic.sh", ["rollback-verified"]]]) {
-  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env }), /dryRun=true/);
-  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: { ...env, MARKETCLAW_RELEASE_ID: "v1.0.0", MARKETCLAW_RELEASE_TAG: "v1.0.0" } }), /dryRun=true/);
+  const phase = script === "rollback.sh" || args[0] === "rollback-verified" ? "post-rollback" : args[0] === "switch-candidate" ? "pre-cutover" : "predeploy";
+  const operationEnv = { ...env, MARKETCLAW_DEPLOYMENT_PHASE: phase };
+  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: operationEnv }), /dryRun=true/);
+  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: { ...operationEnv, MARKETCLAW_RELEASE_ID: "v1.0.0", MARKETCLAW_RELEASE_TAG: "v1.0.0" } }), /dryRun=true/);
 }
 } finally { fs.rmSync(operationFixtureRoot, { recursive: true, force: true }); }
 

@@ -10,13 +10,13 @@ This directory is the only approved `SHARED_HOST_NGINX_COMPAT` implementation. I
 
 Every deployment requires a fresh read-only topology snapshot. The operator must seal the active, rollback, occupied dark-slot, and candidate loopback ports; active app and Caddy container names; active image ID; active storage volume; and the exact pre-migration and migrated MarketClaw vhost SHA-256 values. No port has a silent release-specific default. The active and rollback ports must match, while the candidate and occupied dark-slot ports must be distinct. Drift fails before the image is pulled or a candidate is started.
 
-The current production predeploy profile is exclusively `NAMED_RC11_V1`. It binds
+The current production source profile is exclusively `NAMED_RC11_V1`. It binds
 the reviewed full vhost bytes (8 HTTP and 14 HTTPS references to `marketclaw_active`),
 both exact preprod include contents and their literal source paths, and the single
-upstream file targeting RC11 `127.0.0.1:3212`. Both snapshot hash inputs must equal
+upstream file targeting the phase's explicitly expected loopback port. Both snapshot hash inputs must equal
 the reviewed named vhost hash. `verify-named` in `tools/nginx-upstream-transform.js`
 is a read-only verifier; backup/deploy/snapshot call it before their dry-run exit,
-and real predeploy checks call the same verifier. Offline dry-runs need a byte-exact
+and real checks call the same verifier before and after transitions. Offline dry-runs need a byte-exact
 snapshot directory containing the vhost, sibling upstream and `includes/` files.
 Symlinked sources, missing files or any source-byte change fail. Only the checked
 configuration files are read; certificate keys and auth files are never opened.
@@ -27,7 +27,36 @@ fixtures remain, but there is no automatic inline fallback in the production gat
 
 The Compose project starts only the candidate application and internal Caddy. Its Caddy binds `127.0.0.1:${MARKETCLAW_CANDIDATE_PORT}`. The application joins the explicitly configured existing MarketClaw database network and reuses the sealed active MarketClaw storage volume. This profile must not create a second writable PostgreSQL or Redis service. Caddy uses HTTP only, disables automatic HTTPS and its administration API, and never owns host ports 80/443.
 
-The Nginx transformer accepts exactly 22 inline references to the sealed active port and migrates them to one named MarketClaw-only upstream. The generated upstream initially points to the verified rollback port. On hosts that globally include the vhost directory with `*.conf`, the explicit `MARKETCLAW_NGINX_UPSTREAM_PATH` must use a non-matching exact path such as `marketclaw-active-upstream.inc`; otherwise Nginx would parse the named upstream both globally and through the vhost include. `switch-candidate` is accepted only while the old active containers, occupied dark slot, candidate containers, image identity, loopback bindings, vhost hash, and current rollback upstream all still match the snapshot. `rollback-verified` always targets the sealed pre-deployment active port. Static RC5/RC8 upstream templates are intentionally removed.
+Historical inline conversion fixtures remain testable, but production `migrate`
+only verifies an already approved named topology without mutation. It cannot
+authorize legacy inline configuration. `switch-candidate` validates the old active
+containers, dark slot, candidate containers/image, loopback bindings and complete
+source hashes before writing the sole candidate target. The same exact gate runs
+before reload and after reload; failure restores the saved configuration.
+
+Supply `MARKETCLAW_DEPLOYMENT_PHASE` and `MARKETCLAW_EXPECTED_ACTIVE_PORT` alongside
+the existing verified round context. Neither has a default or a file-derived value.
+`MARKETCLAW_ACTIVE_PORT` retains its meaning as the round's **initial** current port,
+bound to the existing active container/image/storage identities; do not overwrite it
+after cutover. Candidate and rollback ports come from that same verified context.
+Ports must be canonical decimal integers in 1024..65535; initial=rollback, and
+initial/candidate/dark must be distinct. A numeric value outside this context fails.
+
+| Phase | Required expected active port |
+| --- | --- |
+| `predeploy`, `candidate-started`, `pre-cutover` | `MARKETCLAW_ACTIVE_PORT` |
+| `post-cutover`, `acceptance`, `rollback` | `MARKETCLAW_CANDIDATE_PORT` |
+| `post-rollback` | `MARKETCLAW_ROLLBACK_PORT` |
+
+Backup and snapshot use this same state-aware gate for `verified-active`; their
+source container remains the preserved initial object and database/storage remain
+shared within MarketClaw. Real checks require a free candidate port only in
+`predeploy`, require candidate health while running/cut over, and never require a
+failed candidate to be healthy during rollback. Deploy accepts only `predeploy`
+and rechecks `candidate-started` after startup. Cutover accepts `candidate-started`
+or `pre-cutover`; rollback accepts `rollback` or `post-rollback`. The operator must
+declare the latter explicitly for an already-restored no-op; file contents cannot
+self-authorize a phase. All ports are restricted to the literal `127.0.0.1` target.
 
 Required sequence:
 
@@ -35,9 +64,9 @@ Required sequence:
 2. Run `snapshot.sh --source verified-active` and `backup.sh --source verified-active`; verify the database restore drill and retain the backup.
 3. Run `deploy.sh`; it does not change public traffic.
 4. Complete application, migration, tenant, permission, write-boundary, route, and browser gates against the candidate loopback URL.
-5. Run `nginx-atomic.sh migrate`; this introduces the named upstream while traffic remains on the verified rollback port.
-6. Revalidate both slots, then run `nginx-atomic.sh switch-candidate` once.
-7. Observe. If any rollback condition occurs, run `rollback.sh`; it atomically restores the verified active port and performs its health check.
+5. Set phase `candidate-started`, expected initial port; recheck the unchanged named mapping.
+6. Set phase `pre-cutover`, expected initial port; run `nginx-atomic.sh switch-candidate` once. Recheck with phase `post-cutover`, expected candidate port.
+7. Observe with phase `acceptance`, expected candidate port. For rollback set phase `rollback`, expected candidate port; run `rollback.sh`, then recheck with phase `post-rollback`, expected rollback port.
 
 The observation gate treats server-to-public-DNS hairpin traffic as a diagnostic path, never as the sole rollback signal. A single path anomaly requires exactly one multi-path diagnostic recheck. Candidate-direct failure, two independent path failures, two consecutive external-public failures, authentication or core-route failure, database refusal or P2037, candidate restart, new 5xx/application errors, or any tenant, leakage, deduplication, or manual-send boundary failure remains fail closed. Security-boundary failures are not retried. `observe.sh` consumes redacted observation snapshots, delegates the deterministic decision to `tools/observation-decision.js`, and can invoke only the existing verified RC11 rollback path after the explicit rollback approval token is present.
 
@@ -47,7 +76,12 @@ Before any credential is generated or supplied, `candidate-transport-orchestrato
 
 Temporary HTTPS acceptance edges must preserve the production Host and effective forwarding semantics (`Host=market.zhengmu.cn`, `X-Forwarded-Proto=https`, `X-Forwarded-Host=market.zhengmu.cn`, `X-Forwarded-Port=443`, plus the normal real-IP chain). If the temporary edge uses a generated Basic Auth file, the file must be readable by the configured Nginx worker group and every parent directory must be traversable by that group before `nginx -t` and reload. The regression test rejects the historical root-only `0600`/non-traversable layout and accepts the sealed `root:www 0640` file under group-traversable `0750` parents. Diagnostic access logs may include a non-sensitive request ID, upstream status and timings, but never Authorization, Cookie or Session values.
 
-The rollback entry and its observer caller invoke nested shell files explicitly through `sh`, so an LF package cannot depend on an accidentally preserved execute bit. `rollback.sh` rejects any target other than sealed RC11 `127.0.0.1:3212`. If the active upstream already contains exactly that sole server, rollback performs only the RC11 health check and reports `upstreamChanged=false nginxReloaded=false`; a nested rollback failure propagates nonzero and cannot print `rollback=PASS`.
+The rollback entry and observer invoke nested files explicitly through `sh`, so an
+LF package cannot depend on a preserved execute bit. Rollback accepts only the
+round's verified initial object/port. In explicit `post-rollback` phase, the complete
+gate must confirm that sole target before the health-only no-op reports
+`upstreamChanged=false nginxReloaded=false`. Nested failures propagate nonzero and
+cannot print `rollback=PASS`. RC11/3212 is the last observed round, not a fixed rule.
 
 Synthetic production-fixture staging must enter through `fixture-stage-observable.sh`. Production mode resolves the schema, canonical template, deterministic renderer and setup/counts/cleanup runner only through `fixtures/FIXTURE_ASSET_AUTHORITY.properties`; `MARKETCLAW_FIXTURE_SOURCE` and command-driver overrides are rejected. Absolute paths, traversal, symlinks, missing assets, hash drift, non-`example.invalid` identities, secret classes and external-send enablement fail before Basic Auth or database mutation. The renderer binds a canonical, secret-free instance to the fresh `change_window_id`, and its SHA-256 becomes a required Sealed Change Authority field.
 

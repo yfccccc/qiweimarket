@@ -127,7 +127,8 @@ function runAsync(command, args, options, input = "") {
       MARKETCLAW_VERIFY_CROSS_TENANT_PATH: "/api/state?customerId=synthetic",
     };
     for (const [entry, expected] of [["execute-cutover.sh", "nginx-switch-candidate"], ["execute-rollback.sh", "install-verified-rollback-upstream"], ["deploy.sh", "no-upstream-switch"], ["verify.sh", "tenant-isolation"]]) {
-      const result = await runAsync("bash", [path.join(extractedScripts, entry)], { cwd: extracted, env: commonEnv });
+      const phase = entry === "execute-cutover.sh" ? "pre-cutover" : entry === "execute-rollback.sh" ? "post-rollback" : "predeploy";
+      const result = await runAsync("bash", [path.join(extractedScripts, entry)], { cwd: extracted, env: { ...commonEnv, MARKETCLAW_DEPLOYMENT_PHASE: phase } });
       assert.equal(result.status, 0, `${entry} failed\n${result.stderr}`);
       assert.match(result.stdout, new RegExp(expected));
     }
