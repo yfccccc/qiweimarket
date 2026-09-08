@@ -267,18 +267,33 @@ const CI_GATE_GOVERNANCE_FILES = [
   "scripts/fast-sales-mode-acceptance.js",
   "scripts/rc8-shared-host-gate.js"
 ];
+// Exact user-authorized release-only increment; product baseline remains frozen.
+const RELEASE_COMPATIBILITY_BASELINE = "605e5f5a543561d376938945ee3511a5709f5671";
+const RELEASE_COMPATIBILITY_FILES = [
+  "deployment/shared-host/scripts/common.sh",
+  "deployment/shared-host/READONLY_QUERY_AUTHORITY.properties",
+  "deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties",
+  "scripts/rc8-shared-host-gate.js",
+  "docs/version-history/2026-09-08-stable-release-tag-compatibility-v1.md",
+  "docs/version-history/INDEX.md"
+];
+const releaseIncrement = [...new Set([
+  ...splitGitNames(run("git", ["diff", "--name-only", RELEASE_COMPATIBILITY_BASELINE])),
+  ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
+])].sort();
+assert.deepEqual(releaseIncrement, [...RELEASE_COMPATIBILITY_FILES].sort(), "release compatibility must not change the accepted product or unrelated files");
 assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
 assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
 const EXPECTED_PROTECTED_SCOPE = [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES].sort();
-const EXPECTED_CANDIDATE_SCOPE = [...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES].sort();
+const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES])].sort();
 const FORBIDDEN_CANDIDATE_PATH = /(^|\/)(?:\.env(?:\.|$)|PGDATA(?:\/|$)|node_modules(?:\/|$)|\.next(?:\/|$)|dist(?:\/|$)|build(?:\/|$)|coverage(?:\/|$)|logs?(?:\/|$)|screenshots?(?:\/|$)|acceptance-(?:snapshots?|artifacts?)(?:\/|$))|\.(?:db|sqlite3?|dump|bak|log|png|jpe?g|gif|webp|pem|key|p12|pfx)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^prisma\/migrations\/|^deployment\/|^\.github\/workflows\/|^Dockerfile$/i;
 function assertProtectedScope(actual) {
   assert.deepEqual(actual, EXPECTED_PROTECTED_SCOPE, "only exact reviewed files may differ from RC9 in protected runtime scope");
 }
 function assertCandidateScope(actual) {
-  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
+  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
   assert.deepEqual(actual, EXPECTED_CANDIDATE_SCOPE, "only the accepted 63-file candidate and exact CI governance files may differ from the fixed main baseline");
 }
 assertProtectedScope(protectedScopeNames());
@@ -380,6 +395,27 @@ if [ -n "\${SYNTHETIC_LISTEN_PORT-}" ]; then printf 'LISTEN 0 128 127.0.0.1:%s 0
   assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_OCI_VERSION: "v1.0.0-rc78" });
   assertShellFailure(identityFragment, { ...contractEnv, SYNTHETIC_OCI_REVISION: "4".repeat(40) });
 
+  const { loadTypescriptModule } = require("./typescript-module-loader");
+  const { createReleaseIdentity } = loadTypescriptModule(path.join(root, "lib/release-identity.ts"));
+  const workflow = read(".github/workflows/release-image.yml");
+  const workflowPattern = workflow.match(/if \[\[ ! "\$release_tag" =~ (.+) \]\]; then/)[1];
+  for (const [tag, prerelease] of [["v1.0.0", "false"], ["v12.34.56", "false"], ["v1.0.0-rc1", "true"], ["v12.34.56-rc123", "true"]]) {
+    const tagEnv = { ...contractEnv, MARKETCLAW_RELEASE_TAG: tag, MARKETCLAW_RELEASE_ID: tag, SYNTHETIC_OCI_VERSION: tag, release_prerelease: prerelease === "true" ? "false" : "true" };
+    // Exercise the existing workflow's actual format expression without running Actions.
+    run(bash, ["-c", `release_tag="$MARKETCLAW_RELEASE_TAG"; [[ "$release_tag" =~ ${workflowPattern} ]]`], { env: tagEnv });
+    const result = shellResult(`${contractFragment}; printf '%s' "$release_prerelease"`, tagEnv);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, prerelease, "classification must derive from the validated tag");
+    assertShellPass(identityFragment, tagEnv);
+    assert.equal(createReleaseIdentity({ MARKETCLAW_BUILD_COMMIT: contractRevision, MARKETCLAW_RELEASE_TAG: tag }).releaseTag, tag);
+    assertShellFailure(identityFragment, { ...tagEnv, SYNTHETIC_OCI_VERSION: tag === "v1.0.0" ? "v1.0.0-rc1" : "v1.0.0" });
+    assertShellFailure(identityFragment, { ...tagEnv, SYNTHETIC_OCI_REVISION: "4".repeat(40) });
+    assertShellFailure(identityFragment, { ...tagEnv, SYNTHETIC_REGISTRY_DIGEST: `sha256:${"3".repeat(64)}` });
+  }
+  for (const tag of ["", "latest", "1.0.0", "v1.0", "v1.0.0.1", "v1.0.0-rc0", "v1.0.0-rc01", "v1.0.0-rc", "v1.0.0-rc.1", "v1.0.0-beta1", "v1.0.0-rc1-extra", "v1.0.0+build", " v1.0.0", "v1.0.0 ", "v1.0.0\n", "v1.0.0\nv2.0.0", "v1.0.0\r", "v1.0.0/../../x", "v1.0.0\\x", "v1.0.0;exit 0", "v1.0.0$(exit 0)", "v1.0.0`exit 0`"]) {
+    assertShellFailure(contractFragment, { ...contractEnv, MARKETCLAW_RELEASE_TAG: tag, MARKETCLAW_RELEASE_ID: tag });
+  }
+
   const topologyFragment = '. "./deployment/shared-host/scripts/common.sh"; require_topology_contract';
   const topologyEnv = {
     ...contractEnv,
@@ -437,6 +473,10 @@ if [ -n "\${SYNTHETIC_LISTEN_PORT-}" ]; then printf 'LISTEN 0 128 127.0.0.1:%s 0
   const labels = JSON.stringify({ "org.opencontainers.image.revision": "2".repeat(40), "org.opencontainers.image.version": "v1.0.0-rc8" });
   run("node", [path.join(profile, "tools", "offline-image-manifest.js"), "create", manifest, archive, digestImage, "2".repeat(40), "v1.0.0-rc8", "sha256:synthetic", labels]);
   run("node", [path.join(profile, "tools", "offline-image-manifest.js"), "verify", manifest, archive, digestImage, "2".repeat(40), "v1.0.0-rc8"]);
+  const stableManifest = path.join(temporary, "stable-manifest.json");
+  const stableLabels = JSON.stringify({ "org.opencontainers.image.revision": "2".repeat(40), "org.opencontainers.image.version": "v1.0.0" });
+  run("node", [path.join(profile, "tools", "offline-image-manifest.js"), "create", stableManifest, archive, digestImage, "2".repeat(40), "v1.0.0", "sha256:synthetic", stableLabels]);
+  run("node", [path.join(profile, "tools", "offline-image-manifest.js"), "verify", stableManifest, archive, digestImage, "2".repeat(40), "v1.0.0"]);
 } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 
 const env = {
@@ -459,6 +499,7 @@ const env = {
 };
 for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["snapshot.sh", ["--source", "rc8-current"]], ["snapshot.sh", ["--source", "verified-active"]], ["backup.sh", ["--source", "rc5-current"]], ["backup.sh", ["--source", "rc8-current"]], ["backup.sh", ["--source", "verified-active"]], ["deploy.sh", []], ["health-check.sh", []], ["verify.sh", []], ["restore.sh", ["/mnt/offhost/marketclaw/test"]], ["rollback.sh", []], ["nginx-atomic.sh", ["migrate"]], ["nginx-atomic.sh", ["switch-candidate"]], ["nginx-atomic.sh", ["rollback-verified"]]]) {
   assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env }), /dryRun=true/);
+  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: { ...env, MARKETCLAW_RELEASE_ID: "v1.0.0", MARKETCLAW_RELEASE_TAG: "v1.0.0" } }), /dryRun=true/);
 }
 
 console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true rc10Baseline=v1.0.0-rc9`);
