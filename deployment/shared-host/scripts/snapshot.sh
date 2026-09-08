@@ -9,6 +9,7 @@ require_marketclaw_path MARKETCLAW_NGINX_VHOST_PATH
 require_marketclaw_path MARKETCLAW_NGINX_UPSTREAM_PATH
 require_absolute_path MARKETCLAW_SNAPSHOT_ROOT
 require_topology_contract
+if [ "$source_name" = verified-active ]; then verify_predeploy_vhost; fi
 
 if [ "$dry_run" = true ]; then
   print_plan 'exact-source-identifiers,vhost,upstream-state,container-digests,compose,env-names,database-dump,restore-list,pm2-policy,volumes,disk,memory,ports,sha256'

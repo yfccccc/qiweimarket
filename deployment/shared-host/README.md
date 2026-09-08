@@ -10,6 +10,21 @@ This directory is the only approved `SHARED_HOST_NGINX_COMPAT` implementation. I
 
 Every deployment requires a fresh read-only topology snapshot. The operator must seal the active, rollback, occupied dark-slot, and candidate loopback ports; active app and Caddy container names; active image ID; active storage volume; and the exact pre-migration and migrated MarketClaw vhost SHA-256 values. No port has a silent release-specific default. The active and rollback ports must match, while the candidate and occupied dark-slot ports must be distinct. Drift fails before the image is pulled or a candidate is started.
 
+The current production predeploy profile is exclusively `NAMED_RC11_V1`. It binds
+the reviewed full vhost bytes (8 HTTP and 14 HTTPS references to `marketclaw_active`),
+both exact preprod include contents and their literal source paths, and the single
+upstream file targeting RC11 `127.0.0.1:3212`. Both snapshot hash inputs must equal
+the reviewed named vhost hash. `verify-named` in `tools/nginx-upstream-transform.js`
+is a read-only verifier; backup/deploy/snapshot call it before their dry-run exit,
+and real predeploy checks call the same verifier. Offline dry-runs need a byte-exact
+snapshot directory containing the vhost, sibling upstream and `includes/` files.
+Symlinked sources, missing files or any source-byte change fail. Only the checked
+configuration files are read; certificate keys and auth files are never opened.
+This intentionally freezes the complete reviewed configuration, including preserved
+non-release routes. A new source snapshot requires explicit review; supplying a new
+hash alone cannot authorize it. Existing inline migration conversion and historical
+fixtures remain, but there is no automatic inline fallback in the production gate.
+
 The Compose project starts only the candidate application and internal Caddy. Its Caddy binds `127.0.0.1:${MARKETCLAW_CANDIDATE_PORT}`. The application joins the explicitly configured existing MarketClaw database network and reuses the sealed active MarketClaw storage volume. This profile must not create a second writable PostgreSQL or Redis service. Caddy uses HTTP only, disables automatic HTTPS and its administration API, and never owns host ports 80/443.
 
 The Nginx transformer accepts exactly 22 inline references to the sealed active port and migrates them to one named MarketClaw-only upstream. The generated upstream initially points to the verified rollback port. On hosts that globally include the vhost directory with `*.conf`, the explicit `MARKETCLAW_NGINX_UPSTREAM_PATH` must use a non-matching exact path such as `marketclaw-active-upstream.inc`; otherwise Nginx would parse the named upstream both globally and through the vhost include. `switch-candidate` is accepted only while the old active containers, occupied dark slot, candidate containers, image identity, loopback bindings, vhost hash, and current rollback upstream all still match the snapshot. `rollback-verified` always targets the sealed pre-deployment active port. Static RC5/RC8 upstream templates are intentionally removed.

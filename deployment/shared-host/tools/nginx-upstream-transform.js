@@ -2,9 +2,50 @@
 "use strict";
 
 const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
 
 const NAMED = "proxy_pass http://marketclaw_active;";
 const EXPECTED_LOCATIONS = 22;
+
+// NAMED_RC11_V1: complete, independently observed production source identities.
+// A fresh caller-supplied hash cannot authorize a different route set or include.
+const NAMED_VHOST_SHA256 = "4857a9898a8b8abc10eb7f6067c7b6efbae9dcf7a0c493f28c65b648f5d2ea4b";
+const NAMED_INCLUDES = Object.freeze({
+  "marketclaw-preprod-cnas-63883d14.conf": "dc7eaa4181b5cd41f0b066c79e9fdb2b1619a350f6cd5be264944dc099539fac",
+  "marketclaw-preprod-v0140-rc3-137b924.conf": "cf0a1e627a95b8c0dc153948b54fa699ab8af457a53cb88257e1eb553b2d6882",
+});
+
+function readExactFile(file) {
+  const absolute = path.resolve(file);
+  const real = fs.realpathSync(absolute);
+  const equal = process.platform === "win32" ? real.toLowerCase() === absolute.toLowerCase() : real === absolute;
+  if (!equal || !fs.lstatSync(absolute).isFile()) throw new Error("unsafe topology source");
+  return fs.readFileSync(absolute);
+}
+
+function verifyNamed(vhost, upstream, activePort, expectedHash, migratedHash) {
+  if (!vhost || !upstream || activePort !== "3212" || expectedHash !== NAMED_VHOST_SHA256 || migratedHash !== NAMED_VHOST_SHA256) {
+    throw new Error("NAMED_RC11_V1 identity mismatch");
+  }
+  const directory = path.dirname(path.resolve(vhost));
+  if (path.basename(vhost) !== "market.zhengmu.cn.conf" || path.resolve(upstream) !== path.join(directory, "marketclaw-active-upstream.inc")) {
+    throw new Error("NAMED_RC11_V1 source path mismatch");
+  }
+  const hash = buffer => crypto.createHash("sha256").update(buffer).digest("hex");
+  // Byte identity binds all 8 HTTP + 14 HTTPS route positions, modifiers, names,
+  // duplicate absence, literal include origins, and unrelated preserved routes.
+  // No whitespace normalization, count-only check, parser fallback or auto-detect.
+  if (hash(readExactFile(vhost)) !== NAMED_VHOST_SHA256) throw new Error("NAMED_RC11_V1 complete vhost contract mismatch");
+  for (const [name, digest] of Object.entries(NAMED_INCLUDES)) {
+    if (hash(readExactFile(path.join(directory, "includes", name))) !== digest) throw new Error("NAMED_RC11_V1 include contract mismatch");
+  }
+  const upstreamText = readExactFile(upstream).toString("utf8");
+  if (!/^upstream marketclaw_active \{\n    server 127\.0\.0\.1:3212;\n    keepalive 32;\n\}\n$/.test(upstreamText)) {
+    throw new Error("NAMED_RC11_V1 upstream identity mismatch");
+  }
+  return "namedTopology=PASS profile=NAMED_RC11_V1 httpReferences=8 httpsReferences=14 completeSources=true";
+}
 
 function count(text, needle) {
   return text.split(needle).length - 1;
@@ -38,6 +79,15 @@ function transform(text, includePath, activePort) {
 }
 
 if (require.main === module) {
+  if (process.argv[2] === "verify-named") {
+    try {
+      if (process.argv.length !== 8) throw new Error("verify-named requires vhost, upstream, active port and both snapshot hashes");
+      console.log(verifyNamed(...process.argv.slice(3)));
+    } catch (error) {
+      console.error(String(error.message || error));
+      process.exitCode = 1;
+    }
+  } else {
   const [input, output, includePath, activePort] = process.argv.slice(2);
   if (!input || !output || !includePath || !activePort) {
     console.error("usage: nginx-upstream-transform.js <input> <output> <absolute-include-path> <active-port>");
@@ -51,6 +101,7 @@ if (require.main === module) {
     console.error(String(error.message || error));
     process.exit(1);
   }
+  }
 }
 
-module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS };
+module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, NAMED_VHOST_SHA256, NAMED_INCLUDES };

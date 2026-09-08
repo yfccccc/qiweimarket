@@ -175,21 +175,21 @@ verify_active_rollback_target() {
   curl -fsS --max-time 15 "http://127.0.0.1:$MARKETCLAW_ACTIVE_PORT/api/health" >/dev/null
 }
 
-verify_sealed_predeploy_topology() {
+verify_predeploy_vhost() {
   require_topology_contract
   require_marketclaw_path MARKETCLAW_NGINX_VHOST_PATH
-  test -f "$MARKETCLAW_NGINX_VHOST_PATH"
-  actual_vhost_sha=$(sha256sum "$MARKETCLAW_NGINX_VHOST_PATH" | awk '{print $1}')
-  [ "$actual_vhost_sha" = "$MARKETCLAW_TOPOLOGY_VHOST_SHA256" ] || { printf 'topologyGate=FAIL vhostHashDrift expected=%s actual=%s\n' "$MARKETCLAW_TOPOLOGY_VHOST_SHA256" "$actual_vhost_sha" >&2; exit 1; }
-  inline_count=$(grep -Fc "proxy_pass http://127.0.0.1:$MARKETCLAW_ACTIVE_PORT;" "$MARKETCLAW_NGINX_VHOST_PATH" || true)
-  named_count=$(grep -Fc 'proxy_pass http://marketclaw_active;' "$MARKETCLAW_NGINX_VHOST_PATH" || true)
-  [ "$inline_count" = 22 ] && [ "$named_count" = 0 ] || { printf 'topologyGate=FAIL inlineActive=%s named=%s\n' "$inline_count" "$named_count" >&2; exit 1; }
+  require_marketclaw_path MARKETCLAW_NGINX_UPSTREAM_PATH
+  node "$profile_dir/tools/nginx-upstream-transform.js" verify-named "$MARKETCLAW_NGINX_VHOST_PATH" "$MARKETCLAW_NGINX_UPSTREAM_PATH" "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_TOPOLOGY_VHOST_SHA256" "$MARKETCLAW_MIGRATED_VHOST_SHA256"
+}
+
+verify_sealed_predeploy_topology() {
+  verify_predeploy_vhost
   verify_active_rollback_target
   [ "$(loopback_listener_count "$MARKETCLAW_OCCUPIED_DARK_PORT")" = 1 ] || { printf 'topologyGate=FAIL darkPort=%s listenerCountMismatch=true\n' "$MARKETCLAW_OCCUPIED_DARK_PORT" >&2; exit 1; }
   require_container_healthy "$MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER"
   require_loopback_binding "$MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER" "$MARKETCLAW_OCCUPIED_DARK_PORT"
   require_loopback_port_free
-  printf 'topologyGate=PASS activePort=%s rollbackPort=%s darkPort=%s candidatePort=%s vhostSha256=%s\n' "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_ROLLBACK_PORT" "$MARKETCLAW_OCCUPIED_DARK_PORT" "$MARKETCLAW_CANDIDATE_PORT" "$actual_vhost_sha"
+  printf 'topologyGate=PASS activePort=%s rollbackPort=%s darkPort=%s candidatePort=%s vhostSha256=%s\n' "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_ROLLBACK_PORT" "$MARKETCLAW_OCCUPIED_DARK_PORT" "$MARKETCLAW_CANDIDATE_PORT" "$MARKETCLAW_TOPOLOGY_VHOST_SHA256"
 }
 
 verify_candidate_topology() {

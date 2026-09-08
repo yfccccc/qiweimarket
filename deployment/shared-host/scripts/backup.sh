@@ -14,6 +14,8 @@ case "$MARKETCLAW_BACKUP_STORAGE_CLASS" in
   *) printf '%s\n' 'MARKETCLAW_BACKUP_STORAGE_CLASS must be off-host or host-local' >&2; exit 1 ;;
 esac
 
+require_release_contract
+if [ "$source_name" = verified-active ]; then verify_predeploy_vhost; fi
 if [ "$dry_run" = true ]; then
   print_plan 'exact-source,database-dump,storage-archive,temporary-database-restore,table-count,drop-temporary-database,manifest,sha256'
   exit 0

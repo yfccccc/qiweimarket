@@ -7,6 +7,7 @@ const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
+const { createFixture } = require("./nginx-named-topology.test");
 
 const root = path.resolve(__dirname, "../../..");
 const profile = path.join(root, "deployment/shared-host");
@@ -119,8 +120,7 @@ function runAsync(command, args, options, input = "") {
       MARKETCLAW_ACTIVE_PORT: "3212", MARKETCLAW_ROLLBACK_PORT: "3212", MARKETCLAW_CANDIDATE_PORT: "3213", MARKETCLAW_OCCUPIED_DARK_PORT: "3210",
       MARKETCLAW_ACTIVE_APP_CONTAINER: "active-app", MARKETCLAW_ACTIVE_CADDY_CONTAINER: "active-caddy", MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER: "dark-caddy",
       MARKETCLAW_ACTIVE_IMAGE_ID: `sha256:${"4".repeat(64)}`, MARKETCLAW_ACTIVE_STORAGE_VOLUME: "marketclaw-storage",
-      MARKETCLAW_TOPOLOGY_VHOST_SHA256: "5".repeat(64), MARKETCLAW_MIGRATED_VHOST_SHA256: "6".repeat(64),
-      MARKETCLAW_NGINX_VHOST_PATH: "/opt/marketclaw/market.zhengmu.cn.conf", MARKETCLAW_NGINX_UPSTREAM_PATH: "/opt/marketclaw/marketclaw-active-upstream.inc",
+      ...createFixture(path.join(temporary, "marketclaw-named-site")).env,
       MARKETCLAW_NGINX_EVIDENCE_ROOT: "/opt/marketclaw/evidence", MARKETCLAW_SHARED_STORAGE_VOLUME: "marketclaw-storage",
       MARKETCLAW_SHARED_DATABASE_CONTAINER: "marketclaw-postgres", MARKETCLAW_ROLLBACK_APPROVED: "SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK",
       MARKETCLAW_VERIFY_ADMIN_EMAIL: "admin@example.invalid", MARKETCLAW_VERIFY_ADMIN_PASSWORD: "synthetic", MARKETCLAW_VERIFY_SALES_EMAIL: "sales@example.invalid", MARKETCLAW_VERIFY_SALES_PASSWORD: "synthetic",

@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-08 | `STRICT_NAMED_TOPOLOGY_GATE_V1` | LOCAL_PASS | Exact named topology profile, dry-run parity and regression coverage | [原始记录](./2026-09-08-strict-named-topology-gate-v1.md) |
 | 2026-09-08 | `STABLE_RELEASE_TAG_COMPATIBILITY_V1` | LOCAL_PASS | Stable/RC release contract and release governance tests | [原始记录](./2026-09-08-stable-release-tag-compatibility-v1.md) |
 | 2026-09-07 | `ACCEPTED_SALES_WORKSPACE_CI_GATES_V1` | IN_VERIFICATION | Fast Sales contract, RC9 exact scope, Draft PR #38 CI gates | [原始记录](./2026-09-07-accepted-sales-workspace-ci-gates-v1.md) |
 | 2026-09-07 | `MAIN_ALIGNED_SALES_WORKSPACE_CANDIDATE_V1` | LOCAL_CANDIDATE | Accepted sales workspace, relevant material copy, item records, tenant isolation, Studio/Arena removal | [原始记录](./2026-09-07-main-aligned-sales-workspace-candidate-v1.md) |

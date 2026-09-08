@@ -8,6 +8,7 @@ require_immutable_image MARKETCLAW_CADDY_IMAGE
 require_topology_contract
 image_source=${MARKETCLAW_IMAGE_SOURCE:-direct}
 case "$image_source" in direct|offline) ;; *) printf '%s\n' 'MARKETCLAW_IMAGE_SOURCE must be direct or offline' >&2; exit 1 ;; esac
+verify_predeploy_vhost
 
 if [ "$dry_run" = true ]; then
   if [ "${MARKETCLAW_EXECUTION_CONTRACT_PROBE:-false}" = true ]; then sh "$profile_dir/scripts/health-check.sh" >/dev/null; fi
