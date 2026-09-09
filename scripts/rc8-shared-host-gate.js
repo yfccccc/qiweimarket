@@ -285,13 +285,16 @@ const TOPOLOGY_FILES = [
   "deployment/shared-host/scripts/deploy.sh", "deployment/shared-host/scripts/snapshot.sh",
   "deployment/shared-host/scripts/nginx-atomic.sh", "deployment/shared-host/scripts/rollback.sh", "deployment/shared-host/scripts/observe.sh",
   "deployment/shared-host/tools/nginx-upstream-transform.js",
+  "deployment/shared-host/tools/nginx-recovery.js",
+  "deployment/shared-host/tools/observation-decision.js",
+  "deployment/shared-host/tests/topology-recovery-chain.test.js",
   "deployment/shared-host/tools/runtime-dependency-lock.js",
   "deployment/shared-host/tests/nginx-named-topology.test.js",
   "deployment/shared-host/tests/final-package-execution-contract.test.js",
   "deployment/shared-host/tests/rollback-package.test.js",
   "deployment/shared-host/READONLY_QUERY_AUTHORITY.properties", "deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties",
   "deployment/shared-host/README.md", "scripts/rc8-shared-host-gate.js", "scripts/scope-guard.js",
-  "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md", "docs/version-history/2026-09-08-dynamic-topology-state-contract-v1.md", "docs/version-history/INDEX.md"
+  "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md", "docs/version-history/2026-09-08-dynamic-topology-state-contract-v1.md", "docs/version-history/2026-09-09-topology-recovery-chain-v1.md", "docs/version-history/INDEX.md"
 ];
 assert.deepEqual([...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
@@ -352,6 +355,7 @@ for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) =
 run("node", [path.join(profile, "tests", "observation-decision.test.js")]);
 run("node", [path.join(profile, "tests", "rollback-package.test.js")]);
 run("node", [path.join(profile, "tests", "nginx-named-topology.test.js")]);
+run("node", [path.join(profile, "tests", "topology-recovery-chain.test.js")]);
 run("node", [path.join(profile, "tests", "security-boundary-acceptance.test.js")]);
 run("node", [path.join(profile, "tests", "api-gate-observable.test.js")]);
 run("node", [path.join(profile, "tests", "final-package-execution-contract.test.js")]);

@@ -94,3 +94,27 @@ Final execution packages must be built from a clean detached worktree by `build-
 RC13 Release Manifest identity is independently sealed by `release/RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties`. It distinguishes the GitHub Actions Artifact ZIP, its exact `release-build.json` member, the embedded raw copy and canonical JSON; it never compares hashes across these domains. `tools/verify-release-manifest-authority.js` reconstructs the embedded official ZIP offline and is mandatory in the builder, package verifier, clean room and Sealed Change Authority. `release/EXTERNAL_IDENTITY_OBJECT_LOCK.properties` closes the Tag, Release, verified Release Asset absence, Actions Artifact, OCI, registry, provenance, fixture and runtime-lock identities.
 
 Formal operations are restricted to the scripts in `scripts/`: snapshot, deploy, verify/health-check, backup, restore, and rollback. Nginx migration and offline image preparation are controlled deploy substeps, not general administration tools. Set `MARKETCLAW_DRY_RUN=true` to print the bounded plan without changing state. Environment examples contain names only; production values and temporary credentials remain outside Git.
+
+## Recovery after a rejected live upstream
+
+Normal topology validation stays strict. A source-validated upstream mismatch is
+reported with exit 42; unknown errors and source/context failures are not safe
+recovery signals. `observe.sh` requires an explicit ROLLBACK decision before
+calling the existing rollback entry. It returns 2 after successful rollback to
+stop the deployment, not to continue publishing.
+
+Before changing the active target, `nginx-atomic.sh switch-candidate` emits
+`rollbackSnapshot=VERIFIED id=... sha256=...` for its validated pre-cutover backup.
+Record these two values in the controlled round context as
+`MARKETCLAW_ROLLBACK_SNAPSHOT_ID` and `MARKETCLAW_ROLLBACK_SNAPSHOT_SHA256`.
+Keep `MARKETCLAW_NGINX_EVIDENCE_ROOT` and the original verified port/container/
+image/storage/source context unchanged. Never derive the digest from a damaged
+file or choose an unverified "latest" backup. Missing identity stops recovery.
+
+For a rejected upstream, recovery verifies that exact snapshot independently of
+the bad upstream content, retains the failed configuration in a separate evidence
+directory, restores atomically, runs `nginx -t`, reloads, checks original health
+and reruns the normal post-rollback gate. Only then is `recovery=COMPLETE` emitted.
+Failures identify `stage=...`, return nonzero and preserve evidence. Dry-run checks
+the same trusted source but makes no configuration change. This path does not
+authorize restoration of changed vhost/include sources or arbitrary paths.

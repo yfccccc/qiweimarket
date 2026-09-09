@@ -14,7 +14,30 @@ case "$action:${MARKETCLAW_DEPLOYMENT_PHASE-}" in
   migrate:predeploy|switch-candidate:candidate-started|switch-candidate:pre-cutover|rollback-verified:rollback|rollback-verified:post-rollback) ;;
   *) printf '%s\n' 'nginx action does not match deployment phase' >&2; exit 1 ;;
 esac
-verify_topology_vhost
+# A typed upstream failure is distinct from an unknown/source/context failure.
+if (verify_topology_vhost); then topology_status=0; else topology_status=$?; fi
+if [ "$action" = rollback-verified ] && [ "$topology_status" -eq 42 ]; then
+  [ "${MARKETCLAW_ROLLBACK_APPROVED-}" = SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK ] || { printf '%s\n' 'recovery=FAIL stage=approval' >&2; exit 1; }
+  if [ "$dry_run" = true ]; then
+    if ! node "$profile_dir/tools/nginx-recovery.js" verify; then printf '%s\n' 'recovery=FAIL stage=trusted-snapshot' >&2; exit 1; fi
+    print_plan 'trusted-snapshot,atomic-recovery,nginx-test,reload,rollback-health,strict-final-gate'
+    exit 0
+  fi
+  if ! recovery_dir=$(node "$profile_dir/tools/nginx-recovery.js" capture); then printf '%s\n' 'recovery=FAIL stage=capture' >&2; exit 1; fi
+  recovery_fail() { printf 'recovery=FAIL stage=%s evidence=%s\n' "$1" "$recovery_dir" | tee -a "$recovery_dir/result.log" >&2; exit 1; }
+  printf '%s\n' 'originalGateExit=42 reason=TOPOLOGY_UPSTREAM_INVALID' > "$recovery_dir/result.log"
+  if ! node "$profile_dir/tools/nginx-recovery.js" verify; then recovery_fail trusted-snapshot; fi
+  if ! (verify_active_rollback_target); then recovery_fail rollback-object; fi
+  if ! recovery_temporary=$(node "$profile_dir/tools/nginx-recovery.js" prepare "$recovery_dir"); then recovery_fail prepare; fi
+  if ! mv -f -- "$recovery_temporary" "$MARKETCLAW_NGINX_UPSTREAM_PATH"; then recovery_fail atomic-replace; fi
+  if ! nginx -t; then recovery_fail nginx-test; fi
+  if ! nginx -s reload; then recovery_fail reload; fi
+  if ! curl -fsS --max-time 15 "http://127.0.0.1:$MARKETCLAW_ROLLBACK_PORT/api/health" >/dev/null; then recovery_fail health; fi
+  if ! (verify_topology_vhost post-rollback "$MARKETCLAW_ROLLBACK_PORT"); then recovery_fail final-gate; fi
+  printf 'recovery=COMPLETE activePort=%s candidateMappingAbsent=true evidence=%s\n' "$MARKETCLAW_ROLLBACK_PORT" "$recovery_dir" | tee -a "$recovery_dir/result.log"
+  exit 0
+fi
+[ "$topology_status" -eq 0 ] || { printf 'recovery=FAIL stage=normal-gate code=%s\n' "$topology_status" >&2; exit "$topology_status"; }
 if [ "$dry_run" = true ]; then print_plan "nginx-$action,sealed-topology,exact-vhost-backup,dynamic-upstream,nginx-test,failure-restore,controlled-reload"; exit 0; fi
 
 # Production is already named. Historical inline conversion is not a fallback.
@@ -26,8 +49,8 @@ fi
 
 umask 077
 test -f "$MARKETCLAW_NGINX_VHOST_PATH"
-evidence_dir="$MARKETCLAW_NGINX_EVIDENCE_ROOT/$(date -u +%Y%m%dT%H%M%SZ)-$action"
-mkdir -p "$evidence_dir"
+mkdir -p "$MARKETCLAW_NGINX_EVIDENCE_ROOT"
+evidence_dir=$(mktemp -d "$MARKETCLAW_NGINX_EVIDENCE_ROOT/$(date -u +%Y%m%dT%H%M%SZ)-$action-XXXXXX")
 cp -p "$MARKETCLAW_NGINX_VHOST_PATH" "$evidence_dir/vhost.before"
 if [ -f "$MARKETCLAW_NGINX_UPSTREAM_PATH" ]; then cp -p "$MARKETCLAW_NGINX_UPSTREAM_PATH" "$evidence_dir/upstream.before"; else : > "$evidence_dir/upstream.absent"; fi
 
@@ -53,6 +76,7 @@ case "$action" in
     require_loopback_binding "$MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER" "$MARKETCLAW_OCCUPIED_DARK_PORT"
     verify_candidate_topology
     verify_topology_vhost
+    node "$profile_dir/tools/nginx-recovery.js" seal "$evidence_dir"
     write_upstream "$MARKETCLAW_CANDIDATE_PORT"
     result_phase=post-cutover
     result_port=$MARKETCLAW_CANDIDATE_PORT

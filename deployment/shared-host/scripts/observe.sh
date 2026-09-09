@@ -9,16 +9,18 @@ recheck_snapshot=${2-}
 [ -n "$initial_snapshot" ] && [ -f "$initial_snapshot" ] || { printf '%s\n' 'initial observation snapshot is required' >&2; exit 1; }
 
 require_topology_contract
-verify_topology_vhost
+if (verify_topology_vhost); then topology_status=0; else topology_status=$?; fi
+case "$topology_status" in
+  0) topology_argument= ;;
+  42) topology_argument=--topology-upstream-invalid ;;
+  *) printf 'recovery=FAIL stage=normal-gate code=%s\n' "$topology_status" >&2; exit "$topology_status" ;;
+esac
 
-set +e
-if [ -n "$recheck_snapshot" ]; then
-  node "$profile_dir/tools/observation-decision.js" "$initial_snapshot" "$recheck_snapshot"
-else
-  node "$profile_dir/tools/observation-decision.js" "$initial_snapshot"
+if decision_output=$(node "$profile_dir/tools/observation-decision.js" "$initial_snapshot" "$recheck_snapshot" "$topology_argument"); then decision_status=0; else decision_status=$?; fi
+printf '%s\n' "$decision_output"
+if [ "$topology_status" -eq 42 ]; then
+  [ "$decision_status" -eq 2 ] && printf '%s\n' "$decision_output" | grep -q '"action":"ROLLBACK"' || { printf '%s\n' 'recovery=FAIL stage=observation-decision' >&2; exit 1; }
 fi
-decision_status=$?
-set -e
 
 case "$decision_status" in
   0) exit 0 ;;

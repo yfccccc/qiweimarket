@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-09 | `TOPOLOGY_RECOVERY_CHAIN_V1` | RECOVERY_LOCAL_VALIDATED_SECURITY_PATCH_PENDING | Trusted snapshot recovery through actual observation and rollback entries | [原始记录](./2026-09-09-topology-recovery-chain-v1.md) |
 | 2026-09-08 | `DYNAMIC_TOPOLOGY_STATE_CONTRACT_V1` | LOCAL_PASS | Phase-aware exact topology and four-state transition regression | [原始记录](./2026-09-08-dynamic-topology-state-contract-v1.md) |
 | 2026-09-08 | `STRICT_NAMED_TOPOLOGY_GATE_V1` | LOCAL_PASS | Exact named topology profile, dry-run parity and regression coverage | [原始记录](./2026-09-08-strict-named-topology-gate-v1.md) |
 | 2026-09-08 | `STABLE_RELEASE_TAG_COMPATIBILITY_V1` | LOCAL_PASS | Stable/RC release contract and release governance tests | [原始记录](./2026-09-08-stable-release-tag-compatibility-v1.md) |

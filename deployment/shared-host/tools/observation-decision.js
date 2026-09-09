@@ -36,19 +36,19 @@ function validateSnapshot(snapshot, label) {
   }
 }
 
-function validateRollbackTarget(target) {
+function validateRollbackTarget(target, expectedPort) {
   if (!target || typeof target !== "object") reject("sealedRollbackTarget is required");
-  if (target.release !== "RC11" || target.host !== "127.0.0.1" || target.port !== 3212) {
-    reject("sealed rollback target must remain RC11@127.0.0.1:3212");
+  if (target.release !== "RC11" || target.host !== "127.0.0.1" || target.port !== expectedPort) {
+    reject(`sealed rollback target must match RC11@127.0.0.1:${expectedPort}`);
   }
 }
 
-function rollback(reason, diagnosticRecheckCount = 0) {
+function rollback(reason, diagnosticRecheckCount = 0, port = 3212) {
   return {
     action: "ROLLBACK",
     classification: reason,
     diagnosticRecheckCount,
-    rollbackTarget: "RC11@127.0.0.1:3212",
+    rollbackTarget: `RC11@127.0.0.1:${port}`,
   };
 }
 
@@ -69,16 +69,17 @@ function failedPaths(snapshot) {
   return REQUIRED_PATHS.filter((path) => !snapshot.paths[path]);
 }
 
-function evaluateObservation({ initial, recheck = null, priorExternalPublicFailure = false, sealedRollbackTarget }) {
-  validateRollbackTarget(sealedRollbackTarget);
+function evaluateObservation({ initial, recheck = null, priorExternalPublicFailure = false, sealedRollbackTarget }, expectedPort = 3212) {
+  validateRollbackTarget(sealedRollbackTarget, expectedPort);
+  const rollbackDecision = (reason, count = 0) => rollback(reason, count, expectedPort);
   validateSnapshot(initial, "initial");
 
   const initialImmediate = immediateFailure(initial);
-  if (initialImmediate) return rollback(initialImmediate);
+  if (initialImmediate) return rollbackDecision(initialImmediate);
 
   const initialFailedPaths = failedPaths(initial);
-  if (initialFailedPaths.length >= 2) return rollback("MULTI_PATH_FAILURE");
-  if (!initial.paths.externalPublic && priorExternalPublicFailure) return rollback("CONSECUTIVE_EXTERNAL_PUBLIC_FAILURE");
+  if (initialFailedPaths.length >= 2) return rollbackDecision("MULTI_PATH_FAILURE");
+  if (!initial.paths.externalPublic && priorExternalPublicFailure) return rollbackDecision("CONSECUTIVE_EXTERNAL_PUBLIC_FAILURE");
   if (initialFailedPaths.length === 0) {
     return { action: "CONTINUE", classification: "ALL_PATHS_HEALTHY", diagnosticRecheckCount: 0, rollbackTarget: null };
   }
@@ -89,10 +90,10 @@ function evaluateObservation({ initial, recheck = null, priorExternalPublicFailu
 
   validateSnapshot(recheck, "recheck");
   const recheckImmediate = immediateFailure(recheck);
-  if (recheckImmediate) return rollback(recheckImmediate, 1);
+  if (recheckImmediate) return rollbackDecision(recheckImmediate, 1);
   const recheckFailedPaths = failedPaths(recheck);
-  if (recheckFailedPaths.length >= 2) return rollback("MULTI_PATH_FAILURE", 1);
-  if (!initial.paths.externalPublic && !recheck.paths.externalPublic) return rollback("CONSECUTIVE_EXTERNAL_PUBLIC_FAILURE", 1);
+  if (recheckFailedPaths.length >= 2) return rollbackDecision("MULTI_PATH_FAILURE", 1);
+  if (!initial.paths.externalPublic && !recheck.paths.externalPublic) return rollbackDecision("CONSECUTIVE_EXTERNAL_PUBLIC_FAILURE", 1);
 
   if (!initial.paths.serverHairpin && recheck.paths.externalPublic && recheck.paths.fixedSni && recheck.paths.candidateDirect) {
     return { action: "CONTINUE", classification: "HAIRPIN_PATH_ANOMALY", diagnosticRecheckCount: 1, rollbackTarget: null };
@@ -100,7 +101,7 @@ function evaluateObservation({ initial, recheck = null, priorExternalPublicFailu
   if (recheckFailedPaths.length === 0) {
     return { action: "CONTINUE", classification: "TRANSIENT_SINGLE_PATH_ANOMALY", diagnosticRecheckCount: 1, rollbackTarget: null };
   }
-  return rollback("PERSISTENT_PATH_FAILURE", 1);
+  return rollbackDecision("PERSISTENT_PATH_FAILURE", 1);
 }
 
 function readJson(path) {
@@ -109,11 +110,20 @@ function readJson(path) {
 
 if (require.main === module) {
   try {
-    const [initialPath, recheckPath] = process.argv.slice(2);
+    const [initialPath, recheckPath, topologyArgument] = process.argv.slice(2);
     if (!initialPath) reject("usage: observation-decision.js <initial.json> [recheck.json]");
     const input = readJson(initialPath);
     if (recheckPath) input.recheck = readJson(recheckPath);
-    const result = evaluateObservation(input);
+    if (topologyArgument && topologyArgument !== "--topology-upstream-invalid") reject("unknown topology decision input");
+    let expectedPort = 3212; // Historical standalone fixtures; operation entries supply context.
+    if (topologyArgument || process.env.MARKETCLAW_ROLLBACK_PORT) {
+      const { requireTopologyState } = require("./nginx-upstream-transform");
+      const env = process.env;
+      requireTopologyState(env.MARKETCLAW_ACTIVE_PORT, env.MARKETCLAW_CANDIDATE_PORT, env.MARKETCLAW_ROLLBACK_PORT, env.MARKETCLAW_OCCUPIED_DARK_PORT, env.MARKETCLAW_DEPLOYMENT_PHASE, env.MARKETCLAW_EXPECTED_ACTIVE_PORT);
+      expectedPort = Number(env.MARKETCLAW_ROLLBACK_PORT);
+    }
+    const evaluated = evaluateObservation(input, expectedPort); // Input validation is never skipped.
+    const result = topologyArgument ? rollback("TOPOLOGY_UPSTREAM_INVALID", 0, expectedPort) : evaluated;
     process.stdout.write(`${JSON.stringify(result)}\n`);
     if (result.action === "ROLLBACK") process.exitCode = 2;
     if (result.action === "DIAGNOSTIC_RECHECK_REQUIRED") process.exitCode = 3;

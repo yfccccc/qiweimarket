@@ -44,6 +44,17 @@ function requireTopologyState(current, candidate, rollback, dark, phase, expecte
 
 function verifyNamed(vhost, upstream, activePort, expectedHash, migratedHash, candidate, rollback, dark, phase, expected) {
   const port = requireTopologyState(activePort, candidate, rollback, dark, phase, expected);
+  verifyNamedSources(vhost, upstream, expectedHash, migratedHash);
+  const upstreamText = readExactFile(upstream).toString("utf8");
+  if (upstreamText !== `upstream marketclaw_active {\n    server 127.0.0.1:${port};\n    keepalive 32;\n}\n`) {
+    const error = new Error("NAMED_RC11_V1 upstream identity mismatch");
+    error.code = "TOPOLOGY_UPSTREAM_INVALID";
+    throw error;
+  }
+  return `namedTopology=PASS profile=NAMED_RC11_V1 phase=${phase} expectedActivePort=${port} httpReferences=8 httpsReferences=14 completeSources=true`;
+}
+
+function verifyNamedSources(vhost, upstream, expectedHash, migratedHash) {
   if (!vhost || !upstream || expectedHash !== NAMED_VHOST_SHA256 || migratedHash !== NAMED_VHOST_SHA256) {
     throw new Error("NAMED_RC11_V1 identity mismatch");
   }
@@ -59,11 +70,6 @@ function verifyNamed(vhost, upstream, activePort, expectedHash, migratedHash, ca
   for (const [name, digest] of Object.entries(NAMED_INCLUDES)) {
     if (hash(readExactFile(path.join(directory, "includes", name))) !== digest) throw new Error("NAMED_RC11_V1 include contract mismatch");
   }
-  const upstreamText = readExactFile(upstream).toString("utf8");
-  if (upstreamText !== `upstream marketclaw_active {\n    server 127.0.0.1:${port};\n    keepalive 32;\n}\n`) {
-    throw new Error("NAMED_RC11_V1 upstream identity mismatch");
-  }
-  return `namedTopology=PASS profile=NAMED_RC11_V1 phase=${phase} expectedActivePort=${port} httpReferences=8 httpsReferences=14 completeSources=true`;
 }
 
 function count(text, needle) {
@@ -104,7 +110,8 @@ if (require.main === module) {
       console.log(verifyNamed(...process.argv.slice(3)));
     } catch (error) {
       console.error(String(error.message || error));
-      process.exitCode = 1;
+      // Only this typed, fully source-validated failure can enter recovery.
+      process.exitCode = error.code === "TOPOLOGY_UPSTREAM_INVALID" ? 42 : 1;
     }
   } else {
   const [input, output, includePath, activePort] = process.argv.slice(2);
@@ -123,4 +130,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, requireTopologyState, NAMED_VHOST_SHA256, NAMED_INCLUDES };
+module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, verifyNamedSources, readExactFile, requireTopologyState, NAMED_VHOST_SHA256, NAMED_INCLUDES };
