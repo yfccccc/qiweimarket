@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const { verifyApplicationIdentity } = require("./verify-release-manifest-authority");
 
 function fail(message) {
   console.error(message);
@@ -94,7 +95,8 @@ if (command === "create") {
   if (!/^\d+$/.test(sourceDateEpoch) || !/^\d+$/.test(fileCount)) fail("invalid numeric provenance field");
   const identity = parseProperties(path.resolve(identityArg));
   if (requireIdentity(identity, "identity_verdict") !== "PASS") fail("identity authority is not PASS");
-  const commits = ["tag_commit", "release_commit", "release_manifest_commit", "oci_revision"].map(key => requireIdentity(identity, key, /^[a-f0-9]{40}$/));
+  verifyApplicationIdentity(identity);
+  const commits = ["tag_commit", "release_manifest_commit", "oci_revision"].map(key => requireIdentity(identity, key, /^[a-f0-9]{40}$/));
   if (new Set(commits).size !== 1) fail("identity authority commit mismatch");
   const digest = requireIdentity(identity, "image_digest", /^sha256:[a-f0-9]{64}$/);
   if (digest !== requireIdentity(identity, "registry_digest", /^sha256:[a-f0-9]{64}$/)) fail("identity authority digest mismatch");

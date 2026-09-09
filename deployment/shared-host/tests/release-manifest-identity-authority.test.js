@@ -95,7 +95,35 @@ try {
   expectFailure("external-lock-cross-object", profile => setProperty(externalLock(profile), "cross_object_hash_comparison_count", "1"));
   expectFailure("external-lock-unsealed", profile => setProperty(externalLock(profile), "unsealed_identity_object_count", "1"));
 
-  assert.equal(passCount, 29);
+  expectFailure("wrong-stable-tag", profile => setProperty(authorityFile(profile), "release_tag", "v1.0.1"));
+  expectFailure("tag-object-is-not-commit", profile => setProperty(authorityFile(profile), "tag_object_sha", "dab102e2127df62e17d8a2f7fb8b257538d303ac"));
+  expectFailure("release-required", profile => setProperty(authorityFile(profile), "github_release_required", "true"));
+  expectFailure("release-id-present", profile => setProperty(authorityFile(profile), "release_id", "379348894"));
+  expectFailure("external-tag-drift", profile => setProperty(externalLock(profile), "object.001.identity", "v1.0.1@" + "1".repeat(40)));
+  expectFailure("external-registry-drift", profile => setProperty(externalLock(profile), "object.006.identity", "ghcr.io/yinuocheng123-cloud/marketclaw@sha256:" + "2".repeat(64)));
+  const { APPROVED, verifyApplicationIdentity, verifyRuntimeIdentity, properties } = require("../tools/verify-release-manifest-authority");
+  const identity = properties(path.join(sourceProfile, "release", "RC13_APPLICATION_IDENTITY_AUTHORITY.properties"));
+  assert.doesNotThrow(() => verifyApplicationIdentity(identity));
+  for (const [key, value] of [
+    ["tag", "v1.0.1"], ["tag_commit", "1".repeat(40)],
+    ["release_manifest_commit", "1".repeat(40)], ["oci_revision", "1".repeat(40)],
+    ["image_digest", "sha256:" + "2".repeat(64)], ["registry_digest", "sha256:" + "2".repeat(64)],
+    ["tag_object_sha", identity.get("tag_commit")], ["github_release_required", "true"],
+  ]) {
+    const mutated = new Map(identity); mutated.set(key, value);
+    assert.throws(() => verifyApplicationIdentity(mutated), /mismatch/);
+    mutated.delete(key);
+    assert.throws(() => verifyApplicationIdentity(mutated), /invalid-/);
+  }
+  const runtime = { MARKETCLAW_RELEASE_TAG: APPROVED.tag, MARKETCLAW_EXPECTED_REVISION: APPROVED.commit,
+    MARKETCLAW_IMAGE_DIGEST: APPROVED.digest, MARKETCLAW_IMAGE: "ghcr.io/yinuocheng123-cloud/marketclaw@" + APPROVED.digest };
+  assert.doesNotThrow(() => verifyRuntimeIdentity(runtime));
+  assert.doesNotThrow(() => verifyRuntimeIdentity({}));
+  for (const key of Object.keys(runtime)) {
+    assert.throws(() => verifyRuntimeIdentity({ ...runtime, [key]: "wrong" }), /runtime-identity/);
+    assert.throws(() => verifyRuntimeIdentity({ ...runtime, [key]: "" }), /runtime-identity/);
+  }
+  assert.equal(passCount, 35);
   const success = invoke(sourceProfile);
   assert.equal(success.status, 0, `${success.stdout}\n${success.stderr}`);
   assert.match(success.stdout, /releaseManifestAuthority=PASS/);
