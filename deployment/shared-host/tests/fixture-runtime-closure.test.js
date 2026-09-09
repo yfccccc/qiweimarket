@@ -74,8 +74,8 @@ function writeSyntheticPackage(name) {
   fs.writeFileSync(provenance, [
     "provenance_schema_version=2",
     "wrapper_source_commit=1111111111111111111111111111111111111111",
-    "application_commit=4e72ae716bb9e4f45e544545bdbb85126027bbeb",
-    "application_image_digest=sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd",
+    "application_commit=dab102e2127df62e17d8a2f7fb8b257538d303ac",
+    "application_image_digest=sha256:b15da26e9e2dfcd279ff3ec680dbf07617ce014795d3966d5d6ab900b21f7fd7",
     `fixture_authority_sha256=${sha256(authorityFile(profile))}`,
     `runtime_dependency_lock_sha256=${sha256(path.join(profile, "RUNTIME_DEPENDENCY_LOCK.properties"))}`,
     `release_manifest_identity_authority_sha256=${sha256(path.join(profile, "release", "RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties"))}`,
@@ -92,8 +92,8 @@ function writeSyntheticPackage(name) {
   const authority = path.join(temporary, name, "authority.properties");
   fs.writeFileSync(authority, [
     "wrapper_commit=1111111111111111111111111111111111111111",
-    "application_commit=4e72ae716bb9e4f45e544545bdbb85126027bbeb",
-    "image_digest=sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd",
+    "application_commit=dab102e2127df62e17d8a2f7fb8b257538d303ac",
+    "image_digest=sha256:b15da26e9e2dfcd279ff3ec680dbf07617ce014795d3966d5d6ab900b21f7fd7",
     `execution_package_sha256=${sha256(archive)}`,
     `execution_manifest_sha256=${sha256(manifest)}`,
     `fixture_template_sha256=${fixtureAuthority.fixture_template_sha256}`,

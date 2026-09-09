@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { verifyApplicationIdentity, verifyRuntimeIdentity } = require("./verify-release-manifest-authority");
 
 function parseArgs(args) {
   const result = new Map();
@@ -167,7 +168,11 @@ try {
   assert.equal(actualWrapper, expectedWrapper, "embedded wrapper commit mismatch");
   assert.equal(actualApplication, expectedApplication, "embedded application commit mismatch");
   assert.equal(actualDigest, expectedDigest, "embedded image digest mismatch");
-  for (const key of ["tag_commit", "release_commit", "release_manifest_commit", "oci_revision"]) {
+  verifyApplicationIdentity(authority);
+  verifyRuntimeIdentity(process.env);
+  assert.equal(required(provenance, "application_tag"), required(authority, "tag"), "provenance tag mismatch");
+  assert.equal(required(provenance, "application_release"), "NOT_APPLICABLE", "unexpected GitHub Release dependency");
+  for (const key of ["tag_commit", "release_manifest_commit", "oci_revision"]) {
     assert.equal(required(authority, key, /^[a-f0-9]{40}$/), actualApplication, `authority ${key} mismatch`);
   }
   assert.equal(required(authority, "registry_digest", /^sha256:[a-f0-9]{64}$/), actualDigest, "authority registry digest mismatch");

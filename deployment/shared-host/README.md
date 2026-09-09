@@ -1,5 +1,42 @@
 # Shared-host topology-bound deployment profile
 
+## Approved v1.0.0 application identity
+
+The execution package now binds only tag `v1.0.0`, commit
+`dab102e2127df62e17d8a2f7fb8b257538d303ac` and image
+`ghcr.io/yinuocheng123-cloud/marketclaw@sha256:b15da26e9e2dfcd279ff3ec680dbf07617ce014795d3966d5d6ab900b21f7fd7`.
+The annotated tag object is `6917134b1128248dbf3bad57ee89e90e10c67b93`;
+it is distinct from the peeled application commit. GitHub Release is not required:
+its ID, URL and commit are explicitly NOT_APPLICABLE, with no Release creation step.
+The wrapper source commit remains independently bound to reviewed deployment code.
+
+The original metadata comes from successful push run 34329890228, artifact
+10095389343. Its ZIP digest is
+`sha256:4ba78f1ade7b9e4357869bf13fc56c2726450cc0c1b7c8ff86242723fd09a549`.
+Three independent downloads match the API digest. Existing legacy-named identity
+and embedded ZIP paths are retained to avoid changing execution entry paths;
+their contents, artifact IDs and all hashes identify the approved v1.0.0 object.
+The verifier, provenance builder and extracted-package verifier reject mismatched
+Tag, tag object, application commit, digest or external identity records.
+No application image is built by this contract repair.
+
+This increment follows NEXT_SHARP_SECURITY_PATCH_V1, TOPOLOGY_RECOVERY_CHAIN_V1
+and DYNAMIC_TOPOLOGY_STATE_CONTRACT_V1: preserve the accepted product and full
+phase-aware topology/recovery gates. The directly relevant release-manifest
+identity contract is updated from the old RC13 object to the published v1.0.0
+Actions artifact. No topology, migration, production or business acceptance is
+performed by the local identity/package regression tests.
+
+
+Local validation of this identity increment: 35 release-authority fault cases,
+19 package-provenance fault cases, two deterministic successful package builds,
+package-only clean-room verification and 23 runtime-closure cases all pass.
+Scope guard and the changed-file secret-pattern scan pass. The full Windows
+shared-host suite was stopped during the unchanged, slow topology regression;
+it is not recorded as a pass. The existing Linux PR CI remains the full gate.
+No P0 rerun, application image rebuild, Release creation or production access
+was performed locally. This repair stops before merge and production activation.
+
 ## Immutable execution root and noexec window state
 
 Production uses two disjoint roots. `MARKETCLAW_PACKAGE_EXEC_ROOT` must resolve below `/opt/marketclaw/execution-packages`, be root-owned, non-symlinked, non-writable by group/other, and reside on an exec-capable mount. It contains the authorized archive, external Manifest and extracted `marketclaw-final-package`; `execution-root-contract.sh verify` revalidates every archive hash, size, mode, owner and Authority before writing an attestation.

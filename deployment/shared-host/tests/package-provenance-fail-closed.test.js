@@ -181,8 +181,8 @@ try {
   assert.equal(properties(first.status).get("packageBuild"), "PASS");
   assert.equal(properties(first.status).get("final_package_created"), "true");
   assert.match(first.result.stdout, new RegExp(`actual_embedded_wrapper_commit=${mainCommit}`));
-  assert.match(first.result.stdout, /actual_embedded_application_commit=4e72ae716bb9e4f45e544545bdbb85126027bbeb/);
-  assert.match(first.result.stdout, /actual_embedded_image_digest=sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd/);
+  assert.match(first.result.stdout, /actual_embedded_application_commit=dab102e2127df62e17d8a2f7fb8b257538d303ac/);
+  assert.match(first.result.stdout, /actual_embedded_image_digest=sha256:b15da26e9e2dfcd279ff3ec680dbf07617ce014795d3966d5d6ab900b21f7fd7/);
   const second = invokeBuilder("success-two", "none");
   assert.equal(second.result.status, 0, second.result.stderr);
   assert.equal(sha256(first.archive), sha256(second.archive), "deterministic package mismatch");
@@ -200,7 +200,7 @@ try {
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/RUNTIME_DEPENDENCY_LOCK\.properties$/m);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/release\/RELEASE_MANIFEST_IDENTITY_AUTHORITY\.properties$/m);
   assert.match(provenanceListing.stdout, /^marketclaw-final-package\/deployment\/shared-host\/release\/EXTERNAL_IDENTITY_OBJECT_LOCK\.properties$/m);
-  const cleanRoom = run(process.execPath, [path.join(repo, "deployment", "shared-host", "tools", "clean-room-package.js"), "--archive", first.archive, "--manifest", first.manifest, "--expected-wrapper-commit", mainCommit, "--expected-application-commit", "4e72ae716bb9e4f45e544545bdbb85126027bbeb", "--expected-image-digest", "sha256:027f4de355b0953273616ccd6c1328c4ca45b8c9c24d63dc19c08cd03d6b20dd"], { cwd: repo });
+  const cleanRoom = run(process.execPath, [path.join(repo, "deployment", "shared-host", "tools", "clean-room-package.js"), "--archive", first.archive, "--manifest", first.manifest, "--expected-wrapper-commit", mainCommit, "--expected-application-commit", "dab102e2127df62e17d8a2f7fb8b257538d303ac", "--expected-image-digest", "sha256:b15da26e9e2dfcd279ff3ec680dbf07617ce014795d3966d5d6ab900b21f7fd7"], { cwd: repo });
   assert.equal(cleanRoom.status, 0, `${cleanRoom.stdout}\n${cleanRoom.stderr}`);
   assert.match(cleanRoom.stdout, /cleanRoomDryRun=PASS/);
   assert.match(cleanRoom.stdout, /cleanRoomPackageOnly=true/);

@@ -7,6 +7,40 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 const canonicalizer = require("./release-manifest-canonicalizer");
 
+const APPROVED = Object.freeze({
+  repository: "yinuocheng123-cloud/qiweimarket",
+  tag: "v1.0.0",
+  commit: "dab102e2127df62e17d8a2f7fb8b257538d303ac",
+  tagObject: "6917134b1128248dbf3bad57ee89e90e10c67b93",
+  digest: "sha256:b15da26e9e2dfcd279ff3ec680dbf07617ce014795d3966d5d6ab900b21f7fd7",
+  run: "34329890228",
+});
+
+function verifyApplicationIdentity(identity) {
+  exact(identity, "repository", APPROVED.repository);
+  exact(identity, "tag", APPROVED.tag);
+  exact(identity, "tag_type", "annotated");
+  exact(identity, "tag_object_sha", APPROVED.tagObject);
+  for (const key of ["tag_commit", "release_manifest_commit", "oci_revision"]) exact(identity, key, APPROVED.commit);
+  for (const key of ["image_digest", "registry_digest"]) exact(identity, key, APPROVED.digest);
+  exact(identity, "github_release_required", "false");
+  for (const key of ["release_id", "release_commit", "release_url"]) exact(identity, key, "NOT_APPLICABLE");
+}
+
+// Standalone archive verification has no deployment environment. Production entry
+// reuses this verifier and must not supply a different runtime identity.
+function verifyRuntimeIdentity(env) {
+  const expected = {
+    MARKETCLAW_RELEASE_TAG: APPROVED.tag,
+    MARKETCLAW_EXPECTED_REVISION: APPROVED.commit,
+    MARKETCLAW_IMAGE_DIGEST: APPROVED.digest,
+    MARKETCLAW_IMAGE: "ghcr.io/yinuocheng123-cloud/marketclaw@" + APPROVED.digest,
+  };
+  for (const [key, value] of Object.entries(expected)) {
+    if (env[key] !== undefined && env[key] !== value) blocked("runtime-identity-" + key);
+  }
+}
+
 function blocked(reason) {
   const error = new Error(reason);
   error.code = "RELEASE_MANIFEST_AUTHORITY_BLOCKED";
@@ -108,7 +142,7 @@ function verifyEvidence(profileRoot, authority) {
   exact(authority, "inner_manifest_hash_stable", "true");
 }
 
-function verifyExternalLock(profileRoot) {
+function verifyExternalLock(profileRoot, authority) {
   const lock = properties(safeFile(profileRoot, "release/EXTERNAL_IDENTITY_OBJECT_LOCK.properties"));
   exact(lock, "external_identity_lock_schema_version", "1");
   const count = Number(required(lock, "external_identity_object_count", /^\d+$/));
@@ -116,11 +150,22 @@ function verifyExternalLock(profileRoot) {
   exact(lock, "unknown_identity_object_count", "0");
   exact(lock, "cross_object_hash_comparison_count", "0");
   exact(lock, "unsealed_identity_object_count", "0");
-  const expectedKinds = ["GIT_TAG", "GITHUB_RELEASE", "GITHUB_RELEASE_ASSET_ABSENCE", "GITHUB_ACTIONS_ARTIFACT_ZIP", "OCI_MANIFEST", "REGISTRY_DIGEST", "PACKAGE_PROVENANCE", "FIXTURE_AUTHORITY", "RUNTIME_DEPENDENCY_LOCK"];
+  const expectedKinds = ["GIT_TAG", "GITHUB_RELEASE_ABSENCE", "GITHUB_RELEASE_ASSET_ABSENCE", "GITHUB_ACTIONS_ARTIFACT_ZIP", "OCI_MANIFEST", "REGISTRY_DIGEST", "PACKAGE_PROVENANCE", "FIXTURE_AUTHORITY", "RUNTIME_DEPENDENCY_LOCK"];
   for (let index = 1; index <= count; index += 1) {
     const key = `object.${String(index).padStart(3, "0")}`;
     exact(lock, `${key}.kind`, expectedKinds[index - 1]);
-    required(lock, `${key}.identity`);
+    const identities = [
+      APPROVED.tag + "@" + APPROVED.commit,
+      "NOT_APPLICABLE;required:false;tag:" + APPROVED.tag,
+      "NOT_APPLICABLE;release:absent;asset_count:0",
+      "run_id:" + APPROVED.run + ";artifact_id:" + required(authority, "workflow_artifact_id") + ";raw_sha256:" + required(authority, "source_object_raw_sha256"),
+      "linux/amd64@" + APPROVED.digest,
+      "ghcr.io/yinuocheng123-cloud/marketclaw@" + APPROVED.digest,
+      "PACKAGE_PROVENANCE.properties",
+      "fixtures/FIXTURE_ASSET_AUTHORITY.properties@sha256:" + sha256(Buffer.from(fs.readFileSync(safeFile(profileRoot, "fixtures/FIXTURE_ASSET_AUTHORITY.properties"), "utf8").replace(/\r\n/g, "\n"))),
+      "RUNTIME_DEPENDENCY_LOCK.properties",
+    ];
+    exact(lock, `${key}.identity`, identities[index - 1]);
     required(lock, `${key}.verification`);
     exact(lock, `${key}.sealed`, "true");
   }
@@ -139,7 +184,8 @@ function verifyManifest(manifestBuffer, authority) {
   const expected = {
     repository: required(authority, "repository"),
     releaseTag: required(authority, "release_tag"),
-    tagObjectSHA: applicationCommit,
+    tagObjectSHA: required(authority, "tag_object_sha"),
+    imageTag: `ghcr.io/yinuocheng123-cloud/marketclaw:${APPROVED.tag}`,
     commitSHA: applicationCommit,
     imageDigest,
     immutableImage: `ghcr.io/yinuocheng123-cloud/marketclaw@${imageDigest}`,
@@ -221,7 +267,15 @@ function verify(options) {
   const profileRoot = fs.realpathSync(path.resolve(options.get("--profile-root")));
   const authorityFile = options.has("--authority") ? path.resolve(options.get("--authority")) : path.join(profileRoot, "release", "RELEASE_MANIFEST_IDENTITY_AUTHORITY.properties");
   const authority = properties(authorityFile);
-  exact(authority, "authority_schema_version", "2");
+  exact(authority, "authority_schema_version", "3");
+  exact(authority, "repository", APPROVED.repository);
+  exact(authority, "release_tag", APPROVED.tag);
+  exact(authority, "application_commit", APPROVED.commit);
+  exact(authority, "application_image_digest", APPROVED.digest);
+  exact(authority, "tag_type", "annotated");
+  exact(authority, "tag_object_sha", APPROVED.tagObject);
+  exact(authority, "workflow_run_id", APPROVED.run);
+  exact(authority, "github_release_required", "false");
   exact(authority, "authority_verdict", "PASS");
   exact(authority, "authority_created_from_verified_source", "true");
   exact(authority, "authority_self_hash_mode", "NONE");
@@ -230,7 +284,7 @@ function verify(options) {
   exact(authority, "release_asset_id", "NOT_APPLICABLE");
   exact(authority, "release_asset_name", "NOT_APPLICABLE");
   exact(authority, "release_asset_count", "0");
-  required(authority, "release_id", /^\d+$/);
+  exact(authority, "release_id", "NOT_APPLICABLE");
   required(authority, "workflow_artifact_id", /^\d+$/);
   const canonicalizerFile = safeFile(profileRoot, required(authority, "canonicalizer_path"));
   exact(authority, "canonicalizer_version", canonicalizer.VERSION);
@@ -238,7 +292,7 @@ function verify(options) {
   const embeddedManifest = fs.readFileSync(safeFile(profileRoot, required(authority, "embedded_manifest_path")));
   verifyManifest(embeddedManifest, authority);
   verifyEvidence(profileRoot, authority);
-  verifyExternalLock(profileRoot);
+  verifyExternalLock(profileRoot, authority);
   const archiveBuffer = options.has("--archive") ? fs.readFileSync(path.resolve(options.get("--archive"))) : decodeBase64(safeFile(profileRoot, required(authority, "embedded_source_archive_base64_path")));
   verifyArchive(archiveBuffer, authority, embeddedManifest);
   return { authority, archiveSha256: sha256(archiveBuffer), canonicalSha256: sha256(canonicalizer.canonicalBuffer(embeddedManifest)) };
@@ -256,4 +310,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { parseArgs, properties, sha256, verify, verifyArchive, verifyEvidence, verifyExternalLock, verifyManifest };
+module.exports = { APPROVED, verifyApplicationIdentity, verifyRuntimeIdentity, parseArgs, properties, sha256, verify, verifyArchive, verifyEvidence, verifyExternalLock, verifyManifest };
