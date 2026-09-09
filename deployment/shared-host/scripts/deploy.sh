@@ -8,6 +8,7 @@ require_immutable_image MARKETCLAW_CADDY_IMAGE
 require_topology_contract
 image_source=${MARKETCLAW_IMAGE_SOURCE:-direct}
 case "$image_source" in direct|offline) ;; *) printf '%s\n' 'MARKETCLAW_IMAGE_SOURCE must be direct or offline' >&2; exit 1 ;; esac
+verify_predeploy_vhost
 
 if [ "$dry_run" = true ]; then
   if [ "${MARKETCLAW_EXECUTION_CONTRACT_PROBE:-false}" = true ]; then sh "$profile_dir/scripts/health-check.sh" >/dev/null; fi
@@ -43,5 +44,6 @@ verify_release_image_identity
 if [ "${cleanup_offline_transfer:-false}" = true ]; then rm -f -- "$MARKETCLAW_OFFLINE_IMAGE_ARCHIVE" "$MARKETCLAW_OFFLINE_IMAGE_SHA256" "$MARKETCLAW_OFFLINE_IMAGE_MANIFEST"; fi
 compose up -d --no-build app caddy
 verify_candidate_topology
+verify_topology_vhost candidate-started "$MARKETCLAW_ACTIVE_PORT"
 sh "$profile_dir/scripts/health-check.sh"
 printf 'deploy=PASS profile=SHARED_HOST_NGINX_COMPAT imageSource=%s activePort=%s candidatePort=%s darkPort=%s publicUpstreamChanged=false activeStopped=false darkSlotModified=false secondWritableDatabaseCreated=false\n' "$image_source" "$MARKETCLAW_ACTIVE_PORT" "$MARKETCLAW_CANDIDATE_PORT" "$MARKETCLAW_OCCUPIED_DARK_PORT"

@@ -107,10 +107,12 @@ const observe = read("deployment/shared-host/scripts/observe.sh");
 assert.match(nginxAtomic, /restore_previous/);
 assert.match(nginxAtomic, /switch-candidate/);
 assert.match(nginxAtomic, /rollback-verified/);
-assert.match(nginxAtomic, /MARKETCLAW_MIGRATED_VHOST_SHA256/);
+assert.match(nginxAtomic, /verify_topology_vhost/);
+assert.match(common, /MARKETCLAW_MIGRATED_VHOST_SHA256/);
 assert.match(rollback, /SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK/);
-assert.match(observe, /MARKETCLAW_ACTIVE_PORT.*3212/);
-assert.match(observe, /MARKETCLAW_ROLLBACK_PORT.*3212/);
+assert.match(observe, /verify_topology_vhost/);
+assert.match(observe, /MARKETCLAW_DEPLOYMENT_PHASE=rollback/);
+assert.doesNotMatch(`${nginxAtomic}\n${rollback}\n${observe}\n${read("deployment/shared-host/tools/nginx-upstream-transform.js")}`, /3212/, "current production port must not be a permanent gate constant");
 assert.doesNotMatch(observe, /continue-on-error|\|\|\s*true/);
 assert.doesNotMatch(`${common}\n${deploy}\n${healthCheck}\n${nginxAtomic}\n${rollback}`, /127\.0\.0\.1:(?:3202|3210)/, "active deployment paths must not contain stale fixed ports");
 assert.match(read("deployment/shared-host/tools/pm2-expected-services.js"), /classification === "required"/);
@@ -277,23 +279,48 @@ const RELEASE_COMPATIBILITY_FILES = [
   "docs/version-history/2026-09-08-stable-release-tag-compatibility-v1.md",
   "docs/version-history/INDEX.md"
 ];
+const TOPOLOGY_BASELINE = "c773cf7428fccd246103bb00cce76d776b251de7";
+const SECURITY_PATCH_FILES = [
+  "package.json", "package-lock.json", "scripts/security-patch-contract.test.js",
+  "docs/version-history/2026-09-09-next-sharp-security-patch-v1.md"
+];
+const TOPOLOGY_FILES = [
+  "deployment/shared-host/scripts/common.sh", "deployment/shared-host/scripts/backup.sh",
+  "deployment/shared-host/scripts/deploy.sh", "deployment/shared-host/scripts/snapshot.sh",
+  "deployment/shared-host/scripts/nginx-atomic.sh", "deployment/shared-host/scripts/rollback.sh", "deployment/shared-host/scripts/observe.sh",
+  "deployment/shared-host/tools/nginx-upstream-transform.js",
+  "deployment/shared-host/tools/nginx-recovery.js",
+  "deployment/shared-host/tools/observation-decision.js",
+  "deployment/shared-host/tests/topology-recovery-chain.test.js",
+  "deployment/shared-host/tools/runtime-dependency-lock.js",
+  "deployment/shared-host/tests/nginx-named-topology.test.js",
+  "deployment/shared-host/tests/final-package-execution-contract.test.js",
+  "deployment/shared-host/tests/rollback-package.test.js",
+  "deployment/shared-host/READONLY_QUERY_AUTHORITY.properties", "deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties",
+  "deployment/shared-host/README.md", "scripts/rc8-shared-host-gate.js", "scripts/scope-guard.js",
+  "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md", "docs/version-history/2026-09-08-dynamic-topology-state-contract-v1.md", "docs/version-history/2026-09-09-topology-recovery-chain-v1.md", "docs/version-history/INDEX.md"
+];
+assert.deepEqual([...new Set([
+  ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
+  ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
+])].sort(), [...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES].sort(), "only the exact reviewed topology and security increments may change after merged PR39");
 const releaseIncrement = [...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", RELEASE_COMPATIBILITY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort();
-assert.deepEqual(releaseIncrement, [...RELEASE_COMPATIBILITY_FILES].sort(), "release compatibility must not change the accepted product or unrelated files");
+assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES])].sort(), "release compatibility must not change the accepted product or unrelated files");
 assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
 assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
 const EXPECTED_PROTECTED_SCOPE = [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES].sort();
-const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES])].sort();
+const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES])].sort();
 const FORBIDDEN_CANDIDATE_PATH = /(^|\/)(?:\.env(?:\.|$)|PGDATA(?:\/|$)|node_modules(?:\/|$)|\.next(?:\/|$)|dist(?:\/|$)|build(?:\/|$)|coverage(?:\/|$)|logs?(?:\/|$)|screenshots?(?:\/|$)|acceptance-(?:snapshots?|artifacts?)(?:\/|$))|\.(?:db|sqlite3?|dump|bak|log|png|jpe?g|gif|webp|pem|key|p12|pfx)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^prisma\/migrations\/|^deployment\/|^\.github\/workflows\/|^Dockerfile$/i;
 function assertProtectedScope(actual) {
   assert.deepEqual(actual, EXPECTED_PROTECTED_SCOPE, "only exact reviewed files may differ from RC9 in protected runtime scope");
 }
 function assertCandidateScope(actual) {
-  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
+  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name) && !TOPOLOGY_FILES.includes(name) && !SECURITY_PATCH_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
   assert.deepEqual(actual, EXPECTED_CANDIDATE_SCOPE, "only the accepted 63-file candidate and exact CI governance files may differ from the fixed main baseline");
 }
 assertProtectedScope(protectedScopeNames());
@@ -310,6 +337,8 @@ try {
 }
 assertProtectedScope(protectedScopeNames());
 assertCandidateScope(candidateScopeNames());
+
+process.stdout.write(run(process.execPath, ["scripts/security-patch-contract.test.js"]));
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 const bash = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe") : "bash";
@@ -331,6 +360,8 @@ for (const name of fs.readdirSync(path.join(profile, "scripts")).filter((name) =
 }
 run("node", [path.join(profile, "tests", "observation-decision.test.js")]);
 run("node", [path.join(profile, "tests", "rollback-package.test.js")]);
+run("node", [path.join(profile, "tests", "nginx-named-topology.test.js")]);
+run("node", [path.join(profile, "tests", "topology-recovery-chain.test.js")]);
 run("node", [path.join(profile, "tests", "security-boundary-acceptance.test.js")]);
 run("node", [path.join(profile, "tests", "api-gate-observable.test.js")]);
 run("node", [path.join(profile, "tests", "final-package-execution-contract.test.js")]);
@@ -479,6 +510,9 @@ if [ -n "\${SYNTHETIC_LISTEN_PORT-}" ]; then printf 'LISTEN 0 128 127.0.0.1:%s 0
   run("node", [path.join(profile, "tools", "offline-image-manifest.js"), "verify", stableManifest, archive, digestImage, "2".repeat(40), "v1.0.0"]);
 } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 
+const operationFixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-operation-dryrun-"));
+try {
+const operationFixture = require("../deployment/shared-host/tests/nginx-named-topology.test").createFixture(operationFixtureRoot);
 const env = {
   ...process.env,
   MARKETCLAW_DRY_RUN: "true", MARKETCLAW_RELEASE_ID: "v1.0.0-rc77", MARKETCLAW_RELEASE_TAG: "v1.0.0-rc77",
@@ -495,11 +529,15 @@ const env = {
   MARKETCLAW_NGINX_VHOST_PATH: "/www/server/panel/vhost/nginx/market.zhengmu.cn.conf", MARKETCLAW_NGINX_UPSTREAM_PATH: "/www/server/panel/vhost/nginx/marketclaw-active-upstream.inc",
   MARKETCLAW_NGINX_EVIDENCE_ROOT: "/opt/marketclaw/evidence", MARKETCLAW_SNAPSHOT_ROOT: "/opt/marketclaw/snapshots", MARKETCLAW_BACKUP_ROOT: "/mnt/offhost/marketclaw",
   MARKETCLAW_OFF_HOST_BACKUP_CONFIRMED: "false", MARKETCLAW_RESTORE_APPROVED: "I_UNDERSTAND_THIS_REPLACES_SHARED_MARKETCLAW_DATA", MARKETCLAW_ROLLBACK_APPROVED: "SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK",
-  MARKETCLAW_VERIFY_ADMIN_EMAIL: "admin@example.invalid", MARKETCLAW_VERIFY_ADMIN_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_SALES_EMAIL: "sales@example.invalid", MARKETCLAW_VERIFY_SALES_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_CROSS_TENANT_PATH: "/api/state?customerId=test"
+  MARKETCLAW_VERIFY_ADMIN_EMAIL: "admin@example.invalid", MARKETCLAW_VERIFY_ADMIN_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_SALES_EMAIL: "sales@example.invalid", MARKETCLAW_VERIFY_SALES_PASSWORD: "synthetic-secret", MARKETCLAW_VERIFY_CROSS_TENANT_PATH: "/api/state?customerId=test",
+  ...operationFixture.env
 };
 for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["snapshot.sh", ["--source", "rc8-current"]], ["snapshot.sh", ["--source", "verified-active"]], ["backup.sh", ["--source", "rc5-current"]], ["backup.sh", ["--source", "rc8-current"]], ["backup.sh", ["--source", "verified-active"]], ["deploy.sh", []], ["health-check.sh", []], ["verify.sh", []], ["restore.sh", ["/mnt/offhost/marketclaw/test"]], ["rollback.sh", []], ["nginx-atomic.sh", ["migrate"]], ["nginx-atomic.sh", ["switch-candidate"]], ["nginx-atomic.sh", ["rollback-verified"]]]) {
-  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env }), /dryRun=true/);
-  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: { ...env, MARKETCLAW_RELEASE_ID: "v1.0.0", MARKETCLAW_RELEASE_TAG: "v1.0.0" } }), /dryRun=true/);
+  const phase = script === "rollback.sh" || args[0] === "rollback-verified" ? "post-rollback" : args[0] === "switch-candidate" ? "pre-cutover" : "predeploy";
+  const operationEnv = { ...env, MARKETCLAW_DEPLOYMENT_PHASE: phase };
+  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: operationEnv }), /dryRun=true/);
+  assert.match(run(shell, [path.join(profile, "scripts", script), ...args], { env: { ...operationEnv, MARKETCLAW_RELEASE_ID: "v1.0.0", MARKETCLAW_RELEASE_TAG: "v1.0.0" } }), /dryRun=true/);
 }
+} finally { fs.rmSync(operationFixtureRoot, { recursive: true, force: true }); }
 
 console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true rc10Baseline=v1.0.0-rc9`);

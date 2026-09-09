@@ -26,6 +26,12 @@ const declarationFiles = new Set([
   "scripts/scope-guard-regression.js"
 ]);
 const sharedHostNginxExceptionFiles = new Set([
+  "deployment/shared-host/tools/nginx-recovery.js",
+  "deployment/shared-host/tests/topology-recovery-chain.test.js",
+  "docs/version-history/2026-09-09-topology-recovery-chain-v1.md",
+  "docs/version-history/2026-09-08-dynamic-topology-state-contract-v1.md",
+  "deployment/shared-host/tests/nginx-named-topology.test.js",
+  "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md",
   "docs/operations/MARKETCLAW_DEPLOYMENT_PROFILES.md",
   "docs/operations/MARKETCLAW_SHARED_HOST_RC7_RUNBOOK.md",
   "docs/operations/MARKETCLAW_SHARED_HOST_RC8_RUNBOOK.md",

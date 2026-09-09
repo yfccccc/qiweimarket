@@ -11,7 +11,8 @@ const sourceRollback = fs.readFileSync(path.join(root, "deployment/shared-host/s
 const sourceObserve = fs.readFileSync(path.join(root, "deployment/shared-host/scripts/observe.sh"), "utf8");
 assert.match(sourceRollback, /sh "\$profile_dir\/scripts\/nginx-atomic\.sh" rollback-verified/);
 assert.match(sourceObserve, /sh "\$profile_dir\/scripts\/rollback\.sh"/);
-assert.match(sourceRollback, /RC11@127\.0\.0\.1:3212/);
+assert.match(sourceRollback, /verify_topology_vhost/);
+assert.doesNotMatch(sourceRollback, /3212/);
 
 const shell = process.platform === "win32"
   ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe")
@@ -45,7 +46,8 @@ set -eu
 profile_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 dry_run=false
 require_value() { [ -n "$(printenv "$1")" ]; }
-require_topology_contract() { [ "$MARKETCLAW_ACTIVE_PORT" = "$MARKETCLAW_ROLLBACK_PORT" ]; }
+require_topology_contract() { [ "$MARKETCLAW_ACTIVE_PORT" = "$MARKETCLAW_ROLLBACK_PORT" ] && [ "$MARKETCLAW_ACTIVE_PORT" != "$MARKETCLAW_OCCUPIED_DARK_PORT" ] || { printf 'context mismatch\\n' >&2; exit 1; }; }
+verify_topology_vhost() { expected=\${2-\${MARKETCLAW_EXPECTED_ACTIVE_PORT-}}; grep -Fq "server 127.0.0.1:$expected;" "$MARKETCLAW_NGINX_UPSTREAM_PATH"; }
 verify_active_rollback_target() { printf 'verified-target=%s\\n' "$MARKETCLAW_ROLLBACK_PORT" >> "$ROLLBACK_TEST_LOG"; }
 curl() { return 0; }
 `);
@@ -82,6 +84,7 @@ printf 'upstream marketclaw_active {\\n    server 127.0.0.1:3212;\\n    keepaliv
     ...process.env,
     PATH: `${path.join(extracted, "bin")}${path.delimiter}${process.env.PATH || ""}`,
     MARKETCLAW_ACTIVE_PORT: "3212",
+    MARKETCLAW_DEPLOYMENT_PHASE: "rollback", MARKETCLAW_EXPECTED_ACTIVE_PORT: "3213",
     MARKETCLAW_ROLLBACK_PORT: "3212",
     MARKETCLAW_CANDIDATE_PORT: "3213",
     MARKETCLAW_OCCUPIED_DARK_PORT: "3210",
@@ -110,7 +113,7 @@ printf 'upstream marketclaw_active {\\n    server 127.0.0.1:3212;\\n    keepaliv
 
   fs.writeFileSync(log, "");
   const unchangedBefore = fs.readFileSync(upstream, "utf8");
-  result = run(shell, ["-c", '"$1"', "rollback-package-test", shellRollback], { cwd: extracted, env });
+  result = run(shell, ["-c", '"$1"', "rollback-package-test", shellRollback], { cwd: extracted, env: { ...env, MARKETCLAW_DEPLOYMENT_PHASE: "post-rollback", MARKETCLAW_EXPECTED_ACTIVE_PORT: "3212" } });
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /upstreamChanged=false.*nginxReloaded=false/);
   assert.equal(fs.readFileSync(upstream, "utf8"), unchangedBefore);
@@ -130,8 +133,8 @@ printf 'upstream marketclaw_active {\\n    server 127.0.0.1:3212;\\n    keepaliv
     cwd: extracted,
     env: { ...env, MARKETCLAW_ACTIVE_PORT: "3210", MARKETCLAW_ROLLBACK_PORT: "3210" },
   });
-  assert.notEqual(result.status, 0, "rollback target other than RC11@3212 must fail closed");
-  assert.match(result.stderr, /RC11@127\.0\.0\.1:3212/);
+  assert.notEqual(result.status, 0, "rollback target colliding with the occupied dark slot must fail closed");
+  assert.match(result.stderr, /context mismatch/);
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true });
 }

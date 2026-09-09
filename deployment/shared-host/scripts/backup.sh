@@ -14,12 +14,14 @@ case "$MARKETCLAW_BACKUP_STORAGE_CLASS" in
   *) printf '%s\n' 'MARKETCLAW_BACKUP_STORAGE_CLASS must be off-host or host-local' >&2; exit 1 ;;
 esac
 
+require_release_contract
+if [ "$source_name" = verified-active ]; then verify_topology_vhost; fi
 if [ "$dry_run" = true ]; then
   print_plan 'exact-source,database-dump,storage-archive,temporary-database-restore,table-count,drop-temporary-database,manifest,sha256'
   exit 0
 fi
 
-if [ "$source_name" = verified-active ]; then verify_sealed_predeploy_topology; fi
+if [ "$source_name" = verified-active ]; then verify_deployment_topology; fi
 
 umask 077
 backup_id=$(date -u +%Y%m%dT%H%M%SZ)

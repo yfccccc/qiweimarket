@@ -27,6 +27,7 @@ function walk(directory) {
 }
 
 function classificationForEnvironment(name) {
+  if (name === "MARKETCLAW_DEPLOYMENT_PHASE") return "VERIFIED_PRODUCTION_FACT";
   if (/^(?:PATH|ProgramFiles|SYSTEMROOT|COMSPEC|MSYSTEM|NODE_PATH)$/.test(name)) return "VERIFIED_HOST_PREREQUISITE";
   if (name === "MARKETCLAW_WINDOW_STATE_ROOT") return "GENERATED_WITHIN_WINDOW";
   if (/^MARKETCLAW_PACKAGE_(?:EXEC_ROOT|ARCHIVE|MANIFEST)$/.test(name)) return "VERIFIED_PRODUCTION_FACT";
