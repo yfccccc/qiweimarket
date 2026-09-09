@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 "use strict";
 
 // Recovery consumes the existing pre-cutover evidence, never the damaged file.

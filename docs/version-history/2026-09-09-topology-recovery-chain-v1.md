@@ -124,6 +124,34 @@ are retained until the authorized post-acceptance cleanup stage.
 
 ## Recovery commit scope
 
+The complete post-security local gate subsequently reached the archive provenance
+regression and exposed an additional packaging issue in the new recovery helper:
+Git for Windows tar inferred mode 0755 from its shebang even after the existing
+normalizer requested 0644. The unchanged manifest correctly required 0644, so the
+cleanup-failure injection stopped early at VERIFY_ARCHIVE instead of FINAL_CLEANUP.
+A two-file archive probe reproduced 0755 with the shebang and 0644 without it.
+Every checked-in caller already invokes this helper through explicit `node`.
+Removing only the unused shebang therefore preserves behavior and the established
+regular-file package contract; the runtime hash is regenerated. No mode assertion,
+normalizer, validator, topology rule or recovery trust check is relaxed.
+
+The original thirteen-file recovery commit remains unchanged. This one-line
+packaging correction and its hash/documentation must use a separate ordinary
+follow-up commit, keeping the security dependency commit independent and avoiding
+history rewriting. Package provenance and the full gate must pass before push.
+Both now pass: the unchanged package regression covers 19 injected failures,
+successful execution, deterministic archives and clean-room verification; the
+complete post-security shared-host gate exits 0 after the mode correction. Its
+named topology, four-state transitions and real shell recovery chain all pass.
+
+Additional original records read for this follow-up:
+- `RC13_PROVENANCE_AND_FAIL_CLOSED_REPAIR_V1`: archive headers, manifest modes,
+  hashes and cleanup-stage assertions must remain exact and fail closed.
+- `FINAL_PACKAGE_EXECUTION_CONTRACT_V1`: nested operations use explicit
+  interpreters and must not depend on accidentally preserved execute bits.
+- `RC13_SECURITY_BOUNDARY_AND_ROLLBACK_PACKAGE_FIX_V1`: Windows/archive
+  compatibility must not change application or recovery security semantics.
+
 - `deployment/shared-host/README.md`
 - `deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties`
 - `deployment/shared-host/scripts/nginx-atomic.sh`
