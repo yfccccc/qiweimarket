@@ -296,6 +296,23 @@ const FORMAL_IDENTITY_FILES = [
   "deployment/shared-host/tools/verify-release-manifest-authority.js",
   "scripts/rc8-shared-host-gate.js"
 ];
+// Exact accepted sales-assistant polish increment; no directory-wide permission.
+const SALES_ASSISTANT_POLISH_FILES = [
+  "app/globals.css",
+  "components/battle-console.tsx",
+  "docs/acceptance/2026-09-12-sales-assistant-polish/REPORT.md",
+  "docs/acceptance/2026-09-12-sales-assistant-polish/factual-grounding.json",
+  "docs/acceptance/2026-09-12-sales-assistant-polish/fast-sales.json",
+  "docs/acceptance/2026-09-12-sales-assistant-polish/output-quality.json",
+  "docs/acceptance/2026-09-12-sales-assistant-polish/sales-output.json",
+  "docs/acceptance/2026-09-12-sales-assistant-polish/typecheck.json",
+  "docs/version-history/2026-09-12-sales-assistant-polish-v1.md",
+  "docs/version-history/INDEX.md",
+  "lib/battle-store.ts",
+  "lib/internal-metadata-guard.ts",
+  "scripts/rc-output-quality-acceptance.js",
+  "scripts/sales-assistant-polish-acceptance.js"
+];
 const TOPOLOGY_BASELINE = "c773cf7428fccd246103bb00cce76d776b251de7";
 const SECURITY_PATCH_FILES = [
   "package.json", "package-lock.json", "scripts/security-patch-contract.test.js",
@@ -320,18 +337,18 @@ const TOPOLOGY_FILES = [
 assert.deepEqual([...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
-])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES])].sort(), "only the exact reviewed topology and security increments may change after merged PR39");
+])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES])].sort(), "only the exact reviewed topology, security, identity and sales polish increments may change after merged PR39");
 const releaseIncrement = [...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", RELEASE_COMPATIBILITY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort();
-assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES])].sort(), "release compatibility must not change the accepted product or unrelated files");
+assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES])].sort(), "release compatibility and accepted sales polish must not change unrelated files");
 assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
 assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
 const EXPECTED_PROTECTED_SCOPE = [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES].sort();
-const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES])].sort();
+const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES])].sort();
 const FORBIDDEN_CANDIDATE_PATH = /(^|\/)(?:\.env(?:\.|$)|PGDATA(?:\/|$)|node_modules(?:\/|$)|\.next(?:\/|$)|dist(?:\/|$)|build(?:\/|$)|coverage(?:\/|$)|logs?(?:\/|$)|screenshots?(?:\/|$)|acceptance-(?:snapshots?|artifacts?)(?:\/|$))|\.(?:db|sqlite3?|dump|bak|log|png|jpe?g|gif|webp|pem|key|p12|pfx)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^prisma\/migrations\/|^deployment\/|^\.github\/workflows\/|^Dockerfile$/i;
 function assertProtectedScope(actual) {
   assert.deepEqual(actual, EXPECTED_PROTECTED_SCOPE, "only exact reviewed files may differ from RC9 in protected runtime scope");
