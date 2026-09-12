@@ -1421,51 +1421,52 @@ function statedFollowUpWindow(communication: string) {
 function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
   const recipient = salutationPrefix(customer);
   if (signals.explicitPastColorIssue && signals.existingSupplier && signals.stabilityConcern) {
-    if (mode === "short") return `${recipient}收到。您担心品质稳定性，也提到之前使用其他供应商材料时出现过色差和交付不稳定。麻烦把涉及的材料、批次和交付情况发我，我先核对。`;
-    if (mode === "standard") return `${recipient}收到。您主要担心品质稳定性，也提到之前使用其他供应商材料时出现过色差和交付不稳定。麻烦把涉及的材料和批次、现场照片、对照样板、使用环境以及当时的交付情况发给我；我先逐项核对，核对清楚后再和您确认原因判断及下一步处理建议。`;
-    return `${recipient}收到。您主要担心品质稳定性，也提到之前使用其他供应商材料时出现过色差和交付不稳定，这些确实会影响后续合作判断。麻烦把涉及的材料和批次、发生色差的范围、现场照片、对照样板、使用环境以及当时的交付情况发给我。我先从材料、批次、使用条件和交付环节逐项核对，把已知情况和待确认事项分开整理；核对清楚后，再和您逐项确认原因判断、处理建议以及后续如何降低同类风险。`;
+    if (mode === "short") return `${recipient}理解，之前的色差和交付问题让您担心稳定性。方便发一下涉及的材料和批次吗？我先核对，再和您确认处理建议。`;
+    if (mode === "standard") return `${recipient}理解，之前其他供应商的色差和交付问题让您担心稳定性。方便提供涉及的材料、批次和现场照片吗？我先核对样板、使用条件和交付记录，再和您确认处理建议。`;
+    return `${recipient}理解，之前其他供应商出现过色差和交付不稳定，您希望把后续风险看清楚。方便提供材料、批次、现场照片和当时的交付情况吗？我结合样板与使用条件逐项核对，再把可确认的处理建议发您讨论。`;
   }
   if (signals.confirmedCustomerFacts.length) {
     const facts = [
       signals.confirmedCustomerFacts.includes("COLOR_DIFFERENCE_OCCURRED") ? "色差" : "",
       signals.confirmedCustomerFacts.includes("CRACKING_OCCURRED") ? "轻微开裂" : ""
     ].filter(Boolean).join("和");
-    if (mode === "short") return `${recipient}收到，连续批次已经出现${facts}，确实影响交付。请把批次和现场照片发我，我先逐项核对。`;
-    if (mode === "standard") return `${recipient}收到。连续几个批次已经出现${facts}，确实会影响你们交付，这个问题我来跟进。麻烦把涉及的产品和批次、现场照片、对照样板以及使用环境发给我；我先逐项核对，核对清楚后再和您确认原因判断及下一步处理建议。`;
-    return `${recipient}收到。连续几个批次已经出现${facts}，您担心后续稳定性很正常，这个问题我会持续跟进。麻烦先把涉及的产品和批次、每批发生的范围、现场照片、对照样板、使用环境和发现问题的时间发给我。我先从材料、结构、环境和生产过程几个方面逐项核对，把问题涉及的批次和范围确认清楚，再和您商量是否需要暂停使用以及后续如何处理。核对清楚后，我再把原因判断、处理建议和预防措施逐项跟您确认。`;
+    if (mode === "short") return `${recipient}收到，已经出现${facts}。方便把批次和现场照片发我吗？我先核对，再和您确认处理建议。`;
+    if (mode === "standard") return `${recipient}收到，已经出现${facts}，这个问题我来跟进。方便把涉及的产品、批次和现场照片发我吗？我结合对照样板和使用环境核对，再和您确认原因判断及处理建议。`;
+    return `${recipient}收到，已经出现${facts}，理解您对后续稳定性的担心。方便提供产品、批次、发生范围和现场照片吗？我结合样板、使用环境和发现时间逐项核对，再把可确认的原因与处理建议发您讨论。`;
   }
   if (signals.customerCommitments.length) {
     const materials = signals.customerCommitments.map(item => item.replace(/^提供/, "")).join("和");
-    if (mode === "short") return `${recipient}好的，先等您提供${materials}。收到后我们会核对涉及批次和问题表现，再回复排查节点；资料未收到前不先下结论。`;
-    if (mode === "standard") return `${recipient}好的，已记录您将提供${materials}。资料收到后，我们先核对涉及批次、问题表现和已有记录，再确认排查路径和可回复的时间节点；在资料未收到、事实未核清前，不提前判断原因或给出处理结果。`;
-    return `${recipient}已记录本轮明确承诺：您将提供${materials}。下一步先等待资料；收到后核对涉及批次、照片中的具体表现、发生范围和已有记录，再整理需要继续确认的事项，并人工回复排查节点。当前尚未收到资料，因此不会提前给出原因、责任、处理结果或确定完成时间。`;
+    if (mode === "short") return `${recipient}好的，等您发${materials}。资料收到后，我先核对涉及批次和问题表现，再回复排查节点。`;
+    if (mode === "standard") return `${recipient}好的，等您发${materials}。资料收到后，我先核对涉及批次、问题表现和已有记录，再和您确认排查安排。`;
+    return `${recipient}好的，等您发${materials}。资料收到后，我会核对涉及批次、照片中的表现和发生范围，再结合已有记录和您确认排查安排。`;
   }
   if (signals.commercialIntent) {
-    const cooperationType = signals.commercialIntent === "distribution_cooperation" ? "经销合作"
-      : signals.commercialIntent === "strategic_cooperation" ? "战略合作"
-      : signals.commercialIntent === "procurement_cooperation" ? "采购合作"
-      : "普通询价";
-    const storeScope = communication.match(/(?:\d+|[一二三四五六七八九十]+)家门店/)?.[0] ?? "";
-    const trialPeriod = communication.match(/(?:试销|试点).{0,4}(?:\d+|[一二三四五六七八九十]+)(?:个)?月/)?.[0] ?? "";
-    const statedPlan = [storeScope, trialPeriod].filter(Boolean).join("、");
-    if (mode === "short") return `${recipient}这属于${cooperationType}意向${statedPlan ? `，已明确${statedPlan}` : ""}。建议先确认合作区域、产品范围、预计销量和双方支持边界，我们核对供货能力与正式政策后再安排会议。`;
-    if (mode === "standard") return `${recipient}从您提出的区域、门店和试销安排看，本轮应按${cooperationType}推进，而不是普通单次采购。建议先确认合作区域、门店范围、试销目标、产品组合、预计销量和双方支持边界；我们内部核对稳定供货能力与正式合作政策后，再准备下一次会议的议题和所需资料。`;
-    return `${recipient}本轮可以判断为${cooperationType}意向${statedPlan ? `，当前已明确的计划包括${statedPlan}` : ""}。现阶段还不能把意向视为合作已经确定，也不能在未核实前承诺区域政策或供货条件。下一步先确认合作区域、门店范围、试销目标、产品组合、预计销量、交付要求和双方支持边界；内部核对供货能力与正式合作政策后，再形成会议议程和可确认的推进计划。`;
+    const cooperation = signals.commercialIntent === "distribution_cooperation" ? "经销合作"
+      : signals.commercialIntent === "strategic_cooperation" ? "战略合作" : "采购合作";
+    if (signals.commercialIntent === "ordinary_inquiry") {
+      if (mode === "short") return `${recipient}收到您的询价。具体要哪款产品、多少数量？我核对报价后回复您。`;
+      if (mode === "standard") return `${recipient}收到，先帮您核对报价。您需要的产品规格、数量和期望时间是什么？我按这个范围核对，再把可选方案发您确认。`;
+      return `${recipient}收到，先把这次询价的范围对齐。您需要哪款产品、什么规格、多少数量，期望何时使用？我按这些信息核对价格和交付条件，再发您确认。`;
+    }
+    if (mode === "short") return `${recipient}收到您的${cooperation}想法。您准备先从哪些产品和区域开始？我核对供货条件后和您约一次沟通。`;
+    if (mode === "standard") return `${recipient}可以先把${cooperation}的安排聊清楚。您希望先覆盖哪些区域和门店、选择哪些产品，试销目标是多少？我核对供货能力与合作政策，再和您确认会议议题。`;
+    return `${recipient}收到您的${cooperation}计划，我们先把首批安排对齐。您希望覆盖哪些区域和门店、选择哪些产品，预计销量与试销目标是多少？我会核对供货能力、合作政策和双方支持范围，整理后和您约时间逐项确认。`;
   }
+
   if (signals.priceObjection) {
-    if (mode === "short") return `${recipient}理解您觉得价格偏高。除了单价，还要把材料损耗、品质责任和交付风险按同一口径算进整单成本；您把规格、数量和对比报价发我，我整理后给您确认。`;
-    if (mode === "standard") return `${recipient}您觉得价格高很正常，我们不回避。除了单价，还需要把材料损耗、品质责任、返工风险和交付衔接一起放进整单成本，才看得出差异是否值得。您把对方报价对应的规格、数量和用料方式发我，我按同一口径整理一版给您确认。`;
-    return `${recipient}理解您会比较价格，我们也愿意把差异说清楚。只看单价容易漏掉材料损耗、适配成本、品质责任、返工风险和交付衔接，这些都会影响最终整单成本。下一步请把双方报价对应的规格、数量和用料方式发我；我按同一口径整理差异，并把需要人工确认的价格边界一起说明。`;
+    if (mode === "short") return `${recipient}理解，价格确实要比较清楚。方便发一下您在比较的报价规格和数量吗？我把材料损耗、品质责任和交付一起核对，给您一份整单成本对比。`;
+    if (mode === "standard") return `${recipient}理解，我们把价格差异对齐再判断。您对比的规格、数量和用料方式是什么？我把材料损耗、品质责任和交付条件按同一口径核对，整理成整单成本对比发您确认。`;
+    return `${recipient}理解，您想知道多花的钱是否值得。方便发一下双方报价的规格、数量和用料方式吗？我把单价、材料损耗、品质责任、返工风险和交付条件逐项核对，整理成整单成本对比，再和您确认适合的方案。`;
   }
   if (signals.deliveryIntent || signals.timelineQuestionType || signals.resolutionTimelineQuestion) {
-    if (mode === "short") return `${recipient}理解您担心交付时间。我今天先确认当前节点和关键条件，明天下午前给您一份明确计划。`;
-    if (mode === "standard") return `${recipient}理解您需要明确的交付计划。为了确保时间可执行，我今天会核对当前进度、剩余环节和可能影响排期的条件，明天下午前把各节点、预计完成时间和需要双方配合的事项整理给您。`;
-    return `${recipient}理解您担心交付时间，也需要一份可以据此安排工作的明确计划。我今天会先核对当前进度、剩余环节、物料与排期条件，并确认每个节点的责任和预计完成时间；如果存在可能影响交付的事项，也会单独说明影响和处理办法。明天下午前，我会把完整时间表、需要您配合确认的内容以及后续反馈节奏一起发给您，便于双方按同一计划推进。`;
+    if (mode === "short") return `${recipient}理解，您需要安排好时间。具体是哪项产品或订单，期望什么时候完成？我核对当前节点后回复您可行的时间。`;
+    if (mode === "standard") return `${recipient}理解，交付时间需要说清楚。您想确认哪项产品或订单，期望什么时间完成？我先核对当前进度和排期条件，再把可执行的时间安排发您确认。`;
+    return `${recipient}理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。`;
   }
   if ((signals.decisionPending || /合伙人.{0,8}(?:商量|确认|决定)|(?:商量|确认|决定).{0,8}合伙人/.test(communication)) && !signals.comparisonIntent) {
-    if (mode === "short") return `${recipient}理解，您先和合伙人商量。我把方案重点整理好，明天下午前发您，方便一起判断。`;
-    if (mode === "standard") return `${recipient}理解，这个方案需要您和合伙人一起确认。我今天会把核心价值、投入范围和需要共同决定的事项整理清楚，明天下午前发给您；如果合伙人有重点顾虑，也可以告诉我，我会一并回应。`;
-    return `${recipient}理解，这个方案需要您和合伙人共同商量后再决定。为了让讨论更高效，我今天会把方案解决的问题、主要价值、投入范围、实施安排和需要双方确认的事项整理成清晰要点，并把可能关注的价格、交付和配合边界一并说明。明天下午前我会发给您，您和合伙人可以直接围绕这些要点讨论，这样既能看清取舍，也能确认后续怎么推进。如果合伙人有新的问题或不同意见，也请发给我，我会逐项回应并补充必要依据。`;
+    if (mode === "short") return `${recipient}好的，您先商量。还有哪些问题需要一起确认？我把对应重点整理给您，方便讨论。`;
+    if (mode === "standard") return `${recipient}理解，先和合伙人商量清楚。还有哪些重点问题需要一起确认？我把相关资料和待决定事项整理给您，方便讨论。`;
+    return `${recipient}好的，您和合伙人先商量。还有哪些重点问题需要一起确认？我把相关资料和需要共同决定的事项整理成简短要点发您，你们讨论后我们再确认下一步安排。`;
   }
   const meaningGuidance = meaningDrivenGuidance(signals);
   const meaningReplyRequired = shouldUseMeaningFirst(signals, Boolean(meaningGuidance), intentCount);
@@ -1481,21 +1482,15 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
       if (mode === "standard") return `这段输入属于说话方的内部业务事实、实践、政策或判断：${summary}。它不能被改写成客户的价格、品质、交期或售后顾虑。${uncertaintyText}${noAction ? "当前 Need 决策为 NONE，不生成客户异议、客户事实或 Arsenal 推荐。" : `如需形成下一步，先${meaningGuidance.action}。`}`;
       return `证据记录：${summary}。说话人角色为内部公司，事件中的客户、供应商或第三方只是业务参与者，不自动成为本段话的说话人。${uncertaintyText}系统保留事实、实践、判断、条件和时间边界；Need=${understanding.needDecision}，不得将分析性推断表述成客户已明确表达的事实，也不会自动形成跟进、发送或资料推荐。`;
     }
-    const isStatement = !signals.semantic.speechActs.includes("QUESTION");
     const isFutureRisk = signals.meaning.meaningUnits.some(unit => unit.type === "RISK_CONCERN" && ["EXPECTED_FUTURE", "HYPOTHETICAL", "CONDITIONAL", "POSSIBILITY"].includes(unit.modality));
-    const factBoundary = isFutureRisk
-      ? "您表达的是对未来可能风险的顾虑，并没有说开裂已经发生。"
-      : isStatement
-        ? "您是在说明自己的经营事实、条件或判断；我会保留原来的时态和不确定性，不补充未确认的对象、原因或结果。"
-        : "我先按您本轮明确表达的事实、条件或判断来理解，不补充未确认的原因、责任或结果。";
-    const contentAcknowledgement = signals.meaning.understanding.explicitContentSummary
-      ? understanding.speakerRole === "THIRD_PARTY_NARRATOR" || understanding.speakerRole === "UNKNOWN"
-        ? `这段输入明确提到：${signals.meaning.understanding.explicitContentSummary}。`
-        : `我理解您明确提到：${signals.meaning.understanding.explicitContentSummary}。`
-      : "";
-    if (mode === "short") return `${recipient}${contentAcknowledgement}${factBoundary}${meaningGuidance.action}；核实前不做额外承诺。`;
-    if (mode === "standard") return `${recipient}${contentAcknowledgement}${factBoundary}这对销售意味着需要${meaningGuidance.realNeed}。现在最值得确认的是：${meaningGuidance.action}；涉及企业承诺边界的内容，仍需依据正式资料人工核实后再确认。`;
-    return `${recipient}${contentAcknowledgement}${factBoundary}${meaningGuidance.possibility}${meaningGuidance.strategy}下一步先做：${meaningGuidance.action}。这里对客户表达的分析只是销售判断，不会被当成已经发生的客户事实，也不会自动形成跟进、发送或其他已执行动作。`;
+    if (isFutureRisk) {
+      if (mode === "short") return `${recipient}理解，您担心后续使用出问题。具体是什么产品、用在什么环境？我核对品质和售后资料后回复您。`;
+      if (mode === "standard") return `${recipient}理解，您想提前确认后续使用风险。具体是哪款产品、用于什么环境，预计使用多久？我先核对品质和售后资料，再把适用条件与注意事项发您确认。`;
+      return `${recipient}理解，您希望提前把使用风险弄清楚。方便确认产品、使用环境和预计年限吗？我会核对对应的品质要求与售后资料，把适用条件、注意事项和可核对的依据发您，再一起确认是否适合。`;
+    }
+    if (mode === "short") return `${recipient}收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。`;
+    if (mode === "standard") return `${recipient}收到，先把您最关心的事聊清楚。具体涉及哪些产品或环节，您最想先确认哪一点？我结合相关资料核对，再和您确认下一步安排。`;
+    return `${recipient}收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。`;
   }
   if (signals.serviceComplaint) {
     if (mode === "short") return `${recipient}听到了，您对我们的办事表现很不满意。我先不跟您解释，麻烦您说说具体是哪件事没处理好，我先把情况了解清楚。`;
@@ -1552,11 +1547,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     return `${recipient}从一般材料认知看，橡木常被关注的方向包括纹理表现、硬度与耐用性、加工和涂装适配；但“橡木”不是单一树种，不同树种、等级、产地、含水率和处理方式会明显影响实际表现。选材时应结合具体用途、规格和样板核对。以上不代表本公司某个具体产品、库存、价格或客户订单结论。`;
   }
   if (signals.enterpriseProfileQuestion) {
-    const subject = signals.enterpriseQuestionType === "products" ? "产品范围" : signals.enterpriseQuestionType === "capability" ? "能力与服务范围" : "合作价值";
-    if (mode === "short") return `${recipient}您是在了解我们的${subject}。这类企业事实必须以正式资料为准；目前资料不足，我不能自由补充，请告诉我您最关注的场景，我先核对对应资料。`;
-    if (mode === "standard") return `${recipient}您是在了解我们的${subject}。产品、服务能力和企业优势都必须来自可核对的正式资料，不能凭营销语言自由发挥。目前资料不足以给出完整清单；请先确认您关注的产品、用途或问题，我再核对对应的正式介绍与证明后准确回复。`;
-    return `${recipient}目前能确认的是，您在询问企业的${subject}。工厂规模、产品线、服务能力、交付表现、专业证明、客户数量、案例和独家优势都属于必须有正式依据的企业事实，不能自行创造。当前资料不足以形成完整介绍；下一步先确认您关注的业务场景，再核对经批准的产品、服务和证明资料，按可验证内容回复。`;
+    if (mode === "short") return `${recipient}可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。`;
+    if (mode === "standard") return `${recipient}可以，我帮您找对应的产品介绍。您主要用于什么项目，最关心哪项要求？我先核对产品和服务资料，再发您相关说明。`;
+    return `${recipient}可以，先从您的使用场景看合适的产品。您准备做什么项目，对规格、使用效果或服务有哪些具体要求？我会按这些要求核对正式产品介绍和相关证明，再把适用范围发您确认。`;
   }
+
   if (signals.commitmentConcern) {
     if (mode === "short") return `${recipient}理解您在质疑之前说过的内容是否兑现。请告诉我具体是哪项承诺、来源和当前状态，我先核实，不先辩解或认定违约。`;
     if (mode === "standard") return `${recipient}理解您认为之前说过的内容没有兑现，这会直接影响信任。目前还不知道具体承诺、由谁在何时提出、适用条件和当前履行状态，我不会先辩解，也不能先承认违约。请确认您指的具体事项，我先按记录核实并说明下一步。`;
@@ -1598,9 +1593,9 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     return `${recipient}目前能确认的是，您在询问某个产品是否为原木；具体产品、型号和对应资料都还未明确。原木、实木、实木复合等概念不能凭产品名称、营销话术或行业常识互相替代，因此现在不能猜测“是”或“不是”。建议先确认产品或型号，再核对批准的产品规格、材质说明或可追溯资料，依据明确记录回复。`;
   }
   if (signals.discountRequest) {
-    if (mode === "short") return `${recipient}理解您希望价格再往前一步。优惠需要结合规格、数量和交付条件按正式政策核对，才能给出可执行价格；您把本次报价范围确认给我，我马上按流程核实。`;
-    if (mode === "standard") return `${recipient}理解您希望再优惠一些，也谢谢您给出明确的成交条件。价格需要把规格、数量、付款和交付条件一起核对，避免口头让价后无法执行。您把本次报价范围和数量确认给我，我按正式政策核实可申请空间，有明确结果后再给您准确答复。`;
-    return `${recipient}理解您希望通过进一步优惠尽快确定合作。为了让最终价格真正可执行，需要先确认本次报价对应的规格、数量、付款条件和交付要求，再按正式优惠政策核对可申请空间；在获得明确结果前不会口头承诺折扣。请把本次报价范围确认给我，我完成核对后再给您准确答复。`;
+    if (mode === "short") return `${recipient}理解，您希望再优惠一些。能把本次报价范围和数量确认给我吗？我按正式政策核实，给您可执行的报价。`;
+    if (mode === "standard") return `${recipient}理解，您希望价格再合适一点。能把本次报价范围、数量和付款条件确认给我吗？我按正式政策核实可申请空间，再给您可执行的报价。`;
+    return `${recipient}收到，您希望通过优惠确定合作。能把本次报价范围、规格、数量和付款条件确认给我吗？我核对正式优惠政策与交付条件，确认可申请空间后再给您可执行的报价。`;
   }
   if (signals.decisionPending && signals.comparisonIntent && !signals.comparisonTargetKnown) {
     if (mode === "short") return `${recipient}明白，老板希望再比较一下。请确认这次要比较的对象和维度，以及还缺哪些信息；口径明确后我再准备对应内容。`;
@@ -1609,15 +1604,16 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
   }
   if (signals.deferralIntent) {
     const followUpWindow = statedFollowUpWindow(communication);
-    if (mode === "short") return `${recipient}理解，您先考虑，我这边不催。方便告诉我您主要还在权衡价格、方案还是时间吗？我今天先准备对应信息。`;
-    if (mode === "standard") return `${recipient}理解，您先按自己的节奏考虑，我这边不反复打扰。当前方案、已确认条件和待解决问题我会保留好，${followUpWindow}再联系时可以直接接着聊，不用重新梳理。方便的话，告诉我您现在主要还在权衡价格、方案还是时间，我先把对应信息准备好。`;
-    return `${recipient}理解您现在需要一点时间，我这边先不催促。为了下次沟通不从头开始，我会保留当前方案、已确认条件和还需要核对的问题，${followUpWindow}再联系时直接承接。您如果方便，只需要告诉我目前主要在权衡价格、方案、交期还是内部安排；我先把对应信息准备好，等您方便时再继续。`;
+    if (mode === "short") return `${recipient}好的，您先考虑，我不催。您主要还在权衡价格、方案还是时间？我保留当前方案，${followUpWindow}再联系。`;
+    if (mode === "standard") return `${recipient}理解，您先按自己的节奏考虑。您主要还在权衡价格、方案还是时间？我保留当前方案并准备对应信息，${followUpWindow}再联系时接着聊。`;
+    return `${recipient}好的，您先忙，我这边不反复打扰。您主要还在权衡价格、方案还是时间？我保留当前方案和已确认条件，把对应信息准备好，${followUpWindow}再联系时直接接着聊。`;
   }
   if (signals.genericFallbackTriggered) {
-    if (mode === "short") return `${recipient}这条信息还不足以确认本轮具体诉求。方便补充一下这次最想确认的问题吗？`;
-    if (mode === "standard") return `${recipient}目前这条信息还不足以确认本轮具体诉求，我先不根据过往记录替您下结论。方便补充一下这次最想确认的问题、相关条件和期望下一步吗？信息明确后，我再给出对应建议。`;
-    return `${recipient}目前能够确认的只有这次输入本身，还不足以判断具体需求、决策结论或推进状态。我先不沿用过往记录，也不补充未经确认的假设。请补充本轮最想解决的问题、关键条件、期望时间和希望采取的下一步；信息明确后，我再整理可核对的方案和人工确认节点。`;
+    if (mode === "short") return `${recipient}我在。您这次最想解决什么问题？我帮您逐项核对。`;
+    if (mode === "standard") return `${recipient}我在，先把这次的问题聊清楚。您具体想确认哪件事，期望什么时候处理？我按您补充的情况核对，再给您回复。`;
+    return `${recipient}我在，我们先聚焦您这次最关心的事。涉及什么产品或项目，目前遇到了什么问题？您把具体情况和期望时间告诉我，我先核对相关资料，再和您确定下一步。`;
   }
+
   if (signals.crackingConcern) {
     if (mode === "short") return `${recipient}目前仅凭开裂现象还不能确认原因。请先提供开裂位置、发生时间和现场照片，我们再按相关条件逐项排查。`;
     if (mode === "standard") return `${recipient}目前只能确认出现了开裂现象，具体原因还不能直接下结论。建议先核对开裂位置、发生时间、产品结构和现场情况，再把材料、结构、环境或工艺作为可能方向逐项验证。`;
@@ -1644,14 +1640,10 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
   }
   const focus = guidance.realNeed;
   const clarifyingPoints = salesClarifyingPoints(signals);
-  const commitmentBoundary = salesCommitmentBoundary(signals);
-  if (mode === "short") {
-    return `${recipient}关于${focus}，可以先确认${clarifyingPoints}。条件核清后，我再给出需要人工确认的答复。`;
-  }
-  if (mode === "standard") {
-    return `${recipient}关于${focus}，建议先把${clarifyingPoints}确认清楚，再给出可执行方案，避免在信息不全时承诺${commitmentBoundary}。下一步可以先做：${guidance.action}。相关方案和结论仍需人工核实后再确认。`;
-  }
-  return `${recipient}关于${focus}，需要先核对${clarifyingPoints}，再判断可执行边界。建议把相关条件、证明材料和复核节点逐项列清楚，不用未经确认的历史信息替代本轮事实，也不在信息不足时承诺${commitmentBoundary}。下一步建议先完成：${guidance.action}。关键条件确认后，我再把方案和依据整理出来供人工确认。`;
+  if (mode === "short") return `${recipient}收到，先看${focus}。${clarifyingPoints}方便确认一下吗？我核对后回复您。`;
+  if (mode === "standard") return `${recipient}收到，先帮您核对${focus}。${clarifyingPoints}方便发我吗？我按这些条件核对，再和您确认可执行的方案。`;
+  return `${recipient}收到，我们先把${focus}的条件对齐。${clarifyingPoints}具体是什么情况？您发我后，我会核对相关资料和适用条件，再把可执行的方案整理给您确认。`;
+
 }
 
 export function analyzeCommunication(customer: Customer, communication: string, arsenalIds: string[], phrases: ScopedReplyPhrase[] = [], providedSignalAnalysis?: SalesSignalAnalysis, domain: AdvisorDomain = "cnas"): AdvisorAnalysis {
