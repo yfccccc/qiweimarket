@@ -13,9 +13,9 @@ const stageLabels: Record<Customer["stage"], string> = {
 };
 
 const modes: Array<{ id: ReplyMode; label: string; hint: string }> = [
-  { id: "short", label: "简短", hint: "微信 1–2 句" },
-  { id: "standard", label: "标准", hint: "常规沟通 3–5 句" },
-  { id: "detailed", label: "详细", hint: "完整说明，不含内部分析" }
+  { id: "short", label: "简短", hint: "简洁回应，快速推进" },
+  { id: "standard", label: "标准", hint: "回应 · 关键问题 · 推进动作" },
+  { id: "detailed", label: "详细", hint: "补充细节，不含内部分析" }
 ];
 
 type AdvisorGenerationState = "idle" | "dirty" | "loading" | "success" | "error";
@@ -954,14 +954,14 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   function renderCustomerContextNav(hideIdentity = false, allowCustomerSwitch = false) {
     return <>
       <nav className="workbench-module-nav customer-context-nav" aria-label="客户作战模块导航" data-current-customer-id={customer?.id || ""}>
-        <a className="workbench-brand" href="/"><strong>MarketClaw</strong><small>客户作战台</small></a>
+        <a className="workbench-brand" href="/"><strong>MarketClaw</strong><small>AI 销售作战助手</small></a>
         <div className="customer-context-links">
-          <a aria-current={pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>智能回复</a>
+          <a aria-current={pathname === "/" || pathname === "/wecom-sidebar/advisor" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/advisor")}>智能回复</a>
           <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>参谋部</a>
           <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
           <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>跟进记录</a>
         </div>
-        <p className="workbench-safety-note">系统不会自动识别外部联系人，也不会读取完整聊天；回复和资料须经人工确认，系统不会自动向客户发送消息。</p>
+        <p className="workbench-safety-note">客户原话由你粘贴，回复由你确认并发送。</p>
       </nav>
       <header className="workbench-customer-bar">
         <div className="customer-context-identity">
@@ -1182,6 +1182,14 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     const intentSummary = analysis?.detectedIntents?.length
       ? analysis.detectedIntents.map(item => advisorIntentLabel(item, analysis)).join(" / ")
       : "待分析";
+    const intents = analysis?.detectedIntents ?? [];
+    const hesitant = intents.some(item => ["deferral", "browsing", "negative_feedback", "service_complaint", "unresolved_past_issue"].includes(item));
+    const comparing = intents.some(item => ["comparison", "price_objection", "self_supply_comparison", "existing_supplier"].includes(item));
+    const advancing = intents.some(item => ["meeting_invitation", "sample_request", "pilot_start", "procurement_cooperation", "distribution_cooperation", "strategic_cooperation"].includes(item));
+    const salesStage = comparing ? "比较" : advancing && !hesitant ? "推进" : hesitant || !intents.length ? "了解" : "咨询";
+    const salesLikelihood = hesitant || analysis?.approvedSourceGap || !intents.length ? "低" : advancing && !comparing ? "高" : "中";
+    const concerns = analysis ? Array.from(new Set(intents.map(item => item === "ordinary_inquiry" || item === "quote_request" ? "报价与用量" : item === "price_objection" ? "价格与整单成本" : advisorIntentLabel(item, analysis)))).slice(0, 2) : [];
+    if (analysis && !concerns.length) concerns.push(compactSummary(analysis.realNeed, 60) || "先确认客户最关心的问题");
     const advisorGenerationTone = advisorGenerationState === "loading"
       ? "loading"
       : advisorGenerationState === "success"
@@ -1197,20 +1205,35 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
 
       <section className="advisor-focus-main">
         <section className="work-section advisor-input-section" data-testid="current-customer-pin" data-current-customer-id={customer.id}>
-          <div className="section-heading"><h2>粘贴客户原话</h2><small>{customer.name}</small></div>
-          <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴本轮需要分析的客户原话" aria-label="粘贴客户原话" />
-          <button className="primary-action advisor-analyze-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在分析…" : advisorGenerationState === "error" ? "重新分析" : regenerateConfirmed ? "重新分析并覆盖修改" : "开始分析"}</button>
+          <div className="section-heading"><h1>客户一句话</h1><small>{customer.name}</small></div>
+          <textarea disabled={!clientReady} className="question-input" value={communication} onChange={event => updateCommunication(event.target.value)} maxLength={4000} placeholder="粘贴客户刚说的话，例如：价格有点高，我们还在比较。" aria-label="粘贴客户原话" />
+          <button className="primary-action advisor-analyze-action" disabled={busy || !communication.trim()} onClick={() => void analyze()} type="button">{advisorGenerationState === "loading" ? "正在分析…" : advisorGenerationState === "error" ? "重新分析" : regenerateConfirmed ? "重新分析并覆盖修改" : "生成推荐回复"}</button>
           {advisorGenerationState !== "idle" ? <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div> : null}
         </section>
 
         {analysis ? <>
+          <section className="work-section sales-judgment" aria-labelledby="sales-judgment-title">
+            <div className="section-heading"><h2 id="sales-judgment-title">客户判断</h2><small>按本轮沟通判断</small></div>
+            <dl className="sales-judgment-summary">
+              <div><dt>客户阶段</dt><dd>{salesStage}</dd></div>
+              <div><dt>成交判断</dt><dd>{salesLikelihood}</dd></div>
+            </dl>
+            <h3>客户关注</h3>
+            <ol>{concerns.map(item => <li key={item}>{item}</li>)}</ol>
+            <p className="sales-judgment-next"><span>下一步</span>{analysis.recommendedAction}</p>
+          </section>
           <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-            <div className="section-heading"><h2>建议回复</h2><small>人工确认后发送</small></div>
+            <div className="section-heading"><h2>推荐回复</h2><small>人工确认后发送</small></div>
             <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}</button>)}</div>
             <label className="advisor-reply-label"><span>编辑回复</span><textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} onBlur={() => void updateActiveRecord(manualReply, "已生成建议")} placeholder="选择一档回复后可直接编辑" aria-label="编辑回复" /></label>
             <div className="action-row advisor-reply-actions">
-              <button className="secondary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
+              <button className="primary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
             </div>
+          </section>
+
+          <section className="work-section advisor-next-step-section">
+            <div className="section-heading"><h2>下一步行动</h2></div>
+            <p className="advisor-next-action">{analysis.recommendedAction}</p>
           </section>
 
           <section className="work-section advisor-recommended-materials">
@@ -1240,12 +1263,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
               </div>
             </article>)}</div> : <p className="empty-hint">本次暂无其他合适资料</p>}
           </details>
-
-          <section className="work-section advisor-next-step-section">
-            <div className="section-heading"><h2>下一步怎么做</h2></div>
-            <p className="advisor-next-action">{analysis.recommendedAction}</p>
-          </section>
-
           <details className="advisor-evidence">
             <summary>查看判断依据</summary>
             <div className="analysis-grid compact-analysis">

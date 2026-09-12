@@ -88,7 +88,8 @@ const compactDistributionSignals = store.analyzeSalesSignals(compactDistribution
 assert.equal(compactDistributionSignals.signals.commercialIntent, "distribution_cooperation");
 const compactDistribution = store.analyzeCommunication({ ...customer, stage: "new", coreNeed: "", lastCommunication: "" }, compactDistributionInput, [], [], compactDistributionSignals, "sales");
 assert.match(compactDistribution.replies.standard, /经销合作/);
-assert.match(compactDistribution.replies.standard, /确认合作区域、门店范围/);
+assert.match(compactDistribution.replies.standard, /区域.*门店/);
+assert.match(compactDistribution.replies.standard, /[？?]/);
 assertSafeVisibleOutput(compactDistribution, "compact distribution");
 
 const humanExperienceScenarios = [
@@ -97,7 +98,8 @@ const humanExperienceScenarios = [
     input: "客户说我们价格比别人高，怎么回复？",
     signal: "priceObjection",
     value: /整单成本|材料损耗/,
-    next: /规格.*数量.*发我|发我.*规格.*数量/
+    next: /规格.*数量/,
+    question: true
   },
   {
     name: "hesitation",
@@ -128,6 +130,7 @@ for (const testCase of humanExperienceScenarios) {
   for (const reply of Object.values(analysis.replies)) {
     assert.match(reply, testCase.value, `${testCase.name} missing value explanation`);
     assert.match(reply, testCase.next, `${testCase.name} missing next action`);
+    if (testCase.question) assert.match(reply, /[？?]/, `${testCase.name} missing key question`);
   }
   assertSafeVisibleOutput(analysis, testCase.name);
 }

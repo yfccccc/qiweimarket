@@ -26,6 +26,8 @@ const INTERNAL_METADATA_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
 ];
 
 const VISIBLE_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/未经确认/g, "还需核对"],
+  [/影响分析/g, "当前关注"],
   [/\b(?:没有|缺少)?\s*标准\s*intent\b/gi, "不是标准问句"],
   [/\bcoreNeed\b/gi, "既有需求记录"],
   [/\b(?:primaryIntent|secondaryIntent|detectedIntents|intent)\b/gi, "客户诉求"],
@@ -53,6 +55,7 @@ const INTERNAL_REASONING_PROSE_PATTERNS = [
 
 const CUSTOMER_REPLY_FORBIDDEN_PATTERNS: Array<[string, RegExp]> = [
   ["internal confirmation", /内部(?:确认|评审|核对|审查)/i],
+  ["consultant narration", /作为AI|作为人工智能|我的分析|不能凭营销语言|不能自由补充|不能自行创造|本轮可以判断为|这属于.*意向/i],
   ["manual review", /人工(?:复核|核实|确认)/i],
   ["local acceptance", /本地验收/i],
   ["model wording", /模型/i],
@@ -157,7 +160,7 @@ export function formatHumanSendDraft(text: string, fallbackAction = "确认本�
   const containsInternalReasoning = INTERNAL_REASONING_PROSE_PATTERNS.some(pattern => pattern.test(raw));
   const containsForbiddenLanguage = CUSTOMER_REPLY_FORBIDDEN_PATTERNS.some(([, pattern]) => pattern.test(sanitized));
   if (!internalMetadataLeaks(raw).length && !containsInternalReasoning && !containsForbiddenLanguage) return sanitized;
-  const fallback = "我理解您的关注。为了给您准确答复，我会先把相关对象、条件和需要核实的事项确认清楚，核对清楚后再给您反馈。";
+  const fallback = "我理解您的关注。您最希望先解决哪个具体问题？我先核对相关资料，再和您确认处理办法。";
   return sanitizeCustomerReplyCommitments(CUSTOMER_REPLY_REPLACEMENTS.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), fallback), groundingText);
 }
 
@@ -185,30 +188,13 @@ function limitReply(value: string, maximum: number) {
   return `${normalized.slice(0, Math.max(1, maximum - 1)).replace(/[，、；：\s]+$/g, "")}。`;
 }
 
-function extendReply(value: string, minimum: number, maximum: number, additions: string[]) {
-  let result = value;
-  for (const addition of additions) {
-    if (result.length >= minimum) break;
-    if (!result.includes(addition) && result.length + addition.length <= maximum) result += addition;
-  }
-  return limitReply(result, maximum);
-}
-
 function customerReplySet(source: Record<string, unknown>, fallbackAction: string, groundingText: string) {
-  const rawShort = formatHumanSendDraft(stringValue(source.short), fallbackAction, groundingText);
-  const rawStandard = formatHumanSendDraft(stringValue(source.standard), fallbackAction, groundingText);
-  const rawDetailed = formatHumanSendDraft(stringValue(source.detailed), fallbackAction, groundingText);
-  const short = extendReply(limitReply(rawShort, 70), 40, 70, ["方便告诉我您现在最希望优先确认的是哪一个方面吗？"]);
-  const standard = extendReply(limitReply(rawStandard, 160), 90, 160, [
-    "方便的话，请把相关对象、条件和已有资料发我；我会逐项核对，核对清楚后再给您反馈并确认下一步。"
-  ]);
-  let detailed = extendReply(limitReply(rawDetailed, 320), 180, 320, [
-    "为了让后续答复更准确，麻烦您补充相关对象、当前情况、期望结果和时间要求；收到后我会逐项整理，并给出清晰的处理方案和下一步安排。",
-    "如果有现成的规格、数量、照片、报价或时间节点，也可以一起发来，便于我们一次把关键问题核对清楚。",
-    "信息确认后，我会把回应依据、可执行方案和预计时间一起说明，避免您反复补充。"
-  ]);
-  if (detailed === standard) detailed = extendReply(detailed, 180, 320, ["我也会把必要依据和可执行方案一并说明，方便您完整判断。"]);
-  return { short, standard, detailed };
+  // Preserve the answer without padding it to an arbitrary minimum length.
+  return {
+    short: limitReply(formatHumanSendDraft(stringValue(source.short), fallbackAction, groundingText), 100),
+    standard: limitReply(formatHumanSendDraft(stringValue(source.standard), fallbackAction, groundingText), 180),
+    detailed: limitReply(formatHumanSendDraft(stringValue(source.detailed), fallbackAction, groundingText), 260)
+  };
 }
 
 export function formatSalesNextAction(text: string) {
@@ -218,10 +204,9 @@ export function formatSalesNextAction(text: string) {
     .replace(/^(?:下一步|建议)[：:\s]*/g, "")
     .replace(/[。；;]+$/g, "")
     .trim();
-  if (!core || /^(?:确认具体事项|结合实际情况|进一步沟通|持续跟进)$/.test(core)) {
-    core = "梳理客户本轮提出的对象、条件和期望时间";
+  if (!core || /^(?:确认具体事项|结合实际情况|进一步沟通|进一步了解客户需求|持续跟进)$/.test(core)) {
+    core = "联系客户，确认本次涉及的产品、预算和期望时间，并记录下一次沟通时间";
   }
-  core = core.replace(/^等待客户/, "联系客户确认并请其");
   return `${core}。`;
 }
 

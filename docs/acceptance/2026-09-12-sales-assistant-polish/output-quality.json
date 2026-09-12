@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/rc-output-quality-acceptance.js",
+  "exitCode": 0,
+  "stdout": "{\n  \"status\": \"RC_OUTPUT_QUALITY_FIX_PASS\",\n  \"responseFormatter\": \"PASS\",\n  \"internalReasoningLeakCount\": 0,\n  \"scenarioA\": {\n    \"confirmedFacts\": [\n      \"COLOR_DIFFERENCE_OCCURRED\",\n      \"CRACKING_OCCURRED\"\n    ],\n    \"arsenal\": [\n      \"sales-mat-quality-consistency\",\n      \"sales-mat-sample-check\"\n    ]\n  },\n  \"scenarioB\": {\n    \"customerCommitments\": [\n      \"提供问题照片\",\n      \"提供批次号\"\n    ],\n    \"action\": \"等待客户提供问题照片和批次号；收到后核对涉及批次和问题表现，再继续判断并回复排查节点。\",\n    \"arsenal\": [\n      \"sales-mat-quality-consistency\",\n      \"sales-mat-sample-check\"\n    ]\n  },\n  \"scenarioC\": {\n    \"commercialIntent\": \"distribution_cooperation\",\n    \"action\": \"确认合作区域、门店范围、试销目标、产品范围、预计销量和双方支持边界；确认供货能力与正式合作政策后，准备下一次会议议程。\"\n  },\n  \"humanExperienceScenarios\": [\n    \"price objection\",\n    \"hesitation\",\n    \"delay\",\n    \"discount\"\n  ],\n  \"commercialIntentClasses\": [\n    \"ordinary_inquiry\",\n    \"procurement_cooperation\",\n    \"distribution_cooperation\",\n    \"strategic_cooperation\"\n  ]\n}\n",
+  "stderr": ""
+}
