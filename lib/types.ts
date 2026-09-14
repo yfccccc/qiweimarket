@@ -426,6 +426,16 @@ export type ArsenalItem = {
 
 export type BusinessPackSummary = { id: string; name: string; enabled: boolean };
 
+export type KnowledgeCitation = {
+  sourceId: string;
+  name: string;
+  type: string;
+  contentHash: string;
+  location: string;
+  excerpt: string;
+  score: number;
+};
+
 export type AdvisorAnalysis = {
   detectedIntents?: SalesIntent[];
   primaryIntent?: SalesIntent;
@@ -474,6 +484,7 @@ export type AdvisorAnalysis = {
   recommendedAction: string;
   recommendedArsenalIds: string[];
   recommendedArsenalReasons?: Record<string, string>;
+  knowledgeCitations?: KnowledgeCitation[];
   grounding?: {
     enterpriseId: string;
     businessPackId: string;

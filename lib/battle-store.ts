@@ -9,6 +9,7 @@ import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sa
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 import { availableArsenalWhere, rejectSuppliedSendRecord } from "@/lib/integration/arsenal-access";
+import { groundAnalysisWithKnowledge, retrieveKnowledgeSources, type KnowledgeStore } from "@/lib/knowledge/knowledge-mvp";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
@@ -1928,9 +1929,10 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   const retrievalSignals = combineSalesSignalsForRetrieval(semanticSignals, historySignals);
   const detectedIntents = signalAnalysis.intents;
   const scenario = identifySalesScenario(input.communication, detectedIntents);
-  const [arsenal, phrases] = await Promise.all([
+  const [arsenal, phrases, knowledgeCitations] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() } }),
-    prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } })
+    prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } }),
+    retrieveKnowledgeSources(prisma as unknown as KnowledgeStore, input.enterpriseId, input.communication)
   ]);
   const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain));
   const recommendedArsenalIds = rankArsenalForSignals(currentTurnArsenal, retrievalSignals, scenario, domain);
@@ -1979,8 +1981,9 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       replies: { ...localAnalysis.replies, standard: fast.reply },
       recommendedAction: fast.nextAction
     });
-    assertAdvisorCustomerFacingBoundary(selectedAnalysis, { businessPackId, customerId: customer.id });
-    return selectedAnalysis;
+    const groundedAnalysis = groundAnalysisWithKnowledge(selectedAnalysis, knowledgeCitations);
+    assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
+    return groundedAnalysis;
   }
   const v3Shadow = architectureMode === "v2" ? null : await runAdvisorV3Shadow({
     communication: input.communication,
@@ -1995,8 +1998,9 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     mode: architectureMode,
     candidateValidated
   }));
-  assertAdvisorCustomerFacingBoundary(selectedAnalysis, { businessPackId, customerId: customer.id });
-  return selectedAnalysis;
+  const groundedAnalysis = groundAnalysisWithKnowledge(selectedAnalysis, knowledgeCitations);
+  assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
+  return groundedAnalysis;
 }
 
 export async function saveBattleRecord(input: {
