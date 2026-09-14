@@ -71,6 +71,7 @@ const sharedHostNginxExceptionFiles = new Set([
   "scripts/rc7-shared-host-gate.js"
   ,"scripts/rc8-shared-host-gate.js"
   ,"docs/operations/SECURITY_BOUNDARY_ROOT_CAUSE.md"
+  ,"docs/operations/WECOM_THIRD_PARTY_FIRST_AUTH_NGINX_PLAN.md"
   ,"docs/operations/ROLLBACK_PACKAGE_FIX_EVIDENCE.md"
   ,"docs/operations/FINAL_PACKAGE_EXECUTION_CONTRACT_ROOT_CAUSE.md"
   ,"docs/operations/SCRIPT_CALL_GRAPH.md"

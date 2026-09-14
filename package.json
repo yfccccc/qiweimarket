@@ -41,6 +41,7 @@
     "test:wecom-sidebar": "node scripts/wecom-sidebar-acceptance.js",
     "test:wecom-callback-protocol": "node scripts/wecom-callback-protocol-acceptance.js",
     "test:rc9-wecom-security": "node scripts/wecom-callback-protocol-acceptance.js",
+    "test:wecom-third-party": "node scripts/wecom-third-party-acceptance.js",
     "test:v1-auth-boundary": "node scripts/v1-auth-boundary-acceptance.js",
     "test:auth-mode": "node scripts/auth-mode-acceptance.js",
     "test:customer-context": "node scripts/customer-context-acceptance.js",
@@ -93,6 +94,7 @@
   },
   "dependencies": {
     "@prisma/client": "6.12.0",
+    "@wecom/jssdk": "2.4.4",
     "next": "16.3.3",
     "prisma": "6.12.0",
     "react": "19.2.8",

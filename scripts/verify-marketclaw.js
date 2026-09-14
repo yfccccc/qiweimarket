@@ -39,6 +39,7 @@ const gates = [
   // intentionally forbids passwordless test auth. The release build runs last.
   { category: "PRODUCT MODULES", command: npm, args: ["run", "test:http-loop"], cleanupPorts: [3216] },
   { category: "PRODUCT MODULES", command: npm, args: ["run", "test:wecom-sidebar"] },
+  { category: "PRODUCT MODULES", command: npm, args: ["run", "test:wecom-third-party"] },
   { category: "BROWSER", command: npm, args: ["run", "test:browser-smoke"], cleanupPorts: [3215] },
   { category: "SECURITY / ISOLATION", command: npm, args: ["run", "test:dify-phase6"] },
   { category: "BUILD", command: npm, args: ["run", "build"] }

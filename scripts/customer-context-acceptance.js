@@ -57,7 +57,7 @@ function sourceContracts() {
   assert.match(read("app/wecom-sidebar/arsenal/page.tsx"), /enterpriseArsenal: true/);
   assert.match(consoleSource, /data-testid=\{hasCustomers \? "customer-selection" : "zero-customer-state"\}/);
   assert.match(wecomAdapter, /手动选择本次要跟进的客户/);
-  assert.match(wecomAdapter, /不会自动识别外部联系人/);
+  assert.match(wecomAdapter, /ww\.getCurExternalContact/);
   assert.match(consoleSource, /企业资料库还是空的/);
   assert.match(consoleSource, /next\.businessPackId !== packId/);
   assert.match(read("app/page.tsx"), /contextFailure=\{renderedFailure\}/);
@@ -67,7 +67,7 @@ function sourceContracts() {
   assert.doesNotMatch(read("app/customers/new/page.tsx"), /businessPackId.*name=|customerId.*name=/);
   assert.match(wecomRoute, /enterpriseId: identity\.enterpriseId, wecomExternalUserId: externalUserId/);
   assert.doesNotMatch(wecomAdapter, />externalUserId/);
-  assert.match(wecomAdapter, /不会自动识别外部联系人/);
+  assert.match(wecomAdapter, /不会读取聊天原文/);
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
   assert.match(adminRoute, /requireAdminIdentity/);
   assert.match(adminPage, /<h2>企业成员<\/h2>/);
@@ -75,8 +75,8 @@ function sourceContracts() {
   assert.match(adminPage, /<h2>资料管理<\/h2>/);
   assert.doesNotMatch(adminPage, /TEST_ONLY=true|example\.invalid|Provider：|Runtime：|试点基础配置/);
   assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/);
-  assert.match(wecomAdapter, /不会读取完整聊天/);
-  assert.match(wecomAdapter, /销售人工发送/);
+  assert.match(wecomAdapter, /不会读取聊天原文/);
+  assert.match(wecomAdapter, /人工发送/);
   assert.match(consoleSource, /本次分析已自动记录。/);
 }
 

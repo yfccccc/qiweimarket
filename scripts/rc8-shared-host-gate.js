@@ -313,6 +313,51 @@ const SALES_ASSISTANT_POLISH_FILES = [
   "scripts/rc-output-quality-acceptance.js",
   "scripts/sales-assistant-polish-acceptance.js"
 ];
+// Exact audited WeCom third-party SaaS authorization increment from d351539f.
+const WECOM_THIRD_PARTY_AUTH_FILES = [
+  ".env.example",
+  "app/admin/page.tsx",
+  "app/api/admin/wecom-bindings/route.ts",
+  "app/api/channel/wecom-context/route.ts",
+  "app/api/wecom/command/route.ts",
+  "app/api/wecom/events/route.ts",
+  "app/api/wecom/install/callback/route.ts",
+  "app/api/wecom/install/route.ts",
+  "app/api/wecom/js-sdk-signature/route.ts",
+  "app/api/wecom/oauth/callback/route.ts",
+  "app/api/wecom/oauth/start/route.ts",
+  "app/customers/new/page.tsx",
+  "app/wecom/page.tsx",
+  "app/wecom/status/page.tsx",
+  "components/wecom-channel-adapter.tsx",
+  "deployment/shared-host/.env.example",
+  "docs/operations/WECOM_THIRD_PARTY_FIRST_AUTH_NGINX_PLAN.md",
+  "docs/version-history/2026-09-14-wecom-third-party-first-auth-v1.md",
+  "docs/version-history/INDEX.md",
+  "lib/wecom/authorization-service.ts",
+  "lib/wecom/browser-state.ts",
+  "lib/wecom/callback-service-adapter.ts",
+  "lib/wecom/configuration.ts",
+  "lib/wecom/provider-client.ts",
+  "lib/wecom/secret-store.ts",
+  "package-lock.json",
+  "package.json",
+  "prisma/migrations/20260914090000_wecom_third_party_authorization/migration.sql",
+  "prisma/schema.prisma",
+  "proxy.ts",
+  "scripts/customer-context-acceptance.js",
+  "scripts/scope-guard.js",
+  "scripts/verify-marketclaw.js",
+  "scripts/wecom-sidebar-acceptance.js",
+  "scripts/wecom-third-party-acceptance.js"
+];
+const WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES = WECOM_THIRD_PARTY_AUTH_FILES.filter((file) =>
+  /^(?:app|components|lib)\//.test(file) ||
+  file === "prisma/schema.prisma" ||
+  file.startsWith("prisma/migrations/") ||
+  file === "proxy.ts" ||
+  file === "Dockerfile"
+);
 const TOPOLOGY_BASELINE = "c773cf7428fccd246103bb00cce76d776b251de7";
 const SECURITY_PATCH_FILES = [
   "package.json", "package-lock.json", "scripts/security-patch-contract.test.js",
@@ -337,24 +382,27 @@ const TOPOLOGY_FILES = [
 assert.deepEqual([...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
-])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES])].sort(), "only the exact reviewed topology, security, identity and sales polish increments may change after merged PR39");
+])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES])].sort(), "only the exact reviewed topology, security, identity, sales polish and WeCom authorization increments may change after merged PR39");
 const releaseIncrement = [...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", RELEASE_COMPATIBILITY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort();
-assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES])].sort(), "release compatibility and accepted sales polish must not change unrelated files");
+assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES])].sort(), "release compatibility and accepted increments must not change unrelated files");
 assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
 assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
-const EXPECTED_PROTECTED_SCOPE = [...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES].sort();
-const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES])].sort();
+assert.equal(WECOM_THIRD_PARTY_AUTH_FILES.length, 35, "audited WeCom authorization increment must contain exactly 35 files");
+assert.equal(new Set(WECOM_THIRD_PARTY_AUTH_FILES).size, 35, "audited WeCom authorization increment must not contain duplicates");
+assert.equal(WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES.length, 23, "audited WeCom protected-scope increment must contain exactly 23 files");
+const EXPECTED_PROTECTED_SCOPE = [...new Set([...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES, ...WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES])].sort();
+const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES])].sort();
 const FORBIDDEN_CANDIDATE_PATH = /(^|\/)(?:\.env(?:\.|$)|PGDATA(?:\/|$)|node_modules(?:\/|$)|\.next(?:\/|$)|dist(?:\/|$)|build(?:\/|$)|coverage(?:\/|$)|logs?(?:\/|$)|screenshots?(?:\/|$)|acceptance-(?:snapshots?|artifacts?)(?:\/|$))|\.(?:db|sqlite3?|dump|bak|log|png|jpe?g|gif|webp|pem|key|p12|pfx)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^prisma\/migrations\/|^deployment\/|^\.github\/workflows\/|^Dockerfile$/i;
 function assertProtectedScope(actual) {
   assert.deepEqual(actual, EXPECTED_PROTECTED_SCOPE, "only exact reviewed files may differ from RC9 in protected runtime scope");
 }
 function assertCandidateScope(actual) {
-  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name) && !TOPOLOGY_FILES.includes(name) && !SECURITY_PATCH_FILES.includes(name) && !FORMAL_IDENTITY_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
+  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name) && !TOPOLOGY_FILES.includes(name) && !SECURITY_PATCH_FILES.includes(name) && !FORMAL_IDENTITY_FILES.includes(name) && !WECOM_THIRD_PARTY_AUTH_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
   assert.deepEqual(actual, EXPECTED_CANDIDATE_SCOPE, "only the accepted 63-file candidate and exact CI governance files may differ from the fixed main baseline");
 }
 assertProtectedScope(protectedScopeNames());

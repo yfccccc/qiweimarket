@@ -22,6 +22,8 @@ model Enterprise {
   contentDeliveries ContentSupplyDelivery[]
   contentNonces ContentSupplyNonce[]
   contentAudits ContentSupplyAudit[]
+  wecomAuthorizations WecomAuthorization[]
+  wecomEmployeeBindings WecomEmployeeBinding[]
   createdAt     DateTime       @default(now())
 }
 
@@ -64,9 +66,56 @@ model User {
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
   contentSupplyAudits ContentSupplyAudit[]
   reviewedSourceAssets ArsenalItem[] @relation("SourceAssetReviewer")
+  wecomBindings WecomEmployeeBinding[]
 
   @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
+}
+
+model WecomSuiteCredential {
+  suiteId               String               @id
+  suiteTicketCiphertext String
+  ticketUpdatedAt       DateTime
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @default(now()) @updatedAt
+  authorizations        WecomAuthorization[]
+}
+
+model WecomAuthorization {
+  suiteId                    String
+  corpId                     String
+  enterpriseId               String
+  permanentCodeCiphertext    String
+  lastAuthCodeHash           String?              @unique
+  agentId                    String?
+  authorizationStatus        String
+  authorizedAt               DateTime
+  updatedAt                  DateTime             @default(now()) @updatedAt
+  cancelledAt                DateTime?
+  suiteCredential            WecomSuiteCredential @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
+  enterprise                 Enterprise           @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  employeeBindings           WecomEmployeeBinding[]
+
+  @@id([suiteId, corpId])
+  @@unique([suiteId, corpId, enterpriseId])
+  @@index([enterpriseId, authorizationStatus])
+}
+
+model WecomEmployeeBinding {
+  suiteId       String
+  corpId        String
+  enterpriseId  String
+  wecomUserId   String
+  userId        String
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @default(now()) @updatedAt
+  authorization WecomAuthorization @relation(fields: [suiteId, corpId, enterpriseId], references: [suiteId, corpId, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  enterprise    Enterprise         @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  user          User               @relation(fields: [userId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([suiteId, corpId, wecomUserId])
+  @@unique([suiteId, corpId, userId])
+  @@index([enterpriseId, userId])
 }
 
 model Customer {

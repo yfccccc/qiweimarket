@@ -24,6 +24,8 @@ export type WecomPostVerificationResult =
       httpStatus: 200;
       response: "success";
       eventType: string;
+      message: string;
+      receiverId: string;
       businessWriteAuthorized: false;
       duplicateSafe: true;
     }
@@ -74,7 +76,7 @@ function decryptPayload(encryptedPayload: string, encodingAesKey: string) {
 function callbackConfiguration() {
   const token = process.env.WECOM_CALLBACK_TOKEN || "";
   const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
-  const receiverId = process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
+  const receiverId = process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
   if (!token || !encodingAesKey || !receiverId) return null;
   return { token, encodingAesKey, receiverId };
 }
@@ -96,7 +98,7 @@ function extractEncryptedEnvelope(body: string) {
 }
 
 function extractEventType(message: string) {
-  const event = message.match(/<Event>\s*(?:<!\[CDATA\[([^\]]+)\]\]>|([^<]+))\s*<\/Event>/i);
+  const event = message.match(/<(?:InfoType|Event)>\s*(?:<!\[CDATA\[([^\]]+)\]\]>|([^<]+))\s*<\/(?:InfoType|Event)>/i);
   return (event?.[1] || event?.[2] || "unknown").trim().slice(0, 128);
 }
 
@@ -212,6 +214,8 @@ export async function verifyWecomCallbackPost(request: Request): Promise<WecomPo
     httpStatus: 200,
     response: "success",
     eventType: extractEventType(decrypted.message),
+    message: decrypted.message,
+    receiverId: decrypted.receiverId,
     businessWriteAuthorized: false,
     duplicateSafe: true
   };

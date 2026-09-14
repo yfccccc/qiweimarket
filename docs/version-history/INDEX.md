@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-14 | `WECOM_THIRD_PARTY_FIRST_AUTH_V1` | LOCAL_IMPLEMENTATION_PASS_REGRESSION_BASELINE_BLOCKED | Suite callback/token, tenant authorization, employee OAuth and single-contact JS-SDK | [原始记录](./2026-09-14-wecom-third-party-first-auth-v1.md) |
 | 2026-09-12 | `SALES_ASSISTANT_POLISH_V1` | LOCAL_ACCEPTANCE_PASS | Sales reply structure, customer judgment and light UI; unchanged product scope | [原始记录](./2026-09-12-sales-assistant-polish-v1.md) |
 | 2026-09-09 | `NEXT_SHARP_SECURITY_PATCH_V1` | LOCAL_VERIFIED_CI_PENDING | Exact production security pins and unchanged-product regression | [原始记录](./2026-09-09-next-sharp-security-patch-v1.md) |
 | 2026-09-09 | `TOPOLOGY_RECOVERY_CHAIN_V1` | RECOVERY_LOCAL_VALIDATED_SECURITY_PATCH_PENDING | Trusted snapshot recovery through actual observation and rollback entries | [原始记录](./2026-09-09-topology-recovery-chain-v1.md) |
