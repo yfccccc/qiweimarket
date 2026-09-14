@@ -2,21 +2,14 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
-declare global { interface Window { wx?: { invoke: (name: string) => Promise<Record<string, unknown>> } } }
-
 export default function NewCustomerPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [wecomExternalUserId, setWecomExternalUserId] = useState("");
 
   useEffect(() => {
-    let active = true;
-    if (!window.wx?.invoke) return;
-    window.wx.invoke("getCurExternalContact").then(result => {
-      const value = String(result.userId || result.externalUserId || "");
-      if (active && value) setWecomExternalUserId(value);
-    }).catch(() => undefined);
-    return () => { active = false; };
+    const value = new URLSearchParams(window.location.search).get("wecomExternalUserId") || "";
+    if (/^[A-Za-z0-9_@.-]{1,128}$/.test(value)) setWecomExternalUserId(value);
   }, []);
 
   async function createCustomer(event: FormEvent<HTMLFormElement>) {

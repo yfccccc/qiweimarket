@@ -9,6 +9,12 @@ const EXACT_PUBLIC_PATHS = new Set([
   "/api/health",
   "/api/wecom/events",
   "/api/wecom/command",
+  "/api/wecom/install",
+  "/api/wecom/install/callback",
+  "/api/wecom/oauth/start",
+  "/api/wecom/oauth/callback",
+  "/wecom",
+  "/wecom/status",
   "/WW_verify_7VkMZloyPsZ6hAPH.txt"
 ]);
 
