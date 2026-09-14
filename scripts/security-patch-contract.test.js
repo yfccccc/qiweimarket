@@ -12,6 +12,19 @@ const previousLock = readBaseline("package-lock.json");
 const currentPackage = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const currentLock = JSON.parse(fs.readFileSync(path.join(root, "package-lock.json"), "utf8"));
 const clone = value => JSON.parse(JSON.stringify(value));
+const wecomSdk = Object.freeze({
+  name: "@wecom/jssdk",
+  version: "2.4.4",
+  location: "node_modules/@wecom/jssdk",
+  scriptName: "test:wecom-third-party",
+  scriptCommand: "node scripts/wecom-third-party-acceptance.js",
+  packageRecord: Object.freeze({
+    version: "2.4.4",
+    resolved: "https://registry.npmjs.org/@wecom/jssdk/-/jssdk-2.4.4.tgz",
+    integrity: "sha512-CoMxyTvlpR2sz+KC+0kfnbdJj19EjJg7HAU/52LUW6dPUDEvW3NV40LNhWUnvqFg49y3zJswyGVFeraDcKc0Kw==",
+    license: "MIT"
+  })
+});
 const versions = new Map();
 for (const name of Object.keys(previousLock.packages)) {
   const pkg = name.replace(/^node_modules\//, "");
@@ -22,15 +35,20 @@ for (const name of Object.keys(previousLock.packages)) {
 function verify(pkg, lock) {
   const expectedPackage = clone(previousPackage);
   expectedPackage.dependencies.next = "16.3.3";
+  expectedPackage.dependencies[wecomSdk.name] = wecomSdk.version;
+  expectedPackage.scripts[wecomSdk.scriptName] = wecomSdk.scriptCommand;
   expectedPackage.overrides = {sharp: "0.35.4"};
-  assert.deepEqual(pkg, expectedPackage, "only the two exact security pins may change the package manifest");
+  assert.deepEqual(pkg, expectedPackage, "only the exact security pins and audited WeCom SDK/script may change the package manifest");
   assert.equal(lock.lockfileVersion, previousLock.lockfileVersion);
   assert.deepEqual(Object.keys(lock).sort(), Object.keys(previousLock).sort());
-  assert.deepEqual(Object.keys(lock.packages).sort(), Object.keys(previousLock.packages).sort(), "no new or removed dependency packages");
+  assert.deepEqual(Object.keys(lock.packages).sort(), [...Object.keys(previousLock.packages), wecomSdk.location].sort(), "only the audited WeCom SDK package may be added");
   for (const [location, before] of Object.entries(previousLock.packages)) {
     const actual = lock.packages[location], expected = clone(before);
     const name = location.replace(/^node_modules\//, ""), version = versions.get(name);
-    if (location === "") expected.dependencies.next = "16.3.3";
+    if (location === "") {
+      expected.dependencies.next = "16.3.3";
+      expected.dependencies[wecomSdk.name] = wecomSdk.version;
+    }
     if (version) {
       expected.version = version;
       const source = new URL(actual.resolved);
@@ -52,6 +70,10 @@ function verify(pkg, lock) {
     }
     assert.deepEqual(actual, expected, `unreviewed lockfile drift: ${location}`);
   }
+  assert.deepEqual(lock.packages[wecomSdk.location], wecomSdk.packageRecord, "WeCom SDK lock record must match the audited registry artifact exactly");
+  const wecomSource = new URL(lock.packages[wecomSdk.location].resolved);
+  assert.equal(wecomSource.origin, "https://registry.npmjs.org");
+  assert.equal(wecomSource.search + wecomSource.hash + wecomSource.username + wecomSource.password, "");
   for (const key of Object.keys(previousLock).filter(key => key !== "packages")) assert.deepEqual(lock[key], previousLock[key]);
 }
 
@@ -60,6 +82,11 @@ async function main() {
   const mutations = [
     (pkg) => {pkg.dependencies.next = "16.3.1";},
     (pkg) => {pkg.overrides.sharp = "^0.35.4";},
+    (pkg) => {pkg.dependencies[wecomSdk.name] = "2.4.3";},
+    (pkg) => {pkg.scripts[wecomSdk.scriptName] = "node scripts/other.js";},
+    (_, lock) => {lock.packages[""].dependencies[wecomSdk.name] = "2.4.3";},
+    (_, lock) => {lock.packages[wecomSdk.location].resolved = "https://example.invalid/jssdk.tgz";},
+    (_, lock) => {lock.packages[wecomSdk.location].integrity = "unverified";},
     (_, lock) => {lock.packages["node_modules/react"].version = "0.0.0";},
     (_, lock) => {lock.packages["node_modules/unapproved"] = {version: "1.0.0"};},
     (_, lock) => {lock.packages["node_modules/sharp"].resolved = "https://example.invalid/sharp.tgz";},
@@ -78,6 +105,6 @@ async function main() {
   const metadata = await sharp(avif).metadata();
   assert.equal(metadata.width, 8); assert.equal(metadata.height, 8);
   assert.ok((await sharp(avif).png().toBuffer()).length > 0);
-  console.log(`securityPatchContract=PASS next=${nextVersion} sharp=${sharpVersion} reviewedPackageCount=${versions.size} negative=${mutations.length} officialRegistry=true unrelatedDependencyDrift=false nativePngAvifRoundTrip=true`);
+  console.log(`securityPatchContract=PASS next=${nextVersion} sharp=${sharpVersion} wecomSdk=${wecomSdk.version} reviewedPackageCount=${versions.size + 1} negative=${mutations.length} officialRegistry=true unrelatedDependencyDrift=false nativePngAvifRoundTrip=true`);
 }
 main().catch(error => {console.error(error); process.exitCode = 1;});
