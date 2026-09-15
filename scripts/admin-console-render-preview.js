@@ -87,6 +87,6 @@ const foreignHtml = renderer("/admin", null, foreign)("app/admin/page.tsx");
 assert.match(foreignHtml, /另一家企业/); assert.equal(foreignHtml.includes("原配精材"), false);
 const disabledHtml = renderer("/admin/knowledge", null, { ...fixture, knowledgeMvpEnabled: false })("app/admin/knowledge/page.tsx");
 assert.match(disabledHtml, /企业知识库尚未启用/); assert.equal(disabledHtml.includes('type="file"'), false);
-const result = { status: "PASS", method: "actual React components rendered with synthetic context; no browser or database", pages: results, foreignIdentityRender: "PASS", featureDisabledRender: "PASS", visualAcceptance: "NOT_RUN_BROWSER_CONNECTION_FAILED", output };
+const result = { status: "PASS", method: "actual React components rendered with synthetic context; no browser or database", pages: results, foreignIdentityRender: "PASS", flagOffRender: "PASS", visualAcceptance: "NOT_RUN_BROWSER_CONNECTION_FAILED", output };
 fs.writeFileSync(path.join(output, "render-results.json"), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result, null, 2));

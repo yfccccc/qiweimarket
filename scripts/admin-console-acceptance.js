@@ -69,5 +69,5 @@ const route = loadTypescriptModule(path.join(root, "app/api/admin/route.ts"), {
   assert.equal(disabled.knowledgeMvpEnabled, false);
   assert.deepEqual(disabled.knowledgeSummary, { count: 0, updatedAt: null });
   assert.equal(observed.filter(kind => kind === "knowledge").length, beforeKnowledge);
-  console.log(JSON.stringify({ status: "PASS", sessionDerivedIdentity: "PASS", forgedTenantIgnored: "PASS", crossTenantReadIsolation: "PASS", salesDeniedBeforeQuery: "PASS", knowledgeTotalBeyondListLimit: "PASS", featureDisabledNoKnowledgeQuery: "PASS", environment: "mocked database; actual GET handler" }, null, 2));
+  console.log(JSON.stringify({ status: "PASS", sessionDerivedIdentity: "PASS", forgedTenantIgnored: "PASS", crossTenantReadIsolation: "PASS", salesDeniedBeforeQuery: "PASS", knowledgeTotalBeyondListLimit: "PASS", flagOffNoKnowledgeQuery: "PASS", environment: "mocked database; actual GET handler" }, null, 2));
 })().catch(error => { console.error(error); process.exitCode = 1; });
