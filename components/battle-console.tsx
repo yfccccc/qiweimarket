@@ -1231,6 +1231,14 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             </div>
           </section>
 
+          {analysis.knowledgeCitations?.length ? <section className="work-section advisor-knowledge-citations" data-testid="knowledge-citations">
+            <div className="section-heading"><h2>引用来源</h2><small>企业知识库</small></div>
+            <div className="record-list">{analysis.knowledgeCitations.map(citation => <article key={citation.sourceId}>
+              <strong>资料：《{citation.name}》</strong>
+              <p>位置：{citation.location}</p>
+            </article>)}</div>
+          </section> : null}
+
           <section className="work-section advisor-next-step-section">
             <div className="section-heading"><h2>下一步行动</h2></div>
             <p className="advisor-next-action">{analysis.recommendedAction}</p>

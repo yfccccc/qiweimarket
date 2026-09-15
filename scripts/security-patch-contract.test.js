@@ -25,6 +25,11 @@ const wecomSdk = Object.freeze({
     license: "MIT"
   })
 });
+const knowledgeV1Scripts = Object.freeze({
+  "test:knowledge-mvp": "node scripts/knowledge-mvp-acceptance.js",
+  "test:knowledge-mvp:postgres": "node scripts/knowledge-mvp-postgres-acceptance.js",
+  "test:knowledge-mvp:browser": "node scripts/knowledge-mvp-browser-acceptance.js"
+});
 const versions = new Map();
 for (const name of Object.keys(previousLock.packages)) {
   const pkg = name.replace(/^node_modules\//, "");
@@ -37,6 +42,7 @@ function verify(pkg, lock) {
   expectedPackage.dependencies.next = "16.3.3";
   expectedPackage.dependencies[wecomSdk.name] = wecomSdk.version;
   expectedPackage.scripts[wecomSdk.scriptName] = wecomSdk.scriptCommand;
+  for (const [name, command] of Object.entries(knowledgeV1Scripts)) expectedPackage.scripts[name] = command;
   expectedPackage.overrides = {sharp: "0.35.4"};
   assert.deepEqual(pkg, expectedPackage, "only the exact security pins and audited WeCom SDK/script may change the package manifest");
   assert.equal(lock.lockfileVersion, previousLock.lockfileVersion);

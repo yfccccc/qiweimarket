@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:knowledge-mvp": "node scripts/knowledge-mvp-acceptance.js",
+    "test:knowledge-mvp:postgres": "node scripts/knowledge-mvp-postgres-acceptance.js",
+    "test:knowledge-mvp:browser": "node scripts/knowledge-mvp-browser-acceptance.js",
     "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",
     "lint": "node scripts/scope-guard.js",
     "test:scope-guard": "node scripts/scope-guard-regression.js",

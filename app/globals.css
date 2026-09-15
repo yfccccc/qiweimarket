@@ -483,6 +483,11 @@ select:focus, textarea:focus, input:focus { border-color: var(--brand-2); box-sh
 .admin-product-sections .section-heading { display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; }
 .admin-product-sections .section-heading small { color: var(--accent); font-weight: 800; }
 .admin-product-sections h2 { margin: 0; }
+.knowledge-upload-form { display: grid; gap: 12px; margin: 16px 0; }
+.knowledge-upload-form textarea { min-height: 150px; resize: vertical; }
+.knowledge-upload-form label { display: grid; gap: 6px; color: var(--muted); }
+.knowledge-upload-form label span { font-size: 13px; font-weight: 700; }
+.knowledge-upload-form .primary { justify-self: start; }
 .ai-status-summary { display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; }
 .ai-status-summary p { margin: 5px 0; }
 .status-dot { flex: 0 0 auto; width: 11px; height: 11px; margin-top: 5px; border-radius: 50%; background: #bd3c31; box-shadow: 0 0 0 5px #fae9e7; }

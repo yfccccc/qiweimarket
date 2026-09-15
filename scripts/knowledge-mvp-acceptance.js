@@ -1,0 +1,176 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { loadTypescriptModule } = require("./typescript-module-loader");
+
+const root = path.resolve(__dirname, "..");
+const knowledge = loadTypescriptModule(path.join(root, "lib", "knowledge", "knowledge-mvp.ts"));
+
+class MemoryKnowledgeStore {
+  constructor() {
+    this.rows = [];
+    this.projects = new Map();
+    this.sequence = 0;
+    this.knowledgeSource = {
+      findMany: async args => this.rows
+        .filter(row => row.enterpriseId === args.where.enterpriseId && row.lifecycle === args.where.lifecycle)
+        .slice(0, args.take)
+    };
+  }
+
+  async $transaction(callback) {
+    const transaction = {
+      project: {
+        upsert: async args => {
+          const key = `${args.where.enterpriseId_key.enterpriseId}:${args.where.enterpriseId_key.key}`;
+          if (!this.projects.has(key)) this.projects.set(key, { id: `project-${this.projects.size + 1}`, ...args.create });
+          return this.projects.get(key);
+        }
+      },
+      knowledgeSource: {
+        findFirst: async args => this.rows.find(row => row.enterpriseId === args.where.enterpriseId && row.contentHash === args.where.contentHash) || null,
+        create: async args => {
+          const row = { id: `knowledge-${++this.sequence}`, createdAt: new Date("2026-09-15T00:00:00.000Z"), ...args.data };
+          this.rows.push(row);
+          return row;
+        }
+      }
+    };
+    return callback(transaction);
+  }
+}
+
+function analysisFixture() {
+  return {
+    summary: "你们原木板材为什么稳定？",
+    customerState: "客户询问产品稳定性",
+    realNeed: "了解企业稳定工艺",
+    relationshipRead: "正常咨询",
+    cooperationStage: "咨询",
+    possibility: "需要正式企业资料支撑",
+    risks: [],
+    strategy: "引用企业批准资料",
+    recommendedReply: "可以先确认您关注的具体板材和使用场景。",
+    replies: {
+      short: "可以先确认您关注的具体板材。",
+      standard: "可以先确认您关注的具体板材和使用场景。",
+      detailed: "可以先确认您关注的具体板材、使用场景和验收要求。"
+    },
+    recommendedAction: "确认板材和使用场景",
+    recommendedArsenalIds: [],
+    approvedSourceGap: true
+  };
+}
+
+(async () => {
+  const store = new MemoryKnowledgeStore();
+  const sample = "原配精材采用三阶九法：\n一阶选材、二阶稳定、三阶精配。";
+
+  const prepared = knowledge.prepareKnowledgeSource({
+    name: "原配精材工艺介绍",
+    bytes: new TextEncoder().encode(sample),
+    fileName: "yuanpei.md"
+  });
+  assert.equal(prepared.type, "markdown");
+  assert.equal(prepared.normalizedText, sample);
+  assert.equal(prepared.fileSizeBytes, new TextEncoder().encode(sample).byteLength);
+  assert.match(prepared.storageRef, /^knowledge:inline:sha256:[a-f0-9]{64}$/);
+  assert.equal(knowledge.prepareKnowledgeSource({ name: "粘贴资料", text: "粘贴文字可用" }).type, "text");
+  assert.equal(knowledge.prepareKnowledgeSource({ name: "TXT资料", bytes: new TextEncoder().encode("TXT文字可用"), fileName: "a.txt" }).type, "text");
+  assert.throws(() => knowledge.prepareKnowledgeSource({ name: "空资料", text: "   " }), /不能为空/);
+  assert.throws(() => knowledge.prepareKnowledgeSource({ name: "错误类型", bytes: new TextEncoder().encode("text"), fileName: "a.pdf" }), /只支持/);
+  assert.throws(() => knowledge.prepareKnowledgeSource({ name: "非UTF8", bytes: Uint8Array.from([0xc3, 0x28]), fileName: "a.txt" }), /UTF-8/);
+  assert.throws(() => knowledge.prepareKnowledgeSource({ name: "超大资料", bytes: new Uint8Array(256 * 1024 + 1), fileName: "a.txt" }), /256KB/);
+
+  const inserted = await knowledge.createKnowledgeSource(store, "TENANT_001", prepared);
+  assert.equal(inserted.name, "原配精材工艺介绍");
+  const stored = store.rows[0];
+  assert.equal(stored.enterpriseId, "TENANT_001");
+  assert.equal(stored.lifecycle, "imported");
+  assert.equal(stored.normalizedText, sample);
+  assert.equal(stored.contentHash, prepared.contentHash);
+  assert.equal(stored.storageRef, prepared.storageRef);
+  await assert.rejects(() => knowledge.createKnowledgeSource(store, "TENANT_001", prepared), /内容相同/);
+
+  const previousFlag = process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
+  process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = "true";
+
+  const routeStore = new MemoryKnowledgeStore();
+  class FakeAuthenticationRequiredError extends Error {}
+  class FakeAuthorizationRequiredError extends Error {}
+  const route = loadTypescriptModule(path.join(root, "app", "api", "admin", "knowledge", "route.ts"), {
+    "@/lib/prisma": { prisma: routeStore },
+    "@/lib/auth-mode": {
+      AuthenticationRequiredError: FakeAuthenticationRequiredError,
+      AuthorizationRequiredError: FakeAuthorizationRequiredError,
+      requireAdminIdentity: async () => ({ enterpriseId: "TENANT_001", role: "admin" })
+    }
+  });
+  const uploadForm = new FormData();
+  uploadForm.set("name", "原配精材工艺介绍");
+  uploadForm.set("file", new File([new TextEncoder().encode(sample)], "yuanpei.md", { type: "text/markdown" }));
+  const uploadResponse = await route.POST(new Request("http://localhost/api/admin/knowledge", { method: "POST", body: uploadForm }));
+  assert.equal(uploadResponse.status, 201);
+  assert.equal(routeStore.rows[0].enterpriseId, "TENANT_001");
+  assert.equal(routeStore.rows[0].normalizedText, sample);
+  const forgedForm = new FormData();
+  forgedForm.set("name", "伪造租户资料");
+  forgedForm.set("text", "不能写入其他企业");
+  forgedForm.set("enterpriseId", "TENANT_B");
+  const forgedResponse = await route.POST(new Request("http://localhost/api/admin/knowledge", { method: "POST", body: forgedForm }));
+  assert.equal(forgedResponse.status, 400);
+  assert.equal(routeStore.rows.length, 1);
+
+  const citations = await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "你们原木板材为什么稳定？");
+  assert.equal(citations.length, 1);
+  assert.equal(citations[0].name, "原配精材工艺介绍");
+  assert.equal(citations[0].location, "第2段");
+  assert.match(citations[0].excerpt, /二阶稳定/);
+  const grounded = knowledge.groundAnalysisWithKnowledge(analysisFixture(), citations);
+  assert.match(grounded.replies.standard, /^根据《原配精材工艺介绍》/);
+  assert.equal(grounded.knowledgeCitations[0].location, "第2段");
+
+  const other = knowledge.prepareKnowledgeSource({ name: "企业B私有资料", text: "北辰企业采用五步恒温工艺。" });
+  await knowledge.createKnowledgeSource(store, "TENANT_B", other);
+  const tenantAResult = await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "北辰企业如何恒温？");
+  const tenantBResult = await knowledge.retrieveKnowledgeSources(store, "TENANT_B", "北辰企业如何恒温？");
+  assert.equal(tenantAResult.length, 0);
+  assert.equal(tenantBResult.length, 1);
+  assert.equal(tenantBResult[0].name, "企业B私有资料");
+
+  for (let index = 1; index <= 4; index += 1) {
+    const extra = knowledge.prepareKnowledgeSource({ name: `稳定资料${index}`, text: `稳定工艺资料${index}，用于板材稳定说明。` });
+    await knowledge.createKnowledgeSource(store, "TENANT_001", extra);
+  }
+  assert.equal((await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "板材为什么稳定？")).length, 3);
+  if (previousFlag === undefined) delete process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
+  else process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = previousFlag;
+  assert.equal(knowledge.knowledgeMvpEnabled(), false);
+
+  const routeSource = fs.readFileSync(path.join(root, "app", "api", "admin", "knowledge", "route.ts"), "utf8");
+  const adminSource = fs.readFileSync(path.join(root, "components", "admin-knowledge-panel.tsx"), "utf8");
+  const battleSource = fs.readFileSync(path.join(root, "components", "battle-console.tsx"), "utf8");
+  assert.match(routeSource, /identity\.enterpriseId/);
+  assert.match(routeSource, /form\.has\("enterpriseId"\)/);
+  assert.match(adminSource, /accept="\.txt,\.md,text\/plain,text\/markdown"/);
+  assert.match(adminSource, /粘贴企业资料内容/);
+  assert.match(battleSource, /引用来源/);
+  assert.match(battleSource, /资料：《\{citation\.name\}》/);
+  assert.match(battleSource, /位置：\{citation\.location\}/);
+
+  console.log(JSON.stringify({
+    status: "PASS",
+    scenario: "原配精材工艺介绍 / 你们原木板材为什么稳定？",
+    uploadTest: "PASS",
+    databaseWriteTest: "PASS",
+    retrievalTest: "PASS",
+    citationDisplayTest: "PASS",
+    tenantIsolationTest: "PASS",
+    duplicateRejectionTest: "PASS",
+    maximumCitationCount: 3,
+    featureFlagDefault: "OFF"
+  }, null, 2));
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

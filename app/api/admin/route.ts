@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
 import { hashUserPassword, MAXIMUM_USER_PASSWORD_LENGTH, MINIMUM_USER_PASSWORD_LENGTH } from "@/lib/auth/production-credentials";
 import { v1RuntimeDiagnostic } from "@/lib/ai/v1-runtime-diagnostic";
+import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
 
 async function requireAdminOrForbidden() {
   try {
@@ -39,6 +40,7 @@ export async function GET() {
     stages: stages.filter(item => !placeholder.test(`${item.label} ${item.value}`)),
     actions: actions.filter(item => !placeholder.test(`${item.label} ${item.value}`)),
     members: visibleMembers,
+    knowledgeMvpEnabled: knowledgeMvpEnabled(),
     aiStatus: {
       healthy: runtime.ready,
       model: runtime.model || "平台统一模型",
