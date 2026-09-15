@@ -15,7 +15,7 @@ const tenantB = `QA_KNOWLEDGE_B_${suffix}`;
 const sample = "原配精材采用三阶九法：\n一阶选材、二阶稳定、三阶精配。";
 
 (async () => {
-  process.env.MARKETCLAW_KNOWLEDGE_MVP_ENABLED = "true";
+  process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = "true";
   await prisma.enterprise.createMany({ data: [{ id: tenantA, name: "知识库验收企业A" }, { id: tenantB, name: "知识库验收企业B" }] });
   const prepared = knowledge.prepareKnowledgeSource({ name: "原配精材工艺介绍", bytes: new TextEncoder().encode(sample), fileName: "yuanpei.md" });
   const inserted = await knowledge.createKnowledgeSource(prisma, tenantA, prepared);

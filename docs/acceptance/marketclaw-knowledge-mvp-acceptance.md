@@ -5,7 +5,7 @@
 - Status: PASS
 - Production touched: no
 - Database migration added: no
-- Feature flag: `MARKETCLAW_KNOWLEDGE_MVP_ENABLED=false` by default
+- Feature flag: `MARKETCLAW_KNOWLEDGE_V1_ENABLED=false` by default
 
 ## Objective
 

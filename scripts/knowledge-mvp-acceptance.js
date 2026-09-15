@@ -92,8 +92,8 @@ function analysisFixture() {
   assert.equal(stored.storageRef, prepared.storageRef);
   await assert.rejects(() => knowledge.createKnowledgeSource(store, "TENANT_001", prepared), /内容相同/);
 
-  const previousFlag = process.env.MARKETCLAW_KNOWLEDGE_MVP_ENABLED;
-  process.env.MARKETCLAW_KNOWLEDGE_MVP_ENABLED = "true";
+  const previousFlag = process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
+  process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = "true";
 
   const routeStore = new MemoryKnowledgeStore();
   class FakeAuthenticationRequiredError extends Error {}
@@ -143,8 +143,8 @@ function analysisFixture() {
     await knowledge.createKnowledgeSource(store, "TENANT_001", extra);
   }
   assert.equal((await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "板材为什么稳定？")).length, 3);
-  if (previousFlag === undefined) delete process.env.MARKETCLAW_KNOWLEDGE_MVP_ENABLED;
-  else process.env.MARKETCLAW_KNOWLEDGE_MVP_ENABLED = previousFlag;
+  if (previousFlag === undefined) delete process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
+  else process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = previousFlag;
   assert.equal(knowledge.knowledgeMvpEnabled(), false);
 
   const routeSource = fs.readFileSync(path.join(root, "app", "api", "admin", "knowledge", "route.ts"), "utf8");

@@ -13,7 +13,7 @@ Complete one flow for tomorrow's TENANT_001 preparation: an administrator upload
 
 ## Changes
 
-- Added a default-off `MARKETCLAW_KNOWLEDGE_MVP_ENABLED` gate.
+- Added a default-off `MARKETCLAW_KNOWLEDGE_V1_ENABLED` gate.
 - Added a bounded administrator upload/list UI and API for pasted text, `.txt`, and `.md`.
 - Enforced server-derived enterprise identity, UTF-8, non-empty content, 256KB maximum, SHA-256 identity, duplicate rejection, and `lifecycle=imported`.
 - Reused the existing tenant Project and `KnowledgeSource` schema without a migration. A minimal `knowledge-v1` Project is created for each enterprise on first upload; no release or Arena feature is activated.

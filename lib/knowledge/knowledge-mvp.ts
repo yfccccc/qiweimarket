@@ -94,7 +94,7 @@ export function prepareKnowledgeSource(input: { name?: string; text?: string; by
   };
 }
 
-export function knowledgeMvpEnabled(value = process.env.MARKETCLAW_KNOWLEDGE_MVP_ENABLED) {
+export function knowledgeMvpEnabled(value = process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED) {
   return value === "true";
 }
 
