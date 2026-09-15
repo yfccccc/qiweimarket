@@ -32,7 +32,7 @@ export function SessionActions() {
     window.location.href = "/login";
   }
 
-  return <nav className="session-actions" aria-label="当前会话">
+  return <nav className={`session-actions${pathname === "/admin" || pathname.startsWith("/admin/") ? " admin-session-actions" : ""}`} aria-label="当前会话">
     <a href="/">工作台</a>
     {canAccessAdmin ? <a href="/admin">管理</a> : null}
     <button type="button" onClick={() => void logout()} disabled={submitting}>{submitting ? "正在退出…" : "退出登录"}</button>

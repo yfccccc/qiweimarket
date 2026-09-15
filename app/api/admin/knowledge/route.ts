@@ -31,7 +31,7 @@ export async function GET() {
     return NextResponse.json({ items }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (accessError(error)) return NextResponse.json({ error: "当前账号无访问权限" }, { status: 403 });
-    return NextResponse.json({ error: "企业知识资料读取失败" }, { status: 500 });
+    return NextResponse.json({ error: "企业知识库资料读取失败" }, { status: 500 });
   }
 }
 
@@ -60,6 +60,6 @@ export async function POST(request: Request) {
     if (accessError(error)) return NextResponse.json({ error: "当前账号无访问权限" }, { status: 403 });
     if (error instanceof DuplicateKnowledgeSourceError) return NextResponse.json({ error: error.message }, { status: 409 });
     if (error instanceof KnowledgeInputError) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ error: "企业知识资料上传失败" }, { status: 500 });
+    return NextResponse.json({ error: "企业知识库资料上传失败" }, { status: 500 });
   }
 }

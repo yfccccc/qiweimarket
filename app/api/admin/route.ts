@@ -20,7 +20,7 @@ export async function GET() {
   const identity = await requireAdminOrForbidden();
   if (identity instanceof NextResponse) return identity;
   const enterpriseId = identity.enterpriseId;
-  const [arsenal, phrases, stages, actions, members] = await Promise.all([
+  const [arsenal, phrases, stages, actions, members, businessPack, knowledgeSummary] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
     prisma.stageOption.findMany({ where: { enterpriseId }, orderBy: { label: "asc" } }),
@@ -29,12 +29,19 @@ export async function GET() {
       where: { enterpriseId },
       orderBy: [{ role: "asc" }, { name: "asc" }],
       select: { id: true, name: true, email: true, role: true, enabled: true }
-    })
+    }),
+    prisma.businessPack.findFirst({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" }, select: { name: true, enabled: true, lifecycle: true } }),
+    knowledgeMvpEnabled()
+      ? prisma.knowledgeSource.aggregate({ where: { enterpriseId, lifecycle: "imported" }, _count: { id: true }, _max: { createdAt: true } })
+      : Promise.resolve(null)
   ]);
   const runtime = v1RuntimeDiagnostic();
   const placeholder = /TEST_ONLY|Bootstrap|Acceptance|example\.invalid/i;
   const visibleMembers = members.filter(member => !placeholder.test(`${member.name} ${member.email}`));
   return NextResponse.json({
+    enterprise: { name: identity.enterpriseName },
+    businessPack,
+    knowledgeSummary: { count: knowledgeSummary?._count.id ?? 0, updatedAt: knowledgeSummary?._max.createdAt ?? null },
     arsenal: arsenal.filter(item => !placeholder.test(`${item.title} ${item.description}`)),
     phrases: phrases.filter(item => !placeholder.test(`${item.title} ${item.content}`)),
     stages: stages.filter(item => !placeholder.test(`${item.label} ${item.value}`)),

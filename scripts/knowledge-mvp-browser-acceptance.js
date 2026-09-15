@@ -16,7 +16,7 @@ fs.writeFileSync(samplePath, "原配精材采用三阶九法：\n一阶选材、
     await page.goto(`${origin}/login`, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "进入管理员测试" }).click();
     await page.waitForURL(`${origin}/`);
-    await page.goto(`${origin}/admin`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${origin}/admin/knowledge`, { waitUntil: "domcontentloaded" });
     await page.getByTestId("enterprise-knowledge-panel").waitFor();
     await page.getByLabel("企业资料名称").fill("原配精材工艺介绍");
     await page.getByLabel("上传 TXT 或 Markdown 企业资料").setInputFiles(samplePath);

@@ -51,13 +51,13 @@ async function main() {
     await page.getByRole("button", { name: "进入管理员测试", exact: true }).click();
     await page.getByRole("link", { name: "管理", exact: true }).click();
     await settleClient(page);
-    await page.getByRole("heading", { name: "企业设置", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "企业概览", exact: true }).waitFor();
     await page.getByRole("button", { name: "退出登录", exact: true }).click();
     await page.getByRole("button", { name: "进入销售测试", exact: true }).click();
     await page.waitForURL(url => url.pathname === "/");
     await page.goto(`${baseUrl}/admin`, { waitUntil: "load" });
     await settleClient(page);
-    await page.getByRole("heading", { name: "当前账号无访问权限", exact: true }).waitFor();
+    await page.getByRole("alert").getByText("请使用企业管理员账号访问管理后台。", { exact: true }).waitFor();
     await page.goto(baseUrl, { waitUntil: "load" });
     await settleClient(page);
     const entrySelect = page.getByRole("combobox", { name: "选择当前客户" });
