@@ -19,6 +19,8 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
+| 2026-09-15 | `ADMIN_CONSOLE_V112` | LOCAL_CHECKS_PASS_BROWSER_ACCEPTANCE_PENDING | Desktop admin routes, session-derived identity, scoped read-only summary, isolated static preview | [原始记录](./2026-09-15-admin-console-v112.md) |
 | 2026-09-15 | `ENTERPRISE_KNOWLEDGE_MVP_V1` | LOCAL_MVP_ACCEPTANCE_PASS | Admin TXT/Markdown upload, existing KnowledgeSource, tenant retrieval, reply citations | [原始记录](./2026-09-15-enterprise-knowledge-mvp-v1.md) |
 | 2026-09-14 | `WECOM_THIRD_PARTY_FIRST_AUTH_V1` | LOCAL_IMPLEMENTATION_PASS_REGRESSION_BASELINE_BLOCKED | Suite callback/token, tenant authorization, employee OAuth and single-contact JS-SDK | [原始记录](./2026-09-14-wecom-third-party-first-auth-v1.md) |
 | 2026-09-12 | `SALES_ASSISTANT_POLISH_V1` | LOCAL_ACCEPTANCE_PASS | Sales reply structure, customer judgment and light UI; unchanged product scope | [原始记录](./2026-09-12-sales-assistant-polish-v1.md) |

@@ -133,11 +133,15 @@ function assertSourceGuards() {
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
   const adminPage = fs.readFileSync(path.join(root, "app", "admin", "page.tsx"), "utf8");
-  assert.match(adminPage, /创建成员/, "administrator entry must support member creation");
+  const memberPage = fs.readFileSync(path.join(root, "app/admin/members/page.tsx"), "utf8");
+  const materialPage = fs.readFileSync(path.join(root, "app/admin/materials/page.tsx"), "utf8");
+  const adminShell = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
+  assert.match(memberPage, /新增成员/, "administrator member page must support member creation");
   assert.match(adminPage, /<h2>企业成员<\/h2>/);
-  assert.match(adminPage, /<h2>AI 运行状态<\/h2>/);
-  assert.match(adminPage, /<h2>资料管理<\/h2>/);
-  assert.match(adminPage, /当前账号无访问权限/);
+  assert.match(adminPage, /<h2>AI 服务<\/h2>/);
+  assert.match(materialPage, /title="销售资料"/);
+  assert.match(adminShell, /response.status === 403/);
+  assert.match(adminShell, /请使用企业管理员账号访问管理后台/);
 }
 
 function delay(ms) {

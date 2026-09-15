@@ -71,8 +71,8 @@ function sourceContracts() {
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
   assert.match(adminRoute, /requireAdminIdentity/);
   assert.match(adminPage, /<h2>企业成员<\/h2>/);
-  assert.match(adminPage, /<h2>AI 运行状态<\/h2>/);
-  assert.match(adminPage, /<h2>资料管理<\/h2>/);
+  assert.match(adminPage, /<h2>AI 服务<\/h2>/);
+  assert.match(read("app/admin/materials/page.tsx"), /title="销售资料"/);
   assert.doesNotMatch(adminPage, /TEST_ONLY=true|example\.invalid|Provider：|Runtime：|试点基础配置/);
   assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/);
   assert.match(wecomAdapter, /不会读取聊天原文/);

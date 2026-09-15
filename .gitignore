@@ -12,3 +12,6 @@ backups/
 *.log
 *.tsbuildinfo
 acceptance-artifacts/
+
+# Generated local UI review pages; never release source.
+/docs/acceptance/admin-console-v112-preview/
