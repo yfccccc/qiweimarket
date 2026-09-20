@@ -315,6 +315,8 @@ const SALES_ASSISTANT_POLISH_FILES = [
 ];
 // Exact audited WeCom third-party SaaS authorization increment from d351539f.
 const WECOM_THIRD_PARTY_AUTH_FILES = [
+  ".github/workflows/v1-ci.yml",
+  ".github/workflows/v1-release-gate.yml",
   ".env.example",
   "app/admin/page.tsx",
   "app/api/admin/wecom-bindings/route.ts",
@@ -344,12 +346,14 @@ const WECOM_THIRD_PARTY_AUTH_FILES = [
   "package-lock.json",
   "package.json",
   "prisma/migrations/20260914090000_wecom_third_party_authorization/migration.sql",
+  "prisma/migrations/20260920143000_wecom_authorization_attempt/migration.sql",
   "prisma/schema.prisma",
   "proxy.ts",
   "scripts/customer-context-acceptance.js",
   "scripts/scope-guard.js",
   "scripts/verify-marketclaw.js",
   "scripts/wecom-sidebar-acceptance.js",
+  "scripts/wecom-authorization-process-worker.js",
   "scripts/wecom-third-party-acceptance.js"
 ];
 const WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES = WECOM_THIRD_PARTY_AUTH_FILES.filter((file) =>
@@ -412,17 +416,23 @@ const ADMIN_CONSOLE_V112_FILES = [
 ];
 const ADMIN_CONSOLE_V112_PROTECTED_FILES = ADMIN_CONSOLE_V112_FILES.filter(file => /^(?:app|components|lib)\//.test(file));
 const WECOM_INSTALL_RECOVERY_FILES = [
+  ".github/workflows/v1-ci.yml",
+  ".github/workflows/v1-release-gate.yml",
   "app/api/wecom/command/route.ts",
   "app/api/wecom/events/route.ts",
   "app/api/wecom/install/callback/route.ts",
+  "app/wecom/status/page.tsx",
   "docs/version-history/2026-09-20-wecom-install-recovery-v1.md",
   "docs/version-history/INDEX.md",
   "lib/wecom/authorization-service.ts",
+  "prisma/migrations/20260920143000_wecom_authorization_attempt/migration.sql",
+  "prisma/schema.prisma",
   "scripts/rc8-shared-host-gate.js",
+  "scripts/wecom-authorization-process-worker.js",
   "scripts/wecom-third-party-acceptance.js"
 ];
-assert.equal(WECOM_INSTALL_RECOVERY_FILES.length, 8, "WeCom install recovery must contain exactly eight files");
-assert.equal(new Set(WECOM_INSTALL_RECOVERY_FILES).size, 8, "WeCom install recovery allowlist must not contain duplicates");
+assert.equal(WECOM_INSTALL_RECOVERY_FILES.length, 14, "WeCom install recovery must contain exactly fourteen files");
+assert.equal(new Set(WECOM_INSTALL_RECOVERY_FILES).size, 14, "WeCom install recovery allowlist must not contain duplicates");
 const V111_RELEASE_BASELINE = "1525c6bdef47e73af5b64138e551ade33a8ebc42";
 const v112Changes = [...new Set([...splitGitNames(run("git", ["diff", "--name-only", V111_RELEASE_BASELINE])), ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))])].sort();
 assert.deepEqual(v112Changes, [...new Set([...ADMIN_CONSOLE_V112_FILES, ...WECOM_INSTALL_RECOVERY_FILES])].sort(), "post-v1.1.1 scope must contain only the approved admin UI and exact WeCom install recovery increments");
@@ -461,9 +471,9 @@ assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candida
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
 assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
-assert.equal(WECOM_THIRD_PARTY_AUTH_FILES.length, 36, "audited WeCom authorization increment must contain exactly 36 files");
-assert.equal(new Set(WECOM_THIRD_PARTY_AUTH_FILES).size, 36, "audited WeCom authorization increment must not contain duplicates");
-assert.equal(WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES.length, 23, "audited WeCom protected-scope increment must contain exactly 23 files");
+assert.equal(WECOM_THIRD_PARTY_AUTH_FILES.length, 40, "audited WeCom authorization increment must contain exactly 40 files");
+assert.equal(new Set(WECOM_THIRD_PARTY_AUTH_FILES).size, 40, "audited WeCom authorization increment must not contain duplicates");
+assert.equal(WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES.length, 24, "audited WeCom protected-scope increment must contain exactly 24 files");
 assert.equal(KNOWLEDGE_V1_FILES.length, 19, "audited knowledge V1 increment must contain exactly 19 files");
 assert.equal(new Set(KNOWLEDGE_V1_FILES).size, 19, "audited knowledge V1 increment must not contain duplicates");
 assert.equal(KNOWLEDGE_V1_PROTECTED_FILES.length, 9, "audited knowledge V1 protected-scope increment must contain exactly 9 files");

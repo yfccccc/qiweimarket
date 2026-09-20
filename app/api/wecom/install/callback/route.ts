@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { verifyWecomBrowserState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
-import { installAuthorization, logWecomAuthorizationFailure } from "@/lib/wecom/authorization-service";
+import { installAuthorization, logWecomAuthorizationFailure, wecomAuthorizationRequiresReauthorization } from "@/lib/wecom/authorization-service";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   try {
     await installAuthorization(authCode);
   } catch (error) {
-    status = "INSTALL_FAILED";
+    status = wecomAuthorizationRequiresReauthorization(error) ? "REAUTHORIZE_REQUIRED" : "INSTALL_FAILED";
     logWecomAuthorizationFailure({ correlationId: randomUUID(), route: "install_callback", operation: "install_authorization", instructionType: "browser_install", error });
   }
   const response = NextResponse.redirect(`${appOrigin}/wecom/status?code=${status}`, 302);

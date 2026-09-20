@@ -46,6 +46,7 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run test:database-tenant-attack
       - run: npm run test:rc-multi-tenant-isolation
+      - run: npm run test:wecom-third-party
       - run: npm run test:pilot-multi-user
       - run: npm run lint
       - run: npm run test:scope-guard

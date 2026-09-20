@@ -1,11 +1,25 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
-const { randomBytes } = require("node:crypto");
+const { spawn } = require("node:child_process");
+const { createHash, randomBytes } = require("node:crypto");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 const source = file => fs.readFileSync(path.join(root, file), "utf8");
+const workerPath = path.join(root, "scripts", "wecom-authorization-process-worker.js");
+
+function runAuthorizationWorker(environment) {
+  return new Promise(resolve => {
+    const child = spawn(process.execPath, [workerPath], { cwd: root, env: { ...process.env, ...environment }, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", chunk => { stdout += chunk; });
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.on("close", code => resolve({ code, stdout, stderr }));
+  });
+}
 process.env.WECOM_SUITE_ID = "wwsynthetic_suite_acceptance";
 process.env.WECOM_SUITE_SECRET = randomBytes(32).toString("base64url");
 process.env.WECOM_CREDENTIAL_ENCRYPTION_KEY = randomBytes(32).toString("base64");
@@ -14,16 +28,63 @@ process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString("base64url");
 
 const credentials = new Map();
 const authorizations = new Map();
+const attempts = new Map();
 const enterprises = [];
 const packs = [];
 const users = [];
 const bindings = [];
 let credentialUpdates = 0;
 let failNextBusinessPackCreate = false;
-let failNextEnterpriseCreate = false;
+let failExchangeResultWrites = 0;
+let databaseProcessAcceptance = "NOT_RUN_NO_DATABASE_URL";
 const key = (suiteId, corpId) => `${suiteId}:${corpId}`;
 
+function matches(value, where) {
+  return Object.entries(where).every(([field, expected]) => {
+    const actual = value[field];
+    if (expected && typeof expected === "object" && !Array.isArray(expected) && !(expected instanceof Date)) {
+      if ("in" in expected && !expected.in.includes(actual)) return false;
+      if ("gt" in expected && !(actual > expected.gt)) return false;
+      if ("lte" in expected && !(actual <= expected.lte)) return false;
+      return true;
+    }
+    return actual === expected;
+  });
+}
+
+const attemptStore = {
+  upsert: async ({ where, create }) => {
+    const existing = attempts.get(where.authCodeHash);
+    if (existing) return existing;
+    const value = { ...create, corpId: null, corpName: null, permanentCodeCiphertext: null, agentId: null, authUserId: null, claimToken: null, claimExpiresAt: null, lastErrorCode: null, completedAt: null, createdAt: new Date(), updatedAt: new Date() };
+    attempts.set(where.authCodeHash, value);
+    return value;
+  },
+  findUnique: async ({ where }) => attempts.get(where.authCodeHash) || null,
+  updateMany: async ({ where, data }) => {
+    const current = attempts.get(where.authCodeHash);
+    if (!current || !matches(current, where)) return { count: 0 };
+    if (data.status === "exchanged" && failExchangeResultWrites > 0) {
+      failExchangeResultWrites -= 1;
+      const error = new Error("synthetic exchange persistence detail that must not be logged");
+      error.code = "P1001";
+      throw error;
+    }
+    attempts.set(where.authCodeHash, { ...current, ...data, updatedAt: new Date() });
+    return { count: 1 };
+  },
+  update: async ({ where, data }) => {
+    const current = attempts.get(where.authCodeHash);
+    if (!current) throw new Error("attempt missing");
+    const value = { ...current, ...data, updatedAt: new Date() };
+    attempts.set(where.authCodeHash, value);
+    return value;
+  }
+};
+
 const tx = {
+  $queryRaw: async () => [],
+  wecomAuthorizationAttempt: attemptStore,
   wecomAuthorization: {
     findFirst: async ({ where }) => [...authorizations.values()].find(item => item.lastAuthCodeHash === where.lastAuthCodeHash) || null,
     findUnique: async ({ where }) => authorizations.get(key(where.suiteId_corpId.suiteId, where.suiteId_corpId.corpId)) || null,
@@ -31,17 +92,7 @@ const tx = {
     update: async ({ where, data }) => { const k = key(where.suiteId_corpId.suiteId, where.suiteId_corpId.corpId); const value = { ...authorizations.get(k), ...data, updatedAt: new Date() }; authorizations.set(k, value); return value; },
     updateMany: async ({ where, data }) => { const k = key(where.suiteId, where.corpId); const current = authorizations.get(k); if (!current || current.authorizationStatus === "cancelled") return { count: 0 }; authorizations.set(k, { ...current, ...data }); return { count: 1 }; }
   },
-  enterprise: { create: async ({ data }) => {
-    if (failNextEnterpriseCreate) {
-      failNextEnterpriseCreate = false;
-      const error = new Error("synthetic transaction detail that must not be logged");
-      error.name = "PrismaClientUnknownRequestError";
-      throw error;
-    }
-    const value = { id: `enterprise-${enterprises.length + 1}`, ...data };
-    enterprises.push(value);
-    return value;
-  } },
+  enterprise: { create: async ({ data }) => { const value = { id: `enterprise-${enterprises.length + 1}`, ...data }; enterprises.push(value); return value; } },
   businessPack: {
     findFirst: async ({ where }) => packs.find(item => item.enterpriseId === where.enterpriseId) || null,
     create: async ({ data }) => {
@@ -66,8 +117,21 @@ const prisma = {
     create: async ({ data }) => { const value = { ...data, createdAt: new Date(), updatedAt: new Date() }; credentials.set(data.suiteId, value); return value; },
     update: async ({ where, data }) => { credentialUpdates += 1; const value = { ...credentials.get(where.suiteId), ...data, updatedAt: new Date() }; credentials.set(where.suiteId, value); return value; }
   },
+  wecomAuthorizationAttempt: attemptStore,
   wecomAuthorization: tx.wecomAuthorization,
-  $transaction: async callback => callback(tx)
+  $transaction: async callback => {
+    const authorizationSnapshot = new Map([...authorizations].map(([k, v]) => [k, { ...v }]));
+    const attemptSnapshot = new Map([...attempts].map(([k, v]) => [k, { ...v }]));
+    const lengths = [enterprises.length, packs.length, users.length, bindings.length];
+    try {
+      return await callback(tx);
+    } catch (error) {
+      authorizations.clear(); for (const [k, v] of authorizationSnapshot) authorizations.set(k, v);
+      attempts.clear(); for (const [k, v] of attemptSnapshot) attempts.set(k, v);
+      enterprises.length = lengths[0]; packs.length = lengths[1]; users.length = lengths[2]; bindings.length = lengths[3];
+      throw error;
+    }
+  }
 };
 
 let exchangeInvocations = 0;
@@ -105,7 +169,9 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(credentialUpdates, 0, "duplicate SuiteTicket must not rewrite encrypted state");
   await assert.rejects(service.handleWecomInstruction(message.replace(process.env.WECOM_SUITE_ID, "wrong-suite")), /WECOM_SUITE_MISMATCH/);
 
-  await Promise.all([service.installAuthorization("synthetic-auth-code"), service.installAuthorization("synthetic-auth-code")]);
+  const concurrentInstall = await Promise.allSettled([service.installAuthorization("synthetic-auth-code"), service.installAuthorization("synthetic-auth-code")]);
+  assert.ok(concurrentInstall.some(result => result.status === "fulfilled"));
+  await service.installAuthorization("synthetic-auth-code");
   assert.equal(enterprises.length, 1);
   assert.equal(packs.length, 1);
   assert.equal(users.length, 1);
@@ -113,8 +179,11 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   let authorization = authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId));
   assert.equal(secretStore.decryptWecomCredential(authorization.permanentCodeCiphertext), exchange.permanentCode);
   assert.equal(authorization.enterpriseId, enterprises[0].id);
-  await service.installAuthorization("synthetic-auth-code");
   assert.equal(exchangeInvocations, 1, "a retried create_auth must not exchange the same auth_code twice");
+  const firstAttempt = attempts.get(createHash("sha256").update("synthetic-auth-code").digest("hex"));
+  assert.equal(firstAttempt.status, "completed");
+  assert.equal(firstAttempt.authCodeCiphertext, null);
+  assert.equal(firstAttempt.permanentCodeCiphertext, null);
 
   exchange = {
     corpId: "wwcorp_recovery_synthetic",
@@ -135,32 +204,55 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(commitFailure?.phase, "commit");
   const exchangeCountAfterCommitFailure = exchangeInvocations;
   let recoveryAuthorization = authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId));
-  assert.equal(recoveryAuthorization.authorizationStatus, "provisioning", "an exchanged authorization must remain recoverable after commit failure");
+  assert.equal(recoveryAuthorization, undefined, "a failed provisioning transaction must roll back tenant creation");
+  const recoveryAttempt = attempts.get(createHash("sha256").update("synthetic-recovery-auth-code").digest("hex"));
+  assert.equal(recoveryAttempt.status, "exchanged");
+  assert.equal(recoveryAttempt.authCodeCiphertext, null);
+  assert.ok(recoveryAttempt.permanentCodeCiphertext);
   await service.installAuthorization("synthetic-recovery-auth-code");
   recoveryAuthorization = authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId));
   assert.equal(recoveryAuthorization.authorizationStatus, "active");
   assert.equal(exchangeInvocations, exchangeCountAfterCommitFailure, "recovery must not exchange the one-time auth_code again");
 
   exchange = {
-    corpId: "wwcorp_stage_recovery_synthetic",
-    corpName: "事务恢复企业（合成验收）",
-    permanentCode: "synthetic-permanent-code-stage-recovery",
+    corpId: "wwcorp_exchange_write_retry",
+    corpName: "换码落库重试企业（合成验收）",
+    permanentCode: "synthetic-permanent-code-write-retry",
     agentId: "1000006",
-    authUserId: "synthetic-stage-recovery-admin",
+    authUserId: "synthetic-write-retry-admin",
     rawAuthInfo: {}
   };
-  failNextEnterpriseCreate = true;
-  let stageFailure;
+  failExchangeResultWrites = 1;
+  await service.installAuthorization("synthetic-write-retry-auth-code");
+  assert.equal(authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId)).authorizationStatus, "active");
+
+  exchange = {
+    corpId: "wwcorp_unknown_exchange",
+    corpName: "结果不明企业（合成验收）",
+    permanentCode: "synthetic-permanent-code-unknown",
+    agentId: "1000007",
+    authUserId: "synthetic-unknown-admin",
+    rawAuthInfo: {}
+  };
+  failExchangeResultWrites = 3;
+  let uncertainFailure;
   try {
-    await service.installAuthorization("synthetic-stage-recovery-auth-code");
+    await service.installAuthorization("synthetic-unknown-auth-code");
   } catch (error) {
-    stageFailure = error;
+    uncertainFailure = error;
   }
-  assert.equal(stageFailure?.code, "WECOM_AUTHORIZATION_STAGE_FAILED");
-  assert.equal(stageFailure?.phase, "stage");
-  const exchangeCountAfterStageFailure = exchangeInvocations;
-  await service.installAuthorization("synthetic-stage-recovery-auth-code");
-  assert.equal(exchangeInvocations, exchangeCountAfterStageFailure, "an immediate transaction retry must reuse the exchanged authorization details");
+  assert.equal(uncertainFailure?.code, "WECOM_AUTHORIZATION_EXCHANGE_RESULT_UNCERTAIN");
+  const unknownHash = createHash("sha256").update("synthetic-unknown-auth-code").digest("hex");
+  const unknownAttempt = attempts.get(unknownHash);
+  assert.equal(unknownAttempt.status, "reauthorization_required");
+  assert.equal(unknownAttempt.authCodeCiphertext, null);
+  assert.equal(unknownAttempt.permanentCodeCiphertext, null);
+  const exchangeCountAfterUnknownResult = exchangeInvocations;
+  await assert.rejects(service.installAuthorization("synthetic-unknown-auth-code"), /WECOM_REAUTHORIZATION_REQUIRED/);
+  assert.equal(exchangeInvocations, exchangeCountAfterUnknownResult, "an unknown exchange result must never retry the old one-time code");
+
+  exchange = { ...exchange, permanentCode: "synthetic-permanent-code-new-authorization" };
+  await service.installAuthorization("synthetic-new-authorization-code");
   assert.equal(authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId)).authorizationStatus, "active");
 
   const providerError = new Error("provider response included secret-token-that-must-not-be-logged");
@@ -181,7 +273,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   console.error = (...args) => structuredLogs.push(args);
   try {
     service.logWecomAuthorizationFailure({ correlationId: "log-exchange", route: "events", operation: "handle_instruction", instructionType: "create_auth", error: exchangeError });
-    service.logWecomAuthorizationFailure({ correlationId: "log-stage", route: "events", operation: "handle_instruction", instructionType: "create_auth", error: stageFailure });
+    service.logWecomAuthorizationFailure({ correlationId: "log-stage", route: "events", operation: "handle_instruction", instructionType: "create_auth", error: uncertainFailure });
     service.logWecomAuthorizationFailure({ correlationId: "log-commit", route: "install_callback", operation: "install_authorization", instructionType: "browser_install", error: commitFailure });
     let changeError;
     try {
@@ -196,10 +288,10 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   const serializedLogs = JSON.stringify(structuredLogs);
   assert.match(serializedLogs, /WECOM_AUTH_CODE_EXCHANGE_FAILED/);
   assert.match(serializedLogs, /WECOM_AUTHORIZATION_COMMIT_FAILED/);
-  assert.match(serializedLogs, /WECOM_AUTHORIZATION_STAGE_FAILED/);
-  assert.match(serializedLogs, /WECOM_AUTHORIZATION_NOT_ACTIVE/);
+  assert.match(serializedLogs, /WECOM_AUTHORIZATION_EXCHANGE_RESULT_UNCERTAIN/);
+  assert.match(serializedLogs, /WECOM_REAUTHORIZATION_REQUIRED/);
   assert.match(serializedLogs, /P2002/);
-  assert.doesNotMatch(serializedLogs, /secret-token|database detail|transaction detail|missing-corp|synthetic-provider-failure-code|synthetic-recovery-auth-code|synthetic-stage-recovery-auth-code/);
+  assert.doesNotMatch(serializedLogs, /secret-token|database detail|transaction detail|exchange persistence detail|missing-corp|synthetic-provider-failure-code|synthetic-recovery-auth-code|synthetic-unknown-auth-code/);
 
   exchange = {
     corpId: "wwcorp_yuanpei_synthetic",
@@ -211,8 +303,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   };
   await service.installAuthorization("synthetic-reauth-code");
   authorization = authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId));
-  assert.equal(enterprises.length, 3, "reauthorization must reuse the existing Enterprise");
-  assert.equal(exchangeInvocations, exchangeCountAfterStageFailure + 2);
+  assert.equal(enterprises.length, 4, "reauthorization must reuse the existing Enterprise");
   assert.equal(secretStore.decryptWecomCredential(authorization.permanentCodeCiphertext), exchange.permanentCode);
 
   const changeMessage = `<xml><SuiteId><![CDATA[${process.env.WECOM_SUITE_ID}]]></SuiteId><InfoType><![CDATA[change_auth]]></InfoType><AuthCorpId><![CDATA[${exchange.corpId}]]></AuthCorpId></xml>`;
@@ -223,17 +314,18 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   authorization = authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId));
   assert.equal(authorization.authorizationStatus, "cancelled");
   assert.ok(authorization.cancelledAt instanceof Date);
-  assert.equal(enterprises.length, 3);
+  assert.equal(enterprises.length, 4);
 
   let callbackInstalls = 0;
-  let callbackFailure = false;
+  let callbackError = null;
   const callbackLogs = [];
   const installCallback = loadTypescriptModule(path.join(root, "app/api/wecom/install/callback/route.ts"), {
     "@/lib/wecom/configuration": { thirdPartyConfiguration: () => ({ appOrigin: process.env.WECOM_APP_ORIGIN }) },
     "@/lib/wecom/browser-state": { verifyWecomBrowserState: value => value === "valid-state", WECOM_INSTALL_STATE_COOKIE: "marketclaw_wecom_install_state" },
     "@/lib/wecom/authorization-service": {
-      installAuthorization: async () => { callbackInstalls += 1; if (callbackFailure) throw new Error("WECOM_AUTHORIZATION_COMMIT_FAILED"); },
-      logWecomAuthorizationFailure: value => callbackLogs.push(value)
+      installAuthorization: async () => { callbackInstalls += 1; if (callbackError) throw callbackError; },
+      logWecomAuthorizationFailure: value => callbackLogs.push(value),
+      wecomAuthorizationRequiresReauthorization: error => error?.message === "WECOM_REAUTHORIZATION_REQUIRED"
     }
   });
   const installRequest = (state, cookie = state) => ({
@@ -244,10 +336,13 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(installSuccess.status, 302);
   assert.equal(installSuccess.headers.get("location"), "https://market.zhengmu.cn/wecom/status?code=AUTHORIZED");
   assert.match(installSuccess.headers.get("set-cookie") || "", /marketclaw_wecom_install_state=/);
-  callbackFailure = true;
+  callbackError = new Error("WECOM_AUTHORIZATION_COMMIT_FAILED");
   const installFailure = await installCallback.GET(installRequest("valid-state"));
   assert.equal(installFailure.headers.get("location"), "https://market.zhengmu.cn/wecom/status?code=INSTALL_FAILED");
   assert.equal(callbackLogs[0].instructionType, "browser_install");
+  callbackError = new Error("WECOM_REAUTHORIZATION_REQUIRED");
+  const reauthorizationRequired = await installCallback.GET(installRequest("valid-state"));
+  assert.equal(reauthorizationRequired.headers.get("location"), "https://market.zhengmu.cn/wecom/status?code=REAUTHORIZE_REQUIRED");
   const installsBeforeInvalidState = callbackInstalls;
   const invalidInstall = await installCallback.GET(installRequest("invalid-state", "different-state"));
   assert.match(invalidInstall.headers.get("location"), /code=INVALID_INSTALL/);
@@ -338,8 +433,13 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   const combined = [source("lib/wecom/provider-client.ts"), source("lib/wecom/authorization-service.ts"), oauth, context, sdk].join("\n");
   const installStart = source("app/api/wecom/install/route.ts");
   const installComplete = source("app/api/wecom/install/callback/route.ts");
+  const attemptMigration = source("prisma/migrations/20260920143000_wecom_authorization_attempt/migration.sql");
   assert.match(schema, /@@id\(\[suiteId, corpId\]\)/);
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
+  assert.match(schema, /model WecomAuthorizationAttempt/);
+  assert.match(schema, /authCodeHash\s+String\s+@id/);
+  assert.match(attemptMigration, /CREATE TABLE "WecomAuthorizationAttempt"/);
+  assert.doesNotMatch(attemptMigration, /DROP TABLE|ALTER TABLE "(?:Enterprise|User|BusinessPack|WecomAuthorization|WecomEmployeeBinding)"/);
   assert.match(oauth, /getTrustedEmployeeIdentity\(code\)/);
   assert.match(oauth, /authorizationStatus !== "active"/);
   assert.match(oauth, /binding\.enterpriseId !== authorization\.enterpriseId/);
@@ -359,11 +459,13 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.match(installComplete, /verifyWecomBrowserState\(state, "install"\)/);
   assert.match(installComplete, /await installAuthorization\(authCode\)/);
   assert.match(installComplete, /code=\$\{status\}/);
+  assert.match(source("app/wecom/status/page.tsx"), /REAUTHORIZE_REQUIRED/);
+  assert.doesNotMatch(source("lib/wecom/authorization-service.ts"), /pendingInstalls|exchangeCache/);
   assert.doesNotMatch(source("lib/wecom/authorization-service.ts"), /enterprise\.find(?:First|Unique)[\s\S]{0,160}name/);
 
   if (process.env.DATABASE_URL) {
     const parsed = new URL(process.env.DATABASE_URL);
-    assert.ok(["127.0.0.1", "localhost"].includes(parsed.hostname) && /test|acceptance|_qa/.test(parsed.pathname), "refuse non-test database");
+    assert.ok(["127.0.0.1", "localhost"].includes(parsed.hostname) && /test|acceptance|_qa|_ci|_gate/.test(parsed.pathname), "refuse non-test database");
     const { PrismaClient } = require("@prisma/client");
     const db = new PrismaClient();
     const suffix = randomBytes(8).toString("hex");
@@ -384,9 +486,127 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
       await assert.rejects(db.wecomAuthorization.create({ data: { suiteId, corpId, enterpriseId: enterpriseB, permanentCodeCiphertext: "qa-ciphertext", authorizationStatus: "active", authorizedAt: new Date() } }));
       await assert.rejects(db.wecomEmployeeBinding.create({ data: { suiteId, corpId, enterpriseId: enterpriseA, wecomUserId: `cross-${suffix}`, userId: userB } }));
       await db.wecomEmployeeBinding.create({ data: { suiteId, corpId, enterpriseId: enterpriseA, wecomUserId: `valid-${suffix}`, userId: userA } });
+
+      const processSuiteId = `suite-process-${suffix}`;
+      const processDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-wecom-process-"));
+      const exchangeCounter = path.join(processDirectory, "exchange-count.txt");
+      fs.writeFileSync(exchangeCounter, "", "utf8");
+      await db.wecomSuiteCredential.create({ data: { suiteId: processSuiteId, suiteTicketCiphertext: "qa-process-ciphertext", ticketUpdatedAt: new Date() } });
+      const counterValue = () => fs.readFileSync(exchangeCounter, "utf8").trim().split(/\r?\n/).filter(Boolean).length;
+      const commonWorkerEnvironment = {
+        WECOM_SUITE_ID: processSuiteId,
+        WECOM_PROCESS_COUNTER_FILE: exchangeCounter,
+        WECOM_PROCESS_AGENT_ID: "900001",
+        WECOM_PROCESS_AUTH_USER_ID: `process-admin-${suffix}`
+      };
+      const conflictingEnterpriseId = `process-conflict-enterprise-${suffix}`;
+      const conflictingUserId = `process-conflict-user-${suffix}`;
+      try {
+        const concurrentAuthCode = `process-concurrent-auth-${suffix}`;
+        const concurrentEnvironment = {
+          ...commonWorkerEnvironment,
+          WECOM_PROCESS_AUTH_CODE: concurrentAuthCode,
+          WECOM_PROCESS_CORP_ID: `process-concurrent-corp-${suffix}`,
+          WECOM_PROCESS_CORP_NAME: "跨进程并发验收企业",
+          WECOM_PROCESS_PERMANENT_CODE: `process-concurrent-permanent-${suffix}`
+        };
+        const concurrentResults = await Promise.all([runAuthorizationWorker(concurrentEnvironment), runAuthorizationWorker(concurrentEnvironment)]);
+        assert.deepEqual(concurrentResults.map(result => result.code), [0, 0], `cross-process workers failed: ${concurrentResults.map(result => result.stderr).join(" | ")}`);
+        assert.equal(counterValue(), 1, "database claim must allow only one cross-process authorization-code exchange");
+        const concurrentHash = createHash("sha256").update(concurrentAuthCode).digest("hex");
+        const concurrentAttempt = await db.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: concurrentHash } });
+        assert.equal(concurrentAttempt.status, "completed");
+        assert.equal(concurrentAttempt.authCodeCiphertext, null);
+        assert.equal(concurrentAttempt.permanentCodeCiphertext, null);
+
+        const crashedAuthCode = `process-crash-auth-${suffix}`;
+        const crashedEnvironment = {
+          ...commonWorkerEnvironment,
+          WECOM_PROCESS_AUTH_CODE: crashedAuthCode,
+          WECOM_PROCESS_CORP_ID: `process-crash-corp-${suffix}`,
+          WECOM_PROCESS_CORP_NAME: "换码结果不明验收企业",
+          WECOM_PROCESS_PERMANENT_CODE: `process-crash-permanent-${suffix}`,
+          WECOM_PROCESS_MODE: "crash_after_exchange"
+        };
+        const crashed = await runAuthorizationWorker(crashedEnvironment);
+        assert.equal(crashed.code, 77, "fixture must terminate after provider exchange and before local result persistence");
+        const crashedHash = createHash("sha256").update(crashedAuthCode).digest("hex");
+        await db.wecomAuthorizationAttempt.update({ where: { authCodeHash: crashedHash }, data: { claimExpiresAt: new Date(Date.now() - 1_000) } });
+        const exchangesBeforeOldRetry = counterValue();
+        const oldRetry = await runAuthorizationWorker({ ...crashedEnvironment, WECOM_PROCESS_MODE: "success" });
+        assert.notEqual(oldRetry.code, 0);
+        assert.match(oldRetry.stderr, /WECOM_REAUTHORIZATION_REQUIRED/);
+        assert.equal(counterValue(), exchangesBeforeOldRetry, "expired or unknown claim must never re-exchange the old one-time code");
+        const crashedAttempt = await db.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: crashedHash } });
+        assert.equal(crashedAttempt.status, "reauthorization_required");
+        assert.equal(crashedAttempt.authCodeCiphertext, null);
+        assert.equal(crashedAttempt.permanentCodeCiphertext, null);
+
+        const newAuthorization = await runAuthorizationWorker({
+          ...commonWorkerEnvironment,
+          WECOM_PROCESS_AUTH_CODE: `process-new-auth-${suffix}`,
+          WECOM_PROCESS_CORP_ID: `process-crash-corp-${suffix}`,
+          WECOM_PROCESS_CORP_NAME: "换码结果不明验收企业",
+          WECOM_PROCESS_PERMANENT_CODE: `process-new-permanent-${suffix}`
+        });
+        assert.equal(newAuthorization.code, 0, newAuthorization.stderr);
+        assert.equal(counterValue(), exchangesBeforeOldRetry + 1, "a new administrator authorization must provide the replacement code");
+
+        const failedCorpId = `process-db-failure-corp-${suffix}`;
+        const failedUserId = `process-db-failure-admin-${suffix}`;
+        const conflictingEmail = `wecom-${createHash("sha256").update(`${processSuiteId}\0${failedCorpId}\0${failedUserId}`).digest("hex").slice(0, 32)}@marketclaw.local`;
+        await db.enterprise.create({ data: { id: conflictingEnterpriseId, name: "事务失败夹具企业" } });
+        await db.user.create({ data: { id: conflictingUserId, enterpriseId: conflictingEnterpriseId, name: "冲突用户", email: conflictingEmail, role: "admin" } });
+        const failedAuthCode = `process-db-failure-auth-${suffix}`;
+        const failedEnvironment = {
+          ...commonWorkerEnvironment,
+          WECOM_PROCESS_AUTH_CODE: failedAuthCode,
+          WECOM_PROCESS_CORP_ID: failedCorpId,
+          WECOM_PROCESS_CORP_NAME: "数据库失败恢复企业",
+          WECOM_PROCESS_PERMANENT_CODE: `process-db-failure-permanent-${suffix}`,
+          WECOM_PROCESS_AUTH_USER_ID: failedUserId
+        };
+        const exchangesBeforeDatabaseFailure = counterValue();
+        const failedProvision = await runAuthorizationWorker(failedEnvironment);
+        assert.notEqual(failedProvision.code, 0);
+        assert.match(failedProvision.stderr, /WECOM_AUTHORIZATION_COMMIT_FAILED/);
+        const failedHash = createHash("sha256").update(failedAuthCode).digest("hex");
+        const persistedExchange = await db.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: failedHash } });
+        assert.equal(persistedExchange.status, "exchanged");
+        assert.equal(persistedExchange.authCodeCiphertext, null);
+        assert.ok(persistedExchange.permanentCodeCiphertext);
+        await db.user.delete({ where: { id: conflictingUserId } });
+        await db.enterprise.delete({ where: { id: conflictingEnterpriseId } });
+        const recoveredProvision = await runAuthorizationWorker(failedEnvironment);
+        assert.equal(recoveredProvision.code, 0, recoveredProvision.stderr);
+        assert.equal(counterValue(), exchangesBeforeDatabaseFailure + 1, "database retry must use the persisted permanent code without exchanging again");
+
+        const authorizationCountBeforeRollbackProbe = await db.wecomAuthorization.count();
+        await assert.rejects(db.$transaction(async txClient => {
+          await txClient.$executeRawUnsafe('DROP TABLE "WecomAuthorizationAttempt"');
+          assert.equal(await txClient.wecomAuthorization.count(), authorizationCountBeforeRollbackProbe, "additive table rollback must leave existing authorizations intact");
+          throw new Error("ROLLBACK_MIGRATION_PROBE");
+        }), /ROLLBACK_MIGRATION_PROBE/);
+        assert.ok(await db.wecomAuthorizationAttempt.count() > 0, "rollback probe must restore the attempt table");
+        databaseProcessAcceptance = "PASS";
+      } finally {
+        await db.user.deleteMany({ where: { id: conflictingUserId } });
+        await db.enterprise.deleteMany({ where: { id: conflictingEnterpriseId } });
+        const processAuthorizations = await db.wecomAuthorization.findMany({ where: { suiteId: processSuiteId }, select: { enterpriseId: true } });
+        const processEnterpriseIds = [...new Set(processAuthorizations.map(item => item.enterpriseId))];
+        await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: processSuiteId } });
+        await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId: processSuiteId } });
+        await db.wecomAuthorization.deleteMany({ where: { suiteId: processSuiteId } });
+        await db.businessPack.deleteMany({ where: { enterpriseId: { in: processEnterpriseIds } } });
+        await db.user.deleteMany({ where: { enterpriseId: { in: processEnterpriseIds } } });
+        await db.enterprise.deleteMany({ where: { id: { in: processEnterpriseIds } } });
+        await db.wecomSuiteCredential.delete({ where: { suiteId: processSuiteId } });
+        fs.rmSync(processDirectory, { recursive: true, force: true });
+      }
     } finally {
       await db.wecomEmployeeBinding.deleteMany({ where: { suiteId } });
       await db.wecomAuthorization.deleteMany({ where: { suiteId } });
+      await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId } });
       await db.wecomSuiteCredential.deleteMany({ where: { suiteId } });
       await db.user.deleteMany({ where: { id: { in: [userA, userB] } } });
       await db.enterprise.deleteMany({ where: { id: { in: [enterpriseA, enterpriseB] } } });
@@ -406,6 +626,9 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
       REAUTH_IDEMPOTENCY: "PASS",
       INSTALL_CALLBACK_PERSISTENCE: "PASS",
       CONCURRENT_CALLBACK_DEDUPLICATION: "PASS",
+      CROSS_PROCESS_DATABASE_CLAIM: databaseProcessAcceptance,
+      CRASH_RESTART_REAUTHORIZATION: databaseProcessAcceptance,
+      MIGRATION_ROLLBACK_COMPATIBILITY: databaseProcessAcceptance,
       POST_EXCHANGE_COMMIT_RECOVERY: "PASS",
       STRUCTURED_REDACTED_LOGGING: "PASS",
       CANCEL_AUTH: "PASS",

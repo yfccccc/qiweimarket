@@ -4,7 +4,7 @@
 
 - Version ID: `WECOM_INSTALL_RECOVERY_V1`
 - Date: `2026-09-20`
-- Status: `READY_FOR_REVIEW`
+- Status: `REVISION_LOCAL_PASS_CI_PENDING`
 - Modules: WeCom provider instruction handling, browser install callback, authorization recovery, redacted diagnostics, acceptance coverage
 - Baseline commit/tag/release: MarketClaw v1.1.2 commit `e1664dd07e8386150667d95510413ad7937071a3`
 - Result commit/PR/release: PR `#46`; result commit is the final PR head after this record update; no merge, release, or deployment
@@ -23,14 +23,17 @@ Official protocol review confirmed two independent paths. Provider installation-
 
 - The signed-state browser callback now performs the authorization exchange and persistence, redirects to `AUTHORIZED` only after completion, and redirects to `INSTALL_FAILED` on processing failure.
 - The provider `create_auth` instruction remains an independent complete authorization path.
-- Authorization persistence now stages verified CorpID-derived authorization and tenant records as `provisioning`, then creates the default BusinessPack and activates the authorization in a second transaction.
-- Duplicate and concurrent callbacks share one operation. Successful exchange details are retained in memory for the authorization-code lifetime so an immediate first-transaction retry does not re-exchange the one-time code; a persisted `provisioning` record supports later completion without another exchange.
+- Added the additive `WecomAuthorizationAttempt` journal and migration. It stores the AuthCode encrypted before exchange, enforces one row per AuthCode hash, applies a ten-minute expiry, and clears AuthCode ciphertext after the permanent code is persisted or reauthorization becomes required.
+- Cross-process exchange ownership is claimed with a conditional database update. A live claim returns `WECOM_AUTHORIZATION_IN_PROGRESS`; an expired claim is treated as an unknown exchange result and is never reclaimed with the old one-time code.
+- The permanent code and verified CorpID response are encrypted/persisted in the attempt before tenant provisioning. Enterprise, authorization, administrator binding, default BusinessPack, activation, and final attempt cleanup then commit in one retryable database transaction.
+- Completed attempts retain only non-secret lifecycle evidence. Both AuthCode and attempt-level permanent-code ciphertext are cleared; the canonical active authorization retains the encrypted permanent code.
+- Unknown exchange outcomes are marked `reauthorization_required`. Recovery requires a new AuthCode from a new service-provider “安装测试” scan or a newly initiated signed-state website installation; `change_auth` and the old AuthCode are explicitly rejected as recovery sources.
 - Structured failure logs record correlation ID, route, instruction type, phase, and allowlisted error codes. They do not record callback XML, auth codes, CorpID, permanent codes, tokens, secrets, provider messages, or database messages.
-- No schema, migration, authentication, tenant lookup, sales logic, production server, or digital-shop code changed.
+- The schema change is limited to one additive attempt table and its indexes/foreign key. No existing column or constraint, authentication rule, tenant lookup, sales logic, production server, or digital-shop code changed.
 
 ## Experiments, Tests, and Performance Results
 
-- `npm run test:wecom-third-party`: PASS. Covers independent callback paths, state rejection, success-after-persistence, concurrent deduplication, duplicate callbacks, exchange failure, stage failure recovery, commit failure recovery, existing authorization reuse, cancellation, tenant isolation, and log redaction.
+- `npm run test:wecom-third-party` without `DATABASE_URL`: PASS for callback paths, state rejection, lifecycle state transitions, duplicate callbacks, exchange-result write retry, unknown-result reauthorization, provisioning retry, existing authorization reuse, tenant isolation, and log redaction. The PostgreSQL process suite is explicitly reported as not run locally.
 - `npm run test:wecom-callback-protocol`: PASS.
 - `npm run test:wecom-sidebar`: PASS.
 - `npx tsc --noEmit`: PASS after the isolated worktree generated its Prisma Client.
@@ -40,25 +43,25 @@ Official protocol review confirmed two independent paths. Provider installation-
 - `npm run build`: PASS; both instruction routes and the install callback are present in the production route set.
 - Database-backed customer-context and tenant-isolation tests were not available locally because the isolated worktree has no `DATABASE_URL` and local Docker is not running; GitHub CI supplies an isolated PostgreSQL service for those tests.
 - `npm run test:rc8-shared-host` passed the updated exact recovery scope and security patch contract after elevation; its later Windows fixture produced no further output for about ten minutes and was stopped. The complete Linux gate remains required in GitHub CI.
-- GitHub PR #46 first-head CI: PASS, 10/10 (`build`, `typecheck`, `lint`, `shared-host release chain`, `prisma validate`, `database tenant isolation`, `security scan`, `Fast Sales acceptance`, `Deep contract safety`, and `release-gate`). The final documentation-only head reruns the same required checks.
+- GitHub PR #46 pre-revision head `18eb9166c46454f1acd76a8fb2dc557ecacc0d3c`: CI PASS 10/10, but review found the process-local recovery blocker. Revised-head CI, including the new PostgreSQL independent-process suite: pending.
 
 ## Success or Failure Analysis
 
-The local fix closes the missing browser persistence step and preserves the provider instruction path instead of coupling the two. The staged status fails closed: OAuth still requires `active`, while a retry can finish a verified authorization after a later transaction fails. Recovery never searches Enterprise by display name and never returns an authorization success before the active state commits.
+The revised state machine removes process-local coordination from correctness. The database decides the single exchange owner. Once a permanent code is persisted, provisioning can be retried by another process. If the exchange result is unknown, the system fails closed and requests a genuinely new authorization rather than guessing that an expired claim did not consume the old code. OAuth still requires `active`; recovery never searches Enterprise by display name and never returns authorization success before the active transaction commits.
 
 ## Current Conclusion
 
-The minimum local repair, targeted acceptance, and first-head GitHub CI pass. This does not prove the next real provider installation succeeds until a later authorized release is deployed and exercised through the actual provider entry point. Production remains unchanged in this task.
+The revised local implementation and non-database checks pass. Independent-process PostgreSQL acceptance and the full release gate must pass on the revised PR head before merge or release. Production remains unchanged.
 
 ## Known Risks and Open Items
 
-- Known risks: an application process restart after provider exchange but before the first staging transaction commits loses the in-memory exchange result; the provider must retry while the one-time code remains valid. Once staging commits, recovery is durable through the existing authorization row.
-- Open items: complete repository gates, PR review, and CI; then use the established release process before real installation acceptance.
-- Assumptions requiring confirmation: the provider retries a non-2xx installation instruction within the documented authorization-code validity period.
+- Known risks: no database can atomically commit the external provider response. A process crash after the provider consumes AuthCode but before the response is persisted is classified as unknown and requires a new administrator authorization. It is never retried as if exchange had not happened.
+- Open items: pass revised-head CI and review; then follow the authorized merge, fixed-image, acceptance, deployment, and real installation-test flow.
+- Assumptions requiring confirmation: NONE. Recovery from an unknown exchange result explicitly requires a new provider-generated AuthCode.
 
 ## Rollback Conditions and Procedure
 
-Before release, rollback is reverting this PR. After a future authorized deployment, restore the last verified official image if callbacks, login, tenant identity, knowledge, sales core flow, or data integrity fail. Retain authorization data and backups; do not delete tenants or bindings as part of code rollback.
+Before release, rollback is reverting this PR and its additive migration. After migration deployment, application rollback restores the last verified official image and retains the additive attempt table; v1.1.2 ignores it, so existing authorization and tenant tables remain compatible. Do not drop the attempt table during operational rollback because it may contain recovery state. A transactional test-only DROP/ROLLBACK probe verifies that the additive table has no dependency from existing authorizations.
 
 ## Related Versions
 
@@ -89,11 +92,12 @@ Before release, rollback is reverting this PR. After a future authorized deploym
 
 - 继续以受验证的 SuiteID 和 CorpID 建立唯一授权关系，不按企业名称查找或复用租户。
 - `provisioning` 状态不能用于 OAuth 登录；只有完整事务完成后才切换为 `active`。
-- 没有修改 Prisma schema、migration、管理后台、知识检索、Sales 核心流、部署拓扑或生产数据。
+- Prisma 只新增独立授权尝试表；没有修改现有表、管理后台、知识检索、Sales 核心流、部署拓扑或生产数据。
 
 ## Evidence
 
-- `scripts/wecom-third-party-acceptance.js` — local recovery, duplicate, concurrency, state, tenant and redaction acceptance.
+- `scripts/wecom-third-party-acceptance.js` — local state-machine checks plus PostgreSQL independent-process concurrency, crash/restart, database failure, reauthorization and migration rollback probes.
+- `scripts/wecom-authorization-process-worker.js` — isolated Node process fixture used only by the acceptance suite.
 - `https://wdk-docs.github.io/wework-docs/server/basic/application-authorization/enterprise-authorized-application/` — website authorization redirect and state contract.
 - `https://wdk-docs.github.io/wework-docs/server/basic/application-authorization/callback-notification/authorized-notification-event/` — provider `create_auth` notification and the absence of that notification for website-initiated authorization.
 - `https://wdk-docs.github.io/wework-docs/provider-create-app/` — provider installation-test callback requirement.
