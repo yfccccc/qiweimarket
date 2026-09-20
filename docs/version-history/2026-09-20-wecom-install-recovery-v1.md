@@ -4,10 +4,10 @@
 
 - Version ID: `WECOM_INSTALL_RECOVERY_V1`
 - Date: `2026-09-20`
-- Status: `LOCAL_PASS_CI_PENDING`
+- Status: `READY_FOR_REVIEW`
 - Modules: WeCom provider instruction handling, browser install callback, authorization recovery, redacted diagnostics, acceptance coverage
 - Baseline commit/tag/release: MarketClaw v1.1.2 commit `e1664dd07e8386150667d95510413ad7937071a3`
-- Result commit/PR/release: `PENDING`
+- Result commit/PR/release: PR `#46`; result commit is the final PR head after this record update; no merge, release, or deployment
 
 ## Objective
 
@@ -40,7 +40,7 @@ Official protocol review confirmed two independent paths. Provider installation-
 - `npm run build`: PASS; both instruction routes and the install callback are present in the production route set.
 - Database-backed customer-context and tenant-isolation tests were not available locally because the isolated worktree has no `DATABASE_URL` and local Docker is not running; GitHub CI supplies an isolated PostgreSQL service for those tests.
 - `npm run test:rc8-shared-host` passed the updated exact recovery scope and security patch contract after elevation; its later Windows fixture produced no further output for about ten minutes and was stopped. The complete Linux gate remains required in GitHub CI.
-- GitHub PR and CI: pending.
+- GitHub PR #46 first-head CI: PASS, 10/10 (`build`, `typecheck`, `lint`, `shared-host release chain`, `prisma validate`, `database tenant isolation`, `security scan`, `Fast Sales acceptance`, `Deep contract safety`, and `release-gate`). The final documentation-only head reruns the same required checks.
 
 ## Success or Failure Analysis
 
@@ -48,7 +48,7 @@ The local fix closes the missing browser persistence step and preserves the prov
 
 ## Current Conclusion
 
-The minimum local repair and targeted acceptance pass. This does not prove the next real provider installation succeeds until GitHub CI passes and a later authorized release is deployed and exercised through the actual provider entry point. Production remains unchanged in this task.
+The minimum local repair, targeted acceptance, and first-head GitHub CI pass. This does not prove the next real provider installation succeeds until a later authorized release is deployed and exercised through the actual provider entry point. Production remains unchanged in this task.
 
 ## Known Risks and Open Items
 
