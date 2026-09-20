@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-20 | `WECOM_INSTALL_RECOVERY_V1` | LOCAL_PASS_CI_PENDING | WeCom install paths, staged authorization recovery, redacted diagnostics | [原始记录](./2026-09-20-wecom-install-recovery-v1.md) |
 | 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
 | 2026-09-15 | `ADMIN_CONSOLE_V112` | LOCAL_CHECKS_PASS_BROWSER_ACCEPTANCE_PENDING | Desktop admin routes, session-derived identity, scoped read-only summary, isolated static preview | [原始记录](./2026-09-15-admin-console-v112.md) |
 | 2026-09-15 | `ENTERPRISE_KNOWLEDGE_MVP_V1` | LOCAL_MVP_ACCEPTANCE_PASS | Admin TXT/Markdown upload, existing KnowledgeSource, tenant retrieval, reply citations | [原始记录](./2026-09-15-enterprise-knowledge-mvp-v1.md) |

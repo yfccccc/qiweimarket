@@ -333,6 +333,7 @@ const WECOM_THIRD_PARTY_AUTH_FILES = [
   "deployment/shared-host/.env.example",
   "docs/operations/WECOM_THIRD_PARTY_FIRST_AUTH_NGINX_PLAN.md",
   "docs/version-history/2026-09-14-wecom-third-party-first-auth-v1.md",
+  "docs/version-history/2026-09-20-wecom-install-recovery-v1.md",
   "docs/version-history/INDEX.md",
   "lib/wecom/authorization-service.ts",
   "lib/wecom/browser-state.ts",
@@ -410,9 +411,21 @@ const ADMIN_CONSOLE_V112_FILES = [
   "scripts/rc8-shared-host-gate.js"
 ];
 const ADMIN_CONSOLE_V112_PROTECTED_FILES = ADMIN_CONSOLE_V112_FILES.filter(file => /^(?:app|components|lib)\//.test(file));
+const WECOM_INSTALL_RECOVERY_FILES = [
+  "app/api/wecom/command/route.ts",
+  "app/api/wecom/events/route.ts",
+  "app/api/wecom/install/callback/route.ts",
+  "docs/version-history/2026-09-20-wecom-install-recovery-v1.md",
+  "docs/version-history/INDEX.md",
+  "lib/wecom/authorization-service.ts",
+  "scripts/rc8-shared-host-gate.js",
+  "scripts/wecom-third-party-acceptance.js"
+];
+assert.equal(WECOM_INSTALL_RECOVERY_FILES.length, 8, "WeCom install recovery must contain exactly eight files");
+assert.equal(new Set(WECOM_INSTALL_RECOVERY_FILES).size, 8, "WeCom install recovery allowlist must not contain duplicates");
 const V111_RELEASE_BASELINE = "1525c6bdef47e73af5b64138e551ade33a8ebc42";
 const v112Changes = [...new Set([...splitGitNames(run("git", ["diff", "--name-only", V111_RELEASE_BASELINE])), ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))])].sort();
-assert.deepEqual(v112Changes, [...ADMIN_CONSOLE_V112_FILES].sort(), "v1.1.2 must contain only the exact approved admin UI increment");
+assert.deepEqual(v112Changes, [...new Set([...ADMIN_CONSOLE_V112_FILES, ...WECOM_INSTALL_RECOVERY_FILES])].sort(), "post-v1.1.1 scope must contain only the approved admin UI and exact WeCom install recovery increments");
 assert.equal(new Set(ADMIN_CONSOLE_V112_FILES).size, ADMIN_CONSOLE_V112_FILES.length);
 const TOPOLOGY_BASELINE = "c773cf7428fccd246103bb00cce76d776b251de7";
 const SECURITY_PATCH_FILES = [
@@ -448,8 +461,8 @@ assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candida
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
 assert.equal(CI_GATE_GOVERNANCE_FILES.length, 3, "CI governance increment must contain exactly three files");
-assert.equal(WECOM_THIRD_PARTY_AUTH_FILES.length, 35, "audited WeCom authorization increment must contain exactly 35 files");
-assert.equal(new Set(WECOM_THIRD_PARTY_AUTH_FILES).size, 35, "audited WeCom authorization increment must not contain duplicates");
+assert.equal(WECOM_THIRD_PARTY_AUTH_FILES.length, 36, "audited WeCom authorization increment must contain exactly 36 files");
+assert.equal(new Set(WECOM_THIRD_PARTY_AUTH_FILES).size, 36, "audited WeCom authorization increment must not contain duplicates");
 assert.equal(WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES.length, 23, "audited WeCom protected-scope increment must contain exactly 23 files");
 assert.equal(KNOWLEDGE_V1_FILES.length, 19, "audited knowledge V1 increment must contain exactly 19 files");
 assert.equal(new Set(KNOWLEDGE_V1_FILES).size, 19, "audited knowledge V1 increment must not contain duplicates");
