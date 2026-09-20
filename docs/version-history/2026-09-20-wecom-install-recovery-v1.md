@@ -4,7 +4,7 @@
 
 - Version ID: `WECOM_INSTALL_RECOVERY_V1`
 - Date: `2026-09-20`
-- Status: `REVISION_LOCAL_PASS_CI_PENDING`
+- Status: `READY_FOR_REVIEW`
 - Modules: WeCom provider instruction handling, browser install callback, authorization recovery, redacted diagnostics, acceptance coverage
 - Baseline commit/tag/release: MarketClaw v1.1.2 commit `e1664dd07e8386150667d95510413ad7937071a3`
 - Result commit/PR/release: PR `#46`; result commit is the final PR head after this record update; no merge, release, or deployment
@@ -43,7 +43,7 @@ Official protocol review confirmed two independent paths. Provider installation-
 - `npm run build`: PASS; both instruction routes and the install callback are present in the production route set.
 - Database-backed customer-context and tenant-isolation tests were not available locally because the isolated worktree has no `DATABASE_URL` and local Docker is not running; GitHub CI supplies an isolated PostgreSQL service for those tests.
 - `npm run test:rc8-shared-host` passed the updated exact recovery scope and security patch contract after elevation; its later Windows fixture produced no further output for about ten minutes and was stopped. The complete Linux gate remains required in GitHub CI.
-- GitHub PR #46 pre-revision head `18eb9166c46454f1acd76a8fb2dc557ecacc0d3c`: CI PASS 10/10, but review found the process-local recovery blocker. Revised-head CI, including the new PostgreSQL independent-process suite: pending.
+- GitHub PR #46 pre-revision head `18eb9166c46454f1acd76a8fb2dc557ecacc0d3c`: CI PASS 10/10, but review found the process-local recovery blocker. Revised implementation head `044cfccd9e8e8dd130c7886a4f9ee26d5709a1fe`: CI PASS 10/10, including both PostgreSQL runs of the independent-process suite and the complete release gate. The final documentation-only head reruns the same required checks.
 
 ## Success or Failure Analysis
 
@@ -51,12 +51,12 @@ The revised state machine removes process-local coordination from correctness. T
 
 ## Current Conclusion
 
-The revised local implementation and non-database checks pass. Independent-process PostgreSQL acceptance and the full release gate must pass on the revised PR head before merge or release. Production remains unchanged.
+The revised implementation, independent-process PostgreSQL acceptance, and complete release gate pass. PR review found no remaining blocking issue. Merge and release remain paused; production is unchanged.
 
 ## Known Risks and Open Items
 
 - Known risks: no database can atomically commit the external provider response. A process crash after the provider consumes AuthCode but before the response is persisted is classified as unknown and requires a new administrator authorization. It is never retried as if exchange had not happened.
-- Open items: pass revised-head CI and review; then follow the authorized merge, fixed-image, acceptance, deployment, and real installation-test flow.
+- Open items: resume the release only after explicit owner instruction, then follow merge, fixed-image, acceptance, deployment, and real installation-test flow.
 - Assumptions requiring confirmation: NONE. Recovery from an unknown exchange result explicitly requires a new provider-generated AuthCode.
 
 ## Rollback Conditions and Procedure
