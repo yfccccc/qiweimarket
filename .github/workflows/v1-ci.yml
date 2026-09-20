@@ -197,6 +197,10 @@ jobs:
         run: npm run test:rc-multi-tenant-isolation
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify WeCom authorization recovery across processes
+        run: npm run test:wecom-third-party
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify content supply intake security and lifecycle
         run: npm run test:content-supply
         env:

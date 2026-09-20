@@ -79,6 +79,30 @@ model WecomSuiteCredential {
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @default(now()) @updatedAt
   authorizations        WecomAuthorization[]
+  authorizationAttempts WecomAuthorizationAttempt[]
+}
+
+model WecomAuthorizationAttempt {
+  authCodeHash               String               @id
+  suiteId                    String
+  authCodeCiphertext         String?
+  permanentCodeCiphertext    String?
+  corpId                     String?
+  corpName                   String?
+  agentId                    String?
+  authUserId                 String?
+  status                     String
+  claimToken                 String?
+  claimExpiresAt             DateTime?
+  expiresAt                  DateTime
+  lastErrorCode              String?
+  completedAt                DateTime?
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @default(now()) @updatedAt
+  suiteCredential            WecomSuiteCredential @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
+
+  @@index([status, claimExpiresAt])
+  @@index([suiteId, corpId])
 }
 
 model WecomAuthorization {
