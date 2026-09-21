@@ -41,7 +41,6 @@ export async function GET() {
   ]);
   const runtime = v1RuntimeDiagnostic();
   const placeholder = /TEST_ONLY|Bootstrap|Acceptance|example\.invalid/i;
-  const visibleMembers = members.filter(member => !placeholder.test(`${member.name} ${member.email}`));
   return NextResponse.json({
     enterprise: { name: identity.enterpriseName },
     businessPack,
@@ -50,7 +49,7 @@ export async function GET() {
     phrases: phrases.filter(item => !placeholder.test(`${item.title} ${item.content}`)),
     stages: stages.filter(item => !placeholder.test(`${item.label} ${item.value}`)),
     actions: actions.filter(item => !placeholder.test(`${item.label} ${item.value}`)),
-    members: visibleMembers,
+    members,
     knowledgeMvpEnabled: knowledgeMvpEnabled(),
     aiStatus: {
       healthy: runtime.ready,

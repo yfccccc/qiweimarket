@@ -5,6 +5,54 @@ const { PrismaClient } = require("@prisma/client");
 const { chromium } = require("playwright");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
+if (process.argv.includes("--member-visibility")) {
+  // Exercise the real GET handler without a database or production fixtures.
+  (async () => {
+    class AuthenticationRequiredError extends Error {}
+    class AuthorizationRequiredError extends Error {}
+    let denied = null;
+    let queries = 0;
+    const own = [
+      { id: "a", enterpriseId: "tenant-a", name: "Acceptance owner", email: "admin@acceptance.invalid", role: "admin", enabled: true },
+      { id: "b", enterpriseId: "tenant-a", name: "Bootstrap sales", email: "sales@example.invalid", role: "sales", enabled: true },
+      { id: "c", enterpriseId: "tenant-a", name: "TEST_ONLY disabled", email: "disabled@normal.test", role: "sales", enabled: false }
+    ];
+    const foreign = { id: "foreign", enterpriseId: "tenant-b", name: "Other", email: "other@normal.test", role: "admin", enabled: true };
+    const empty = { findMany: async ({ where }) => { queries++; assert.equal(where.enterpriseId, "tenant-a"); return []; } };
+    const route = loadTypescriptModule(path.join(__dirname, "../app/api/admin/route.ts"), {
+      "@/lib/auth-mode": { AuthenticationRequiredError, AuthorizationRequiredError, requireAdminIdentity: async () => {
+        if (denied) throw denied;
+        return { enterpriseId: "tenant-a", enterpriseName: "Enterprise A" };
+      } },
+      "@/lib/prisma": { prisma: {
+        arsenalItem: empty, replyPhrase: empty, stageOption: empty, actionOption: empty,
+        user: { findMany: async ({ where, select }) => {
+          queries++; assert.deepEqual(where, { enterpriseId: "tenant-a" });
+          assert.deepEqual(Object.keys(select).sort(), ["email", "enabled", "id", "name", "role"]);
+          return [...own, foreign].filter(member => member.enterpriseId === where.enterpriseId)
+            .map(member => Object.fromEntries(Object.keys(select).map(key => [key, member[key]])));
+        } },
+        businessPack: { findFirst: async ({ where }) => { assert.equal(where.enterpriseId, "tenant-a"); return null; } }
+      } },
+      "@/lib/ai/v1-runtime-diagnostic": { v1RuntimeDiagnostic: () => ({ ready: true }) },
+      "@/lib/knowledge/knowledge-mvp": { knowledgeMvpEnabled: () => false },
+      "@/lib/admin/member-management": {},
+      "@/lib/auth/production-credentials": {}
+    });
+    const response = await route.GET();
+    assert.equal(response.status, 200);
+    const data = await response.json();
+    assert.deepEqual(data.members.map(member => member.id), ["a", "b", "c"]);
+    assert.equal(data.members.some(member => member.id === foreign.id), false);
+    for (const [error, expected] of [[new AuthenticationRequiredError(), 401], [new AuthorizationRequiredError(), 403]]) {
+      denied = error;
+      const before = queries;
+      assert.equal((await route.GET()).status, expected);
+      assert.equal(queries, before, "Denied callers must not query tenant members");
+    }
+    console.log("MEMBER_VISIBILITY_PASS: names/emails preserved; disabled members manageable; tenant query and authorization enforced");
+  })().catch(error => { console.error(error); process.exitCode = 1; });
+} else {
 assert.notEqual(process.env.NODE_ENV, "production", "Acceptance fixtures are forbidden in production");
 const databaseUrl = new URL(process.env.DATABASE_URL || "");
 assert.equal(databaseUrl.hostname, "127.0.0.1");
@@ -236,3 +284,4 @@ async function main() {
 }
 
 main().catch(error => { console.error(error); process.exit(1); });
+}
