@@ -197,3 +197,12 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 以代码治理提交 `64824260796bb6ffa9ed4b90e33cb3205be24e3c` 构建 Node 22.23.2 本地候选镜像；Compose 候选 healthy，`/api/health=200`、未认证 build-info `401`、管理员登录 `200`，认证后的 release tag `v1.0.0-rc11` 与 commit 完全匹配。该 tag 仅用于复现现有 workflow，不是正式 v1.1.4 制品。
 - 测试结束后已删除本轮一次性数据库、合成角色、临时网络、卷、凭据文件、测试脚本和本地候选 tag；未删除任何生产、历史或回滚资产。
 - GitHub 10 项 check 仍因账号付款/spending limit 在执行任何 step 前结束，继续记为 `CI_BLOCKED_NOT_RUN`。本地 Windows/Node 24 主机与 GitHub Ubuntu/Node 22.18 runner 的差异，以及 GitHub required-check 状态本身，无法由本地结果覆盖。
+
+### PR #49 本地验证发布例外
+
+- 负责人于 2026-09-21 明确同意以已完成的本地验证作为 PR #49 后续发布依据。该例外只适用于已完成补充审查的代码 HEAD `73fc67da10c4ef9d612819d653eb352d043d2816`；后续只允许增加本段发布记录，不得改变该 HEAD 的产品、权限、migration、测试或门禁内容。
+- 证据对应关系：`64824260796bb6ffa9ed4b90e33cb3205be24e3c` 引入 v1.1.4 精确范围及必要安全合同，并通过完整 shared-host/release-gate 本地等效链；`73fc67da10c4ef9d612819d653eb352d043d2816` 只追加最终证据记录，并通过 23 路径复核、安全合同和 Gitleaks 补充审查。
+- 接受范围：23 个精确路径及额外应用文件、未批准 migration、错误基线负向检查；GitHub 10 项检查的本地映射；发布、迁移、候选验收和回滚方案。该决定不把 GitHub check 写成成功，也不删除或修改 workflow、required checks 或分支保护。
+- 环境差异：主要命令在 Windows、Node `24.14.1` 执行；Docker 候选使用锁定的 Linux Node `22.23.2`，GitHub workflow 预期 Ubuntu、Node `22.18.0`。本地 Gitleaks 扫描最终 Git archive 的 4.43 MB tracked source，不包含 Git 历史；GitHub runner 权限、checkout 行为和 required-check 状态不能由本地复现。
+- GitHub 状态继续固定为 `CI_BLOCKED_NOT_RUN`：10 项 job 均因账号付款/spending limit 在执行任何 step 前结束。负责人接受的是上述明确边界内的本地证据，不是对 GitHub 成功状态的替代声明。
+- 合并纪律：合并前必须确认 PR 产品树与 `73fc67d...` 相同、仅本发布记录变化，且无新增评论或审查阻塞；使用仓库允许的普通 merge commit，不使用管理员绕过。合并后从实际 merge commit 构建一次 `v1.1.4-rc1` 固定候选，正式生产 migration、切流和首位平台管理员初始化仍需单独审批。
