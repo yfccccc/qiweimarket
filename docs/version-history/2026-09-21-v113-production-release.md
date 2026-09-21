@@ -154,3 +154,36 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - **代码门禁阻塞**：RC8 shared-host gate 的历史文件集合不能表示 PR #49 这一合法新版本范围。它不是 PR #49 业务失败，但在规则修订前完整 release-gate 不能 PASS。
 - **GitHub 执行阻塞**：10 项 check 仍未执行任何 step。不能把本地等效结果写成 CI PASS，也不能在本轮合并、迁移或部署。
 - **所需单一动作**：负责人先决定是否授权一次最小、版本化、精确文件集合的 release-scope gate 更新。获批后再修订同一 PR、重跑本地门禁，并等待 GitHub 执行或由负责人另行决定 CI 例外。
+
+### PR #49 v1.1.4 精确发布范围
+
+- 负责人已授权仅为 PR #49 增加版本化精确范围。固定比较基线为 main `10a5e215ff5184e83d1ebf447027e9fb433ab392`；历史 v1.1.1→v1.1.3 规则继续以正式 tag `e6d6224b8be3485da8eb47352e1f7bee44916411` 独立校验，不被新版本覆盖。
+- 相对 main 的 21 个既有 PR 文件，加上本次两个必要发布治理文件，共 23 个精确路径。门禁不使用通配符、目录放行、自动收集 diff、跳过或无条件成功。
+
+| 精确文件 | 用途 |
+| --- | --- |
+| `app/admin/admin.css` | 成员角色和状态控件的现有后台样式 |
+| `app/admin/members/page.tsx` | 企业管理员管理本企业成员角色与启停 |
+| `app/api/admin/route.ts` | session 派生企业身份下的成员管理 API |
+| `app/api/auth/login/route.ts` | 区分平台、企业管理员与员工登录主体 |
+| `app/api/platform/enterprises/route.ts` | 平台管理员创建企业及首位企业管理员 |
+| `app/login/page.tsx` | 按服务端返回角色进入三个明确入口 |
+| `app/platform/layout.tsx` | 平台入口的独立布局和鉴权边界 |
+| `app/platform/page.tsx` | 企业元信息列表和安全开通表单 |
+| `docs/version-history/2026-09-21-v113-production-release.md` | 同一主记录中的审查、发布与回滚事实 |
+| `docs/version-history/INDEX.md` | 更新现有版本主索引状态 |
+| `lib/admin/member-management.ts` | 最后一名有效企业管理员并发保护 |
+| `lib/auth-mode.ts` | 三类服务端认证主体合同 |
+| `lib/auth/session.ts` | 签名 session subject 及逐请求身份重载 |
+| `lib/platform/enterprise-provisioning.ts` | 企业、首位管理员和网站开通原子事务 |
+| `package.json` | 两条固定命令：平台管理员初始化与闭环验收 |
+| `prisma/migrations/20260921143000_platform_enterprise_admin_loop/migration.sql` | 两张增量表、唯一约束、索引与外键 |
+| `prisma/schema.prisma` | `PlatformAdmin` 和网站开通记录模型 |
+| `scripts/auth-mode-acceptance.js` | 三类入口、subject 和认证边界验收 |
+| `scripts/enterprise-platform-loop-acceptance.js` | 双企业浏览器闭环、旧会话和越权验收 |
+| `scripts/init-platform-admin.js` | 显式首位平台管理员初始化及邮箱并发锁 |
+| `scripts/pilot-multi-user-acceptance.js` | 既有多用户测试适配服务端身份合同 |
+| `scripts/rc8-shared-host-gate.js` | v1.1.4 基线、精确路径和正负范围门禁 |
+| `scripts/security-patch-contract.test.js` | 精确允许两条新增 npm script，继续锁定依赖与 lockfile |
+
+门禁正向用例要求上述 23 个路径与实际 diff 完全相等；负向用例分别加入额外应用文件、未批准 migration，并替换为错误发布基线，三者必须失败。`security-patch-contract` 继续逐项比较完整 `package.json`、`package-lock.json`、Next/Sharp/企微 SDK 固定版本、registry 来源与 integrity，并新增两条脚本命令篡改负向用例。
