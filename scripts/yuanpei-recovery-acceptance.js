@@ -63,6 +63,19 @@ async function main() {
     const identity = await auth.requireApplicationIdentity(); assert.equal(identity.enterpriseId, "TENANT_001"); assert.equal(identity.role, target.role);
   }
   cookie = legacy; await assert.rejects(auth.requireApplicationIdentity(), /Authentication is required/);
+  let stateReads = 0;
+  const state = loadTypescriptModule(path.join(__dirname, "../app/api/state/route.ts"), {
+    "@/lib/auth-mode": auth,
+    "@/lib/battle-store": {
+      BusinessPackUnavailableError: class extends Error {},
+      getBattleState: async enterpriseId => { stateReads++; return { enterpriseId }; }
+    }
+  });
+  assert.equal((await state.GET(new Request("http://localhost/api/state"))).status, 401);
+  assert.equal(stateReads, 0, "Revoked session must not read business data");
+  cookie = await session.createMarketClawSession(TARGETS[0].email, "enterprise", Date.now(), 1);
+  assert.equal((await state.GET(new Request("http://localhost/api/state"))).status, 200);
+  assert.equal(stateReads, 1);
   console.log("RECOVERY_TARGETED_PASS: exact identities; all-or-nothing; repeated claim rejected; old password/session rejected; new credentials valid; identity unchanged");
   delete process.env.MARKETCLAW_SESSION_SECRET;
 }

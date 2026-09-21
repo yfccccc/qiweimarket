@@ -478,6 +478,7 @@ const platformEnterpriseV114Changes = [...new Set([
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort();
 const RECOVERY_RC3_FILES = [...PLATFORM_ENTERPRISE_V114_FILES,
+  "app/api/state/route.ts",
   "Dockerfile",
   "prisma/migrations/20260921170000_user_auth_version/migration.sql",
   "scripts/recover-yuanpei-accounts.js",
@@ -488,7 +489,7 @@ function assertRecoveryRc3Scope(actual, baseline = PLATFORM_ENTERPRISE_V114_BASE
   assert.equal(baseline, PLATFORM_ENTERPRISE_V114_BASELINE, "recovery rc3 requires fixed reviewed main baseline");
   assert.deepEqual(actual, RECOVERY_RC3_FILES, "recovery rc3 requires only the exact owner-approved files");
 }
-assert.equal(new Set(RECOVERY_RC3_FILES).size, 28);
+assert.equal(new Set(RECOVERY_RC3_FILES).size, 29);
 const hasRecoveryMigration = platformEnterpriseV114Changes.includes("prisma/migrations/20260921170000_user_auth_version/migration.sql");
 if (hasRecoveryMigration) assertRecoveryRc3Scope(platformEnterpriseV114Changes);
 else assertPlatformEnterpriseV114Scope(platformEnterpriseV114Changes);
