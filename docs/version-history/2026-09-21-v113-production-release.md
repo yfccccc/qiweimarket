@@ -235,3 +235,25 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 10. **发布后记录**：记录实际生产 image digest、运行 commit/version、备份、migration、验收和回滚状态；在真实平台管理员及企业管理员验收前，不标记企业独立使用闭环完成。
 
 当前状态：`PRODUCTION_DEPLOYMENT_APPROVAL=PENDING`。最终部署审批已通过仅文档 PR #50 提交；PR HEAD 只修改本记录和版本索引。该 PR 的 10 项 GitHub job 仍因付款/spending limit 在 0 steps 时结束，状态为 `CI_BLOCKED_NOT_RUN`；本地 scope guard、负向范围回归和 security patch contract 均通过。本记录及其合并不授权生产 migration、平台管理员初始化或切流。
+
+### v1.1.4-rc1 已授权执行窗口：候选就绪、首位平台管理员初始化
+
+- 本节覆盖上面的历史待授权状态。负责人随后明确批准固定离线制品发布、备份、增量 migration、指定账号初始化及候选业务验收通过后的切流。PR #50 按指定 HEAD `80d731bcdb41952fc6decebdcab2cabf41a16202` 普通合并至 `2637d49af2daf966f82ff826566a77ebe728f7c1`；相对应用提交只有原发布记录及版本索引，无应用差异。GitHub 仍为 `CI_BLOCKED_NOT_RUN`，沿用已批准本地验证例外。
+- 制品身份口径更正：`sha256:054e041836fb46b0b8e83b3c22725dfdf6ac2a9fd5e3687f285a1730cd9c5999` 在本次执行中只用作 **Docker Image ID**，不是已经证明的 GHCR registry digest。固定离线包 SHA-256 `f05d6d80031e8339821df1fec1099610e96227888c16e185005d3dd38e28ebbf` 在本机与生产端一致；生产导入 Image ID、OCI version `v1.1.4-rc1`、revision `92d8f9308aebbea4077c3e30124cb69840d1265c` 均匹配，未重新构建。
+- 新备份 `/opt/marketclaw/backups/v114-predeploy-20260921T061703Z` 已完成数据库 dump、存储与必要配置归档、隔离数据库恢复及源/恢复表数、migration、企业、用户、知识计数匹配。备份已通过 SSH 复制到本机 `secure-backups/v114-predeploy-20260921T061703Z`；11 文件、138314 bytes，逐文件校验通过，SHA256SUMS 自身哈希为 `746615286664b74f7635301af76caca367a837cf67e34328414e33029e0ef549`。临时恢复库已删除，备份保留。
+- 唯一增量 `20260921143000_platform_enterprise_admin_loop` 已应用，数据库 14/14、失败 0。候选 `marketclaw-v114-candidate-app-1` / `marketclaw-v114-candidate-caddy-1` 在回环端口 `3225` healthy，复用已核实 MarketClaw 数据库网络和存储卷。生产业务数据未写入验收 fixture。
+- 首位平台管理员已按负责人明确指定的身份创建，姓名与邮箱匹配；平台管理员数为 1，不提升企业管理员、不创建企微授权。密码随机生成，明文仅经 SSH stdin/进程内存传递，本机交付副本使用 Windows 用户 DPAPI 加密，不写入 Git、聊天或日志。登录密码和 session 均未出现在验收输出中。
+- 真实平台账号 HTTP 验收通过：`POST /api/auth/login=200`、角色 `platform_admin`、`GET /platform=200`、`GET /api/platform/enterprises=200`，返回指定身份；平台账号访问真实企业管理 API `/api/admin=401`、企业知识 API `/api/admin/knowledge=403`。认证后的 `/api/build-info` 确认为应用提交 `92d8f9308aebbea4077c3e30124cb69840d1265c`、版本 `v1.1.4-rc1`。这不是负责人真实浏览器操作验收。
+- 当前公网仍是 v1.1.3、上游 `127.0.0.1:3224`，切流次数为 0。v1.1.3 健康，14 个 migration 为增量兼容状态。**企业管理员与员工真实登录、生产知识上传/检索和 Sales 操作仍为 PENDING**；未获得这两类账号凭据或负责人验收结果，不能用 health 200、平台登录或本地隔离测试替代切流前业务门禁。
+- 已开本机回环 SSH 候选入口 `http://localhost:33225/login`，供负责人验收；临时隧道保留至本次候选验收结束，届时停止该隧道，不涉及历史资产清理。平台入口 `/platform`、企业管理员 `/admin`、员工 `/`；公网 `/login` 当前仍指向 v1.1.3，不能用来验收新平台。
+
+#### 已定位的执行偏差与处理
+
+- 前序窗口备份校验第一次缺少 `docker exec -i`，修正后完整备份/隔离恢复通过；PowerShell 远端命令插值失败后改为 stdin 脚本通道，未在失败时迁移或切流。
+- migration 前 Docker `--env-file` 与 Compose 的引号解析差异造成 PATH/URL 无效。曾错误推断镜像无 shell，随后确认 `/bin/sh` 存在，根因是 PATH 引号及 env 解析。最终使用已验证的 Compose 解析与镜像内 Node/Prisma CLI，14/14 成功。候选使用权限 `0600` 的独立 env 副本，仅恢复镜像默认 PATH，原生产 env 未修改。Compose run 消费 stdin 后续脚本的问题通过独立候选启动步骤处理。
+- 固定镜像漏带初始化源码；不重建或改动应用镜像。从授权提交原样导出 `scripts/init-platform-admin.js`、`scripts/typescript-module-loader.js`、`lib/auth/production-credentials.ts` 三文件，工具 tar SHA-256 `870ad53849c7de93a736b5456adf17b53727814e09bdd38d29e61ca6ee101c58`，SSH 校验后以只读挂载运行原初始化流程。未改写其业务逻辑或绕过首次账号锁/邮箱冲突检查。
+- 初始化 stdin 的本机默认编码损坏中文显示姓名，首次身份校验拒绝通过；随后在精确邮箱、唯一新账号、旧乱码值与 enabled 前置条件下，仅修正该账号显示姓名，再次真实登录确认准确匹配。密码及权限未改变。
+- 原验收脚本误用不存在的 `/api/admin/summary`、`/api/admin/members`，以及把所有拒绝状态预设为 401；已按源码核实真实 `/api/admin` 和 `/api/admin/knowledge` 的精确 401/403 合同验证。前序无 session 的通用 401 不能证明不存在路径的业务功能。
+- `DEVIATION_VALUE=非零`：以上运维工具/编码/验收路径偏差均已明确记录；产品功能范围未扩大。当前阻塞是候选真实企业账号业务验收缺失，而不是新的生产部署授权缺失。企业微信扫码继续暂停，数字云店未修改。
+
+本次实际重读：本发布记录、`WECOM_INSTALL_RECOVERY_V1`、`V112_RELEASE_PREPARATION`，并追溯 `TOPOLOGY_RECOVERY_CHAIN_V1`；分别用于固定授权与制品、保持企微身份边界、保持知识/Sales 范围和防止跳过候选/回滚门禁。
