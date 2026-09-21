@@ -151,9 +151,9 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 
 ### 当前发布阻塞与负责人决策点
 
-- **代码门禁阻塞**：RC8 shared-host gate 的历史文件集合不能表示 PR #49 这一合法新版本范围。它不是 PR #49 业务失败，但在规则修订前完整 release-gate 不能 PASS。
+- **代码门禁已解除**：负责人授权的 v1.1.4 独立精确范围已在本地通过 shared-host 和完整 release-gate 等效验证；历史规则、依赖锁、租户、迁移、凭据和固定身份检查保持启用。
 - **GitHub 执行阻塞**：10 项 check 仍未执行任何 step。不能把本地等效结果写成 CI PASS，也不能在本轮合并、迁移或部署。
-- **所需单一动作**：负责人先决定是否授权一次最小、版本化、精确文件集合的 release-scope gate 更新。获批后再修订同一 PR、重跑本地门禁，并等待 GitHub 执行或由负责人另行决定 CI 例外。
+- **所需单一动作**：负责人审查最终新 HEAD，并单独决定是否接受有明确环境差异的 `PASS_LOCAL` 作为后续发布决策依据；如不接受，则等待 GitHub Actions 恢复执行后重跑 10 项检查。
 
 ### PR #49 v1.1.4 精确发布范围
 
@@ -187,3 +187,13 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 | `scripts/security-patch-contract.test.js` | 精确允许两条新增 npm script，继续锁定依赖与 lockfile |
 
 门禁正向用例要求上述 23 个路径与实际 diff 完全相等；负向用例分别加入额外应用文件、未批准 migration，并替换为错误发布基线，三者必须失败。`security-patch-contract` 继续逐项比较完整 `package.json`、`package-lock.json`、Next/Sharp/企微 SDK 固定版本、registry 来源与 integrity，并新增两条脚本命令篡改负向用例。
+
+### v1.1.4 范围门禁本地结果
+
+- `rc8SharedHostGate=PASS`：23 文件精确范围、额外应用文件、未批准 migration、错误基线、14 个动态 migration、共享数据库复用、无第二可写数据库、制品身份、拓扑、备份和回滚 dry-run 全部通过。
+- `securityPatchContract=PASS`：Next `16.3.3`、Sharp `0.35.4`、WeCom SDK `2.4.4`、官方 registry、integrity、完整 lockfile 与 13 个负向变体通过；只增加两条精确 npm script。
+- shared-host job 其余步骤通过：Prisma singleton/连接预算、scope-guard regression、RC9 企微协议安全、RC11 API tenant contract。
+- release-gate 等效链在一次性隔离 PostgreSQL 中从零应用 14/14 migrations，并通过 commercial readiness、database tenant attack、双租户、企微授权恢复、pilot multi-user、认证、客户上下文、fixture 隔离、provider fault、runtime leak、TypeScript、正式 build 和 audit（0 vulnerabilities）。
+- 以代码治理提交 `64824260796bb6ffa9ed4b90e33cb3205be24e3c` 构建 Node 22.23.2 本地候选镜像；Compose 候选 healthy，`/api/health=200`、未认证 build-info `401`、管理员登录 `200`，认证后的 release tag `v1.0.0-rc11` 与 commit 完全匹配。该 tag 仅用于复现现有 workflow，不是正式 v1.1.4 制品。
+- 测试结束后已删除本轮一次性数据库、合成角色、临时网络、卷、凭据文件、测试脚本和本地候选 tag；未删除任何生产、历史或回滚资产。
+- GitHub 10 项 check 仍因账号付款/spending limit 在执行任何 step 前结束，继续记为 `CI_BLOCKED_NOT_RUN`。本地 Windows/Node 24 主机与 GitHub Ubuntu/Node 22.18 runner 的差异，以及 GitHub required-check 状态本身，无法由本地结果覆盖。
