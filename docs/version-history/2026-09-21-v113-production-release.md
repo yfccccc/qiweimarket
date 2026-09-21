@@ -101,4 +101,4 @@
 - 网站开通的两家测试企业均有 `EnterpriseWebsiteProvisioning`，`WecomAuthorization` 为 0；测试结束后 fixture 清零，未使用生产数据。
 - 回归通过：`V1_AUTH_BOUNDARY_PASS`、`PILOT_MULTI_USER_PASS`、知识上传/检索/引用/租户隔离、客户上下文、RC11 API tenant contract，以及企微授权跨进程、崩溃恢复、migration rollback compatibility、日志脱敏和租户隔离套件。
 - `test:local-loop` 在当前 main 基线已因页面文案断言“下一步怎么做”与现有组件不一致而失败；该脚本不在当前 CI 工作流，本轮未修改相关销售 UI 或为其扩大范围。
-- GitHub PR 和 CI 状态在本节对应提交推送后补记；CI 未实际运行通过前不得记为 PASS。
+- GitHub PR #49 已以非 Draft 状态提交审查。GitHub Actions 的 10 个检查均在执行任何 step 前结束，注解明确为账号近期付款失败或 spending limit 限制；这是平台级执行阻塞，不能记为 CI PASS，也没有仓库测试失败证据。恢复 Actions 执行额度后需重跑同一 HEAD 的完整 CI。
