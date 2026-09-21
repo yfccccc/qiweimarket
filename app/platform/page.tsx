@@ -33,8 +33,9 @@ export default function PlatformPage() {
   async function createEnterprise(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    const formElement = event.currentTarget;
     setBusy(true); setError(""); setMessage("");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     const response = await fetch("/api/platform/enterprises", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -48,7 +49,7 @@ export default function PlatformPage() {
     const result = await response?.json().catch(() => ({}));
     if (!response?.ok) setError(result?.error || "企业开通失败，请重试。");
     else {
-      event.currentTarget.reset();
+      formElement.reset();
       setMessage("企业和首位企业管理员已安全开通。企微授权仍需单独完成。");
       await reload();
     }

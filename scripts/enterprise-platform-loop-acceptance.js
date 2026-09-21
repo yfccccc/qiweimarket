@@ -83,7 +83,16 @@ async function main() {
         administratorPassword: enterprisePassword
       })
     });
-    const createdA = await create("A");
+    await platformPage.getByLabel("企业名称").fill(`隔离验收企业A-${suffix}`);
+    await platformPage.getByLabel("首位管理员姓名").fill("A企业管理员");
+    await platformPage.getByLabel("首位管理员邮箱").fill(`admin-a-${suffix}@acceptance.test`);
+    await platformPage.getByLabel("初始化密码").fill(enterprisePassword);
+    const platformCreateResponse = platformPage.waitForResponse(response => response.url().endsWith("/api/platform/enterprises") && response.request().method() === "POST");
+    await platformPage.getByRole("button", { name: "创建企业并开通管理员" }).click();
+    const createdAResponse = await platformCreateResponse;
+    const createdA = { status: createdAResponse.status(), body: await createdAResponse.json() };
+    await platformPage.getByText("企业和首位企业管理员已安全开通。企微授权仍需单独完成。").waitFor();
+    assert.equal(await platformPage.getByLabel("企业名称").inputValue(), "", "successful UI provisioning must reset the form");
     const createdB = await create("B");
     assert.equal(createdA.status, 201);
     assert.equal(createdB.status, 201);

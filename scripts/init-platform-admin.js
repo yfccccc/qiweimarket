@@ -17,6 +17,7 @@ async function main() {
   const passwordHash = await credentials.hashUserPassword(password);
   const administrator = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended('marketclaw:first-platform-admin', 0))`;
+    await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended(${`marketclaw:account-email:${email}`}, 0))`;
     const existingCount = await tx.platformAdmin.count();
     assert.equal(existingCount, 0, "A platform administrator already exists; bootstrap is first-account only");
     const enterpriseUserCollision = await tx.user.findUnique({ where: { email }, select: { id: true } });
