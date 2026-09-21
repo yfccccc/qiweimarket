@@ -296,3 +296,18 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 在既有 enterprise-platform-loop 验收脚本增加 --member-visibility 独立模式：执行实际 GET handler，验证含关键词的管理员、员工及停用成员可见，其他企业成员不可见，401/403 请求不查询成员；不创建数据库 fixture、不改变既有完整模式。针对性检查 PASS_LOCAL。历史完整知识/Sales 验收复用，新增候选版本 v1.1.4-rc2，保留 rc1 制品不覆盖。
 
 原配精材证据核查：2026-09-15 knowledge configuration 报告明确属于隔离 QA、提交 ae20a7e，不是原生产账号，因此不能覆盖本次候选第 6 项；当前保持 NOT_TESTED。本轮只更新此原记录，不新增审批文档。前次记录中代理产品名触发文本 lint，本次用等义“公网代理”描述已验证上游，不变更任何 gate 规则。
+
+
+#### rc2 固定制品与针对性真实账号验收结果
+
+- PR #52：https://github.com/yinuocheng123-cloud/qiweimarket/pull/52。应用来源提交 cf844ce87871bfcb225210cf80e53408c52fe147。相对 rc1 应用代码只删除成员 placeholder 过滤并直接返回租户查询结果；其他三个变化路径是已有验收脚本、原发布记录和索引。补充复核无新增权限/租户问题；未声称 GitHub reviewer 已批准。PR 暂不合并，等待原账号切流前门禁完成；后续记录提交只改本文，不改变该固定应用制品。
+- 历史依据补充：2026-09-15-admin-console-v112.md 记录“成员沿用原占位过滤”，是继承实现的说明，不能据此把正常账号按邮箱关键字排除管理。实际修复没有替换验收邮箱。
+- 本地针对性真实 GET handler 回归、TypeScript、lint PASS_LOCAL；精确差异四路径及相对既有基线的 23 路径集合保持。镜像 Build/TypeScript PASS。其余知识/Sales、迁移、认证、旧会话失效验证沿用未受影响的已有证据，不重复完整流程。
+- GitHub run 35576992970 / 35576992952 的 10 项检查均 0 steps，注释确认付款/spending limit 阻止启动；保持 CI_BLOCKED_NOT_RUN，绝不标记 PASS。范围规则、required checks 和分支保护未修改。
+- 新版本 v1.1.4-rc2，Docker Image ID sha256:17ed31016e69f3013128865553019d200d79a280254b439a11811d1095327f4e，OCI revision cf844ce87871bfcb225210cf80e53408c52fe147，OCI source https://github.com/yinuocheng123-cloud/qiweimarket。此 Image ID 不宣称为已发布 GHCR registry digest，镜像未推送 registry。
+- 唯一离线包 marketclaw-v1.1.4-rc2.tar，263792640 bytes，SHA256 2bf38fef4703c5be931e47099e318845816a3e780e171cee4a148046b38f5d62。本地 Git archive 精确提交构建，未包含未跟踪脚本/凭据；SSH 传输后先核对完整包哈希，再导入核对 Image ID 和 OCI。rc1 镜像和离线包均保留。
+- rc2 独立候选 marketclaw-v114rc2-candidate-app-1 / caddy-1，回环端口 3226，两者 healthy；本机 SSH 候选入口 http://localhost:33226/login。候选运行精确 Image ID，认证 build-info 确认版本/提交。沿用已有只读 Compose 配置和候选环境文件，不修改服务器应用源码，不执行新 migration。
+- 复用同一企业 cmuaybmw00000qf0rfntmrm5k 的原管理员与员工凭据，真实登录通过；GET /api/admin 精确返回原两名 enabled 成员，邮箱保持 acceptance.invalid。客户端指定另一企业仍只返回本企业同一成员集；没有额外字段/密码哈希。平台、员工、未登录访问 admin 分别 401/403/401；企业管理员访问平台 401，员工知识管理 403。知识 3 份和原 Sales 作战记录可读。结果 PASS_TARGETED_REAL_ACCOUNTS，证据为工作区根 docs/acceptance/release114-20260921155630-rc2-result.json。没有新增业务写入、企业或模型调用。
+- 现场复核：当前生产 v1.1.3、rc1、rc2 均 healthy；公网和 rc2 /api/health=200，知识开关 true，migration 14、失败 0，企业仍 3，WecomAuthorization 仍 0。公网代理上游保持 3224，切流次数仍 0。原 v1.1.3 回滚链与数据库备份保留，不清理误建企业或历史资产。
+- 剩余门禁：第 6 项原配精材原管理员、原员工登录为 NOT_TESTED。已查历史报告属于旧版隔离 QA；现有安全交付文件清单只有平台和本次标记验收账号（另有服务器维护凭据），没有可复用的原企业账号凭据。不读密码哈希推断密码、不重置账号、不用新企业冒充。最小负责人动作是仅在 rc2 候选入口依次完成这两类原账号登录，或指出已授权安全凭据交付路径；后续业务检查由代理完成，无需重复平台登录。
+- DEPLOY_STATUS=HOLD_ORIGINAL_ACCOUNT_LOGIN；成员显示修复 PASS_TARGETED_REAL_ACCOUNTS；PRODUCTION_TRAFFIC_CHANGED=false。本轮增量 DEVIATION_VALUE=0（按授权生成 rc2，不覆盖 rc1、不新增功能）；此前误建企业等历史偏差保留，不回写为零。
