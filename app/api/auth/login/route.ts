@@ -71,7 +71,7 @@ export async function POST(request: Request) {
   const [user, platformAdministrator] = await Promise.all([
     prisma.user.findUnique({
       where: { email: normalizedEmail },
-      select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true }
+      select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true, authVersion: true }
     }),
     prisma.platformAdmin.findUnique({
       where: { email: normalizedEmail },
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
   const authenticatedEmail = validPlatformAdministrator ? platformAdministrator.email : user!.email;
   const role = validPlatformAdministrator ? "platform_admin" : user!.role === "admin" ? "admin" : "sales";
   const response = NextResponse.json({ authenticated: true, role });
-  response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(authenticatedEmail, subject), {
+  response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(authenticatedEmail, subject, Date.now(), validPlatformAdministrator ? 0 : user!.authVersion), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

@@ -311,3 +311,16 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 现场复核：当前生产 v1.1.3、rc1、rc2 均 healthy；公网和 rc2 /api/health=200，知识开关 true，migration 14、失败 0，企业仍 3，WecomAuthorization 仍 0。公网代理上游保持 3224，切流次数仍 0。原 v1.1.3 回滚链与数据库备份保留，不清理误建企业或历史资产。
 - 剩余门禁：第 6 项原配精材原管理员、原员工登录为 NOT_TESTED。已查历史报告属于旧版隔离 QA；现有安全交付文件清单只有平台和本次标记验收账号（另有服务器维护凭据），没有可复用的原企业账号凭据。不读密码哈希推断密码、不重置账号、不用新企业冒充。最小负责人动作是仅在 rc2 候选入口依次完成这两类原账号登录，或指出已授权安全凭据交付路径；后续业务检查由代理完成，无需重复平台登录。
 - DEPLOY_STATUS=HOLD_ORIGINAL_ACCOUNT_LOGIN；成员显示修复 PASS_TARGETED_REAL_ACCOUNTS；PRODUCTION_TRAFFIC_CHANGED=false。本轮增量 DEVIATION_VALUE=0（按授权生成 rc2，不覆盖 rc1、不新增功能）；此前误建企业等历史偏差保留，不回写为零。
+
+
+#### 两个原账号恢复：本地实现，旧版回滚撤销门禁阻塞
+
+负责人授权最小生产恢复工具及必要认证版本迁移。只读精确核实：管理员 tenant001-bootstrap-admin / cnas-preprod-acceptance@example.invalid / TENANT_001 / admin / enabled=true；员工 cmt97yuna0001qp0qp1narbhv / tenant001-sales-test-only@example.invalid / TENANT_001 / sales / enabled=true。未查询密码值或密码哈希。
+
+本地增加 User.authVersion 默认 0 的增量迁移、登录签发认证版本及每请求版本检查；无版本的历史会话按 0 兼容，只有被恢复账号提升至 1。平台管理员流程不修改。固定双账号恢复工具检查全部 ID/企业/邮箱/角色/启用状态和初始认证版本，在行锁事务内仅更新密码哈希与 authVersion；stdin 接收两份不同强密码、不输出秘密、重复执行拒绝。此工具仍为待发布审查实现，不是已经执行的生产恢复。
+
+本地定向模块测试 PASS：输入目标任一字段错误拒绝、数据库目标不匹配拒绝、模拟事务并发仅一次成功、旧密码验证失败、旧版本/无版本会话拒绝、新密码与版本可用、用户身份不变。Prisma client generate 和 TypeScript PASS。尚未执行真实 PostgreSQL 恢复/迁移验收，不能将模拟事务测试宣称为数据库并发验收。
+
+回滚兼容性实验使用固定 v1.1.3 提交 e6d6224b8be3485da8eb47352e1f7bee44916411 的真实 lib/auth-mode.ts，与新认证模块共享同一本地模拟账号和 QA 签名会话。恢复前两者接受；将 authVersion 从 0 提升至 1 后，新模块拒绝，v1.1.3 仍接受。结果 NEW_RUNTIME_REVOCATION=PASS、V113_ROLLBACK_REACCEPTS_REVOKED_QA_SESSION=CONFIRMED。原因是旧运行时既不读取版本也不把会话绑定密码哈希；临时停用再启用不能解决。rc2 同样不具备该校验。
+
+当前唯一阻塞是既定 v1.1.3 直接回滚链无法保持密码恢复后的撤销保证；不能只用健康恢复冒充安全回滚。本轮没有生成生产密码、没有恢复账号、没有执行迁移、没有构建覆盖 rc2、没有切流。新增代码保留于开发分支供审查；需要明确独立兼容回滚制品的发布范围后，才能把恢复与安全切流路径闭合。既有制品、数据、平台账号和历史验收证据保留。

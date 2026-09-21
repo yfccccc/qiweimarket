@@ -84,6 +84,7 @@ model User {
   email        String     @unique
   role         String
   passwordHash String?
+  authVersion  Int        @default(0)
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
   contentSupplyAudits ContentSupplyAudit[]
