@@ -48,7 +48,10 @@ async function main() {
       [emails.salesA, { email: emails.salesA, enabled: true, enterpriseId: ids.enterpriseA, role: "sales", passwordHash: salesHash }]
     ]);
     const loginRouteModule = loadTypescriptModule(path.join(root, "app/api/auth/login/route.ts"), {
-      "@/lib/prisma": { prisma: { user: { findUnique: async ({ where }) => loginUsers.get(where.email) ?? null } } },
+      "@/lib/prisma": { prisma: {
+        user: { findUnique: async ({ where }) => loginUsers.get(where.email) ?? null },
+        platformAdmin: { findUnique: async () => null }
+      } },
       "@/lib/auth-mode": { assertAuthenticationModeAllowed: () => "required" },
       "@/lib/auth/login-attempt-limiter": {
         loginClientAddress: () => "127.0.0.1",
@@ -117,8 +120,10 @@ async function main() {
     } }));
 
     const adminRoute = fs.readFileSync(path.join(root, "app/api/admin/route.ts"), "utf8");
+    const memberManagement = fs.readFileSync(path.join(root, "lib/admin/member-management.ts"), "utf8");
     const adminPage = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
-    assert.match(adminRoute, /data: \{ enterpriseId, name, email, role, passwordHash:/);
+    assert.match(adminRoute, /createEnterpriseMember\(\{ enterpriseId, name, email, role, password \}\)/);
+    assert.match(memberManagement, /data: \{ enterpriseId: input\.enterpriseId, name: input\.name, email: input\.email, role: input\.role, passwordHash, enabled: true \}/);
     assert.match(adminRoute, /where: \{ enterpriseId \}/);
     assert.match(adminPage, /response.status === 403/);
     assert.match(adminPage, /请使用企业管理员账号访问管理后台/);

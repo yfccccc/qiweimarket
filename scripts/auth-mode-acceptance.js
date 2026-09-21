@@ -123,12 +123,14 @@ function assertSourceGuards() {
   assert.match(route, /test-admin/);
 
   const loginPage = fs.readFileSync(path.join(root, "app", "login", "page.tsx"), "utf8");
-  assert.match(loginPage, /window\.location\.href = redirectTarget\(\)/, "production users must enter the customer workbench after login");
-  assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/, "administrator login must not bypass the customer workbench");
+  assert.match(loginPage, /window\.location\.href = redirectTarget\(result\?\.role \|\| "sales"\)/, "production entry routing must use the bounded server role");
+  assert.match(loginPage, /role === "platform_admin" \? "\/platform" : role === "admin" \? "\/admin" : "\/"/, "platform, enterprise-admin and employee roles must have explicit entry routes");
+  assert.match(loginPage, /requested\?\.startsWith\("\/"\)/, "an explicit safe redirect must remain available for protected deep links");
 
   const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
   assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
-  assert.match(productionLogin, /role: user\.role === "admin" \? "admin" : "sales"/, "production login must return a bounded role for entry routing");
+  assert.match(productionLogin, /const role = validPlatformAdministrator \? "platform_admin" : user!\.role === "admin" \? "admin" : "sales"/, "production login must return one of the three bounded roles for entry routing");
+  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject\)/, "the signed session must distinguish platform and enterprise subjects");
 
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");

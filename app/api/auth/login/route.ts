@@ -68,22 +68,40 @@ export async function POST(request: Request) {
     return noStore(response);
   }
   const normalizedEmail = email.trim().toLowerCase();
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-    select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true }
-  });
+  const [user, platformAdministrator] = await Promise.all([
+    prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true }
+    }),
+    prisma.platformAdmin.findUnique({
+      where: { email: normalizedEmail },
+      select: { email: true, enabled: true, passwordHash: true }
+    })
+  ]);
+  if (user && platformAdministrator) {
+    productionLoginAttemptLimiter.recordFailure(address, email);
+    return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
+  }
+  const platformPasswordValid = platformAdministrator?.passwordHash
+    ? await verifyUserPassword(password, platformAdministrator.passwordHash)
+    : false;
   const databasePasswordValid = user?.passwordHash
     ? await verifyUserPassword(password, user.passwordHash)
     : false;
   const legacyEmail = user?.passwordHash ? null : await verifyProductionCredentials(email, password);
-  const credentialsValid = databasePasswordValid || legacyEmail === normalizedEmail;
-  if (!credentialsValid || !user?.enabled || !user.enterpriseId || !["sales", "admin"].includes(user.role)) {
+  const enterpriseCredentialsValid = databasePasswordValid || legacyEmail === normalizedEmail;
+  const validEnterpriseUser = enterpriseCredentialsValid && user?.enabled && user.enterpriseId && ["sales", "admin"].includes(user.role);
+  const validPlatformAdministrator = platformPasswordValid && platformAdministrator?.enabled;
+  if (!validEnterpriseUser && !validPlatformAdministrator) {
     productionLoginAttemptLimiter.recordFailure(address, email);
     return noStore(NextResponse.json({ error: "Invalid credentials" }, { status: 401 }));
   }
   productionLoginAttemptLimiter.recordSuccess(address, email);
-  const response = NextResponse.json({ authenticated: true, role: user.role === "admin" ? "admin" : "sales" });
-  response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(user.email), {
+  const subject = validPlatformAdministrator ? "platform" : "enterprise";
+  const authenticatedEmail = validPlatformAdministrator ? platformAdministrator.email : user!.email;
+  const role = validPlatformAdministrator ? "platform_admin" : user!.role === "admin" ? "admin" : "sales";
+  const response = NextResponse.json({ authenticated: true, role });
+  response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(authenticatedEmail, subject), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

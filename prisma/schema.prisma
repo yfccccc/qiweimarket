@@ -24,7 +24,29 @@ model Enterprise {
   contentAudits ContentSupplyAudit[]
   wecomAuthorizations WecomAuthorization[]
   wecomEmployeeBindings WecomEmployeeBinding[]
+  websiteProvisioning EnterpriseWebsiteProvisioning?
   createdAt     DateTime       @default(now())
+}
+
+model PlatformAdmin {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+  enterpriseProvisionings EnterpriseWebsiteProvisioning[]
+}
+
+model EnterpriseWebsiteProvisioning {
+  enterpriseId    String        @id
+  platformAdminId String
+  createdAt       DateTime      @default(now())
+  enterprise      Enterprise    @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  platformAdmin   PlatformAdmin @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
+
+  @@index([platformAdminId, createdAt])
 }
 
 model BusinessPack {

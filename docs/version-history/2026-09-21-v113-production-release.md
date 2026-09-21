@@ -82,3 +82,127 @@
 - `TOPOLOGY_RECOVERY_CHAIN_V1`：使用命名拓扑、原子 upstream 切换及可信回滚快照。
 - `STABLE_RELEASE_TAG_COMPATIBILITY_V1`：固定正式 tag、OCI version/revision 与 digest 的发布身份约束。
 - `ENTERPRISE_KNOWLEDGE_MVP_V1` 与 `ADMIN_CONSOLE_V112`：知识库开关、管理后台、Sales 和租户隔离保持现有行为。
+
+## 企业独立使用最小闭环（本地候选）
+
+- 分支：`codex/platform-enterprise-minimum-loop`；基线：`10a5e215ff5184e83d1ebf447027e9fb433ab392`。该候选尚未合并、发布或部署，生产继续运行 v1.1.3，企业微信真实扫码继续暂停。
+- 新增独立 `PlatformAdmin` 身份和 `/platform` 平台入口。首位平台管理员只能通过显式一次性初始化命令创建；脚本拒绝已有平台管理员和企业账号邮箱冲突，不会把现有企业管理员提升为平台管理员。
+- 平台管理员只能列出企业元信息并创建企业、首位企业管理员和默认 BusinessPack；没有跨企业代登录入口，也不返回知识、客户或销售内容。
+- 新增 `EnterpriseWebsiteProvisioning`，网站开通单独记录。平台开通不会创建 `WecomAuthorization`；企微仍以 SuiteID、CorpID 和受验证绑定为身份依据，不按企业名称合并租户。
+- 企业管理员可以在 `/admin/members` 修改本企业成员的 `admin`/`sales` 角色及启停状态。服务端拒绝 `platform_admin`，数据库事务锁和 Serializable 重试共同保证并发操作后仍至少保留一名已启用企业管理员。角色或状态变化会在旧 session 的下一次服务端鉴权时生效。
+- 登录仍使用 `/login`：平台管理员默认进入 `/platform`，企业管理员默认进入 `/admin`，员工默认进入 `/`。v1 session 继续按企业身份兼容，新的 v2 session 明确区分 `platform` 与 `enterprise` 主体。
+- 增量 migration `20260921143000_platform_enterprise_admin_loop` 仅新增两张独立表、索引和外键，不修改现有企业、用户、知识、客户、企微授权或销售表。应用回滚到 v1.1.3 时保留新增表即可；旧版本不会读取它们，不执行破坏性 down migration。
+
+### 本地验收证据
+
+- 全新隔离 PostgreSQL 数据库从零应用 14/14 migrations，`prisma validate`、`prisma migrate status`、TypeScript、正式 build、lint 和 scope-guard regression 均通过。
+- `ENTERPRISE_PLATFORM_MINIMUM_LOOP_PASS`：真实浏览器完成平台创建两家企业 → 首位管理员登录 → 添加管理员/员工 → 上传各自知识 → 员工创建客户并在 Sales 分析中引用本企业知识。
+- 同一验收验证平台私有数据访问被拒绝、跨企业成员/知识/客户/BusinessPack 和直接 API 请求被拒绝、企业管理员不能授予平台角色、停用与降权影响旧会话、并发降权不能移除最后一名有效管理员、跨企业并发创建同邮箱仅一方成功。
+- 网站开通的两家测试企业均有 `EnterpriseWebsiteProvisioning`，`WecomAuthorization` 为 0；测试结束后 fixture 清零，未使用生产数据。
+- 回归通过：`V1_AUTH_BOUNDARY_PASS`、`PILOT_MULTI_USER_PASS`、知识上传/检索/引用/租户隔离、客户上下文、RC11 API tenant contract，以及企微授权跨进程、崩溃恢复、migration rollback compatibility、日志脱敏和租户隔离套件。
+- `test:local-loop` 在当前 main 基线已因页面文案断言“下一步怎么做”与现有组件不一致而失败；该脚本不在当前 CI 工作流，本轮未修改相关销售 UI 或为其扩大范围。
+- GitHub PR #49 已以非 Draft 状态提交审查。GitHub Actions 的 10 个检查均在执行任何 step 前结束，注解明确为账号近期付款失败或 spending limit 限制；这是平台级执行阻塞，不能记为 CI PASS，也没有仓库测试失败证据。恢复 Actions 执行额度后需重跑同一 HEAD 的完整 CI。
+
+### PR #49 发布前审查（目标 HEAD `cb7836f798019b5af1dc0119f4037e905241856f`）
+
+- 开始审查时，目标 HEAD 与 GitHub PR #49 均为 `cb7836f798019b5af1dc0119f4037e905241856f`。审查发现的问题已用后续最小提交更新到同一 PR；PR 仍为 OPEN、非 Draft、GitHub 判定 MERGEABLE，且没有批准结论。新 HEAD 触发的 10 个 GitHub check 仍全部在执行任何 step 前被账号付款/spending limit 阻断，状态继续记为 `CI_BLOCKED_NOT_RUN`，不得写成测试失败或 CI PASS。
+- 权限边界：平台 session 与企业 session 使用不同 subject；平台 API 只返回和修改企业元信息，不提供跨企业代登录；企业管理 API 每次按服务端 session 重新读取成员的启用状态、角色和 `enterpriseId`，客户端不能选择租户，也不能授予 `platform_admin`。
+- 首位平台管理员：显式初始化脚本拒绝自动提升现有企业管理员、拒绝重复初始化和跨账号体系的邮箱冲突。审查发现初始化与企业成员创建之间缺少同一邮箱的共享事务锁；候选修订增加 `marketclaw:account-email:<email>` advisory lock，保持初始化语义不变。
+- 企业开通：审查发现平台创建企业表单在异步请求结束后继续读取 React 事件的 `currentTarget`，可能导致成功后的 reset/刷新不稳定；候选修订提前保存表单节点，并把浏览器验收中的第一家企业改为通过真实平台表单创建。
+- 旧会话失效：角色与启用状态不信任 cookie 中的旧值，下一次服务端鉴权重新加载数据库身份。停用后旧会话不能继续访问受保护数据；降权后旧 admin session 立即失去管理权限。部分 Sales API 对失效身份返回通用错误页面而非统一 401，数据访问仍被拒绝；这是可观察性/体验残余风险，不改变本轮安全结论。
+- 最后一名管理员：同一企业 advisory lock、Serializable 事务和冲突重试共同保护最后一名有效管理员；独立进程并发降权验收中仅一个请求成功，提交后始终保留一名已启用 admin。
+- migration 兼容：`20260921143000_platform_enterprise_admin_loop` 只新增 `PlatformAdmin` 与 `EnterpriseWebsiteProvisioning` 及其索引/外键；从空库 14/14 migration 通过，v1.1.3 可继续忽略新增表。应用回滚不删除新表；仅在迁移或数据损坏时停写并恢复迁移前备份，禁止 Prisma reset 或破坏性 down migration。
+- 登录验收脚本原先仍断言所有生产用户进入 `/`，与三类角色入口不一致。候选修订改为验证服务端返回的受限角色决定 `/platform`、`/admin`、`/`，并保留显式安全 deep-link；这修正测试契约，没有放宽认证或授权。
+
+### `test:local-loop` 基线对照
+
+- 当前 HEAD 与 `origin/main` 在 `scripts/local-loop-acceptance.js` 及其覆盖的 Sales 页面/存储文件上无差异；两者在同一 Windows、Node `v24.14.1`、同一依赖和同一命令下均以相同断言失败：`missing 下一步怎么做`。
+- 失败根因是 main 中提交 `e3af412` 已把界面标题改为“下一步行动”，旧脚本仍匹配“下一步怎么做”。当前组件继续渲染 `analysis.recommendedAction`，本轮的浏览器销售闭环、Fast Sales、fresh holdout 和多用户回归均通过。
+- 结论：这是 main 已有的测试文案漂移，不是 PR #49 引入的业务回归，也不影响实际下一步建议的显示或使用。该脚本不在当前 10 项 GitHub workflow 中；本轮保留失败证据，不删除或放宽断言，也不顺带修改 Sales UI/测试。
+
+### GitHub 10 项检查与本地等效覆盖
+
+| GitHub check | 本地证据 | 结论/差异 |
+| --- | --- | --- |
+| build | 带正式必需配置的 Next production build | `PASS_LOCAL`；本地 Windows/Node 24 与 GitHub Ubuntu/Node 22.18 有环境差异 |
+| typecheck | `next typegen` + `tsc --noEmit` | `PASS_LOCAL` |
+| lint | 项目 lint、scope-guard regression、build-info contract | `PASS_LOCAL` |
+| shared-host release chain | Prisma connection exhaustion、RC9 WeCom security、RC11 API tenant 通过；RC8 shared-host scope gate 失败 | `BLOCKED_RELEASE_RULE`：门禁把 v1.1.1 之后合法范围写死为 v1.1.2 管理 UI与企微恢复文件集合，必然拒绝 PR #49 文件 |
+| prisma validate | `prisma validate`、`prisma generate`、空库 14/14 migrations | `PASS_LOCAL` |
+| database tenant isolation | tenant attack、multi-tenant、shared-database、content supply、pilot multi-user、企微跨进程/崩溃/回滚套件 | `PASS_LOCAL`，fixture 残留为 0 |
+| security scan | `npm audit --omit=dev --audit-level=high` 为 0 个漏洞；Gitleaks v8.28.0 对 HEAD tracked source 叠加本次修订后的 4.42 MB 文件扫描未发现泄漏 | `PASS_LOCAL`；文件扫描不含 Git 历史，仍与 GitHub Action 的提交扫描存在覆盖差异 |
+| Fast Sales acceptance | Fast Sales + RC5 fresh holdout | `PASS_LOCAL` |
+| Deep contract safety | commercial readiness、V3 contract/provider/offline/fault/runtime-reference/live-runner | `PASS_LOCAL` |
+| release-gate | auth boundary、auth mode、customer context、fixture isolation、RC5/RC9/RC11、provider contracts 均通过 | `BLOCKED_RELEASE_RULE`；未把 Docker/Compose 发布链记为通过，正式制品只能在门禁规则获批修订且完整 CI 实际执行后构建 |
+
+GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务合同，但不能替代 GitHub runner 的 Ubuntu/Node 22、Actions 权限、精确 Docker/Compose 发布链和 required-check 状态。若负责人决定允许本地等效验证作为临时发布依据，必须单独批准该例外，并接受上述环境差异；本记录不自行视为批准。
+
+### 固定制品、迁移、初始化、生产验收与回滚方案
+
+1. **解除代码门禁**：只在负责人另行授权后，把 `scripts/rc8-shared-host-gate.js` 的历史精确范围升级为包含 PR #49 的版本化精确文件集合；不得使用通配符、关闭检查或放宽共享主机/租户拓扑规则。修订后重新跑完整本地检查，并在 GitHub 可执行时重跑 10 项检查。
+2. **固定来源**：PR 获得审查批准和 10 项实际 CI PASS 后才允许合并；记录唯一 main merge commit。拟发布版本为 `v1.1.4`，最终版本号由负责人发布授权确认。仅从该 commit 构建一次，OCI `version` 与 `revision` 必须匹配，推送后固定唯一 image digest。
+3. **发布前门禁**：只读确认生产仍运行 v1.1.3 固定 digest、HTTPS/health/登录/知识/Sales 正常，磁盘足够，v1.1.3 容器与代理回滚路径可用；不恢复企微扫码。
+4. **备份与恢复实证**：迁移前制作 PostgreSQL custom-format dump、上传存储归档、迁移列表、表计数和校验和；在隔离数据库完成恢复并核对 migration、关键表计数与登录所需关系。备份不得包含明文凭据或进入仓库。
+5. **migration**：候选仅执行 `20260921143000_platform_enterprise_admin_loop`，先用 `prisma migrate status` 核对 13 个既有 migration，再以 `migrate deploy` 达到 14/14；不得 reset、手工改表或直接修改生产代码。
+6. **候选与切流**：以固定 digest 启动独立候选，核对 OCI version/revision/digest、容器 healthy、`/api/health`、未认证边界、既有企业登录、知识和 Sales。门禁通过后原子切流；v1.1.3 作为 N-1 保持可启动。
+7. **首位平台管理员初始化**：切流到新应用后，通过一次性进程环境传入全新且未占用的邮箱/强密码运行显式初始化；不写日志、文件或镜像。脚本必须在同一事务中取得首位管理员锁和邮箱锁，完成后核对恰好一名 enabled `PlatformAdmin`、同邮箱不存在 `User`，随后清除临时进程环境。不得把现有企业 admin 提升为平台管理员。
+8. **生产验收**：平台管理员从 `/login` 登录并进入 `/platform`，只查看企业元信息；企业 admin 从 `/login` 进入 `/admin`，验证成员角色/启停和最后管理员保护；sales 从 `/login` 进入 `/`。继续验证旧会话停用/降权、双企业直接 API 隔离、知识上传/检索、客户与 Sales 核心流程。未经单独授权，不在生产创建测试企业或测试业务数据。
+9. **回滚**：公网、登录、租户身份、知识、Sales、平台授权、migration 或数据硬故障时原子切回 v1.1.3 digest。新增表保持不动，旧应用不会读取；只有确认数据库损坏且停止后续写入时才恢复迁移前备份，因为数据库恢复会丢失备份后的合法写入。
+
+### 当前发布阻塞与负责人决策点
+
+- **代码门禁已解除**：负责人授权的 v1.1.4 独立精确范围已在本地通过 shared-host 和完整 release-gate 等效验证；历史规则、依赖锁、租户、迁移、凭据和固定身份检查保持启用。
+- **GitHub 执行阻塞**：10 项 check 仍未执行任何 step。不能把本地等效结果写成 CI PASS，也不能在本轮合并、迁移或部署。
+- **所需单一动作**：负责人审查最终新 HEAD，并单独决定是否接受有明确环境差异的 `PASS_LOCAL` 作为后续发布决策依据；如不接受，则等待 GitHub Actions 恢复执行后重跑 10 项检查。
+
+### PR #49 v1.1.4 精确发布范围
+
+- 负责人已授权仅为 PR #49 增加版本化精确范围。固定比较基线为 main `10a5e215ff5184e83d1ebf447027e9fb433ab392`；历史 v1.1.1→v1.1.3 规则继续以正式 tag `e6d6224b8be3485da8eb47352e1f7bee44916411` 独立校验，不被新版本覆盖。
+- 相对 main 的 21 个既有 PR 文件，加上本次两个必要发布治理文件，共 23 个精确路径。门禁不使用通配符、目录放行、自动收集 diff、跳过或无条件成功。
+
+| 精确文件 | 用途 |
+| --- | --- |
+| `app/admin/admin.css` | 成员角色和状态控件的现有后台样式 |
+| `app/admin/members/page.tsx` | 企业管理员管理本企业成员角色与启停 |
+| `app/api/admin/route.ts` | session 派生企业身份下的成员管理 API |
+| `app/api/auth/login/route.ts` | 区分平台、企业管理员与员工登录主体 |
+| `app/api/platform/enterprises/route.ts` | 平台管理员创建企业及首位企业管理员 |
+| `app/login/page.tsx` | 按服务端返回角色进入三个明确入口 |
+| `app/platform/layout.tsx` | 平台入口的独立布局和鉴权边界 |
+| `app/platform/page.tsx` | 企业元信息列表和安全开通表单 |
+| `docs/version-history/2026-09-21-v113-production-release.md` | 同一主记录中的审查、发布与回滚事实 |
+| `docs/version-history/INDEX.md` | 更新现有版本主索引状态 |
+| `lib/admin/member-management.ts` | 最后一名有效企业管理员并发保护 |
+| `lib/auth-mode.ts` | 三类服务端认证主体合同 |
+| `lib/auth/session.ts` | 签名 session subject 及逐请求身份重载 |
+| `lib/platform/enterprise-provisioning.ts` | 企业、首位管理员和网站开通原子事务 |
+| `package.json` | 两条固定命令：平台管理员初始化与闭环验收 |
+| `prisma/migrations/20260921143000_platform_enterprise_admin_loop/migration.sql` | 两张增量表、唯一约束、索引与外键 |
+| `prisma/schema.prisma` | `PlatformAdmin` 和网站开通记录模型 |
+| `scripts/auth-mode-acceptance.js` | 三类入口、subject 和认证边界验收 |
+| `scripts/enterprise-platform-loop-acceptance.js` | 双企业浏览器闭环、旧会话和越权验收 |
+| `scripts/init-platform-admin.js` | 显式首位平台管理员初始化及邮箱并发锁 |
+| `scripts/pilot-multi-user-acceptance.js` | 既有多用户测试适配服务端身份合同 |
+| `scripts/rc8-shared-host-gate.js` | v1.1.4 基线、精确路径和正负范围门禁 |
+| `scripts/security-patch-contract.test.js` | 精确允许两条新增 npm script，继续锁定依赖与 lockfile |
+
+门禁正向用例要求上述 23 个路径与实际 diff 完全相等；负向用例分别加入额外应用文件、未批准 migration，并替换为错误发布基线，三者必须失败。`security-patch-contract` 继续逐项比较完整 `package.json`、`package-lock.json`、Next/Sharp/企微 SDK 固定版本、registry 来源与 integrity，并新增两条脚本命令篡改负向用例。
+
+### v1.1.4 范围门禁本地结果
+
+- `rc8SharedHostGate=PASS`：23 文件精确范围、额外应用文件、未批准 migration、错误基线、14 个动态 migration、共享数据库复用、无第二可写数据库、制品身份、拓扑、备份和回滚 dry-run 全部通过。
+- `securityPatchContract=PASS`：Next `16.3.3`、Sharp `0.35.4`、WeCom SDK `2.4.4`、官方 registry、integrity、完整 lockfile 与 13 个负向变体通过；只增加两条精确 npm script。
+- shared-host job 其余步骤通过：Prisma singleton/连接预算、scope-guard regression、RC9 企微协议安全、RC11 API tenant contract。
+- release-gate 等效链在一次性隔离 PostgreSQL 中从零应用 14/14 migrations，并通过 commercial readiness、database tenant attack、双租户、企微授权恢复、pilot multi-user、认证、客户上下文、fixture 隔离、provider fault、runtime leak、TypeScript、正式 build 和 audit（0 vulnerabilities）。
+- 以代码治理提交 `64824260796bb6ffa9ed4b90e33cb3205be24e3c` 构建 Node 22.23.2 本地候选镜像；Compose 候选 healthy，`/api/health=200`、未认证 build-info `401`、管理员登录 `200`，认证后的 release tag `v1.0.0-rc11` 与 commit 完全匹配。该 tag 仅用于复现现有 workflow，不是正式 v1.1.4 制品。
+- 测试结束后已删除本轮一次性数据库、合成角色、临时网络、卷、凭据文件、测试脚本和本地候选 tag；未删除任何生产、历史或回滚资产。
+- GitHub 10 项 check 仍因账号付款/spending limit 在执行任何 step 前结束，继续记为 `CI_BLOCKED_NOT_RUN`。本地 Windows/Node 24 主机与 GitHub Ubuntu/Node 22.18 runner 的差异，以及 GitHub required-check 状态本身，无法由本地结果覆盖。
+
+### PR #49 本地验证发布例外
+
+- 负责人于 2026-09-21 明确同意以已完成的本地验证作为 PR #49 后续发布依据。该例外只适用于已完成补充审查的代码 HEAD `73fc67da10c4ef9d612819d653eb352d043d2816`；后续只允许增加本段发布记录，不得改变该 HEAD 的产品、权限、migration、测试或门禁内容。
+- 证据对应关系：`64824260796bb6ffa9ed4b90e33cb3205be24e3c` 引入 v1.1.4 精确范围及必要安全合同，并通过完整 shared-host/release-gate 本地等效链；`73fc67da10c4ef9d612819d653eb352d043d2816` 只追加最终证据记录，并通过 23 路径复核、安全合同和 Gitleaks 补充审查。
+- 接受范围：23 个精确路径及额外应用文件、未批准 migration、错误基线负向检查；GitHub 10 项检查的本地映射；发布、迁移、候选验收和回滚方案。该决定不把 GitHub check 写成成功，也不删除或修改 workflow、required checks 或分支保护。
+- 环境差异：主要命令在 Windows、Node `24.14.1` 执行；Docker 候选使用锁定的 Linux Node `22.23.2`，GitHub workflow 预期 Ubuntu、Node `22.18.0`。本地 Gitleaks 扫描最终 Git archive 的 4.43 MB tracked source，不包含 Git 历史；GitHub runner 权限、checkout 行为和 required-check 状态不能由本地复现。
+- GitHub 状态继续固定为 `CI_BLOCKED_NOT_RUN`：10 项 job 均因账号付款/spending limit 在执行任何 step 前结束。负责人接受的是上述明确边界内的本地证据，不是对 GitHub 成功状态的替代声明。
+- 合并纪律：合并前必须确认 PR 产品树与 `73fc67d...` 相同、仅本发布记录变化，且无新增评论或审查阻塞；使用仓库允许的普通 merge commit，不使用管理员绕过。合并后从实际 merge commit 构建一次 `v1.1.4-rc1` 固定候选，正式生产 migration、切流和首位平台管理员初始化仍需单独审批。

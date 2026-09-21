@@ -52,6 +52,9 @@
 .admin-main th, .admin-main td { padding: 14px 12px; border-bottom: 1px solid var(--line); }
 .admin-main td { overflow-wrap: anywhere; }
 .admin-user-id { display: block; font-size: 11px; margin-top: 6px; }
+.member-save-ok, .member-save-error { display: block; margin-top: 6px; }
+.member-save-ok { color: #167249; }
+.member-save-error { color: #a82d2d; max-width: 220px; white-space: normal; }
 .admin-material-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-material-tabs button { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--muted); }
 .admin-material-tabs button[aria-pressed="true"] { color: var(--brand-2); border-color: var(--brand); background: var(--soft); font-weight: 650; }

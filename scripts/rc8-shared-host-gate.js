@@ -434,9 +434,53 @@ const WECOM_INSTALL_RECOVERY_FILES = [
 assert.equal(WECOM_INSTALL_RECOVERY_FILES.length, 14, "WeCom install recovery must contain exactly fourteen files");
 assert.equal(new Set(WECOM_INSTALL_RECOVERY_FILES).size, 14, "WeCom install recovery allowlist must not contain duplicates");
 const V111_RELEASE_BASELINE = "1525c6bdef47e73af5b64138e551ade33a8ebc42";
-const v112Changes = [...new Set([...splitGitNames(run("git", ["diff", "--name-only", V111_RELEASE_BASELINE])), ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))])].sort();
-assert.deepEqual(v112Changes, [...new Set([...ADMIN_CONSOLE_V112_FILES, ...WECOM_INSTALL_RECOVERY_FILES])].sort(), "post-v1.1.1 scope must contain only the approved admin UI and exact WeCom install recovery increments");
+const V113_RELEASE_BASELINE = "e6d6224b8be3485da8eb47352e1f7bee44916411";
+const v113ReleaseChanges = splitGitNames(run("git", ["diff", "--name-only", V111_RELEASE_BASELINE, V113_RELEASE_BASELINE])).sort();
+assert.deepEqual(v113ReleaseChanges, [...new Set([...ADMIN_CONSOLE_V112_FILES, ...WECOM_INSTALL_RECOVERY_FILES])].sort(), "v1.1.1 through v1.1.3 must contain only the approved admin UI and exact WeCom install recovery increments");
 assert.equal(new Set(ADMIN_CONSOLE_V112_FILES).size, ADMIN_CONSOLE_V112_FILES.length);
+
+// Exact owner-approved v1.1.4 platform/enterprise administration increment from PR #49.
+// The baseline includes v1.1.3 and its two read-only production record updates on main.
+const PLATFORM_ENTERPRISE_V114_BASELINE = "10a5e215ff5184e83d1ebf447027e9fb433ab392";
+const PLATFORM_ENTERPRISE_V114_FILES = [
+  "app/admin/admin.css",
+  "app/admin/members/page.tsx",
+  "app/api/admin/route.ts",
+  "app/api/auth/login/route.ts",
+  "app/api/platform/enterprises/route.ts",
+  "app/login/page.tsx",
+  "app/platform/layout.tsx",
+  "app/platform/page.tsx",
+  "docs/version-history/2026-09-21-v113-production-release.md",
+  "docs/version-history/INDEX.md",
+  "lib/admin/member-management.ts",
+  "lib/auth-mode.ts",
+  "lib/auth/session.ts",
+  "lib/platform/enterprise-provisioning.ts",
+  "package.json",
+  "prisma/migrations/20260921143000_platform_enterprise_admin_loop/migration.sql",
+  "prisma/schema.prisma",
+  "scripts/auth-mode-acceptance.js",
+  "scripts/enterprise-platform-loop-acceptance.js",
+  "scripts/init-platform-admin.js",
+  "scripts/pilot-multi-user-acceptance.js",
+  "scripts/rc8-shared-host-gate.js",
+  "scripts/security-patch-contract.test.js"
+];
+assert.equal(PLATFORM_ENTERPRISE_V114_FILES.length, 23, "v1.1.4 platform/enterprise scope must contain exactly twenty-three files");
+assert.equal(new Set(PLATFORM_ENTERPRISE_V114_FILES).size, 23, "v1.1.4 platform/enterprise scope must not contain duplicates");
+function assertPlatformEnterpriseV114Scope(actual, baseline = PLATFORM_ENTERPRISE_V114_BASELINE) {
+  assert.equal(baseline, PLATFORM_ENTERPRISE_V114_BASELINE, "v1.1.4 platform/enterprise scope must use the fixed reviewed main baseline");
+  assert.deepEqual(actual, [...PLATFORM_ENTERPRISE_V114_FILES].sort(), "v1.1.4 platform/enterprise scope must contain only the exact owner-approved files");
+}
+const platformEnterpriseV114Changes = [...new Set([
+  ...splitGitNames(run("git", ["diff", "--name-only", PLATFORM_ENTERPRISE_V114_BASELINE])),
+  ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
+])].sort();
+assertPlatformEnterpriseV114Scope(platformEnterpriseV114Changes);
+assert.throws(() => assertPlatformEnterpriseV114Scope([...platformEnterpriseV114Changes, "app/__unauthorized_v114_scope__.ts"].sort()), /only the exact owner-approved files/, "an extra application file must fail the v1.1.4 scope");
+assert.throws(() => assertPlatformEnterpriseV114Scope([...platformEnterpriseV114Changes, "prisma/migrations/20990101000000_unapproved/migration.sql"].sort()), /only the exact owner-approved files/, "an unapproved migration path must fail the v1.1.4 scope");
+assert.throws(() => assertPlatformEnterpriseV114Scope(platformEnterpriseV114Changes, V113_RELEASE_BASELINE), /fixed reviewed main baseline/, "the v1.1.4 scope must fail under the wrong release baseline");
 const TOPOLOGY_BASELINE = "c773cf7428fccd246103bb00cce76d776b251de7";
 const SECURITY_PATCH_FILES = [
   "package.json", "package-lock.json", "scripts/security-patch-contract.test.js",
@@ -461,12 +505,12 @@ const TOPOLOGY_FILES = [
 assert.deepEqual([...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
-])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES])].sort(), "only the exact reviewed topology, security, identity, sales polish, WeCom authorization and knowledge V1 increments may change after merged PR39");
+])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES, ...PLATFORM_ENTERPRISE_V114_FILES])].sort(), "only the exact reviewed topology, security, identity, sales polish, WeCom authorization, knowledge V1 and platform/enterprise increments may change after merged PR39");
 const releaseIncrement = [...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", RELEASE_COMPATIBILITY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort();
-assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES])].sort(), "release compatibility and accepted increments must not change unrelated files");
+assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES, ...PLATFORM_ENTERPRISE_V114_FILES])].sort(), "release compatibility and accepted increments must not change unrelated files");
 assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
@@ -477,14 +521,21 @@ assert.equal(WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES.length, 24, "audited WeCom p
 assert.equal(KNOWLEDGE_V1_FILES.length, 19, "audited knowledge V1 increment must contain exactly 19 files");
 assert.equal(new Set(KNOWLEDGE_V1_FILES).size, 19, "audited knowledge V1 increment must not contain duplicates");
 assert.equal(KNOWLEDGE_V1_PROTECTED_FILES.length, 9, "audited knowledge V1 protected-scope increment must contain exactly 9 files");
-const EXPECTED_PROTECTED_SCOPE = [...new Set([...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES, ...WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES, ...KNOWLEDGE_V1_PROTECTED_FILES, ...ADMIN_CONSOLE_V112_PROTECTED_FILES])].sort();
-const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES])].sort();
+const PLATFORM_ENTERPRISE_V114_PROTECTED_FILES = PLATFORM_ENTERPRISE_V114_FILES.filter((file) =>
+  /^(?:app|components|lib)\//.test(file) ||
+  file === "prisma/schema.prisma" ||
+  file.startsWith("prisma/migrations/") ||
+  file === "proxy.ts" ||
+  file === "Dockerfile"
+);
+const EXPECTED_PROTECTED_SCOPE = [...new Set([...RC8_REVIEWED_PROTECTED_FILES, ...COMMERCIAL_READINESS_AUTHORIZED_FILES, ...ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES, ...WECOM_THIRD_PARTY_AUTH_PROTECTED_FILES, ...KNOWLEDGE_V1_PROTECTED_FILES, ...ADMIN_CONSOLE_V112_PROTECTED_FILES, ...PLATFORM_ENTERPRISE_V114_PROTECTED_FILES])].sort();
+const EXPECTED_CANDIDATE_SCOPE = [...new Set([...ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES, ...CI_GATE_GOVERNANCE_FILES, ...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES, ...PLATFORM_ENTERPRISE_V114_FILES])].sort();
 const FORBIDDEN_CANDIDATE_PATH = /(^|\/)(?:\.env(?:\.|$)|PGDATA(?:\/|$)|node_modules(?:\/|$)|\.next(?:\/|$)|dist(?:\/|$)|build(?:\/|$)|coverage(?:\/|$)|logs?(?:\/|$)|screenshots?(?:\/|$)|acceptance-(?:snapshots?|artifacts?)(?:\/|$))|\.(?:db|sqlite3?|dump|bak|log|png|jpe?g|gif|webp|pem|key|p12|pfx)$|(?:^|\/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^prisma\/migrations\/|^deployment\/|^\.github\/workflows\/|^Dockerfile$/i;
 function assertProtectedScope(actual) {
   assert.deepEqual(actual, EXPECTED_PROTECTED_SCOPE, "only exact reviewed files may differ from RC9 in protected runtime scope");
 }
 function assertCandidateScope(actual) {
-  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name) && !TOPOLOGY_FILES.includes(name) && !SECURITY_PATCH_FILES.includes(name) && !FORMAL_IDENTITY_FILES.includes(name) && !WECOM_THIRD_PARTY_AUTH_FILES.includes(name) && !KNOWLEDGE_V1_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
+  assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name) && !TOPOLOGY_FILES.includes(name) && !SECURITY_PATCH_FILES.includes(name) && !FORMAL_IDENTITY_FILES.includes(name) && !WECOM_THIRD_PARTY_AUTH_FILES.includes(name) && !KNOWLEDGE_V1_FILES.includes(name) && !PLATFORM_ENTERPRISE_V114_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
   assert.deepEqual(actual, EXPECTED_CANDIDATE_SCOPE, "only the accepted 63-file candidate and exact CI governance files may differ from the fixed main baseline");
 }
 assertProtectedScope(protectedScopeNames());

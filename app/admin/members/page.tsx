@@ -1,6 +1,29 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { PageHeading, useAdmin } from "@/components/admin/admin-shell";
+import { PageHeading, useAdmin, type Member } from "@/components/admin/admin-shell";
+
+function MemberRow({ member, onSaved }: { member: Member; onSaved: () => Promise<void> }) {
+  const [role, setRole] = useState(member.role);
+  const [enabled, setEnabled] = useState(member.enabled);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function save() {
+    setBusy(true); setMessage("");
+    const response = await fetch("/api/admin", {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "member", id: member.id, role, enabled })
+    }).catch(() => null);
+    const result = await response?.json().catch(() => ({}));
+    if (!response?.ok) setMessage(result?.error || "成员更新失败，请重试。");
+    else { setMessage("已保存"); await onSaved(); }
+    setBusy(false);
+  }
+  return <tr><td><strong>{member.name}</strong><small className="admin-user-id">{member.id}</small></td><td>{member.email}</td>
+    <td><select aria-label={`${member.name}的角色`} value={role} onChange={event => setRole(event.target.value as "admin" | "sales")}><option value="admin">管理员</option><option value="sales">销售</option></select></td>
+    <td><select aria-label={`${member.name}的状态`} value={enabled ? "enabled" : "disabled"} onChange={event => setEnabled(event.target.value === "enabled")}><option value="enabled">已启用</option><option value="disabled">已停用</option></select></td>
+    <td><button type="button" disabled={busy || (role === member.role && enabled === member.enabled)} onClick={() => void save()}>{busy ? "保存中…" : "保存"}</button>{message ? <small className={message === "已保存" ? "member-save-ok" : "member-save-error"} role="status">{message}</small> : null}</td>
+  </tr>;
+}
 export default function MembersPage() {
   const { data, reload } = useAdmin();
   const [name, setName] = useState("");
@@ -36,7 +59,8 @@ export default function MembersPage() {
       {message ? <p role="status" className={"state-message " + (message.startsWith("成员已创建") ? "success" : "error")}>{message}</p> : null}
     </section>
     <section className="admin-card"><h2>已有成员 <small>{data.members.length} 人</small></h2>
-      <div className="admin-table-wrap"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>状态</th></tr></thead><tbody>{data.members.map(member => <tr key={member.id}><td><strong>{member.name}</strong><small className="admin-user-id">{member.id}</small></td><td>{member.email}</td><td>{member.role === "admin" ? "管理员" : "销售"}</td><td><span className="admin-badge">{member.enabled ? "已启用" : "已停用"}</span></td></tr>)}</tbody></table></div>
+      <div className="admin-table-wrap"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>{data.members.map(member => <MemberRow key={`${member.id}-${member.role}-${member.enabled}`} member={member} onSaved={reload} />)}</tbody></table></div>
+      <p className="admin-muted">不能停用或降权最后一名已启用的企业管理员。企业管理员不能授予平台管理员权限。</p>
       {!data.members.length ? <p className="empty-hint">暂无成员，请在上方添加。</p> : null}
     </section>
   </>;

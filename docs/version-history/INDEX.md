@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-21 | `V113_PRODUCTION_RELEASE` | TECHNICAL_RELEASE_PASS_REAL_SCAN_PENDING | Fixed v1.1.3 artifact, additive authorization migration, production cutover, verified v1.1.2 rollback | [原始记录](./2026-09-21-v113-production-release.md) |
+| 2026-09-21 | `V113_PRODUCTION_RELEASE` | PR49_LOCAL_VALIDATION_EXCEPTION_APPROVED | v1.1.3 production facts plus PR #49 exact v1.1.4 scope, owner-approved local validation exception, release plan and GitHub CI not-run status | [原始记录](./2026-09-21-v113-production-release.md) |
 | 2026-09-20 | `WECOM_INSTALL_RECOVERY_V1` | LOCAL_PASS_CI_PENDING | WeCom install paths, staged authorization recovery, redacted diagnostics | [原始记录](./2026-09-20-wecom-install-recovery-v1.md) |
 | 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
 | 2026-09-15 | `ADMIN_CONSOLE_V112` | LOCAL_CHECKS_PASS_BROWSER_ACCEPTANCE_PENDING | Desktop admin routes, session-derived identity, scoped read-only summary, isolated static preview | [原始记录](./2026-09-15-admin-console-v112.md) |

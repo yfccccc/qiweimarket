@@ -16,9 +16,10 @@ async function clearSession() {
   window.location.reload();
 }
 
-function redirectTarget() {
-  const value = new URLSearchParams(window.location.search).get("redirect") || "/";
-  return value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/";
+function redirectTarget(role: string) {
+  const requested = new URLSearchParams(window.location.search).get("redirect");
+  if (requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")) return requested;
+  return role === "platform_admin" ? "/platform" : role === "admin" ? "/admin" : "/";
 }
 
 export default function LoginPage() {
@@ -48,15 +49,15 @@ export default function LoginPage() {
       setError(response?.status === 503 ? "认证配置尚未完成，请联系管理员。" : "邮箱或密码不正确。" );
       return;
     }
-    await response.json().catch(() => null);
-    window.location.href = redirectTarget();
+    const result = await response.json().catch(() => null);
+    window.location.href = redirectTarget(result?.role || "sales");
   }
 
   return <main className="shell auth-shell">
     <section className="auth-card">
       <p className="eyebrow">MarketClaw</p>
       <h1>登录客户作战台</h1>
-      <p>使用企业内部账号进入 MarketClaw。</p>
+      <p>平台管理员进入平台总后台；企业管理员进入本企业后台；员工进入本企业销售助手。</p>
       <form className="auth-actions" onSubmit={event => void login(event)}>
         <label>邮箱<input name="email" type="email" autoComplete="username" required maxLength={320} /></label>
         <label>密码<input name="password" type="password" autoComplete="current-password" required maxLength={512} /></label>

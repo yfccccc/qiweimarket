@@ -30,6 +30,10 @@ const knowledgeV1Scripts = Object.freeze({
   "test:knowledge-mvp:postgres": "node scripts/knowledge-mvp-postgres-acceptance.js",
   "test:knowledge-mvp:browser": "node scripts/knowledge-mvp-browser-acceptance.js"
 });
+const platformEnterpriseV114Scripts = Object.freeze({
+  "platform-admin:init": "node scripts/init-platform-admin.js",
+  "test:enterprise-platform-loop": "node scripts/enterprise-platform-loop-acceptance.js"
+});
 const versions = new Map();
 for (const name of Object.keys(previousLock.packages)) {
   const pkg = name.replace(/^node_modules\//, "");
@@ -43,8 +47,9 @@ function verify(pkg, lock) {
   expectedPackage.dependencies[wecomSdk.name] = wecomSdk.version;
   expectedPackage.scripts[wecomSdk.scriptName] = wecomSdk.scriptCommand;
   for (const [name, command] of Object.entries(knowledgeV1Scripts)) expectedPackage.scripts[name] = command;
+  for (const [name, command] of Object.entries(platformEnterpriseV114Scripts)) expectedPackage.scripts[name] = command;
   expectedPackage.overrides = {sharp: "0.35.4"};
-  assert.deepEqual(pkg, expectedPackage, "only the exact security pins and audited WeCom SDK/script may change the package manifest");
+  assert.deepEqual(pkg, expectedPackage, "only the exact security pins and audited release scripts may change the package manifest");
   assert.equal(lock.lockfileVersion, previousLock.lockfileVersion);
   assert.deepEqual(Object.keys(lock).sort(), Object.keys(previousLock).sort());
   assert.deepEqual(Object.keys(lock.packages).sort(), [...Object.keys(previousLock.packages), wecomSdk.location].sort(), "only the audited WeCom SDK package may be added");
@@ -90,6 +95,8 @@ async function main() {
     (pkg) => {pkg.overrides.sharp = "^0.35.4";},
     (pkg) => {pkg.dependencies[wecomSdk.name] = "2.4.3";},
     (pkg) => {pkg.scripts[wecomSdk.scriptName] = "node scripts/other.js";},
+    (pkg) => {pkg.scripts["platform-admin:init"] = "node scripts/other.js";},
+    (pkg) => {pkg.scripts["test:enterprise-platform-loop"] = "node scripts/other.js";},
     (_, lock) => {lock.packages[""].dependencies[wecomSdk.name] = "2.4.3";},
     (_, lock) => {lock.packages[wecomSdk.location].resolved = "https://example.invalid/jssdk.tgz";},
     (_, lock) => {lock.packages[wecomSdk.location].integrity = "unverified";},
