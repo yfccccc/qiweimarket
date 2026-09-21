@@ -257,3 +257,17 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - `DEVIATION_VALUE=非零`：以上运维工具/编码/验收路径偏差均已明确记录；产品功能范围未扩大。当前阻塞是候选真实企业账号业务验收缺失，而不是新的生产部署授权缺失。企业微信扫码继续暂停，数字云店未修改。
 
 本次实际重读：本发布记录、`WECOM_INSTALL_RECOVERY_V1`、`V112_RELEASE_PREPARATION`，并追溯 `TOPOLOGY_RECOVERY_CHAIN_V1`；分别用于固定授权与制品、保持企微身份边界、保持知识/Sales 范围和防止跳过候选/回滚门禁。
+
+#### 初始化工具逐文件追溯与候选浏览器接力
+
+来源提交固定为 `92d8f9308aebbea4077c3e30124cb69840d1265c`。本机 `core.autocrlf=true`，Git archive 导出三个文件时转换为 CRLF；因此前述“原样”指程序内容未变，不能解释为 Git blob 字节完全相同。逐文件计算 Git blob 转 CRLF 后哈希，与生产执行文件原始 SHA-256 三项全部一致，差异仅为行尾。
+
+| 文件 | Git blob SHA-256（LF） | 生产执行文件 SHA-256（CRLF） |
+| --- | --- | --- |
+| `scripts/init-platform-admin.js` | `7cae466f5f3b53e0b724f4d4f52fec013063d52fde3d4698e64000473cf8d7fd` | `a2432d4473bf71282107fb98885a014af5e67ef57838be97ac7c00ab456b4562` |
+| `scripts/typescript-module-loader.js` | `e7ea4654db6dbe8d269a9c18e1e2fbb2e90ab8965327a8294c063b8df1e6e382` | `36be47293b353fa007c36106b0a3f9354d51d231e7aa95853a511366c19a0689` |
+| `lib/auth/production-credentials.ts` | `287ccd055c5fe674f68b310f33dfb018af484230ea97bcd5033dd27c57fe6c97` | `bedbdfd79778ab56385a1030e8dd82d52f0f184515afbbc41538c53521732086` |
+
+初始化进程返回 `FIRST_PLATFORM_ADMIN_CREATED`；中文编码修正后，数据库只读检查确认平台账号唯一、指定身份匹配、原企业账号仍为 2、`WecomAuthorization=0`。真实平台密码 HTTP 登录及身份验证通过，未因此宣称企业管理员或员工验收通过。
+
+负责人明确尚未手工测试，要求代理继续候选验收，只在缺失凭据时由本人登录。可用浏览器清单无现成登录会话；已在 Codex 可见浏览器打开 `http://localhost:33225/login` 并确认登录表单可操作。等待负责人仅完成企业管理员登录，之后由代理检查企业后台/知识，再完成员工登录与 Sales 检查。无需重新申请同范围发布授权，切流仍以业务门禁为准。
