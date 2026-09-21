@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { BusinessPackUnavailableError, getBattleState } from "@/lib/battle-store";
-import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { AuthenticationRequiredError, requireApplicationIdentity } from "@/lib/auth-mode";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const identity = await requireApplicationIdentity();
   const url = new URL(request.url);
   try {
+    const identity = await requireApplicationIdentity();
     return NextResponse.json(await getBattleState(identity.enterpriseId, url.searchParams.get("businessPackId") ?? undefined));
   } catch (error) {
+    if (error instanceof AuthenticationRequiredError) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
     if (error instanceof BusinessPackUnavailableError) {
       return NextResponse.json({
         error: {
