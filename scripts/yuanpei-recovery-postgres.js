@@ -54,6 +54,7 @@ async function main() {
     console.log("POSTGRES_RECOVERY_PASS: real row locks across independent processes; atomic rollback; identity mismatch rejected; other tenant unchanged");
   } else {
     const bases = ["http://127.0.0.1:33403", "http://127.0.0.1:33413"];
+    await prisma.businessPack.upsert({ where: { id: "recovery-qa-pack" }, update: {}, create: { id: "recovery-qa-pack", enterpriseId: "TENANT_001", name: "Local recovery QA", enabled: true } });
     // Reset only the dedicated local QA fixture, never production.
     for (const target of TARGETS) await prisma.user.update({ where: { id: target.id }, data: { authVersion: 0, passwordHash: await hashPassword(password(target, "old")) } });
     async function login(base, target, phase, status) {
