@@ -234,4 +234,4 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 9. **回滚**：公网、登录、租户身份、知识、Sales、平台权限、migration 或数据硬故障时立即原子切回 v1.1.3。新增两表默认保留；只有确认数据库损坏、停止写入且负责人批准时才恢复迁移前备份。
 10. **发布后记录**：记录实际生产 image digest、运行 commit/version、备份、migration、验收和回滚状态；在真实平台管理员及企业管理员验收前，不标记企业独立使用闭环完成。
 
-当前状态：`PRODUCTION_DEPLOYMENT_APPROVAL=PENDING`。本记录提交用于最终部署审批，不授权生产 migration、平台管理员初始化或切流。
+当前状态：`PRODUCTION_DEPLOYMENT_APPROVAL=PENDING`。最终部署审批已通过仅文档 PR #50 提交；PR HEAD 只修改本记录和版本索引。该 PR 的 10 项 GitHub job 仍因付款/spending limit 在 0 steps 时结束，状态为 `CI_BLOCKED_NOT_RUN`；本地 scope guard、负向范围回归和 security patch contract 均通过。本记录及其合并不授权生产 migration、平台管理员初始化或切流。
