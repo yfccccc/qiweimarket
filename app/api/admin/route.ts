@@ -1,14 +1,18 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
-import { hashUserPassword, MAXIMUM_USER_PASSWORD_LENGTH, MINIMUM_USER_PASSWORD_LENGTH } from "@/lib/auth/production-credentials";
+import { AuthenticationRequiredError, AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
+import { MAXIMUM_USER_PASSWORD_LENGTH, MINIMUM_USER_PASSWORD_LENGTH } from "@/lib/auth/production-credentials";
 import { v1RuntimeDiagnostic } from "@/lib/ai/v1-runtime-diagnostic";
 import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
+import { createEnterpriseMember, LastActiveEnterpriseAdministratorError, updateEnterpriseMember } from "@/lib/admin/member-management";
 
 async function requireAdminOrForbidden() {
   try {
     return await requireAdminIdentity();
   } catch (error) {
+    if (error instanceof AuthenticationRequiredError) {
+      return NextResponse.json({ error: "请重新登录" }, { status: 401 });
+    }
     if (error instanceof AuthorizationRequiredError) {
       return NextResponse.json({ error: "当前账号无访问权限" }, { status: 403 });
     }
@@ -73,14 +77,15 @@ export async function POST(request: Request) {
     if (password.length < MINIMUM_USER_PASSWORD_LENGTH || password.length > MAXIMUM_USER_PASSWORD_LENGTH) {
       return NextResponse.json({ error: `密码长度必须为 ${MINIMUM_USER_PASSWORD_LENGTH}-${MAXIMUM_USER_PASSWORD_LENGTH} 个字符` }, { status: 400 });
     }
-    if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
-      return NextResponse.json({ error: "该邮箱已存在，不能重复创建" }, { status: 409 });
+    try {
+      const member = await createEnterpriseMember({ enterpriseId, name, email, role, password });
+      return NextResponse.json({ member }, { status: 201 });
+    } catch (error) {
+      if (error instanceof Error && error.message === "ACCOUNT_EMAIL_ALREADY_EXISTS") {
+        return NextResponse.json({ error: "该邮箱已存在，不能重复创建" }, { status: 409 });
+      }
+      throw error;
     }
-    const member = await prisma.user.create({
-      data: { enterpriseId, name, email, role, passwordHash: await hashUserPassword(password), enabled: true },
-      select: { id: true, name: true, email: true, role: true, enabled: true }
-    });
-    return NextResponse.json({ member }, { status: 201 });
   }
   const title = String(body.title || "新条目");
   if (body.kind === "arsenal" || body.kind === "phrase") {
@@ -108,6 +113,20 @@ export async function PATCH(request: Request) {
   const body = await request.json();
   const enabled = Boolean(body.enabled);
   const id = String(body.id || "");
+  if (body.kind === "member") {
+    const role = body.role === "admin" ? "admin" : body.role === "sales" ? "sales" : null;
+    if (!role) return NextResponse.json({ error: "成员角色只允许 ADMIN 或 SALES" }, { status: 400 });
+    try {
+      const member = await updateEnterpriseMember({ enterpriseId, memberId: id, role, enabled });
+      if (!member) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
+      return NextResponse.json({ member });
+    } catch (error) {
+      if (error instanceof LastActiveEnterpriseAdministratorError) {
+        return NextResponse.json({ error: error.message }, { status: 409 });
+      }
+      throw error;
+    }
+  }
   if (body.kind === "arsenal") {
     const owned = await prisma.arsenalItem.findFirst({ where: { id, enterpriseId }, select: { id: true, sourceAssetId: true } });
     if (!owned) return NextResponse.json({ error: "条目不存在或不可访问" }, { status: 404 });

@@ -4,6 +4,7 @@ import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/s
 
 export type AuthenticationMode = "disabled" | "required" | "test";
 export type ApplicationRole = "sales" | "admin";
+export type PlatformRole = "platform_admin";
 
 export const TEST_AUTH_COOKIE = "marketclaw_test_identity";
 export const DEFAULT_TEST_IDENTITY = "test-sales";
@@ -72,7 +73,7 @@ export async function requireApplicationIdentity() {
   const mode = assertAuthenticationModeAllowed();
   if (mode === "required") {
     const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
-    if (!session) throw new AuthenticationRequiredError();
+    if (!session || session.subject !== "enterprise") throw new AuthenticationRequiredError();
     return loadIdentityByEmail(session.email, mode);
   }
   if (mode === "test") {
@@ -80,6 +81,25 @@ export async function requireApplicationIdentity() {
     return loadIdentityByEmail(selected.email, mode);
   }
   return loadIdentityByEmail("sales@marketclaw.local", mode);
+}
+
+export async function requirePlatformAdminIdentity() {
+  const mode = assertAuthenticationModeAllowed();
+  if (mode !== "required") throw new AuthenticationRequiredError();
+  const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
+  if (!session || session.subject !== "platform") throw new AuthenticationRequiredError();
+  const administrator = await prisma.platformAdmin.findUnique({
+    where: { email: session.email },
+    select: { id: true, name: true, email: true, enabled: true }
+  });
+  if (!administrator?.enabled) throw new AuthenticationRequiredError();
+  return {
+    mode,
+    platformAdminId: administrator.id,
+    userName: administrator.name,
+    userEmail: administrator.email,
+    role: "platform_admin" as const
+  };
 }
 
 export async function requireAdminIdentity() {

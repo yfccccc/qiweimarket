@@ -1,14 +1,17 @@
 const SESSION_COOKIE = "marketclaw_v1_session";
-const SESSION_VERSION = 1;
+const SESSION_VERSION = 2;
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 const MAXIMUM_TOKEN_LENGTH = 2048;
 
 export const MARKETCLAW_SESSION_COOKIE = SESSION_COOKIE;
 export const MARKETCLAW_SESSION_MAX_AGE_SECONDS = SESSION_MAX_AGE_SECONDS;
 
+export type MarketClawSessionSubject = "enterprise" | "platform";
+
 export type MarketClawSessionClaims = {
-  version: 1;
+  version: 1 | 2;
   email: string;
+  subject: MarketClawSessionSubject;
   issuedAt: number;
   expiresAt: number;
 };
@@ -48,7 +51,7 @@ async function signingKey(secret: string) {
 function validClaims(value: unknown, now: number): value is MarketClawSessionClaims {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const claims = value as Partial<MarketClawSessionClaims>;
-  return claims.version === SESSION_VERSION
+  return (claims.version === 1 || (claims.version === SESSION_VERSION && (claims.subject === "enterprise" || claims.subject === "platform")))
     && typeof claims.email === "string"
     && claims.email.length > 2
     && claims.email.length <= 320
@@ -65,12 +68,19 @@ export function productionSessionConfigurationReady() {
   return Boolean(sessionSecret());
 }
 
-export async function createMarketClawSession(email: string, now = Date.now()) {
+export async function createMarketClawSession(
+  email: string,
+  subjectOrNow: MarketClawSessionSubject | number = "enterprise",
+  requestedNow = Date.now()
+) {
+  const subject = typeof subjectOrNow === "number" ? "enterprise" : subjectOrNow;
+  const now = typeof subjectOrNow === "number" ? subjectOrNow : requestedNow;
   const secret = sessionSecret();
   if (!secret) throw new Error("Production session configuration is unavailable");
   const claims: MarketClawSessionClaims = {
     version: SESSION_VERSION,
     email: email.trim().toLowerCase(),
+    subject,
     issuedAt: now,
     expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
   };
@@ -97,7 +107,8 @@ export async function verifyMarketClawSession(token: string | undefined, now = D
   if (!valid) return null;
   try {
     const claims = JSON.parse(new TextDecoder().decode(payloadBytes));
-    return validClaims(claims, now) ? claims : null;
+    if (!validClaims(claims, now)) return null;
+    return claims.version === 1 ? { ...claims, subject: "enterprise" as const } : claims;
   } catch {
     return null;
   }

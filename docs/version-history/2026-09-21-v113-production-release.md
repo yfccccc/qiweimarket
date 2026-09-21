@@ -82,3 +82,23 @@
 - `TOPOLOGY_RECOVERY_CHAIN_V1`：使用命名拓扑、原子 upstream 切换及可信回滚快照。
 - `STABLE_RELEASE_TAG_COMPATIBILITY_V1`：固定正式 tag、OCI version/revision 与 digest 的发布身份约束。
 - `ENTERPRISE_KNOWLEDGE_MVP_V1` 与 `ADMIN_CONSOLE_V112`：知识库开关、管理后台、Sales 和租户隔离保持现有行为。
+
+## 企业独立使用最小闭环（本地候选）
+
+- 分支：`codex/platform-enterprise-minimum-loop`；基线：`10a5e215ff5184e83d1ebf447027e9fb433ab392`。该候选尚未合并、发布或部署，生产继续运行 v1.1.3，企业微信真实扫码继续暂停。
+- 新增独立 `PlatformAdmin` 身份和 `/platform` 平台入口。首位平台管理员只能通过显式一次性初始化命令创建；脚本拒绝已有平台管理员和企业账号邮箱冲突，不会把现有企业管理员提升为平台管理员。
+- 平台管理员只能列出企业元信息并创建企业、首位企业管理员和默认 BusinessPack；没有跨企业代登录入口，也不返回知识、客户或销售内容。
+- 新增 `EnterpriseWebsiteProvisioning`，网站开通单独记录。平台开通不会创建 `WecomAuthorization`；企微仍以 SuiteID、CorpID 和受验证绑定为身份依据，不按企业名称合并租户。
+- 企业管理员可以在 `/admin/members` 修改本企业成员的 `admin`/`sales` 角色及启停状态。服务端拒绝 `platform_admin`，数据库事务锁和 Serializable 重试共同保证并发操作后仍至少保留一名已启用企业管理员。角色或状态变化会在旧 session 的下一次服务端鉴权时生效。
+- 登录仍使用 `/login`：平台管理员默认进入 `/platform`，企业管理员默认进入 `/admin`，员工默认进入 `/`。v1 session 继续按企业身份兼容，新的 v2 session 明确区分 `platform` 与 `enterprise` 主体。
+- 增量 migration `20260921143000_platform_enterprise_admin_loop` 仅新增两张独立表、索引和外键，不修改现有企业、用户、知识、客户、企微授权或销售表。应用回滚到 v1.1.3 时保留新增表即可；旧版本不会读取它们，不执行破坏性 down migration。
+
+### 本地验收证据
+
+- 全新隔离 PostgreSQL 数据库从零应用 14/14 migrations，`prisma validate`、`prisma migrate status`、TypeScript、正式 build、lint 和 scope-guard regression 均通过。
+- `ENTERPRISE_PLATFORM_MINIMUM_LOOP_PASS`：真实浏览器完成平台创建两家企业 → 首位管理员登录 → 添加管理员/员工 → 上传各自知识 → 员工创建客户并在 Sales 分析中引用本企业知识。
+- 同一验收验证平台私有数据访问被拒绝、跨企业成员/知识/客户/BusinessPack 和直接 API 请求被拒绝、企业管理员不能授予平台角色、停用与降权影响旧会话、并发降权不能移除最后一名有效管理员、跨企业并发创建同邮箱仅一方成功。
+- 网站开通的两家测试企业均有 `EnterpriseWebsiteProvisioning`，`WecomAuthorization` 为 0；测试结束后 fixture 清零，未使用生产数据。
+- 回归通过：`V1_AUTH_BOUNDARY_PASS`、`PILOT_MULTI_USER_PASS`、知识上传/检索/引用/租户隔离、客户上下文、RC11 API tenant contract，以及企微授权跨进程、崩溃恢复、migration rollback compatibility、日志脱敏和租户隔离套件。
+- `test:local-loop` 在当前 main 基线已因页面文案断言“下一步怎么做”与现有组件不一致而失败；该脚本不在当前 CI 工作流，本轮未修改相关销售 UI 或为其扩大范围。
+- GitHub PR 和 CI 状态在本节对应提交推送后补记；CI 未实际运行通过前不得记为 PASS。

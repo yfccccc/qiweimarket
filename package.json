@@ -32,6 +32,8 @@
     "db:load-cnas-test-fixtures": "node prisma/cnas-test-fixtures.js",
     "db:load-sales-test-fixtures": "node prisma/sales-test-fixtures.js",
     "auth:reset-test": "node scripts/reset-test-auth-identities.js",
+    "platform-admin:init": "node scripts/init-platform-admin.js",
+    "test:enterprise-platform-loop": "node scripts/enterprise-platform-loop-acceptance.js",
     "db:load-cnas": "node scripts/load-cnas-business-pack.js",
     "test:cnas": "node scripts/cnas-acceptance.js",
     "test:cnas-real-sales": "node scripts/cnas-real-sales-issues-acceptance.js",
