@@ -105,7 +105,7 @@
 
 ### PR #49 发布前审查（目标 HEAD `cb7836f798019b5af1dc0119f4037e905241856f`）
 
-- 目标 HEAD 与 GitHub PR #49 一致，PR 为 OPEN、非 Draft、GitHub 判定 MERGEABLE；没有批准结论。10 个 GitHub check 均为零 step 的平台执行失败，状态继续记为 `CI_BLOCKED_NOT_RUN`，不得写成测试失败或 CI PASS。
+- 开始审查时，目标 HEAD 与 GitHub PR #49 均为 `cb7836f798019b5af1dc0119f4037e905241856f`。审查发现的问题已用后续最小提交更新到同一 PR；PR 仍为 OPEN、非 Draft、GitHub 判定 MERGEABLE，且没有批准结论。新 HEAD 触发的 10 个 GitHub check 仍全部在执行任何 step 前被账号付款/spending limit 阻断，状态继续记为 `CI_BLOCKED_NOT_RUN`，不得写成测试失败或 CI PASS。
 - 权限边界：平台 session 与企业 session 使用不同 subject；平台 API 只返回和修改企业元信息，不提供跨企业代登录；企业管理 API 每次按服务端 session 重新读取成员的启用状态、角色和 `enterpriseId`，客户端不能选择租户，也不能授予 `platform_admin`。
 - 首位平台管理员：显式初始化脚本拒绝自动提升现有企业管理员、拒绝重复初始化和跨账号体系的邮箱冲突。审查发现初始化与企业成员创建之间缺少同一邮箱的共享事务锁；候选修订增加 `marketclaw:account-email:<email>` advisory lock，保持初始化语义不变。
 - 企业开通：审查发现平台创建企业表单在异步请求结束后继续读取 React 事件的 `currentTarget`，可能导致成功后的 reset/刷新不稳定；候选修订提前保存表单节点，并把浏览器验收中的第一家企业改为通过真实平台表单创建。
