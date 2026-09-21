@@ -70,7 +70,7 @@ export async function POST(request: Request) {
   const normalizedEmail = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
-    select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true }
+    select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true, authVersion: true }
   });
   const databasePasswordValid = user?.passwordHash
     ? await verifyUserPassword(password, user.passwordHash)
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
   }
   productionLoginAttemptLimiter.recordSuccess(address, email);
   const response = NextResponse.json({ authenticated: true, role: user.role === "admin" ? "admin" : "sales" });
-  response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(user.email), {
+  response.cookies.set(MARKETCLAW_SESSION_COOKIE, await createMarketClawSession(user.email, Date.now(), user.authVersion), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

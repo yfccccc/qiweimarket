@@ -7,7 +7,9 @@ export const MARKETCLAW_SESSION_COOKIE = SESSION_COOKIE;
 export const MARKETCLAW_SESSION_MAX_AGE_SECONDS = SESSION_MAX_AGE_SECONDS;
 
 export type MarketClawSessionClaims = {
-  version: 1;
+  version: 1 | 2;
+  subject?: "enterprise";
+  authVersion?: number;
   email: string;
   issuedAt: number;
   expiresAt: number;
@@ -48,7 +50,8 @@ async function signingKey(secret: string) {
 function validClaims(value: unknown, now: number): value is MarketClawSessionClaims {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const claims = value as Partial<MarketClawSessionClaims>;
-  return claims.version === SESSION_VERSION
+  return (claims.version === SESSION_VERSION || (claims.version === 2 && claims.subject === "enterprise"))
+    && (claims.authVersion === undefined || (Number.isSafeInteger(claims.authVersion) && claims.authVersion! >= 0))
     && typeof claims.email === "string"
     && claims.email.length > 2
     && claims.email.length <= 320
@@ -65,11 +68,12 @@ export function productionSessionConfigurationReady() {
   return Boolean(sessionSecret());
 }
 
-export async function createMarketClawSession(email: string, now = Date.now()) {
+export async function createMarketClawSession(email: string, now = Date.now(), authVersion = 0) {
   const secret = sessionSecret();
   if (!secret) throw new Error("Production session configuration is unavailable");
   const claims: MarketClawSessionClaims = {
     version: SESSION_VERSION,
+    authVersion,
     email: email.trim().toLowerCase(),
     issuedAt: now,
     expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
