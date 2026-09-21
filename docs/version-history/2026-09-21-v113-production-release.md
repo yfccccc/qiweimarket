@@ -206,3 +206,32 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 环境差异：主要命令在 Windows、Node `24.14.1` 执行；Docker 候选使用锁定的 Linux Node `22.23.2`，GitHub workflow 预期 Ubuntu、Node `22.18.0`。本地 Gitleaks 扫描最终 Git archive 的 4.43 MB tracked source，不包含 Git 历史；GitHub runner 权限、checkout 行为和 required-check 状态不能由本地复现。
 - GitHub 状态继续固定为 `CI_BLOCKED_NOT_RUN`：10 项 job 均因账号付款/spending limit 在执行任何 step 前结束。负责人接受的是上述明确边界内的本地证据，不是对 GitHub 成功状态的替代声明。
 - 合并纪律：合并前必须确认 PR 产品树与 `73fc67d...` 相同、仅本发布记录变化，且无新增评论或审查阻塞；使用仓库允许的普通 merge commit，不使用管理员绕过。合并后从实际 merge commit 构建一次 `v1.1.4-rc1` 固定候选，正式生产 migration、切流和首位平台管理员初始化仍需单独审批。
+
+### PR #49 合并与 v1.1.4-rc1 固定候选
+
+- PR #49 已于 2026-09-21 使用仓库允许的普通 merge commit 合并；未使用管理员绕过、未修改 workflow、required checks 或分支保护。main 合并提交为 `92d8f9308aebbea4077c3e30124cb69840d1265c`。
+- 合并提交 tree `4d07ebdcf2b8d2703dc9dc53c3a43988b34219b8` 与 PR 最终 HEAD `801bdc848f56c95e15cf72b422dc6af04be5a639` 的 tree 完全相同；其中产品树继续与负责人批准的 `73fc67da10c4ef9d612819d653eb352d043d2816` 相同，后续差异只有本发布记录和版本索引。
+- GitHub 状态保持 `CI_BLOCKED_NOT_RUN`：合并前最终 10 项 job 均因账号付款/spending limit 在执行任何 step 前结束。合并依据是负责人明确批准的本地验证例外，不是伪造或覆盖 GitHub 结论。
+- 固定候选版本：`v1.1.4-rc1`；本地镜像：`ghcr.io/yinuocheng123-cloud/marketclaw:v1.1.4-rc1`；当前未推送 GHCR。
+- 镜像 ID 与本地 RepoDigest：`sha256:054e041836fb46b0b8e83b3c22725dfdf6ac2a9fd5e3687f285a1730cd9c5999`。
+- OCI 标签：`org.opencontainers.image.version=v1.1.4-rc1`、`org.opencontainers.image.revision=92d8f9308aebbea4077c3e30124cb69840d1265c`、`org.opencontainers.image.source=https://github.com/yinuocheng123-cloud/qiweimarket`。
+- 离线包：`C:\Users\Administrator\Documents\New project 14\release-artifacts\marketclaw-v1.1.4-rc1-92d8f930.tar`；大小 `263821824` bytes；SHA-256 `f05d6d80031e8339821df1fec1099610e96227888c16e185005d3dd38e28ebbf`。离线包已通过 `docker load`，导入后的 Image ID 与 OCI version/revision 保持一致。
+- 固定制品验收：镜像内从空库应用 14/14 migrations；容器 healthy；`/api/health=200`；未认证 build-info `401`；企业管理员登录 `200`、admin API `200`；企业管理员访问 platform API 按明确合同返回 `401`；`PlatformAdmin=0`、`WecomAuthorization=0`。未初始化平台管理员、未恢复企微扫码、未使用生产数据。
+- 制品验收第一次因直接 `docker run` 未注入 Compose healthcheck 而停止；增加与正式 Compose 等同的 healthcheck 后通过。第二次因验收脚本预期 platform API `403` 而停止；源码明确把非 platform subject 定义为 `AuthenticationRequiredError` 并返回 `401`，按该精确合同验证后通过。两次停止均完成临时容器、卷、数据库、角色和凭据文件清理，未修改产品代码。
+
+### v1.1.4-rc1 生产执行审批清单
+
+以下步骤尚未授权执行；必须取得一次明确的生产 migration、平台管理员初始化和切流批准后才能开始：
+
+1. **固定审批对象**：只接受 main `92d8f9308aebbea4077c3e30124cb69840d1265c`、镜像 ID/RepoDigest `sha256:054e041836fb46b0b8e83b3c22725dfdf6ac2a9fd5e3687f285a1730cd9c5999`、离线包 SHA-256 `f05d6d80031e8339821df1fec1099610e96227888c16e185005d3dd38e28ebbf`。任一不一致立即停止。
+2. **只读生产门禁**：确认 v1.1.3 当前容器、`/api/health`、HTTPS、登录、知识库和 Sales 健康；核对磁盘容量、当前数据库 13 个 migration、`MARKETCLAW_KNOWLEDGE_V1_ENABLED=true`；确认 v1.1.3 固定镜像和原子代理回滚入口可用。
+3. **备份与恢复**：在 migration 前生成数据库 custom-format dump、存储归档、迁移清单、表计数和校验和；在隔离数据库恢复并核对关键表及登录关系。不得使用 Prisma reset，备份不得包含明文凭据。
+4. **离线传输与导入**：经已验证加密 SSH 传输固定 tar；生产端先核对 tar SHA-256，再 `docker load`，核对 Image ID、OCI version/revision/source。不得仅凭 tag 接受制品，也不得重建镜像。
+5. **migration**：只执行 `prisma migrate deploy` 应用 `20260921143000_platform_enterprise_admin_loop`，从 13/13 达到 14/14；核对失败、未完成和回滚记录为 0。任何异常停止，保留 v1.1.3 服务。
+6. **独立候选**：使用固定镜像和现有生产数据库/存储启动暗端口候选，不切流；验证容器 healthy、health=200、commit/version/digest、未认证边界、现有企业管理员与 sales 登录、知识库和 Sales 核心流程、租户隔离。
+7. **平台管理员初始化**：仅在候选门禁通过且获得单独授权后，用一次性进程环境执行首位平台管理员初始化；凭据不写文件、日志或镜像。核对恰好一名 enabled `PlatformAdmin`、同邮箱不存在企业 `User`，立即清除临时上下文。
+8. **切流与生产验收**：原子切换 MarketClaw 入口，保持 v1.1.3 为 N-1。验证公网、实际运行 commit/image、三类登录入口、平台企业元信息边界、企业成员管理、知识上传/检索、Sales、旧会话停用/降权和双租户拒绝；企微真实扫码继续暂停，除非另行恢复。
+9. **回滚**：公网、登录、租户身份、知识、Sales、平台权限、migration 或数据硬故障时立即原子切回 v1.1.3。新增两表默认保留；只有确认数据库损坏、停止写入且负责人批准时才恢复迁移前备份。
+10. **发布后记录**：记录实际生产 image digest、运行 commit/version、备份、migration、验收和回滚状态；在真实平台管理员及企业管理员验收前，不标记企业独立使用闭环完成。
+
+当前状态：`PRODUCTION_DEPLOYMENT_APPROVAL=PENDING`。最终部署审批已通过仅文档 PR #50 提交；PR HEAD 只修改本记录和版本索引。该 PR 的 10 项 GitHub job 仍因付款/spending limit 在 0 steps 时结束，状态为 `CI_BLOCKED_NOT_RUN`；本地 scope guard、负向范围回归和 security patch contract 均通过。本记录及其合并不授权生产 migration、平台管理员初始化或切流。
