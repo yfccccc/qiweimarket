@@ -14,6 +14,7 @@ export type MarketClawSessionClaims = {
   subject: MarketClawSessionSubject;
   issuedAt: number;
   expiresAt: number;
+  authVersion?: number;
 };
 
 function encodeBase64Url(bytes: Uint8Array) {
@@ -55,6 +56,7 @@ function validClaims(value: unknown, now: number): value is MarketClawSessionCla
     && typeof claims.email === "string"
     && claims.email.length > 2
     && claims.email.length <= 320
+    && (claims.authVersion === undefined || (Number.isSafeInteger(claims.authVersion) && claims.authVersion! >= 0))
     && typeof claims.issuedAt === "number"
     && Number.isSafeInteger(claims.issuedAt)
     && typeof claims.expiresAt === "number"
@@ -71,7 +73,8 @@ export function productionSessionConfigurationReady() {
 export async function createMarketClawSession(
   email: string,
   subjectOrNow: MarketClawSessionSubject | number = "enterprise",
-  requestedNow = Date.now()
+  requestedNow = Date.now(),
+  authVersion = 0
 ) {
   const subject = typeof subjectOrNow === "number" ? "enterprise" : subjectOrNow;
   const now = typeof subjectOrNow === "number" ? subjectOrNow : requestedNow;
@@ -81,6 +84,7 @@ export async function createMarketClawSession(
     version: SESSION_VERSION,
     email: email.trim().toLowerCase(),
     subject,
+    authVersion,
     issuedAt: now,
     expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
   };

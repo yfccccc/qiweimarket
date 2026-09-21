@@ -60,6 +60,7 @@ COPY --from=builder --chown=node:node /app/package.json ./package.json
 COPY --from=builder --chown=node:node /app/prisma/schema.prisma ./prisma/schema.prisma
 COPY --from=builder --chown=node:node /app/prisma/migrations ./prisma/migrations
 COPY --from=builder --chown=node:node /app/scripts/start.js ./scripts/start.js
+COPY --from=builder --chown=node:node /app/scripts/recover-yuanpei-accounts.js ./scripts/recover-yuanpei-accounts.js
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 USER node
 EXPOSE 3000
