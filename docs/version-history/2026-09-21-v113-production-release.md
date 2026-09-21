@@ -346,3 +346,20 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 新备份 v114-recovery-predeploy-20260921T105616Z 包含数据库、存储及必要配置；隔离恢复计数相符，本机安全备份目录逐文件哈希校验通过，SHA256SUMS 哈希 315d8367afb67c40c79bb6506ebfdab1001b70616faa76af03c66bf56945200d。当前生产仍为原 v1.1.3、3224、healthy，公网 health 200；生产数据库仍 14 个迁移，两个目标密码未恢复。
 - 发布顺序固定：备份和双制品通过后增量迁移至 15；启动 3227 新候选和 3228 兼容回滚；先将公网从 3224 切至已验收的 3228，再恢复两个原账号；原账号登录与定向检查通过后切至 3227。恢复后的直接回滚目标只能是 3228，普通应用回滚不恢复数据库旧密码/认证版本。
 - PR #53 最后代码 HEAD 4ba254e、PR #54 HEAD 548015f 已补充审查，无新增阻塞意见；本次文档提交只记录固定制品，不改变应用内容，不重建。GitHub CI 继续 CI_BLOCKED_NOT_RUN，沿用负责人明确批准的本地证据例外，禁止修改分支保护或冒充云端通过。
+
+#### 实际恢复、切流与公网入口阻塞后的兼容回滚
+
+- 普通合并完成：PR #52 -> 088b980e642d252656510da3b12035b8e091070b；PR #53 -> 46175cc0ae3a76c33486ddfa38bde2a287502270。合并后的应用内容与固定候选 4ba254e 完全一致，唯一新增差异为本发布记录。PR #54 合并至独立 codex/v113-rollback-base，合并提交 ff6f67d6d3ef5c93207e54a50411cc2520fa47ea；未把回滚代码合入应用 main。GitHub CI=CI_BLOCKED_NOT_RUN，无管理员绕过、无保护规则修改。
+- 两个离线包均在服务器按完整 SHA256 校验，导入 Image ID/OCI 与本机匹配。恢复前数据库备份和隔离恢复通过；另补齐当前/候选运行 env，服务端权限 0600、CONFIG_SHA256SUMS 单独保留，未改变原 SHA256SUMS。本机 runtime-config-archive.dpapi.xml 为经 SSH 直接传入内存后 DPAPI 加密的配置归档，已验证解密往返，不保存明文配置副本。
+- 生产唯一增量 20260921170000_user_auth_version 成功，14→15、失败0。新候选 3227 与兼容回滚 3228 均 healthy；同一标记验收企业的既有 admin/sales 真实登录、知识3份、原 Sales 记录读取、权限边界通过，未创建新的企业/账号/业务数据，未发起新的模型调用。
+- 先将公网 3224→3228，固定快照 20260921T112312Z-switch-candidate-BeSZx1，SHA256 c9265a8935ffb5752eb125eb458581a66430d2da3ef006ddb058477d4e6b285b。公网 HTTPS health、标记员工真实登录和固定提交/企业检查通过后，执行镜像内已审查恢复工具。两个固定原配精材账号事务恢复成功，authVersion=1，ID、TENANT_001、admin/sales、enabled=true 保持不变；其他用户 authVersion 变化数0，平台账号未修改。密码分别随机生成并先存本机 DPAPI，SSH stdin 交付工具，没有输出密码/哈希/session。
+- 两个原账号在 3227 与 3228 均为“密码恢复后登录通过”，不是旧密码兼容。实际企业=原配精材、业务包=原配精材基础资料；候选四页面、成员两人显示、知识读取、Sales 页面、外企业业务包404、员工管理403、企业账号平台401均通过；平台账号候选登录和平台列表通过。证据：工作区 docs/acceptance/yuanpei-recovered-candidate-and-rollback-result.json。首次测试错误地要求首页直接200；源码合同是307补齐本企业业务包/唯一客户，保留 first-redirect 失败记录后核对跳转参数与最终200，未修改应用或降低权限断言。
+- 随后公网 3228→3227，切流前后严格门禁通过；快照 20260921T112632Z-switch-candidate-xmf0Xc，SHA256 4ccecb74b60a07e1861e03a64a4bd26607a88f8efcd4c8b736a7108626eb52ea。公网应用 admin 登录/API 200、原配精材身份正确、跨企业404，但 /admin 页面401。公网页面验收 FAIL，未记为全部完成。
+- 唯一实际阻塞：现有站点级 HTTP Basic Auth，响应 WWW-Authenticate: Basic realm="Maxia Internal Test"。既有 vhost 在 server 级启用，/api/ 显式关闭该层；/login、/platform、/admin 均401。应用 session 不替代这层认证。根路径还有既有302到 /wecom-sidebar/customer-sandbox；不能将候选首页307合同原样冒充公网边缘合同。未读取 htpasswd、未关闭认证、未现场修改 vhost。现有安全文件目录没有可用站点认证凭据，浏览器清单只有本机候选登录页，没有已认证公网标签。
+- 两次最初公网脚本 TypeError 发生在请求之前：PowerShell 将单元素 endpoints 数组展开为对象。无凭据复现后修正本机验收输入，保留 first-transport 与 endpoint-shape 记录；这不是生产网络故障。随后真实请求才确定上述 Basic Auth 阻塞。只读末尾盘点首次使用错误的 WebsiteProvisioning 表名，按 schema 改为 EnterpriseWebsiteProvisioning 后补完剩余计数，未写数据库。
+- 按未通过公网入口门禁的方案，已实际从3227回滚到3228；严格 post-rollback 门禁通过。当前公网运行 v1.1.3-session-recovery.1 / 548015f287bdf03bc3144a9d8ee587243bf53718 / Image ID sha256:5027fd26a6120ea856801d735536663041e1f03e756f7be48ae8c4388f8c8b6d，health200、容器healthy。回滚后两个原账号公网密码登录/API及TENANT_001身份再次通过，新密码/authVersion=1保留，未恢复数据库、未恢复旧凭据。rc3保持独立健康候选。
+- 数据复核：原配精材客户1、作战记录7、知识0保持；总企业3、网站开通2、平台管理员1、企微授权0保持。原主验收企业及此前误建的标记企业均保留，本轮没有新增开通或删除；企微扫码仍暂停。
+- 安全取密仍在本机 secure-backups/v114-platform-owner：平台 Copy-platform-password.cmd，原配精材分别 Copy-yuanpei-admin-password.cmd / Copy-yuanpei-sales-password.cmd；DPAPI 限当前 Windows 用户，脚本只复制到剪贴板、不回显密码。三个公网入口分别 /platform、/admin、/，目前后台/登录页不能宣称已可用。
+- 只读资产盘点：当前兼容回滚和rc3候选各约1.07GB镜像；原v1.1.3、rc1、rc2、v1.1.1及已有历史制品仍在，原v1.1.3不再是恢复后的直接切流目标。两新离线包合计527075328 bytes。当前发布未完成、且有明确历史保留要求，本轮可自动清理=0，没有删除任何历史资产；实际可回收空间需后续共享层去重审计与单独清理授权，不把镜像标称大小相加冒充可回收空间。
+- RELEASE_STATUS=ROLLED_BACK_COMPATIBLE_PUBLIC_ENTRY_AUTH_BLOCKED；ROLLBACK_READY=PASS_ACTUALLY_EXERCISED；PASSWORD_RECOVERY=PASS；CANDIDATE_ORIGINAL_ACCOUNT_LOGIN=PASS_AFTER_RECOVERY；PUBLIC_PLATFORM_PAGE=BLOCKED_BASIC_AUTH；PRODUCTION_CHANGED=true。DEVIATION_VALUE=非零（上述验收脚本合同/参数错误，以及当前公网入口阻塞导致按方案回滚），未扩大产品功能、未改变其他站点。
+- 下一步只需负责人指出历史站点 Basic Auth 的已有安全凭据文件或已登录该认证的浏览器标签；不能索要聊天明文密码、擅自重置或取消认证。取得合法访问后复用全部有效证据，仅补公网页面验收并按已授权切流流程继续，无需重开完整发布审批。
