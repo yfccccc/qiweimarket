@@ -50,12 +50,13 @@ async function testIdentityFromCookie(): Promise<TestIdentityId> {
   return normalizeTestIdentity((await cookies()).get(TEST_AUTH_COOKIE)?.value);
 }
 
-async function loadIdentityByEmail(email: string, mode: AuthenticationMode) {
+async function loadIdentityByEmail(email: string, mode: AuthenticationMode, authVersion = 0) {
   const user = await prisma.user.findUnique({
     where: { email },
     include: { enterprise: true }
   });
   if (!user || !user.enabled) throw new AuthenticationRequiredError();
+  if (mode === "required" && user.authVersion !== authVersion) throw new AuthenticationRequiredError();
   if (user.role !== "sales" && user.role !== "admin") throw new AuthenticationRequiredError();
   return {
     mode,
@@ -73,7 +74,7 @@ export async function requireApplicationIdentity() {
   if (mode === "required") {
     const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
     if (!session) throw new AuthenticationRequiredError();
-    return loadIdentityByEmail(session.email, mode);
+    return loadIdentityByEmail(session.email, mode, session.authVersion ?? 0);
   }
   if (mode === "test") {
     const selected = TEST_IDENTITIES[await testIdentityFromCookie()];
