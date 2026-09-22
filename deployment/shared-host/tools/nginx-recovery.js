@@ -4,7 +4,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { verifyNamed, verifyNamedSources, readExactFile, requireTopologyState, NAMED_VHOST_SHA256 } = require("./nginx-upstream-transform");
+const { verifyNamed, verifyNamedSources, readExactFile, requireTopologyState } = require("./nginx-upstream-transform");
 const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 const native = value => process.platform === "win32" ? value.replace(/^\/([a-z])\//i, (_, d) => `${d}:/`) : value;
 const shellPath = value => process.platform === "win32" ? value.replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`).replace(/\\/g, "/") : value;
@@ -44,14 +44,14 @@ function sources(ctx) {
 }
 function metadata(ctx, id, bytes) {
   return { schema: 1, origin: "verified-pre-cutover", id, evidenceRoot: root(), context: ctx,
-    vhostSha256: NAMED_VHOST_SHA256, upstreamSha256: hash(bytes) };
+    vhostSha256: value("MARKETCLAW_TOPOLOGY_VHOST_SHA256"), upstreamSha256: hash(bytes) };
 }
 function seal(directory) {
   const ctx = context(), id = path.basename(directory), target = snapshotDirectory(id);
   if (exactPath(directory, true) !== target) throw new Error("snapshot source mismatch");
   verifyNamed(ctx.vhost, ctx.upstream, ctx.current, value("MARKETCLAW_TOPOLOGY_VHOST_SHA256"), value("MARKETCLAW_MIGRATED_VHOST_SHA256"), ctx.candidate, ctx.rollback, ctx.dark, "pre-cutover", ctx.current);
   const before = readExactFile(exactPath(path.join(target, "upstream.before")));
-  if (before.toString() !== upstreamFor(ctx.rollback) || hash(readExactFile(exactPath(path.join(target, "vhost.before")))) !== NAMED_VHOST_SHA256) throw new Error("snapshot is not the verified rollback topology");
+  if (before.toString() !== upstreamFor(ctx.rollback) || hash(readExactFile(exactPath(path.join(target, "vhost.before")))) !== value("MARKETCLAW_TOPOLOGY_VHOST_SHA256")) throw new Error("snapshot is not the verified rollback topology");
   const bytes = Buffer.from(JSON.stringify(metadata(ctx, id, before)) + "\n");
   fs.writeFileSync(path.join(target, "rollback-snapshot.json"), bytes, {flag: "wx", mode: 0o600});
   console.log(`rollbackSnapshot=VERIFIED id=${id} sha256=${hash(bytes)}`);
@@ -65,7 +65,7 @@ function trusted() {
   if (hash(bytes) !== digest) throw new Error("trusted snapshot hash mismatch");
   const upstream = readExactFile(exactPath(path.join(directory, "upstream.before")));
   if (JSON.stringify(JSON.parse(bytes)) !== JSON.stringify(metadata(ctx, id, upstream))) throw new Error("trusted snapshot source or identity mismatch");
-  if (hash(readExactFile(exactPath(path.join(directory, "vhost.before")))) !== NAMED_VHOST_SHA256 || upstream.toString() !== upstreamFor(ctx.rollback)) throw new Error("trusted snapshot content mismatch");
+  if (hash(readExactFile(exactPath(path.join(directory, "vhost.before")))) !== value("MARKETCLAW_TOPOLOGY_VHOST_SHA256") || upstream.toString() !== upstreamFor(ctx.rollback)) throw new Error("trusted snapshot content mismatch");
   return { ctx, upstream, id };
 }
 function capture() {

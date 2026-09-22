@@ -10,6 +10,7 @@ const { createFixture } = require("./nginx-named-topology.test");
 const profile = path.resolve(__dirname, "..");
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-recovery-chain-"));
 const fixture = createFixture(path.join(temporary, "site"));
+const applicationAuth = process.argv.includes("--application-auth");
 const shell = process.platform === "win32" ? "C:\\Program Files\\Git\\bin\\sh.exe" : "sh";
 const shellPath = value => process.platform === "win32" ? value.replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`).replace(/\\/g, "/") : value;
 const env = { ...process.env, ...fixture.env,
@@ -64,6 +65,26 @@ Object.assign(env, {
 });
 const invoke = (entry, args = [], overrides = {}) => spawnSync(shell, ["-c", 'PATH="$1:$PATH"; export PATH; shift; exec sh "$@"', "recovery-chain", shellPath(bin), shellPath(path.join(profile, "scripts", entry)), ...args], {env: {...env, ...overrides}, encoding: "utf8", timeout: 60000});
 const gate = (phase, expected) => spawnSync(shell, ["-c", 'PATH="$1:$PATH"; export PATH; . "$2/scripts/common.sh"; profile_dir="$2"; verify_topology_vhost', "recovery-gate", shellPath(bin), shellPath(profile)], {env: {...env, MARKETCLAW_DEPLOYMENT_PHASE: phase, MARKETCLAW_EXPECTED_ACTIVE_PORT: expected}, encoding: "utf8"});
+if (applicationAuth) {
+  const original = fs.readFileSync(fixture.vhost);
+  const settings = {MARKETCLAW_APPLICATION_AUTH_APPROVED:"REMOVE_MARKETCLAW_TEST_CHALLENGE", MARKETCLAW_DEPLOYMENT_PHASE:"pre-cutover", MARKETCLAW_EXPECTED_ACTIVE_PORT:"3212"};
+  const dry = invoke("nginx-application-auth.sh", [], {...settings, MARKETCLAW_DRY_RUN:"true"});
+  assert.equal(dry.status,0,dry.stdout+dry.stderr); assert.deepEqual(fs.readFileSync(fixture.vhost),original);
+  for (const fault of ["nginx-test", "reload", "health"]) {
+    fs.writeFileSync(log, "");
+    const failed = invoke("nginx-application-auth.sh", [], {...settings, TEST_RECOVERY_FAULT:fault});
+    assert.notEqual(failed.status,0,fault); assert.deepEqual(fs.readFileSync(fixture.vhost),original, fault+" must restore original config");
+  }
+  fs.writeFileSync(log, "");
+  const applied = invoke("nginx-application-auth.sh", [], settings);
+  assert.equal(applied.status,0,applied.stdout+applied.stderr);
+  fixture.named = fs.readFileSync(fixture.vhost,"utf8");
+  const { APPLICATION_AUTH_VHOST_SHA256 } = require("../tools/nginx-upstream-transform");
+  env.MARKETCLAW_TOPOLOGY_VHOST_SHA256 = APPLICATION_AUTH_VHOST_SHA256;
+  env.MARKETCLAW_MIGRATED_VHOST_SHA256 = APPLICATION_AUTH_VHOST_SHA256;
+  console.log("applicationAuthShell=PASS dryRun=true apply=true nginxTestReloadHealthFaultsRestore=true");
+  if (process.argv.includes("--config-only")) process.exit(0);
+}
 const good = fs.readFileSync(fixture.upstream, "utf8");
 const bad = good.replace("    server 127.0.0.1:3212;", "    server 127.0.0.1:3213;\n    server 127.0.0.1:3212;");
 let positive = 0, negative = 0;

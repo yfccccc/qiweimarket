@@ -363,3 +363,15 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 只读资产盘点：当前兼容回滚和rc3候选各约1.07GB镜像；原v1.1.3、rc1、rc2、v1.1.1及已有历史制品仍在，原v1.1.3不再是恢复后的直接切流目标。两新离线包合计527075328 bytes。当前发布未完成、且有明确历史保留要求，本轮可自动清理=0，没有删除任何历史资产；实际可回收空间需后续共享层去重审计与单独清理授权，不把镜像标称大小相加冒充可回收空间。
 - RELEASE_STATUS=ROLLED_BACK_COMPATIBLE_PUBLIC_ENTRY_AUTH_BLOCKED；ROLLBACK_READY=PASS_ACTUALLY_EXERCISED；PASSWORD_RECOVERY=PASS；CANDIDATE_ORIGINAL_ACCOUNT_LOGIN=PASS_AFTER_RECOVERY；PUBLIC_PLATFORM_PAGE=BLOCKED_BASIC_AUTH；PRODUCTION_CHANGED=true。DEVIATION_VALUE=非零（上述验收脚本合同/参数错误，以及当前公网入口阻塞导致按方案回滚），未扩大产品功能、未改变其他站点。
 - 下一步只需负责人指出历史站点 Basic Auth 的已有安全凭据文件或已登录该认证的浏览器标签；不能索要聊天明文密码、擅自重置或取消认证。取得合法访问后复用全部有效证据，仅补公网页面验收并按已授权切流流程继续，无需重开完整发布审批。
+
+
+### 2026-09-22：按负责人授权移除历史站点测试认证（配置变更，应用制品不变）
+
+- 单一目标：在应用认证/角色/企业隔离补验通过后，仅取消 market.zhengmu.cn HTTPS server 级 Maxia Internal Test；不读取 htpasswd，不修改其他域名、SSH、应用账号、数据库或镜像。rc3 与兼容回滚的固定身份沿用上节。
+- 已读取最近的本记录、2026-09-20-wecom-install-recovery-v1、2026-09-15-v112-release-preparation，以及相关 2026-09-09-topology-recovery-chain-v1 原始记录。前者固定恢复后账号和制品，后者要求新配置下切流和回滚均保留完整来源校验。
+- 当前公网仍为 v1.1.3-session-recovery.1 / 3228；rc3 / 3227 保持候选。fresh read-only 确认目标 vhost SHA256=4857a9898a8b8abc10eb7f6067c7b6efbae9dcf7a0c493f28c65b648f5d2ea4b、两份 include 哈希不变。唯一字节差异：删除 server 级 realm 和对应 password-file 指令，改为显式 auth_basic off；新配置 SHA256=c434b388e3264802476e1b6fd768056c072c8f8b59e9f29bd013282476751f9e。独立历史预览 realm、路由、证书和 upstream 不变。
+- 认证补验：rc3 匿名后台307登录，平台/成员/知识/客户/Sales/测试会话 GET 或空 POST 均401；内容导入503 INTAKE_DISABLED。原配精材两个恢复账号及平台账号真实密码登录、角色与跨企业业务包边界通过。原账号结论为“密码恢复后登录通过”。同域历史 cnas 预览 admin 页面307、admin/customer/state API401；公开 build-info 仅为该历史版本元信息，不作为业务访问通过依据。
+- 配置工具保留旧精确哈希，并增加显式的新完整哈希版本；拒绝任意新哈希、混合版本、额外路由和 include 变化。回滚快照绑定明确验证后的版本哈希，不自动检测或降级。新变更脚本备份原 vhost/upstream、同目录原子替换、nginx -t/reload/HTTPS health；失败恢复原配置。正常应用回滚仍保留当前密码/authVersion。
+- 本次只复用已批准的固定镜像和应用验证证据；针对配置执行精确差异审查、匿名边界、三角色真实登录及拓扑状态/故障恢复测试。不重新构建，不重复账号恢复、业务写入或付费模型调用。GitHub CI 沿用 CI_BLOCKED_NOT_RUN，不冒称通过。
+- 配置恢复方式：使用脚本返回备份目录的 vhost.before，先核对旧完整哈希及未改变的 upstream/include，原子恢复目标 vhost，nginx -t 后 reload，并使用旧精确配置版本验证；不要恢复数据库或旧密码。实际备份路径、GitHub提交、切流与公网结果待执行后追加。
+- 本地结果：新旧配置各 recoveryChainTests=PASS（positive=13、negative=15，实际执行已签入 shell + Node 工具，主机为隔离替身）；新脚本 dry-run/实际转换/配置测试失败/reload失败/health失败恢复通过；精确哈希七阶段及额外路由/include/混合版本负向通过。配置增量逐项审查限9路径：转换工具、执行脚本、两处原校验工具、两个针对性测试、scope-guard 精确名称与主记录/索引。无 app/lib/prisma/proxy/Dockerfile 差异。
