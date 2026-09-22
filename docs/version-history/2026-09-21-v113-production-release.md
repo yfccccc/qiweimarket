@@ -375,3 +375,19 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 本次只复用已批准的固定镜像和应用验证证据；针对配置执行精确差异审查、匿名边界、三角色真实登录及拓扑状态/故障恢复测试。不重新构建，不重复账号恢复、业务写入或付费模型调用。GitHub CI 沿用 CI_BLOCKED_NOT_RUN，不冒称通过。
 - 配置恢复方式：使用脚本返回备份目录的 vhost.before，先核对旧完整哈希及未改变的 upstream/include，原子恢复目标 vhost，nginx -t 后 reload，并使用旧精确配置版本验证；不要恢复数据库或旧密码。实际备份路径、GitHub提交、切流与公网结果待执行后追加。
 - 本地结果：新旧配置各 recoveryChainTests=PASS（positive=13、negative=15，实际执行已签入 shell + Node 工具，主机为隔离替身）；新脚本 dry-run/实际转换/配置测试失败/reload失败/health失败恢复通过；精确哈希七阶段及额外路由/include/混合版本负向通过。配置增量逐项审查限9路径：转换工具、执行脚本、两处原校验工具、两个针对性测试、scope-guard 精确名称与主记录/索引。无 app/lib/prisma/proxy/Dockerfile 差异。
+
+#### 2026-09-22 实际发布结果（不重建应用，不重复恢复账号）
+
+- PR #56 HEAD=818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a，经9路径审查后正常合并，MERGE_COMMIT=7c3a2fd215f5abb31a2af9a82ad9085c3dec9ea2。合并前后配置代码一致，应用/认证/数据库代码无差异。GitHub两工作流的 annotations 均确认支付/额度导致作业未启动，仍为 CI_BLOCKED_NOT_RUN；未修改分支保护或使用 admin bypass。scopeGuard/回归通过；额外旧 named-topology 沙箱运行长时间无输出未计PASS，已通过的新旧完整实际 shell 恢复链及精确来源测试作为本次变更证据。
+- 发布工具来自该合并提交 git archive；SHA256=d36d101fc2fe34e955c12d11d827943a10b9fc4968d3039e965971269ec2f74b，服务端再次核对后解包到 /opt/marketclaw/execution-packages/application-auth-7c3a2fd。没有现场编辑服务器源码。原 vhost 已离线保存至本机 secure-backups/application-auth-20260922/market.zhengmu.cn.conf.before，SHA256 与旧完整配置一致。
+- 实际配置备份=/opt/marketclaw/release-artifacts/v114-recovery-cutover-evidence/application-auth-tBP3c772（vhost.before/upstream.before/SHA256SUMS）。dry-run通过后执行：新完整配置哈希 c434b388e3264802476e1b6fd768056c072c8f8b59e9f29bd013282476751f9e；nginx语法检查/reload/HTTPS health通过。已有其他域名 MIME 警告只记录，未修改。
+- 公网 /login=200，/admin 匿名307登录，/api/admin匿名401，均无 Basic challenge；不是只以登录页200判定安全。之后3228→3227严格切流通过，快照ID=20260922T040313Z-switch-candidate-Hg8krK，SHA256=84a53e5831dbc6a499944bf686d8217dfb72cd12e44e18baeada350fb5788d79。新配置 acceptance 门禁通过，回滚 dry-run也通过。
+- RUNNING_VERSION=v1.1.4-rc3；RUNNING_COMMIT=4ba254ecbe096a169babfa2a049938f616c0b14d；RUNNING_IMAGE_ID=sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0（离线 Image ID，不是 GHCR digest）。当前 app healthy，公网 HTTPS /api/health=200。
+- ROLLBACK_VERSION=v1.1.3-session-recovery.1；COMMIT=548015f287bdf03bc3144a9d8ee587243bf53718；IMAGE_ID=sha256:5027fd26a6120ea856801d735536663041e1f03e756f7be48ae8c4388f8c8b6d；3228 healthy/health200。回滚需用新工具包与 APPLICATION_AUTH_V1 完整配置哈希，ACTIVE/ROLLBACK_PORT=3228、CANDIDATE_PORT=3227、DARK_PORT=3226；执行原 nginx-atomic.sh rollback-verified，保留当前数据库及authVersion。原v1.1.3仍保留，但不能直接切回。
+- 公网实际密码 HTTP 登录（不是伪造session）：平台10174426@qq.com登录200，/platform及企业列表200，企业私有知识403；原配精材admin登录200、四管理页200、企业/BusinessPack身份正确；原配精材sales登录200、Sales入口200、管理/知识API403；两类企业账号访问平台401、外企业业务包404。结论为“密码恢复后登录通过”，不是旧密码兼容；没有声称负责人浏览器扫码通过。证据：工作区 docs/acceptance/yuanpei-recovered-public-result.json。
+- 已开通的主验收企业 cmuaybmw00000qf0rfntmrm5k（发布验收企业-非业务-release114-20260921155630）沿用既有admin/sales；公网两个账号登录及GET读取通过，知识资料3份和既有作战记录cmuaydqmz000kqf0rjh35lazq存在。开通→成员→上传→员工使用的原有有效证据复用。本轮新建企业0、业务写入0、模型调用0；误建标记企业保留，不冒充原配精材。证据：docs/acceptance/rc3-public-existing-enterprise-readonly.json。
+- 自动审批曾拒绝复用旧验收启动脚本，担心包含开通写入；未执行被拒操作。完整审查并改用仅登录POST与两个GET的独立只读脚本后获准执行并通过，没有绕过审批或重复创建企业。
+- 只读复核：15项迁移已完成、失败0；本次无migration。两个固定原账号仍 TENANT_001/admin或sales/enabled=true/authVersion=1，平台账号未恢复。AUTH_MODE=required，MARKETCLAW_KNOWLEDGE_V1_ENABLED=true；企业3、网站开通记录2、企微授权0。其他域名配置聚合SHA256前后均55d171d83d60e006202824145aff119d47825bf5ee0d288587b097882046d420，数字云店未变。
+- 入口：https://market.zhengmu.cn/platform；企业后台 /admin；销售 /。平台账号10174426@qq.com，安全取密仍为本机 secure-backups/v114-platform-owner/Copy-platform-password.cmd（同一Windows用户DPAPI解密，仅复制剪贴板，不显示聊天/日志）；两个企业账号取密方式同上节，未重新恢复密码。
+- 生命周期只读盘点复用：N=rc3固定镜像，N-1=会话撤销兼容回滚；原v1.1.3/rc1/rc2/v1.1.1及已有历史资产按明确要求保留；配置工具归档与原配置备份为本次可恢复资产。磁盘约30.8GiB可用，本轮删除0，可自动清理0。企业微信扫码继续暂停。
+- DEPLOY_STATUS=PASS；PUBLIC_AUTHENTICATION_AND_ROLE_TENANT_CHECKS=PASS；ROLLBACK_READY=PASS；PRODUCTION_CHANGED=true；BLOCKER=NONE。DEVIATION_VALUE=最小必要配置校验兼容修订（9路径，无业务扩展）；一次审批拒绝经证明只读的替代检查消除。下一步：负责人可直接使用公网平台总后台；不再存在历史Basic Auth取密阻塞。
