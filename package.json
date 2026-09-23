@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test:wecom-sales-p0": "node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js",
+    "test:wecom-sales-p0": "node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js",
     "test:wecom-sales-p0:database": "node scripts/wecom-sales-p0-database.js",
     "test:wecom-sales-p0:browser": "node scripts/wecom-sales-p0-browser.js",
     "test:wecom-sales-p0:context": "node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only",

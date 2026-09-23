@@ -44,17 +44,23 @@ function sourceContracts() {
   const wecomAdapter = read("components/wecom-channel-adapter.tsx");
   const schema = read("prisma/schema.prisma");
 
-  for (const route of ["advisor", "customer-sandbox", "arsenal", "action-log"]) {
+  // These routes now share one authenticated workspace. Keep the same identity/
+  // foreign-ID denial requirements at that shared boundary, not the removed JSX.
+  for (const [route, tab] of [["reply", "reply"], ["advisor", "advisor"], ["customer-sandbox", "advisor"], ["arsenal", "arsenal"], ["action-log", "followup"]]) {
     const source = read(`app/wecom-sidebar/${route}/page.tsx`);
-    assert.match(source, /const renderedFailure = safeContextUnavailable \? "invalid_business_pack" : context\.failure/);
-    assert.match(source, /contextFailure=\{renderedFailure\}/);
-    if (route === "arsenal") assert.match(source, /!safeContextUnavailable && context\.failure.*context=unavailable/);
-    else assert.match(source, /!safeContextUnavailable && context\.failure\) notFound\(\)/);
-    assert.match(source, /!safeContextUnavailable && !context\.failure && context\.resolvedCustomerId/);
-    assert.match(source, /autoSelectSingleCustomer: false/);
-    assert.match(source, /autoSelectSingleCustomer=\{false\}/);
+    assert.ok(source.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
   }
-  assert.match(read("app/wecom-sidebar/arsenal/page.tsx"), /enterpriseArsenal: true/);
+  const page = read("components/wecom-sales-page.tsx");
+  assert.match(page, /await requireApplicationIdentity\(\)/);
+  assert.match(page, /id: query\.businessPackId, enterpriseId: identity\.enterpriseId, enabled: true/);
+  assert.match(page, /id: query\.customerId, enterpriseId: identity\.enterpriseId/);
+  assert.match(page, /businessPack: \{ enabled: true \}/);
+  assert.match(page, /if \(!customer\) notFound\(\)/);
+  assert.match(page, /enabled: true \}.*\)\) notFound\(\)/);
+  const workspace = read("components/wecom-sales-workspace.tsx");
+  assert.doesNotMatch(workspace, /customers\[0\]/, "single local customer must not become native identity");
+  assert.match(workspace, /!\/wxwork\/i\.test\(navigator\.userAgent\).*initialCustomer/);
+  assert.match(read("lib/sales/customer-context.ts"), /enterpriseId_wecomExternalUserId: \{ enterpriseId: actor\.enterpriseId, wecomExternalUserId: externalUserId \}/);
   assert.match(consoleSource, /data-testid=\{hasCustomers \? "customer-selection" : "zero-customer-state"\}/);
   assert.match(wecomAdapter, /手动选择本次要跟进的客户/);
   assert.match(wecomAdapter, /ww\.getCurExternalContact/);

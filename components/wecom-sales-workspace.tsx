@@ -105,10 +105,16 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       } else foreground();
     };
     const restore = (event: PageTransitionEvent) => { if (event.persisted) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; foreground(); } };
+    const focus = () => {
+      // Some native clients only deliver focus when returning from another chat.
+      // Hide the old customer's data before waiting for the native bridge.
+      if (/wxwork/i.test(navigator.userAgent)) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; }
+      foreground();
+    };
     window.addEventListener("pageshow", restore);
-    window.addEventListener("focus", foreground); document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("focus", focus); document.addEventListener("visibilitychange", visibility);
     const timer = window.setInterval(foreground, 2500);
-    return () => { mounted.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(timer); window.removeEventListener("focus", foreground); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
+    return () => { mounted.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
   }, [probe, updateContext]);
   async function chooseManual(id: string) {
     const item = customers.find(value => value.id === id);

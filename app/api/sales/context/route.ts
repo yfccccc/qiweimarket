@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
 import { prisma } from "@/lib/prisma";
 import { externalCustomerContext } from "@/lib/sales/customer-context";
+import { recordVerifiedCustomerContext } from "@/lib/sales/context-diagnostics";
 import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 export const dynamic = "force-dynamic";
 export async function GET() {
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
     const identity = await requireApplicationIdentity();
     const body = await salesRequest(request);
     if (typeof body?.externalUserId !== "string" || (body.action !== "resolve" && body.action !== "create")) throw new SalesFlowError("INVALID_INPUT", 400, "请求无效");
-    return NextResponse.json(await externalCustomerContext(identity, body.externalUserId, body.action === "create"), { headers: { "Cache-Control": "no-store" } });
+    const context = await externalCustomerContext(identity, body.externalUserId, body.action === "create");
+    recordVerifiedCustomerContext(identity, body.action, context);
+    return NextResponse.json(context, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return salesError(error); }
 }

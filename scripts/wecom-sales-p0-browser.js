@@ -41,6 +41,10 @@ async function main() {
   for (let i = 0; i < 90; i++) { try { if ((await fetch(base + "/api/health")).ok) break; } catch {} if (i === 89) throw new Error("Local server unavailable: " + serverOutput); await new Promise(r => setTimeout(r, 1000)); }
   const salesCookie = await login(users["a-sales"].email); const adminCookie = await login(users["a-admin"].email); const foreignCookie = await login(users["b-admin"].email); pass("real password HTTP login for both enterprise roles and second tenant");
   if (process.argv.includes("--context-only")) {
+    for (const [index, item] of customers.slice(0, 2).entries()) await db.battleRecord.create({ data: {
+      customerId: item.id, businessPackId: item.businessPackId, operator: "本地测试员工",
+      originalCommunication: `LOCAL_HISTORY_${index === 0 ? "A" : "B"}`, analysisJson: "{}", finalReply: "", arsenalIdsJson: "[]", actionTaken: "历史跟进", nextAction: "待确认"
+    } });
     browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || "chrome" });
     await require("./wecom-sales-context-browser").checkContextBrowser({ browser, base, email: users["a-sales"].email, password, customers, root });
     return;
@@ -104,6 +108,7 @@ async function main() {
     assert.equal((await context.request.get(base + "/wecom-sidebar/advisor?businessPackId=" + `${prefix}-b-pack`)).status(), 404);
     await page.goto(base + "/wecom-sidebar/customer-sandbox?customerId=" + customers[0].id); await page.getByText("当前客户：测试客户1", { exact: true }).waitFor(); pass("legacy deep link retains own customer and rejects foreign IDs");
     await page.goto(base + "/login?redirect=/admin"); await page.getByLabel("邮箱", { exact: true }).fill(users["a-admin"].email); await page.getByLabel("密码", { exact: true }).fill(password); await Promise.all([page.waitForURL("**/admin"), page.getByRole("button", { name: "登录", exact: true }).click()]);
+    await page.getByRole("heading", { name: "企业概览", exact: true }).waitFor();
     for (const [url, label] of [["/admin", "企业概览"], ["/admin/members", "企业成员"], ["/admin/knowledge", "企业知识库"], ["/admin/materials", "销售资料"]]) {
       if (new URL(page.url()).pathname !== url) await page.goto(base + url); await page.getByRole("heading", { name: label, exact: true }).waitFor(); assert.ok((await page.locator("body").innerText()).includes("本地验收企业A"));
     }
