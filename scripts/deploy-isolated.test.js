@@ -20,7 +20,9 @@ test('first/repeated orchestration and failure stop are simulations, not Docker 
   const io = { step: s => calls.push(s) };
   const result = execute(config(), io); const first = [...calls];
   calls = []; execute(config(), io); assert.deepEqual(calls, first);
-  assert.equal(result.businessAcceptance, 'PENDING');
+  assert.equal(result.businessAcceptance, 'PASS_LOCAL_FIXED_IMAGE');
+  assert.equal(result.realWecom, 'PENDING_REAL');
+  assert.ok(first.indexOf('business-acceptance') < first.indexOf('record'));
   assert.ok(first.indexOf('restore-probe') < first.indexOf('migration'));
   for (const stop of first) {
     const observed = [];

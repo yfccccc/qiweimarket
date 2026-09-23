@@ -379,13 +379,20 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(instructionLogs[0].instructionType, "create_auth");
 
   let oauthAuthorization = { enterpriseId: "oauth-enterprise", authorizationStatus: "active", cancelledAt: null };
-  let oauthBinding = { enterpriseId: "oauth-enterprise", user: { enterpriseId: "oauth-enterprise", enabled: true, email: "oauth-user@example.invalid", authVersion: 7 } };
+  let oauthBinding = { enterpriseId: "oauth-enterprise", user: { enterpriseId: "oauth-enterprise", enabled: true, role: "admin", email: "oauth-user@example.invalid", authVersion: 7 } };
+  let cancelledBeforeIssuance = false;
+  let issuedSessions = 0;
   const oauthRoute = loadTypescriptModule(path.join(root, "app/api/wecom/oauth/callback/route.ts"), {
     "@/lib/prisma": { prisma: {
       wecomAuthorization: { findUnique: async () => oauthAuthorization },
-      wecomEmployeeBinding: { findUnique: async () => oauthBinding }
+      wecomEmployeeBinding: { findUnique: async () => oauthBinding },
+      $transaction: async callback => callback({
+        $queryRaw: async () => [],
+        wecomAuthorization: { findUnique: async () => cancelledBeforeIssuance ? { ...oauthAuthorization, authorizationStatus: "cancelled" } : oauthAuthorization },
+        wecomEmployeeBinding: { findUnique: async () => oauthBinding }
+      })
     } },
-    "@/lib/auth/session": { createMarketClawSession: async (_email, subject, _now, version) => { assert.equal(subject, "enterprise"); assert.equal(version, 7); return "synthetic-signed-session"; }, MARKETCLAW_SESSION_COOKIE: "marketclaw_v1_session", MARKETCLAW_SESSION_MAX_AGE_SECONDS: 28_800 },
+    "@/lib/auth/session": { createMarketClawSession: async (_email, subject, _now, version) => { issuedSessions++; assert.equal(subject, "enterprise"); assert.equal(version, 7); return "synthetic-signed-session"; }, MARKETCLAW_SESSION_COOKIE: "marketclaw_v1_session", MARKETCLAW_SESSION_MAX_AGE_SECONDS: 28_800 },
     "@/lib/wecom/employee-onboarding": { onboardAuthorizedSalesMember: async () => null },
     "@/lib/wecom/configuration": { thirdPartyConfiguration: () => ({ suiteId: process.env.WECOM_SUITE_ID, appOrigin: process.env.WECOM_APP_ORIGIN }) },
     "@/lib/wecom/provider-client": { getTrustedEmployeeIdentity: async () => ({ corpId: "oauth-corp", userId: "oauth-user" }) },
@@ -396,6 +403,11 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(oauthSuccess.status, 302);
   assert.equal(oauthSuccess.headers.get("location"), "https://market.zhengmu.cn/wecom-sidebar/customer-sandbox");
   assert.match(oauthSuccess.headers.get("set-cookie") || "", /marketclaw_v1_session=synthetic-signed-session/);
+  cancelledBeforeIssuance = true;
+  const raceDenied = await oauthRoute.GET(oauthRequest("trusted-state"));
+  assert.match(raceDenied.headers.get("location"), /code=UNAUTHORIZED_ENTERPRISE/);
+  assert.equal(issuedSessions, 1, "cancellation between initial identity lookup and issuance must prevent a session");
+  cancelledBeforeIssuance = false;
   oauthBinding = null;
   const unbound = await oauthRoute.GET(oauthRequest("trusted-state"));
   assert.match(unbound.headers.get("location"), /code=UNBOUND_EMPLOYEE/);

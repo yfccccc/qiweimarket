@@ -311,3 +311,7 @@ Automatic-context next-stage actions would expand data authorization and involve
 DEVIATION_VALUE=2_UNRESOLVED_PRODUCT_TARGETS (native four-entry real acceptance; automatic chat context). This is a count, not a computed quality score. Customer A/B real-client verification is also pending. Correction applied: no reuse of the Hangyu screenshot as third-party proof; no request to accept manual paste as final target.
 
 CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNMERGED; PRODUCTION_CHANGED=false. Current root cause for auto-context: missing application datazone permission (direct 48002 evidence) and absent zone processing integration; native PoC remains limited by unverified toolbar/client entry. Stop here before unapproved settings/permissions/payment. NEXT_SINGLE_ACTION=read-only inspect the installed MarketClaw option/custom-page controls in 整木智库's chat-toolbar configuration, then determine the single-entry PoC configuration, not another scan.
+
+## 2026-09-23 独立交付分支更新
+
+独立 Draft PR #59（base=#58）：补本地单命令隔离部署、官方客户联系范围内成员首次登录开通、会话撤销及 change/cancel 竞态。固定候选应用提交 0404ffbfc5d603aca9826c20578db1a42f3530bd；本地制品/真实密码登录四页面/重复执行/隔离恢复通过，真实企微仍 PENDING_REAL。#58 未变更或合并。完整范围门禁仍失败，GitHub 不记 PASS；详见同一 Master 最新独立交付段落和 docs/acceptance/20260923-isolated-delivery-results.json。

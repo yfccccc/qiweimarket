@@ -492,3 +492,63 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 已生成[五分钟真实企微验收清单](../acceptance/REAL_WECOM_ACCEPTANCE.md)。仓库没有PR预览部署；历史33225等端口是连接生产数据库的暗候选，不符合本轮隔离要求。现有本地33447＋55441可复跑，但不能给手机当真实企微入口。可行方案是独立开发服务/数据库、可达HTTPS、核实可信域和合法身份配置；没有现成获准入口的证据，本轮禁止变更相关配置，因此仅准备方案，未执行。
 - `V1_1_3_P0_STATUS=LOCAL_READY_REAL_ENTRY_BLOCKED`；`REAL_ACCEPTANCE_READY=false`。明天尚不能保证只需手机验收；唯一入口依赖是另行批准并建立隔离真实测试入口，执行者完成技术核对后，Owner只做一次A→B→A。今晚不再索取信息或要求扫码。发布CI问题另列，不与手机操作混同。
 - 本轮生产、数据库、容器、代理、域名、ENV及企微授权操作均为0；PR #58继续Draft，不合并、不发布。偏离值=1（真实入口/客户上下文实测未完成）。本地任务服务关闭，隔离测试文件暂存待验收，不清理生产或历史资产。
+
+## 2026-09-23 独立真实企微测试入口：最小只读门禁
+
+Owner 已授权为 PR #58 建立隔离真实测试入口，取代此前“未授权环境建立”的状态；不授权切换生产、共享生产库或改变正式授权。检查的分支 HEAD 为 197f08670383950a0f7b48426a5c33424f3de98a。
+
+本轮通过既有严格 host-key SSH 只读核实：主机 ecs-197424，根盘可用 31G，MemAvailable 约 1274MB；market.zhengmu.cn 的 active upstream 仍为 127.0.0.1:3227，应用镜像 ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0，与现有 v1.1.4-rc3 记录一致，容器 healthy，公网 /api/health 返回 {"status":"ok"}。v1.1.2 的 3222 容器以及支持会话撤销的 3228 回滚容器均 healthy。未重新做业务验收，未将旧 v1.1.2 误认作当前公网版本。
+
+入口门禁仍未通过：已核实的 MarketClaw HTTPS vhost、OAuth/SDK origin 与当前应用入口属于生产。未核实可独立指定测试地址且不改变现有生产聊天入口的企微配置。一次浏览器连接检查返回 apps=[]、browsers=[]、nodeRepl.fetch request failed；没有重试连接、扫码或改配置。此结果不证明企业微信不支持独立入口，仅表示本次无法核实其安全配置及撤销路径。不得用直接替换现有应用主页绕过此项。
+
+PRODUCTION_IMPACT=NOT_PROVEN（拟建立入口的影响尚未证明；本轮实际操作只读）
+PRODUCTION_DATABASE_SHARED=false（本轮未建立测试库或连接生产库作为测试库）
+ROLLBACK_READY=NOT_VERIFIED_FOR_TEST_ENTRY（现有生产回滚容器健康不替代入口配置撤销验证）
+REAL_ACCEPTANCE_READY=false
+PRODUCTION_CHANGED=false
+
+未创建容器、域名、数据库或镜像，未复制凭据或授权记录；未停止容器、修改代理、切流、合并或发布 PR。下一步只需核实服务商后台对当前 Suite 的独立测试 URL/可信域和聊天入口配置及恢复方法；在此之前不安排手机 A→B→A。现有本地验收证据继续保留，不重复跑完整流程。
+
+## 2026-09-23 独立入口与一键交付补齐（PR #59，依赖 Draft #58）
+
+### 本轮基线与范围
+- 只读实测公网 → marketclaw_active → 127.0.0.1:3227 → marketclaw-v114rc3-candidate-app-1；容器 healthy，公网 health 返回 ok。镜像 ID 为 sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0；本地 Docker RepoDigests 元数据亦报告该摘要，但本轮未从 registry 独立验证，不能将 image ID 冒充已验证 GHCR manifest digest。
+- OCI 标签与运行容器 `.next/required-server-files.json` 内嵌字段一致：v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d。v1.1.2 只是保留容器，不是公网当前版本。
+- GitHub default main = 612403ce36784db758926ba2d80d080e603f65fa；生产提交是 main 和 PR #58 的祖先。生产到 main 为发布记录/入口治理增量；PR #58 HEAD 197f08670383950a0f7b48426a5c33424f3de98a 的 lib/sales/customer-context.ts 不存在于生产提交。不得用版本名称推定已发布。
+- 独立分支 codex/isolated-entry-onboarding，Draft PR https://github.com/yinuocheng123-cloud/qiweimarket/pull/59，以 #58 分支为 base。#58 保持 Draft，未改 HEAD、未合并。代码走本地提交→GitHub→本机固定制品；没有服务器写操作。
+- 本轮核对 P0、同一 Master、安装恢复、原始第三方首次授权记录的相关段落。复用已有授权状态机、Prisma 唯一关系、authVersion、四功能共享工作区和专用 Compose；不引入新认证体系或新数据库字段。
+
+### 三项能力与真实边界
+| 能力 | 状态 | 实现与验证 |
+| --- | --- | --- |
+| ONE_CLICK_PLATFORM_DEPLOY | PARTIAL | scripts/deploy-isolated.js 复用 compose.yml/Caddyfile；一条命令完成本地 test/staging 固定镜像/OCI/容量检查、独立 DB、备份、另一隔离库恢复、migration、启动、health/运行身份、真实密码登录和四页面/权限验收。首次、重复执行保留数据、错误提交在变更前拒绝均 PASS_LOCAL。正式生产链未整合为该入口且未演练，不能报告生产一键完成。 |
+| ONE_CLICK_TENANT_ONBOARDING | EXISTS_VERIFIED（本地） | 复用 lib/wecom/authorization-service.ts 首次授权/换码暂存/事务开通/重试；新增 employee-onboarding.ts 仅对官方 OAuth 返回且官方客户联系列表包含的精确成员 ID 首次创建 sales。既有角色/停用保留，不按名字合并。新企业、重复、重新授权、跨进程换码、崩溃恢复、失败重试等现有 suite 本轮 PASS_LOCAL；官方响应是模拟，真实新版本扫码仍 PENDING_REAL。 |
+| FOUR_FEATURES_UNIFIED_DELIVERY | EXISTS_VERIFIED（本地固定制品） | 原 PR #58 components/wecom-sales-workspace.tsx 未重写；智能回复、参谋部、武器库、跟进记录在同一固定镜像/提交下通过真实密码 HTTP 登录访问。浏览器共享客户上下文、模拟原生 A→B→A 回归通过；不代表企微原生四按钮或真实 A→B→A。 |
+
+### 最小修复与验证
+- OAuth 登录使用用户当前 authVersion；取消授权事务内递增绑定成员的 authVersion，撤销旧应用会话，重复取消不重复递增。网站独立合法凭据仍按既有规则允许之后重新登录，未更改启用状态/角色/企业。
+- change_auth 更新使用 active/未取消/同一永久码密文的条件写入；官方响应等待期间被取消时不能写回 active。隔离 DB 竞态用例通过。
+- 新成员只在同一 Suite/CorpID 锁下查重，事务创建现有 User 与 Binding；官方权限错误、空列表、非精确成员不自动放行。未启用客户联系的普通成员仍走现有显式绑定流程，不声称自动覆盖所有通讯录成员。
+- scripts/wecom-onboarding-database.js：10 项 PASS_LOCAL（官方 scope 模拟）；包含并发、企业隔离、停用保留、旧会话失效、重复取消、重新激活后当前版本登录、change/cancel 竞态。
+- scripts/wecom-third-party-acceptance.js：本轮隔离 PostgreSQL 独立进程并发/崩溃/重授权/迁移兼容恢复及日志脱敏全通过；不是生产/真实扫码。
+- scripts/wecom-sales-p0-browser.js --context-only：真实本地密码登录、四功能、模拟 A→B→A/刷新/缺失 ID/退出恢复/延迟响应/普通浏览器降级通过。复用未改变业务的其余有效证据。
+- 协议验签/解密、v1-auth-boundary、build-info、TypeScript、生产构建和部署负向单测通过。两个已证实旧测试契约最小更新：auth-mode 保留 subject 并新增精确 authVersion 断言；rc11 state 使用当前 AuthenticationRequiredError 并断言 401，所有侧栏页面的租户/404约束转向实际共享组件。两项更新后 PASS_LOCAL，无应用权限放宽。
+- 本地一键首次执行因 Windows 精简环境缺少 Docker 插件路径失败，定位后仅补非敏感系统路径；随后测试 Caddy hostname 不匹配返回空200，被权限检查阻断，改为独立回环端口站点匹配，并要求 health JSON 为 ok。最终全链一次命令 PASS_LOCAL。没有把空200或模拟测试当真实成功。
+
+### 固定本地制品与入口
+- CANDIDATE_COMMIT=0404ffbfc5d603aca9826c20578db1a42f3530bd（后续仅外部演练工具/测试/文档修订，不改镜像内应用）。
+- VERSION=v1.1.3-p0-test，仅本地测试名，不覆盖任何正式版本。
+- IMAGE_ID=sha256:b2d99096b3cc21878cd177e11a4433a1b6a15ac1f0e6cee6ec918c93d328acd6；未推送 registry，不宣称 GHCR registry digest。
+- 本地入口 http://127.0.0.1:34447；项目 marketclaw-test-p0；三个独立容器、独立网络、数据库账号/库、存储卷和随机会话密钥；无生产永久码、客户或账号拷贝，无真实企微配置，无真实消息发送或付费模型调用。不是手机 HTTPS 企微入口。
+- 重复执行保留 LOCAL REPEAT SENTINEL；错误 commit 被 OCI 校验阻断且容器 ID 不变。恢复探针写入独立 mc_restore_* 数据库，未覆盖源库。备份、恢复库及本地镜像暂存用于审查；正常应用回滚不恢复密码/认证版本，不删库删卷。
+- 本地有两个测试构建（6441715 中间构建、0404ffb 修复后候选）、两个 Git 源归档和隔离测试卷/备份；中间构建可在审查后另行授权清理。未导出大型离线镜像包，未清理任何历史生产资产。
+- 可执行入口和初始配置说明：deployment/ISOLATED_ENTRY.md；非敏感结果：docs/acceptance/20260923-isolated-delivery-results.json。安全 env 保存在 ignored 本机测试目录，不入 Git/聊天/日志。
+
+### 未完成项与发布判断
+- 独立真实 HTTPS、当前 Suite 的测试可信域/回调/原生入口作用范围及撤销路径仍未核实；未重试故障浏览器。独立测试库没有合法真实授权，明确禁止复制生产永久码。仅浏览器相关配置核实受阻，其他本地工作已继续完成。
+- LOCAL_RELEASE_GATE=FAIL：完整 shared-host 链仍在旧 recovery-rc3 精确文件范围断言停止，且其收集了历史 untracked 运维文件；这是历史规则/当前版本范围不匹配，不是 GitHub 配额问题。没有扩大白名单、忽略额外路径或将失败记 PASS。需对新版本做明确范围审查；本轮没有把该旧生产链改造成测试入口。
+- GITHUB_CI：#58 的10项为 BLOCKED_QUOTA/未启动；#59 以开发分支为 base，现有 workflow 只监听 main，statusCheckRollup 为空，记 NOT_RUN_BASE_BRANCH_FILTER。没有改 required checks、充值或伪造状态。
+- REAL_ACCEPTANCE_READY=false；RELEASE_READY=false。平台生产一键整合未完成；新开通闭环只有本地/模拟证据；真实入口、A→B→A 和完整发布门禁未完成。
+- PRODUCTION_APP_CHANGED=false；SERVER_TEST_RESOURCES_CHANGED=false；WECOM_CONFIG_CHANGED=false；LOCAL_TEST_RESOURCES_CHANGED=true。
+- DEVIATION_VALUE=3，按未闭合交付组计数，不是质量百分比：①正式平台一键发布及完整门禁；②独立真实企微入口/客户 A→B→A；③新候选真实扫码开通与成员登录。四功能本地统一交付已经验证，自动聊天正文仍是单独权限项目，不冒充完成。
+- Owner 当前无需扫码或配置排错；唯一外部下一步是提供当前服务商应用开发配置（可信域、授权回调、应用主页）的脱敏页面证据，以确定独立测试配置是否可新增且不覆盖正式配置；如必须新外部授权/正式配置变更，再汇总具体影响及撤销方案一次审批。执行者继续保留本地制品和验证结果。

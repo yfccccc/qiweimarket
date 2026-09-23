@@ -40,8 +40,12 @@ test("cancelled authorization is rechecked even when access token is cached", as
 });
 test("automatic sales onboarding requires an exact official scope member; malformed replies deny", async () => {
   inactive = false;
+  provider.clearWecomProviderCaches();
   const reply = value => async input => {
-    assert.equal(new URL(input).pathname, "/cgi-bin/externalcontact/get_follow_user_list");
+    const pathname = new URL(input).pathname;
+    if (pathname.endsWith("get_suite_token")) return new Response(JSON.stringify({ suite_access_token: "synthetic-scope-suite", expires_in: 7200 }));
+    if (pathname.endsWith("get_corp_token")) return new Response(JSON.stringify({ access_token: "synthetic-scope-corp", expires_in: 7200 }));
+    assert.equal(pathname, "/cgi-bin/externalcontact/get_follow_user_list");
     return new Response(JSON.stringify(value));
   };
   assert.equal(await provider.isAuthorizedSalesMember("corp-a", "member-a", reply({ follow_user: ["member-a"] })), true);

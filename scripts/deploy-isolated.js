@@ -36,7 +36,7 @@ function checkCompose(spec, c) {
   for (const network of Object.values(spec.networks || {})) if (network.external || (network.name && !network.name.startsWith(c.project + '_'))) fail('NETWORK_NAMESPACE_MISMATCH');
   services.caddy.ports = [{ target: 80, published: String(c.port), host_ip: '127.0.0.1', protocol: 'tcp' }];
   services.app.ports = []; services.postgres.ports = [];
-  services.caddy.environment.MARKETCLAW_PUBLIC_HOST = 'http://localhost';
+  services.caddy.environment.MARKETCLAW_PUBLIC_HOST = ':80';
   // config --format json resolves the existing Caddyfile bind; reject additional mounts.
   for (const [name, service] of Object.entries(services)) {
     if (service.privileged || service.network_mode || service.pid || service.devices?.length || service.container_name || service.build) fail('UNSAFE_CONTAINER_CONFIGURATION');
@@ -58,12 +58,14 @@ function execute(c, io) {
   io.step('start', c);
   io.step('health-and-identity', c);
   io.step('auth-boundary', c);
+  io.step('business-acceptance', c);
   io.step('record', c);
-  return { status: 'PASS_LOCAL_TECHNICAL', businessAcceptance: 'PENDING', realWecom: 'PENDING_REAL' };
+  return { status: 'PASS_LOCAL', businessAcceptance: 'PASS_LOCAL_FIXED_IMAGE', realWecom: 'PENDING_REAL' };
 }
-function run(config) {
+function run(config, configPath) {
   const c = validate(config);
   const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: process.env.HOME, USERPROFILE: process.env.USERPROFILE, TEMP: process.env.TEMP,
+    APPDATA: process.env.APPDATA, LOCALAPPDATA: process.env.LOCALAPPDATA, ProgramData: process.env.ProgramData, ProgramFiles: process.env.ProgramFiles, 'ProgramFiles(x86)': process.env['ProgramFiles(x86)'], ComSpec: process.env.ComSpec, PATHEXT: process.env.PATHEXT,
     MARKETCLAW_ENV_FILE: c.envFile, MARKETCLAW_IMAGE: c.image, MARKETCLAW_POSTGRES_IMAGE: c.postgresImage, MARKETCLAW_CADDY_IMAGE: c.caddyImage,
     MARKETCLAW_RELEASE_ID: c.version, MARKETCLAW_PUBLIC_HOST: 'http://localhost' };
   let composeText, backup, step = 'configuration';
@@ -72,7 +74,7 @@ function run(config) {
     let result;
     try { result = spawnSync('docker', args, { env, input, encoding: outputFile ? undefined : 'utf8', stdio: ['pipe', out, 'pipe'], timeout: 180000, maxBuffer: 16 * 1024 * 1024, windowsHide: true }); }
     finally { if (typeof out === 'number') fs.closeSync(out); }
-    if (result.error || result.status !== 0) fail(`STEP_FAILED_${step}`); // Never print provider/compose stderr or environment.
+    if (result.error || result.status !== 0) fail(`STEP_FAILED_${step.toUpperCase().replaceAll('-', '_')}`); // Never print provider/compose stderr or environment.
     return result.stdout;
   }
   const compose = (args, outputFile) => docker(['compose', '--project-name', c.project, '-f', '-', ...args], composeText, outputFile);
@@ -85,16 +87,20 @@ function run(config) {
     return execute(c, { step(name) {
       step = name;
       if (name === 'preflight') {
+        step = 'preflight-context';
         if (process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT) fail('REMOTE_DOCKER_OVERRIDE_FORBIDDEN');
         const context = JSON.parse(docker(['context', 'inspect']))[0];
         if (!/^(unix:\/\/\/|npipe:\/\/)/.test(context?.Endpoints?.docker?.Host || '')) fail('LOCAL_DOCKER_REQUIRED');
         docker(['info', '--format', '{{.ServerVersion}}']);
         const occupants = docker(['ps', '--filter', `publish=${c.port}`, '--format', '{{.Label "com.docker.compose.project"}}']).trim();
         if (occupants && occupants.split(/\r?\n/).some(p => p !== c.project)) fail('PORT_ALREADY_IN_USE');
+        step = 'preflight-capacity';
         const stat = fs.statfsSync(path.dirname(c.stateDirectory));
         if (stat.bavail * stat.bsize < c.minimumFreeBytes) fail('DISK_CAPACITY_FAILED');
+        step = 'preflight-compose';
         const raw = docker(['compose', '--env-file', c.envFile, '--project-name', c.project, '-f', path.join(root, 'compose.yml'), 'config', '--format', 'json']);
         composeText = JSON.stringify(checkCompose(JSON.parse(raw), c));
+        step = 'preflight-state';
         fs.mkdirSync(c.stateDirectory, { recursive: true, mode: 0o700 });
         const identityFile = path.join(c.stateDirectory, 'target.json');
         const identity = { project: c.project, port: c.port, envFile: c.envFile };
@@ -129,7 +135,8 @@ function run(config) {
       if (name === 'migration') compose(['run', '--rm', '--no-deps', '--entrypoint', 'node', 'app', 'node_modules/prisma/build/index.js', 'migrate', 'deploy']);
       if (name === 'start') compose(['up', '-d', '--no-build', '--pull', 'never', '--wait', 'app', 'caddy']);
       if (name === 'health-and-identity') {
-        if (probe('/api/health').status !== 200) fail('HEALTH_FAILED');
+        const health = probe('/api/health');
+        if (health.status !== 200 || JSON.parse(health.body).status !== 'ok') fail('HEALTH_FAILED');
         const container = compose(['ps', '-q', 'app']).trim();
         const running = JSON.parse(docker(['inspect', container]))[0];
         const expected = JSON.parse(docker(['image', 'inspect', c.image]))[0];
@@ -140,16 +147,22 @@ function run(config) {
       if (name === 'auth-boundary') {
         for (const route of ['/api/build-info', '/api/admin', '/api/admin/knowledge', '/api/platform/enterprises']) if (![401, 403].includes(probe(route).status)) fail('UNAUTHENTICATED_ACCESS');
       }
-      if (name === 'record') fs.writeFileSync(path.join(c.stateDirectory, 'last-success.json'), JSON.stringify({ commit: c.commit, version: c.version, image: c.image, backup, url: isolatedUrl, businessAcceptance: 'PENDING', realWecom: 'PENDING_REAL' }, null, 2), { mode: 0o600 });
+      if (name === 'business-acceptance') {
+        const result = spawnSync(process.execPath, [path.join(root, 'scripts/isolated-artifact-acceptance.js'), configPath], { env, encoding: 'utf8', timeout: 120000, windowsHide: true });
+        if (result.error || result.status !== 0) fail('FIXED_ARTIFACT_ACCEPTANCE_FAILED');
+        const evidence = JSON.parse(result.stdout.trim());
+        if (evidence.status !== 'PASS_LOCAL' || evidence.commit !== c.commit) fail('FIXED_ARTIFACT_EVIDENCE_MISMATCH');
+      }
+      if (name === 'record') fs.writeFileSync(path.join(c.stateDirectory, 'last-success.json'), JSON.stringify({ commit: c.commit, version: c.version, image: c.image, backup, url: isolatedUrl, businessAcceptance: 'PASS_LOCAL_FIXED_IMAGE', realWecom: 'PENDING_REAL' }, null, 2), { mode: 0o600 });
     }});
   } catch (error) {
     // No automatic DB restore: failed migration/start can leave useful new writes.
-    console.error(JSON.stringify({ status: 'BLOCKED', step, code: /^[A-Z0-9_]+$/.test(error.message) ? error.message : 'LOCAL_EXECUTION_FAILED', backup: backup || null, recovery: 'Keep database and volumes; inspect failure before choosing a compatible previous application image. Database restore requires a separate isolated target.' }));
+    console.error(JSON.stringify({ status: 'BLOCKED', step, code: /^[A-Z0-9_]+$/.test(error.message) ? error.message : 'LOCAL_EXECUTION_FAILED', errorType: error.name, systemCode: /^[A-Z0-9_]+$/.test(error.code || '') ? error.code : undefined, backup: backup || null, recovery: 'Keep database and volumes; inspect failure before choosing a compatible previous application image. Database restore requires a separate isolated target.' }));
     throw new Error('DEPLOYMENT_STOPPED');
   } finally { composeText = undefined; }
 }
 if (require.main === module) {
-  try { if (process.argv.length !== 3) fail('USAGE_NODE_DEPLOY_ISOLATED_JSON'); console.log(JSON.stringify(run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))))); }
+  try { if (process.argv.length !== 3) fail('USAGE_NODE_DEPLOY_ISOLATED_JSON'); console.log(JSON.stringify(run(JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), path.resolve(process.argv[2])))); }
   catch { process.exitCode = 1; }
 }
 module.exports = { validate, checkCompose, execute };

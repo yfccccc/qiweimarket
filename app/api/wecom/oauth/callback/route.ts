@@ -30,7 +30,21 @@ export async function GET(request: NextRequest) {
     if (!binding || binding.enterpriseId !== authorization.enterpriseId || binding.user.enterpriseId !== authorization.enterpriseId || !binding.user.enabled) {
       return statusRedirect(appOrigin, "UNBOUND_EMPLOYEE");
     }
-    const session = await createMarketClawSession(binding.user.email, "enterprise", Date.now(), binding.user.authVersion);
+    const finalLogin = await prisma.$transaction(async tx => {
+      // Cancellation updates this row before revoking member sessions. Holding
+      // the same lock makes the active check and version used for issuance atomic.
+      await tx.$queryRaw`SELECT "corpId" FROM "WecomAuthorization" WHERE "suiteId" = ${suiteId} AND "corpId" = ${trusted.corpId} FOR UPDATE`;
+      const current = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId, corpId: trusted.corpId } } });
+      if (!current || current.authorizationStatus !== "active" || current.cancelledAt) return { failure: "UNAUTHORIZED_ENTERPRISE" } as const;
+      const member = await tx.wecomEmployeeBinding.findUnique({
+        where: { suiteId_corpId_wecomUserId: { suiteId, corpId: trusted.corpId, wecomUserId: trusted.userId } },
+        include: { user: true }
+      });
+      if (!member || member.enterpriseId !== current.enterpriseId || member.user.enterpriseId !== current.enterpriseId || !member.user.enabled || !["admin", "sales"].includes(member.user.role)) return { failure: "UNBOUND_EMPLOYEE" } as const;
+      return { session: await createMarketClawSession(member.user.email, "enterprise", Date.now(), member.user.authVersion) } as const;
+    });
+    if (finalLogin.failure) return statusRedirect(appOrigin, finalLogin.failure);
+    const session = finalLogin.session;
     const response = NextResponse.redirect(`${appOrigin}/wecom-sidebar/customer-sandbox`, 302);
     response.cookies.set(MARKETCLAW_SESSION_COOKIE, session, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: MARKETCLAW_SESSION_MAX_AGE_SECONDS, path: "/" });
     response.cookies.delete(WECOM_OAUTH_STATE_COOKIE);
