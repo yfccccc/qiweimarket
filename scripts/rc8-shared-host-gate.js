@@ -581,7 +581,7 @@ assertProtectedScope(protectedScopeNames());
 assertCandidateScope(candidateScopeNames());
 
 }
-process.stdout.write(run(process.execPath, ["scripts/security-patch-contract.test.js"]));
+process.stdout.write(run(process.execPath, ["scripts/security-patch-contract.test.js", ...scopeArgs]));
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 const bash = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe") : "bash";

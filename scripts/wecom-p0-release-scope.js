@@ -30,7 +30,7 @@ const GROUPS = {
   'P0 test commands and existing CI integration; version-bound scope dispatch': [
     'package.json', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'scripts/rc8-shared-host-gate.js', 'scripts/wecom-p0-release-scope.js',
-    'scripts/wecom-p0-release-scope.test.js'
+    'scripts/wecom-p0-release-scope.test.js', 'scripts/security-patch-contract.test.js'
   ],
   'Acceptance for context, signatures, onboarding, tenant boundaries and existing auth contracts': [
     'scripts/auth-mode-acceptance.js', 'scripts/customer-context-acceptance.js',
