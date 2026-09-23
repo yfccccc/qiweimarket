@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createMarketClawSession, MARKETCLAW_SESSION_COOKIE, MARKETCLAW_SESSION_MAX_AGE_SECONDS } from "@/lib/auth/session";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { getTrustedEmployeeIdentity } from "@/lib/wecom/provider-client";
+import { onboardAuthorizedSalesMember } from "@/lib/wecom/employee-onboarding";
 import { verifyWecomBrowserState, WECOM_OAUTH_STATE_COOKIE } from "@/lib/wecom/browser-state";
 
 export const dynamic = "force-dynamic";
@@ -21,14 +22,15 @@ export async function GET(request: NextRequest) {
     const trusted = await getTrustedEmployeeIdentity(code);
     const authorization = await prisma.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId, corpId: trusted.corpId } } });
     if (!authorization || authorization.authorizationStatus !== "active" || authorization.cancelledAt) return statusRedirect(appOrigin, "UNAUTHORIZED_ENTERPRISE");
-    const binding = await prisma.wecomEmployeeBinding.findUnique({
+    const existingBinding = await prisma.wecomEmployeeBinding.findUnique({
       where: { suiteId_corpId_wecomUserId: { suiteId, corpId: trusted.corpId, wecomUserId: trusted.userId } },
       include: { user: true }
     });
+    const binding = existingBinding || await onboardAuthorizedSalesMember(suiteId, trusted.corpId, trusted.userId);
     if (!binding || binding.enterpriseId !== authorization.enterpriseId || binding.user.enterpriseId !== authorization.enterpriseId || !binding.user.enabled) {
       return statusRedirect(appOrigin, "UNBOUND_EMPLOYEE");
     }
-    const session = await createMarketClawSession(binding.user.email);
+    const session = await createMarketClawSession(binding.user.email, "enterprise", Date.now(), binding.user.authVersion);
     const response = NextResponse.redirect(`${appOrigin}/wecom-sidebar/customer-sandbox`, 302);
     response.cookies.set(MARKETCLAW_SESSION_COOKIE, session, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: MARKETCLAW_SESSION_MAX_AGE_SECONDS, path: "/" });
     response.cookies.delete(WECOM_OAUTH_STATE_COOKIE);

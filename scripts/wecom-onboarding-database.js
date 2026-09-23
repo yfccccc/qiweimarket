@@ -1,0 +1,60 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { randomUUID, randomBytes } = require('node:crypto');
+const { PrismaClient } = require('@prisma/client');
+const { loadTypescriptModule } = require('./typescript-module-loader');
+const target = new URL(process.env.DATABASE_URL || '');
+assert.equal(target.hostname, '127.0.0.1'); assert.equal(target.port, '55441'); assert.equal(target.pathname, '/sales_p0');
+const db = new PrismaClient(); const prefix = `onboard-${randomUUID()}`;
+process.env.AUTH_MODE = 'required'; process.env.WECOM_SUITE_ID = prefix;
+process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString('base64url');
+let allowed = true, token;
+const overrides = {
+  '@/lib/prisma': { prisma: db },
+  '@/lib/wecom/provider-client': { isAuthorizedSalesMember: async () => allowed, clearWecomProviderCaches() {} },
+  'next/headers': { cookies: async () => ({ get: () => ({ value: token }) }) }
+};
+const member = loadTypescriptModule(path.join(__dirname, '../lib/wecom/employee-onboarding.ts'), overrides);
+const auth = loadTypescriptModule(path.join(__dirname, '../lib/wecom/authorization-service.ts'), overrides);
+const sessions = loadTypescriptModule(path.join(__dirname, '../lib/auth/session.ts'));
+const identity = loadTypescriptModule(path.join(__dirname, '../lib/auth-mode.ts'), overrides);
+async function main() {
+  await db.wecomSuiteCredential.create({ data: { suiteId: prefix, suiteTicketCiphertext: 'synthetic-unused', ticketUpdatedAt: new Date() } });
+  for (const corp of ['a', 'b']) {
+    const id = `${prefix}-${corp}`;
+    await db.enterprise.create({ data: { id, name: 'SYNTHETIC ONBOARDING ONLY' } });
+    await db.wecomAuthorization.create({ data: { suiteId: prefix, corpId: corp, enterpriseId: id, permanentCodeCiphertext: 'synthetic-unused', authorizationStatus: 'active', authorizedAt: new Date() } });
+  }
+  const [first, duplicate] = await Promise.all([member.onboardAuthorizedSalesMember(prefix, 'a', 'member'), member.onboardAuthorizedSalesMember(prefix, 'a', 'member')]);
+  assert.equal(first.user.id, duplicate.user.id); assert.equal(first.user.role, 'sales');
+  const other = await member.onboardAuthorizedSalesMember(prefix, 'b', 'member');
+  assert.notEqual(first.user.id, other.user.id); assert.notEqual(first.enterpriseId, other.enterpriseId);
+  allowed = false; assert.equal(await member.onboardAuthorizedSalesMember(prefix, 'a', 'outside'), null); allowed = true;
+  await db.user.update({ where: { id: first.user.id }, data: { enabled: false } });
+  assert.equal((await member.onboardAuthorizedSalesMember(prefix, 'a', 'member')).user.enabled, false);
+  await db.user.update({ where: { id: first.user.id }, data: { enabled: true } });
+  token = await sessions.createMarketClawSession(first.user.email);
+  assert.equal((await identity.requireApplicationIdentity()).userId, first.user.id);
+  const xml = `<xml><SuiteId>${prefix}</SuiteId><AuthCorpId>a</AuthCorpId></xml>`;
+  await auth.cancelAuthorization(xml);
+  await assert.rejects(identity.requireApplicationIdentity(), /Authentication is required/);
+  assert.equal(await member.onboardAuthorizedSalesMember(prefix, 'a', 'new-member'), null);
+  assert.equal((await db.user.findUnique({ where: { id: other.user.id } })).authVersion, 0);
+  await auth.cancelAuthorization(xml);
+  assert.equal((await db.user.findUnique({ where: { id: first.user.id } })).authVersion, 1);
+  await db.wecomAuthorization.update({ where: { suiteId_corpId: { suiteId: prefix, corpId: 'a' } }, data: { authorizationStatus: 'active', cancelledAt: null } });
+  const restored = await member.onboardAuthorizedSalesMember(prefix, 'a', 'member');
+  assert.equal(restored.user.id, first.user.id); assert.equal(restored.user.authVersion, 1);
+  token = await sessions.createMarketClawSession(restored.user.email, 'enterprise', Date.now(), restored.user.authVersion);
+  assert.equal((await identity.requireApplicationIdentity()).userId, first.user.id);
+  assert.equal(await db.user.count({ where: { enterpriseId: { startsWith: prefix } } }), 2);
+  console.log(JSON.stringify({ status: 'PASS_LOCAL', provider: 'SIMULATION', cases: ['concurrent-deduplication', 'default-sales', 'corp-isolation', 'out-of-scope-denied', 'disabled-preserved', 'cancel-revokes-old-session', 'duplicate-cancel-idempotent', 'reactivation-retains-user-and-version', 'new-session-current-version'], realScan: 'PENDING_REAL' }));
+}
+main().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => {
+  await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: prefix } });
+  await db.wecomAuthorization.deleteMany({ where: { suiteId: prefix } });
+  await db.user.deleteMany({ where: { enterpriseId: { startsWith: prefix } } });
+  await db.enterprise.deleteMany({ where: { id: { startsWith: prefix } } });
+  await db.wecomSuiteCredential.deleteMany({ where: { suiteId: prefix } });
+  await db.$disconnect();
+});

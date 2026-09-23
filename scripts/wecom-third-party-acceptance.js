@@ -107,7 +107,15 @@ const tx = {
       return data;
     }
   },
-  user: { create: async ({ data }) => { const value = { id: `user-${users.length + 1}`, ...data }; users.push(value); return value; } },
+  user: {
+    create: async ({ data }) => { const value = { id: `user-${users.length + 1}`, authVersion: 0, ...data }; users.push(value); return value; },
+    updateMany: async ({ where, data }) => {
+      const target = where.wecomBindings.some;
+      const ids = bindings.filter(b => b.suiteId === target.suiteId && b.corpId === target.corpId).map(b => b.userId);
+      for (const user of users.filter(u => ids.includes(u.id))) user.authVersion += data.authVersion.increment;
+      return { count: ids.length };
+    }
+  },
   wecomEmployeeBinding: { create: async ({ data }) => { bindings.push(data); return data; } }
 };
 
@@ -314,6 +322,11 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   authorization = authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId));
   assert.equal(authorization.authorizationStatus, "cancelled");
   assert.ok(authorization.cancelledAt instanceof Date);
+  const cancelledUserIds = bindings.filter(b => b.corpId === exchange.corpId).map(b => b.userId);
+  const versions = users.filter(u => cancelledUserIds.includes(u.id)).map(u => u.authVersion);
+  assert.ok(versions.every(v => v === 1));
+  await service.handleWecomInstruction(cancelMessage);
+  assert.deepEqual(users.filter(u => cancelledUserIds.includes(u.id)).map(u => u.authVersion), versions);
   assert.equal(enterprises.length, 4);
 
   let callbackInstalls = 0;
@@ -366,13 +379,14 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(instructionLogs[0].instructionType, "create_auth");
 
   let oauthAuthorization = { enterpriseId: "oauth-enterprise", authorizationStatus: "active", cancelledAt: null };
-  let oauthBinding = { enterpriseId: "oauth-enterprise", user: { enterpriseId: "oauth-enterprise", enabled: true, email: "oauth-user@example.invalid" } };
+  let oauthBinding = { enterpriseId: "oauth-enterprise", user: { enterpriseId: "oauth-enterprise", enabled: true, email: "oauth-user@example.invalid", authVersion: 7 } };
   const oauthRoute = loadTypescriptModule(path.join(root, "app/api/wecom/oauth/callback/route.ts"), {
     "@/lib/prisma": { prisma: {
       wecomAuthorization: { findUnique: async () => oauthAuthorization },
       wecomEmployeeBinding: { findUnique: async () => oauthBinding }
     } },
-    "@/lib/auth/session": { createMarketClawSession: async () => "synthetic-signed-session", MARKETCLAW_SESSION_COOKIE: "marketclaw_v1_session", MARKETCLAW_SESSION_MAX_AGE_SECONDS: 28_800 },
+    "@/lib/auth/session": { createMarketClawSession: async (_email, subject, _now, version) => { assert.equal(subject, "enterprise"); assert.equal(version, 7); return "synthetic-signed-session"; }, MARKETCLAW_SESSION_COOKIE: "marketclaw_v1_session", MARKETCLAW_SESSION_MAX_AGE_SECONDS: 28_800 },
+    "@/lib/wecom/employee-onboarding": { onboardAuthorizedSalesMember: async () => null },
     "@/lib/wecom/configuration": { thirdPartyConfiguration: () => ({ suiteId: process.env.WECOM_SUITE_ID, appOrigin: process.env.WECOM_APP_ORIGIN }) },
     "@/lib/wecom/provider-client": { getTrustedEmployeeIdentity: async () => ({ corpId: "oauth-corp", userId: "oauth-user" }) },
     "@/lib/wecom/browser-state": { verifyWecomBrowserState: () => true, WECOM_OAUTH_STATE_COOKIE: "marketclaw_wecom_oauth_state" }
