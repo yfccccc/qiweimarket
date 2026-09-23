@@ -481,3 +481,14 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 本地24项契约、4组客户数据库验证、14项原有跟进数据库回归、5组Chrome真实组件＋模拟桥接测试通过。模拟桥接不代表真实external_userid或真实A→B→A；截图已明确本地/模拟客户。账号/知识/租户等未受影响证据复用；详细命令和边界在[同一P0记录](2026-09-23-wecom-sales-p0.md)。
 - `CURRENT_EXTERNAL_USER_ID=NOT_VERIFIED_REAL`；`A_B_A_CONTEXT_SWITCH=PENDING_REAL`；`AUTO_CHAT_CONTEXT=BLOCKED_DATAZONE_PERMISSION`。PC未测，手机仅原生打开为Owner已验收；本分支真实识别仍待验收。
 - 当前生产rc3未变，不合并、不发布、不重装、不修改授权、不申请专区。已请求确认手机当前页面域名/路径及独立测试入口，不收集OAuth查询秘密；在禁止改生产条件下，不能把未部署的新分支说成手机可验收。下一步：确认运行本分支的获准独立入口后执行一次真实A→B→A；PR保持Draft。P0偏离值=1（真实客户链路验收未完成），自动聊天为已明确分离的阻塞项目。
+
+### 2026-09-23 夜间 P0 准备收口（不触碰生产）
+
+- 从 `5cf8e120c7abbcde0434d66289f9caf1d5b202d5` 继续，代码修订 `ef6629e8ea157beffc92085531be26d34d19240d`：企微仅触发 focus 返回时先清除旧客户显示；新增默认关闭、仅记录验证成功后的散列标识诊断，不记录客户原标识/姓名/正文/凭据；无新数据库迁移、无账号或正式企微配置变更。
+- 27项契约通过；14类矩阵由13组真实组件＋模拟桥接浏览器场景、隔离DB与SDK契约覆盖；8项扩展回归通过（知识上传检索、跨企业API、AI失败、旧链接、企业后台）。普通PC/手机尺寸浏览器真实本地登录退出通过；PC/手机企微客户链路仍 `NOT_TESTED_REAL`，Owner先前原生入口 `PASS_REAL` 保留。
+- `test:customer-context` 在main原测试通过、分支旧静态JSX断言失败，已按共享页面更新认证/tenant/pack/禁止误选约束并保留全部原DB案例，更新后通过。管理员浏览器测试先出现导航时序错误，补等概览标题后8/8通过；没有修改应用权限或放宽断言。
+- 本地复刻CI：核心/数据库/Provider/Fast Sales等通过；完整等效仍 `FAIL`，原因是历史发布范围门禁未覆盖P0、既有auth-mode/rc11契约失败，以及未完成Linux Docker制品链。GitHub仍 `BLOCKED_QUOTA`，不重复手动触发、不充值、不改required checks。
+- 安全：npm audit生产依赖报告0漏洞；Gitleaks8.30.1（校验官方zip SHA256后临时运行）当前变更0发现。全历史280 commits扫描原始退出1、2命中：`818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a` 的 `deployment/shared-host/tools/nginx-upstream-transform.js:15` 是 `APPLICATION_AUTH_VHOST_SHA256` 的64位配置散列；`b73e5ee196a431dfb442b96501e7cb91b981e423` 的报告JSON第51行是 `directProviderBenchmarkBlockedReason` 大写状态枚举。已确认均非访问凭据，未添加忽略规则或改历史，扫描原始结果不改成PASS。
+- 已生成[五分钟真实企微验收清单](../acceptance/REAL_WECOM_ACCEPTANCE.md)。仓库没有PR预览部署；历史33225等端口是连接生产数据库的暗候选，不符合本轮隔离要求。现有本地33447＋55441可复跑，但不能给手机当真实企微入口。可行方案是独立开发服务/数据库、可达HTTPS、核实可信域和合法身份配置；没有现成获准入口的证据，本轮禁止变更相关配置，因此仅准备方案，未执行。
+- `V1_1_3_P0_STATUS=LOCAL_READY_REAL_ENTRY_BLOCKED`；`REAL_ACCEPTANCE_READY=false`。明天尚不能保证只需手机验收；唯一入口依赖是另行批准并建立隔离真实测试入口，执行者完成技术核对后，Owner只做一次A→B→A。今晚不再索取信息或要求扫码。发布CI问题另列，不与手机操作混同。
+- 本轮生产、数据库、容器、代理、域名、ENV及企微授权操作均为0；PR #58继续Draft，不合并、不发布。偏离值=1（真实入口/客户上下文实测未完成）。本地任务服务关闭，隔离测试文件暂存待验收，不清理生产或历史资产。

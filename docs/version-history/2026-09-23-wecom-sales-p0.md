@@ -8,6 +8,70 @@
 
 ## Current decision — single native entry and customer identity (Owner, 2026-09-23)
 
+### Continuous readiness pass from 5cf8e12 (2026-09-23)
+
+Scope: no production/server/config/authorization changes, no new product features, no real scan tonight. Read/reused the recent P0, ongoing Master and install-recovery records plus the original third-party authorization record; they preserve session-derived tenant identity, exact member binding and the distinction between synthetic tests and real client evidence. Production version references in the instruction are historical; no downgrade or production query was performed.
+
+Code revision `ef6629e8ea157beffc92085531be26d34d19240d`:
+
+- Closed focus-only resume gap: a native client may focus the webview without visibility/bfcache events; clear old customer data before awaiting SDK rather than leaving A visible while B resolves. Added a delayed bridge regression, passed.
+- Added opt-in acceptance diagnostics, default off: only after verified server resolution, log timestamp/action/status and tenant-scoped SHA256 references (16 hex characters) for tenant/member/external/customer. No names, original IDs, bodies, provider payloads, tokens, passwords or permanent codes. This is correlation evidence, not proof of a native client by itself. No production ENV changed.
+- Extended browser matrix with refresh, missing ID, labelled fallback, unsupported context exit/re-entry, URL/native precedence, history separation, focus-only delay, ordinary browser login/logout. SDK adapter unit test covers PC/mobile user agents and official `userId`; all are explicitly synthetic native boundaries.
+- Updated the existing customer-context source contract to its new shared authenticated page, retaining all legacy DB tests. Unmodified runner passed on main `612403ce36784db758926ba2d80d080e603f65fa` but expected removed page-local JSX on this branch. This was an affected test requiring adaptation, not an unrelated baseline failure. New assertions preserve session auth, tenant/pack checks, foreign-ID rejection and no automatic first-customer selection; real browser foreign-ID denial also passes. Updated runner PASS_LOCAL with fixture counts restored.
+- Browser admin regression initially raced URL navigation against page rendering (`ERR_ABORTED`). It now waits for the enterprise overview heading before further navigation; rerun all eight extended checks PASS_LOCAL. No application navigation logic changed.
+
+#### Fourteen-case matrix
+
+| Case | Evidence | Result (not real WeCom) |
+| --- | --- | --- |
+| 1 first A | actual SDK package/component, synthetic native bridge | PASS_SIMULATION |
+| 2 existing A | mapped DB history + reopen without creation | PASS_LOCAL / PASS_SIMULATION |
+| 3 new A | named NEW_CUSTOMER, explicit creation only | PASS_LOCAL / PASS_SIMULATION |
+| 4 A→B | identity and actual local history both replace A | PASS_SIMULATION |
+| 5 A→B→A | A history restored, B absent; stale request rejection | PASS_SIMULATION |
+| 6 refresh | reacquire SDK ID, same mapping, no duplicate | PASS_SIMULATION |
+| 7 missing external ID | clear automatic identity, never infer from URL/last customer | PASS_SIMULATION |
+| 8 no mapping | explicit unfiled name/action, no implicit customer | PASS_LOCAL / PASS_SIMULATION |
+| 9 similar tenants | separate same-name/external-ID rows, FK/API denial | PASS_LOCAL |
+| 10 fallback | usable selector, labelled manual, hides after native recovery | PASS_LOCAL / PASS_SIMULATION |
+| 11 four tabs | same identity and history, one shared component | PASS_SIMULATION |
+| 12 exit/re-entry | unsupported context, bfcache and focus-only delay | PASS_SIMULATION |
+| 13 ordinary browsers | desktop/mobile viewport real password login, manual-only identity, logout | PASS_LOCAL |
+| 14 datazone unavailable | no datazone dependency in SDK/resolve; explicit blocked text, usable sales input; existing AI-fault fallback tested | PASS_LOCAL (no live datazone call) |
+
+Commands: `npm run test:wecom-sales-p0` (27/27); `node scripts/wecom-sales-p0-browser.js --context-only` (13 groups + real local login); `--extended` (8/8). Targeted DB 4 groups and existing followup DB 14 cases from the unchanged store/schema at 5cf8e12 are reused. No migration added this pass. Screenshots remain explicitly synthetic/local. Actual PC and current-identity mobile acceptance stay NOT_TESTED_REAL; owner native-entry PASS_REAL remains valid.
+
+#### GitHub jobs mapped to local evidence
+
+| GitHub job | Local coverage | Gap / outcome |
+| --- | --- | --- |
+| build | optimized Next webpack build on final application revision | PASS_LOCAL, Windows/Node24 rather than Linux/Node22 |
+| typecheck | route types/TS and 27 unit/provider/SDK/diagnostic contracts | PASS_LOCAL |
+| lint | indexed scope guard; scope regression; build identity | PASS_LOCAL |
+| shared-host release chain | pool/connection regression, callback security, scope contracts; full runner attempted | FAIL: first Windows temp permissions; bounded retry passed that phase then rejected current diff against historical rc3 exact scope. No allowlist/rules changed |
+| prisma validate | schema validate/generate and 17 migrations on isolated local PG17 | PASS_LOCAL; GitHub uses PG16 |
+| database tenant isolation | DB attack, app tenant isolation, third-party recovery (independent processes), pilot roles, two-client shared test DB, content-supply 20 cases; followup 14 reused | PASS_LOCAL; no production DB |
+| security scan | npm audit: zero reported vulnerabilities; Gitleaks 8.30.1, archive checksum verified, 280 commits scanned; current code diff clean | History scanner EXIT=1 with two reviewed noncredential matches (fixed config hash, status enum), not raw PASS; version differs from action-default pin |
+| Fast Sales acceptance | Fast Sales + fresh holdout | PASS_LOCAL |
+| Deep contract safety | commercial, reasoning, provider transport/faults, offline safety, reference isolation, live-runner contract | PASS_LOCAL |
+| release-gate | above shared checks; customer context/fixture isolation pass; previous auth-mode/rc11 baseline failures retained | NOT_FULL_PASS: shared-host scope, historical contracts, history scanner and Linux Docker/image integration remain unsatisfied. No release image constructed |
+
+Initial fixture-isolation attempt omitted DATABASE_URL and failed safely; corrected explicit loopback test database run PASS. Initial SDK test mock did not intercept its deferred module import; corrected test-only loader lifetime, then PC/mobile adapter test PASS. These test-environment corrections did not alter runtime permissions or weaken assertions.
+
+`LOCAL_CI_EQUIVALENT=FAIL` means the entire ten-job set is not equivalent/green; it does not negate the bounded P0 passes. `GITHUB_CI=BLOCKED_QUOTA` remains separate, never PASS. Do not expand P0 into release governance, rewrite history or recharge. Gitleaks/current diff and npm outputs, batch summaries and baseline result are under docs/acceptance; raw history findings retained locally fully redacted. The temporary scanner is local-only under ignored `.local-postgres/gitleaks-8.30.1` (official archive SHA256 `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e`), not an installed service or shipped runtime dependency.
+
+#### Real entry and closeout
+
+[Five-minute owner procedure](../acceptance/REAL_WECOM_ACCEPTANCE.md) is ready, but **REAL_ACCEPTANCE_READY=false** until an independent reachable, trusted test entry and lawful identity/configuration are established. Repository audit found no PR-preview workflow. Shared candidate compose deliberately reuses the production DB/storage; historical localhost:33225 is a production-candidate tunnel, not an isolated developer environment. Local required-auth test at 127.0.0.1:33447 with isolated DB is executable and tested, but cannot be handed to a phone as a real SDK entry.
+
+Prepared solution: independent development environment and DB, exact branch source, reachable HTTPS and verified allowed origin/WeCom app entry, lawful test authorization/member binding. Requires a separately approved test-entry/configuration/credential scope when none already exists; do not alter production or copy live credentials tonight. No new public domain, tunnel, app setting or tenant was provisioned. Entry plan: local executable / real entry BLOCKED; production change=false; new WeCom test-entry configuration assumed required until existing coverage is verified; real ready-to-execute=false.
+
+Remaining owner-facing dependency is **approve/establish that isolated real entry**, then the executor verifies it and the owner performs A→B→A once. The owner is not asked to debug or provide details tonight. No statement that all tomorrow's work is already reduced to a phone test. Release CI gaps are separate from this entry dependency.
+
+Code review: no hardcoded runtime tenant/contact, test account, debug route, identity bypass, automatic sending or chat-body access added. Only controlled diagnostic output is present; opt-in/default-off/redaction tests pass. Native-focus invalidation deliberately discards unsaved per-customer input on returning to the native page, prioritizing no cross-chat carryover. No schema changes this pass; preserve earlier additive fields/drafts and authVersion on future rollback. Local services stopped at closeout; task-only data/build/scanner files retained pending acceptance, no production cleanup.
+
+`V1_1_3_P0_STATUS=LOCAL_READY_REAL_ENTRY_BLOCKED`; `DEVIATION_VALUE=1` (real-entry / real-context acceptance dependency); production/auth/toolbar unchanged. Stop when safe local work is done, not after an artificial five-hour wait.
+
 This supersedes the four-native-entry requirement and the earlier read-only-menu next action below. Owner reports opening MarketClaw from 张宇@地板's mobile chat and seeing four internal tabs. Duplicate native entries open the same homepage. `THIRD_PARTY_NATIVE_ENTRY=PASS_REAL` is owner evidence of entry only, not proof of SDK external ID or this branch being deployed.
 
 - `FOUR_NATIVE_ENTRIES=NO_LONGER_REQUIRED`.
