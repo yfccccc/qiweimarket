@@ -329,7 +329,7 @@ CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNME
 - 针对性负向单测 PASS_LOCAL；完整链待本次提交后执行，不预记通过。生产、服务器测试资源与企微配置均未修改。
 - Related Versions：复读 2026-09-23-wecom-sales-p0（固定候选与已通过证据）、2026-09-21-v113-production-release（公网/回滚与发布边界）、2026-09-20-wecom-install-recovery-v1（授权落库/恢复与租户规则）；沿用本轮先前已读首次授权记录，不改变其约束。
 
-### 2026-09-24 发布门禁与一键链补齐（验证进行中）
+### 2026-09-24 发布门禁与一键链补齐（本地验证完成）
 
 - 应用候选及镜像不变：fbe7e719d35d71ce889c66af5a6883185f53b3c1；本机容器只读核对 healthy、health ok、内嵌提交及版本一致。没有重建镜像。
 - 版本化范围已从历史 rc3 规则中独立：80 个手工审查精确路径（含本轮必要治理文件），负向拒绝额外路径、迁移、错误版本/基线、脏受跟踪文件及固定应用变化。禁止把本机 untracked 运维文件带入制品。
@@ -338,5 +338,17 @@ CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNME
 - 一键入口：sh deployment/shared-host/scripts/deploy.sh one-click。复用现有 backup/restore probe、Compose、不可变制品/拓扑检查、verify、切流与应用回滚；prepare/start 分段均保持身份校验。只支持已批准的当前共享主机模式，不新建平台。
 - 新增生产编排测试6组 PASS_SIMULATION/本地契约：阶段顺序、重复复核、不重复迁移、每阶段失败停止、回滚前后正确状态、回滚失败保留主因、禁止测试版本用于生产；实际 verify.sh 对本机 HTTP 双重模拟的重定向、缺少标签、员工越权、知识库失败均拒绝。不是生产验收，也没有操作生产。
 - 固定 Docker 制品的本地真实密码登录、四功能、租户权限、首次/重复部署、备份另库恢复证据复用。应用、schema、认证业务与模型没有新增修改。
-- 此时完整门禁最后状态仍为失败；缺失声明修订后的打包检查及最终提交门禁正在执行，不能提前记 PASS。历史 Gitleaks 两处非凭据命中仍保留原失败状态，GitHub 未执行状态不变。
+- 最终完整 shared-host 门禁于 2026-09-24 01:51 CST 在已推送的 93063eaad8b576b03d68a9aadb6140133a6abf1e 上退出 0：rc8SharedHostGate=PASS，scopeVersion=v1.1.3-p0-test，migrationCount=17；拓扑/认证边界/双源快照/离线制品/迁移集合/版本身份及完整打包链通过。package provenance 的19项故障用例及六组编排测试通过。该结果为 PASS_LOCAL，不是生产或真实企微验收。历史 Gitleaks 两处非凭据命中仍保留原始 FAIL，GitHub 未执行状态不变，完整发布条件仍未全部满足。
 - 真实入口、可信域/回调/独立合法授权及撤销路径未核实；今晚不请求扫码、截图、密码、额外授权或人工确认。PR58/59 继续 Draft；无生产/服务器测试资源/企微配置变更。
+
+### 本轮安全收尾（2026-09-24 01:51 CST）
+
+- 唯一应用候选 fbe7e719d35d71ce889c66af5a6883185f53b3c1 的隔离 Docker 验收复用；完整门禁测试提交 93063eaad8b576b03d68a9aadb6140133a6abf1e。收尾提交仅更新本记录、P0记录、索引和已有结果 JSON，不改变测试过的代码，不重建制品。镜像 RepoDigest 为本地 OCI 身份，不冒充 GHCR digest。
+- PR58=197f08670383950a0f7b48426a5c33424f3de98a；PR59 叠加其上，两者保留 Draft。P0 未进入生产，公网沿用已核实 v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d。补充约束后没有再次连接生产、复制凭据或建立服务器测试资源。
+- LOCAL_RELEASE_GATE=PARTIAL：本次范围及完整 shared-host 链 PASS_LOCAL；全历史扫描 FAIL 未豁免。GitHub：#58 BLOCKED_QUOTA，#59 NOT_RUN_BASE_BRANCH_FILTER。早期无数据库的 fixture 失败有后续数据库套件通过证据，旧原始报告保留；不把本地结果写成 GitHub PASS。
+- ONE_CLICK_DEPLOY_IMPLEMENTATION=IMPLEMENTED_DRAFT；独立 Compose 固定制品首次/重复、备份另库恢复、真实密码角色登录、四功能与租户隔离 PASS_LOCAL，复用已有证据；新增共享主机编排/故障注入 PASS_SIMULATION。生产一键链未实际执行，测试版本仍被正式版本门禁拒绝。
+- REAL_ENTRY_STATUS=BLOCKED_CONFIG_UNVERIFIED；REAL_ACCEPTANCE_READY=false；RELEASE_READY=false。独立合法授权、可信域/回调作用范围与撤销路径尚未核实；禁止复制生产永久码、借生产库或覆盖正式入口。真实 A→B→A、新候选扫码开通及成员登录继续 PENDING_REAL。
+- PRODUCTION_APP_CHANGED=false；SERVER_TEST_RESOURCES_CHANGED=false；WECOM_CONFIG_CHANGED=false。现有本地环境及审查资产保留，不清理历史资产，今晚不请求 Owner 配合。
+- DEVIATION_VALUE=3，原三组计数不变：①生产一键链及完整门禁缺真实执行/扫描与 GitHub 条件；②真实企微入口及 A→B→A 未完成；③新候选真实扫码开通未完成。工程实现/模拟通过不代表交付组归零。
+- 还有不依赖扫码但尚未完成的工作：独立公网 HTTPS/合法测试配置建立，受配置影响范围、撤销与外部授权证据阻塞；GitHub 受额度/触发条件限制；历史扫描两处命中的正式处置未获批准；生产一键执行不在本轮授权内。当前边界内无剩余可独立完成的代码任务，不扩展范围等待人工。
+- NEXT_SINGLE_ACTION=取得可用的只读服务商配置证据后，一次核实独立测试可信域、回调、合法授权和撤销方案，必要外部配置统一审批；入口技术就绪后才安排手机验收。今晚安全停止，不要求盲目扫码。
