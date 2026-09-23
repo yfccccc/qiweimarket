@@ -317,3 +317,14 @@ CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNME
 独立 Draft PR #59（base=#58）：补本地单命令隔离部署、官方客户联系范围内成员首次登录开通、会话撤销及 change/cancel 竞态。固定候选应用提交 0404ffbfc5d603aca9826c20578db1a42f3530bd；本地制品/真实密码登录四页面/重复执行/隔离恢复通过，真实企微仍 PENDING_REAL。#58 未变更或合并。完整范围门禁仍失败，GitHub 不记 PASS；详见同一 Master 最新独立交付段落和 docs/acceptance/20260923-isolated-delivery-results.json。
 
 最终本地候选更新为 fbe7e719d35d71ce889c66af5a6883185f53b3c1（OAuth 取消/签发竞态修复），固定镜像单命令验收通过；12项开通数据库用例通过。真实入口与完整范围门禁仍阻塞，详见 Master 最终候选段落。
+
+### 2026-09-24 连续执行收尾：候选锁定与范围门禁
+
+- 沿用本轮已消耗时间；保守按 2026-09-23 22:50 CST 作为执行起点，最迟 03:50 收尾，03:20 后不启动代码修改。该起点只作为更严格的时间上限，不宣称精确起始日志。
+- 唯一应用候选仍为 fbe7e719d35d71ce889c66af5a6883185f53b3c1 / v1.1.3-p0-test；本机 RepoDigest 为 marketclaw-isolated-local@sha256:4193901f815f598572cb6f776ebe3762500b34986880fea35d1a12c54f7120f2，与本地 OCI 索引及运行镜像身份一致；没有 GHCR 发布或远端 registry 验证。
+- PR58 HEAD 197f08670383950a0f7b48426a5c33424f3de98a，PR59 修订前 HEAD e275ecd75ab0d6341887e07ea230a9ac47f3f763，均为 Draft；PR59 依赖 PR58。公网仍为已核实的 v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d，v1.1.2 仅保留容器。
+- 根因：rc8 shared-host gate 将最新工作目录从历史平台基线产生的全部差异及 untracked 文件，套入历史 recovery rc3 的精确29文件范围；当前 P0、正式后续治理及运维草稿均不属于该旧版本。
+- 最小修订：增加显式 --scope-version v1.1.3-p0-test，使用固定 main 612403ce36784db758926ba2d80d080e603f65fa 与已提交 HEAD 的完整精确文件集合；每个路径及用途写在 scripts/wecom-p0-release-scope.js。旧版本规则与负向检查保留；全部其他 shared-host 检查继续执行。两处 CI 调用明确版本，不更改触发器/required checks。
+- 本次范围是 committed Git archive，而不是任意本地目录；受跟踪改动必须先提交，后续运行时/构建输入不得偏离固定应用提交。历史 untracked 不进入 git archive，不加入允许集合。正式构建禁止使用脏目录 docker build . 代替此证据。
+- 针对性负向单测 PASS_LOCAL；完整链待本次提交后执行，不预记通过。生产、服务器测试资源与企微配置均未修改。
+- Related Versions：复读 2026-09-23-wecom-sales-p0（固定候选与已通过证据）、2026-09-21-v113-production-release（公网/回滚与发布边界）、2026-09-20-wecom-install-recovery-v1（授权落库/恢复与租户规则）；沿用本轮先前已读首次授权记录，不改变其约束。

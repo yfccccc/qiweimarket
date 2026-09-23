@@ -1,0 +1,81 @@
+// Versioned Draft scope. These are reviewed paths, not a list generated from git diff.
+const assert = require('node:assert/strict');
+const VERSION = 'v1.1.3-p0-test';
+const BASELINE = '612403ce36784db758926ba2d80d080e603f65fa';
+const APPLICATION = 'fbe7e719d35d71ce889c66af5a6883185f53b3c1';
+// Each group states why its exact files belong to this delivery. No directory grants.
+const GROUPS = {
+  'Four internal pages, shared customer context and server-authorized Sales APIs': [
+    'app/api/sales/analyze/route.ts', 'app/api/sales/context/route.ts', 'app/api/sales/followups/route.ts',
+    'app/wecom-sidebar/action-log/page.tsx', 'app/wecom-sidebar/advisor/page.tsx',
+    'app/wecom-sidebar/arsenal/page.tsx', 'app/wecom-sidebar/customer-sandbox/page.tsx',
+    'app/wecom-sidebar/reply/page.tsx', 'components/wecom-sales-page.tsx',
+    'components/wecom-sales-workspace.module.css', 'components/wecom-sales-workspace.tsx',
+    'lib/battle-store.ts', 'lib/sales/api-error.ts', 'lib/sales/context-diagnostics.ts',
+    'lib/sales/conversation.ts', 'lib/sales/customer-context.ts', 'lib/sales/followup-store.ts',
+    'lib/sales/request.ts', 'lib/sales/wecom-context-client.ts'
+  ],
+  'Trusted SDK signature, scoped member onboarding and cancellation/session race fixes': [
+    'app/api/wecom/js-sdk-signature/route.ts', 'app/api/wecom/oauth/callback/route.ts',
+    'lib/wecom/authorization-service.ts', 'lib/wecom/employee-onboarding.ts', 'lib/wecom/provider-client.ts'
+  ],
+  'Only the reviewed customer-origin and followup-draft schema increments': [
+    'prisma/schema.prisma', 'prisma/migrations/20260923110000_sales_followup_drafts/migration.sql',
+    'prisma/migrations/20260923140000_wecom_customer_origin/migration.sql'
+  ],
+  'Local isolated delivery entry, existing Compose integration and targeted tests': [
+    'deployment/ISOLATED_ENTRY.md', 'deployment/isolated-entry.example.json',
+    'scripts/deploy-isolated.js', 'scripts/deploy-isolated.test.js', 'scripts/isolated-artifact-acceptance.js'
+  ],
+  'P0 test commands and existing CI integration; version-bound scope dispatch': [
+    'package.json', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'scripts/rc8-shared-host-gate.js', 'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js'
+  ],
+  'Acceptance for context, signatures, onboarding, tenant boundaries and existing auth contracts': [
+    'scripts/auth-mode-acceptance.js', 'scripts/customer-context-acceptance.js',
+    'scripts/rc11-api-state-tenant-contract-acceptance.js', 'scripts/wecom-onboarding-database.js',
+    'scripts/wecom-sales-context-browser.js', 'scripts/wecom-sales-context-database.js',
+    'scripts/wecom-sales-diagnostics.test.js', 'scripts/wecom-sales-p0-browser.js',
+    'scripts/wecom-sales-p0-context.test.js', 'scripts/wecom-sales-p0-database.js',
+    'scripts/wecom-sales-p0-faults.test.js', 'scripts/wecom-sales-p0-provider.test.js',
+    'scripts/wecom-sales-p0-signature.test.js', 'scripts/wecom-sales-p0-unit.test.js',
+    'scripts/wecom-sales-sdk-client.test.js', 'scripts/wecom-third-party-acceptance.js'
+  ],
+  'Existing redacted local evidence, screenshots, capability probe and the same status records': [
+    'docs/acceptance/20260923-context-matched-local.png', 'docs/acceptance/20260923-context-new-local.png',
+    'docs/acceptance/20260923-delivery-gitleaks.json', 'docs/acceptance/20260923-isolated-delivery-results.json',
+    'docs/acceptance/20260923-native-capability-live.jsonl', 'docs/acceptance/20260923-native-capability-readonly.cjs',
+    'docs/acceptance/20260923-p0-changes-gitleaks.json', 'docs/acceptance/20260923-p0-ci-core.json',
+    'docs/acceptance/20260923-p0-ci-database.json', 'docs/acceptance/20260923-p0-ci-provider.json',
+    'docs/acceptance/20260923-p0-customer-context-baseline.txt', 'docs/acceptance/20260923-p0-npm-audit.json',
+    'docs/acceptance/20260923-sales-p0-desktop.png', 'docs/acceptance/20260923-sales-p0-mobile.png',
+    'docs/acceptance/20260923-wecom-sales-p0-results.json', 'docs/acceptance/REAL_WECOM_ACCEPTANCE.md',
+    'docs/version-history/2026-09-21-v113-production-release.md',
+    'docs/version-history/2026-09-23-wecom-sales-p0.md', 'docs/version-history/INDEX.md'
+  ]
+};
+const FILES = Object.values(GROUPS).flat().sort();
+function assertScope(actual, version, baseline) {
+  assert.equal(version, VERSION, 'unsupported scope version');
+  assert.equal(baseline, BASELINE, 'incorrect reviewed baseline');
+  assert.equal(new Set(FILES).size, FILES.length, 'duplicate scope path');
+  for (const file of FILES) assert.ok(!/[?*]/.test(file) && !file.endsWith('/'), 'exact files only');
+  assert.deepEqual([...actual].sort(), FILES, 'candidate requires the exact reviewed P0 file set');
+}
+function verifyCommittedCandidate(run, version) {
+  assert.equal(version, VERSION, 'unsupported scope version');
+  // This profile verifies the committed Git archive, never an arbitrary Docker build directory.
+  // Untracked operator files are not inputs to that archive. Tracked edits may not substitute code.
+  assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
+  run('git', ['merge-base', '--is-ancestor', BASELINE, 'HEAD']);
+  run('git', ['merge-base', '--is-ancestor', APPLICATION, 'HEAD']);
+  const names = run('git', ['diff', '--name-only', BASELINE, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+  assertScope(names, version, BASELINE);
+  // The fixed app image remains usable only while its runtime/build inputs are unchanged.
+  assert.equal(run('git', ['diff', '--name-only', APPLICATION, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'proxy.ts', 'tsconfig.json']).trim(), '',
+  'fixed application changed: review and build a new candidate');
+  return { version, baseline: BASELINE, applicationCommit: APPLICATION, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
+}
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, assertScope, verifyCommittedCandidate };
