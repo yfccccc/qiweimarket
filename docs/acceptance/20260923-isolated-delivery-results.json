@@ -25,7 +25,7 @@
     "port": 34447,
     "retained": true
   },
-  "releaseGate": "FAIL_HISTORICAL_SCOPE",
+  "releaseGate": "PENDING_FINAL_VERSIONED_GATE",
   "github": {
     "pr58": "BLOCKED_QUOTA",
     "pr59": "NOT_RUN_BASE_BRANCH_FILTER"
@@ -35,5 +35,12 @@
   "apiState": "PASS_LOCAL_UPDATED_SHARED_PAGE_CONTRACT",
   "businessAcceptance": "PASS_LOCAL_FIXED_IMAGE",
   "oauthCancellationRace": "PASS_LOCAL_REAL_DATABASE",
-  "onboardingDatabaseCases": 12
+  "onboardingDatabaseCases": 12,
+  "localRepoDigest": "marketclaw-isolated-local@sha256:4193901f815f598572cb6f776ebe3762500b34986880fea35d1a12c54f7120f2",
+  "versionedScope": "PASS_LOCAL_EXACT_PATHS_AND_NEGATIVES",
+  "sharedHostOneClick": "IMPLEMENTED_DRAFT",
+  "sharedHostOrchestrationTests": "PASS_SIMULATION_6_GROUPS",
+  "productionDeploymentVerified": false,
+  "historySecretScan": "FAIL_TWO_REVIEWED_NONCREDENTIAL_MATCHES_NOT_WAIVED",
+  "currentRunningIdentity": "PASS_LOCAL_READONLY_20260924"
 }

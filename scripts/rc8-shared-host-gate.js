@@ -564,6 +564,7 @@ function assertCandidateScope(actual) {
 if (p0Scope) {
   process.stdout.write(JSON.stringify(p0Scope.verifyCommittedCandidate(run, scopeArgs[1])) + '\n');
   process.stdout.write(run(process.execPath, ['--test', 'scripts/wecom-p0-release-scope.test.js']));
+  process.stdout.write(run(process.execPath, ['--test', 'deployment/shared-host/tests/deploy-one-click.test.js']));
 } else {
 assertProtectedScope(protectedScopeNames());
 assertCandidateScope(candidateScopeNames());
@@ -783,4 +784,4 @@ for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["sn
 }
 } finally { fs.rmSync(operationFixtureRoot, { recursive: true, force: true }); }
 
-console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true rc10Baseline=v1.0.0-rc9`);
+console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true scopeVersion=${p0Scope ? p0Scope.VERSION : "legacy"} scopeBaseline=${p0Scope ? p0Scope.BASELINE : rc9Baseline}`);

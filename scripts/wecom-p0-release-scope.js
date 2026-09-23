@@ -27,6 +27,11 @@ const GROUPS = {
     'deployment/ISOLATED_ENTRY.md', 'deployment/isolated-entry.example.json',
     'scripts/deploy-isolated.js', 'scripts/deploy-isolated.test.js', 'scripts/isolated-artifact-acceptance.js'
   ],
+  'Existing shared-host deployment stages, role/page probes and exact dependency declarations': [
+    'deployment/shared-host/scripts/deploy.sh', 'deployment/shared-host/scripts/deploy-one-click.sh',
+    'deployment/shared-host/scripts/verify.sh', 'deployment/shared-host/tests/deploy-one-click.test.js',
+    'deployment/shared-host/tools/runtime-dependency-lock.js', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties'
+  ],
   'P0 test commands and existing CI integration; version-bound scope dispatch': [
     'package.json', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'scripts/rc8-shared-host-gate.js', 'scripts/wecom-p0-release-scope.js',
