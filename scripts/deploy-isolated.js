@@ -130,12 +130,15 @@ function run(config) {
       if (name === 'start') compose(['up', '-d', '--no-build', '--pull', 'never', '--wait', 'app', 'caddy']);
       if (name === 'health-and-identity') {
         if (probe('/api/health').status !== 200) fail('HEALTH_FAILED');
-        const result = probe('/api/build-info');
-        const build = JSON.parse(result.body);
-        if (result.status !== 200 || build.commit !== c.commit || build.releaseTag !== c.version) fail('RUNNING_VERSION_MISMATCH');
+        const container = compose(['ps', '-q', 'app']).trim();
+        const running = JSON.parse(docker(['inspect', container]))[0];
+        const expected = JSON.parse(docker(['image', 'inspect', c.image]))[0];
+        if (running.Image !== expected.Id || running.State.Health?.Status !== 'healthy') fail('RUNNING_IMAGE_MISMATCH');
+        const build = JSON.parse(compose(['exec', '-T', 'app', 'node', '-e', "const fs=require('fs');const e=JSON.parse(fs.readFileSync('.next/required-server-files.json','utf8')).config.env;console.log(JSON.stringify({commit:e.MARKETCLAW_BUILD_COMMIT,releaseTag:e.MARKETCLAW_RELEASE_TAG}))"]));
+        if (build.commit !== c.commit || build.releaseTag !== c.version) fail('RUNNING_VERSION_MISMATCH');
       }
       if (name === 'auth-boundary') {
-        for (const route of ['/api/admin', '/api/admin/knowledge', '/api/platform/enterprises']) if (![401, 403].includes(probe(route).status)) fail('UNAUTHENTICATED_ACCESS');
+        for (const route of ['/api/build-info', '/api/admin', '/api/admin/knowledge', '/api/platform/enterprises']) if (![401, 403].includes(probe(route).status)) fail('UNAUTHENTICATED_ACCESS');
       }
       if (name === 'record') fs.writeFileSync(path.join(c.stateDirectory, 'last-success.json'), JSON.stringify({ commit: c.commit, version: c.version, image: c.image, backup, url: isolatedUrl, businessAcceptance: 'PENDING', realWecom: 'PENDING_REAL' }, null, 2), { mode: 0o600 });
     }});

@@ -312,7 +312,11 @@ export async function refreshAuthorization(message: string) {
   if (!authorization) throw new Error("WECOM_REAUTHORIZATION_REQUIRED");
   if (authorization.authorizationStatus !== "active") throw new Error("WECOM_AUTHORIZATION_NOT_ACTIVE");
   const info = await getAuthInfo(corpId, decryptWecomCredential(authorization.permanentCodeCiphertext));
-  await prisma.wecomAuthorization.update({ where: { suiteId_corpId: { suiteId, corpId } }, data: { agentId: info.agentId, authorizationStatus: "active" } });
+  const refreshed = await prisma.wecomAuthorization.updateMany({
+    where: { suiteId, corpId, authorizationStatus: "active", cancelledAt: null, permanentCodeCiphertext: authorization.permanentCodeCiphertext },
+    data: { agentId: info.agentId }
+  });
+  if (refreshed.count !== 1) throw new Error("WECOM_AUTHORIZATION_NOT_ACTIVE");
   return "change_auth" as const;
 }
 

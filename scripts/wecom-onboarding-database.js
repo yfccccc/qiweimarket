@@ -8,22 +8,27 @@ assert.equal(target.hostname, '127.0.0.1'); assert.equal(target.port, '55441'); 
 const db = new PrismaClient(); const prefix = `onboard-${randomUUID()}`;
 process.env.AUTH_MODE = 'required'; process.env.WECOM_SUITE_ID = prefix;
 process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString('base64url');
+process.env.WECOM_CREDENTIAL_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 let allowed = true, token;
+let refreshEntered, finishRefresh;
+const entered = new Promise(resolve => { refreshEntered = resolve; });
+const refreshResult = new Promise(resolve => { finishRefresh = resolve; });
 const overrides = {
   '@/lib/prisma': { prisma: db },
-  '@/lib/wecom/provider-client': { isAuthorizedSalesMember: async () => allowed, clearWecomProviderCaches() {} },
+  '@/lib/wecom/provider-client': { isAuthorizedSalesMember: async () => allowed, clearWecomProviderCaches() {}, getAuthInfo: async () => { refreshEntered(); await refreshResult; return { agentId: 'synthetic-agent' }; } },
   'next/headers': { cookies: async () => ({ get: () => ({ value: token }) }) }
 };
 const member = loadTypescriptModule(path.join(__dirname, '../lib/wecom/employee-onboarding.ts'), overrides);
 const auth = loadTypescriptModule(path.join(__dirname, '../lib/wecom/authorization-service.ts'), overrides);
 const sessions = loadTypescriptModule(path.join(__dirname, '../lib/auth/session.ts'));
+const secrets = loadTypescriptModule(path.join(__dirname, '../lib/wecom/secret-store.ts'));
 const identity = loadTypescriptModule(path.join(__dirname, '../lib/auth-mode.ts'), overrides);
 async function main() {
   await db.wecomSuiteCredential.create({ data: { suiteId: prefix, suiteTicketCiphertext: 'synthetic-unused', ticketUpdatedAt: new Date() } });
   for (const corp of ['a', 'b']) {
     const id = `${prefix}-${corp}`;
     await db.enterprise.create({ data: { id, name: 'SYNTHETIC ONBOARDING ONLY' } });
-    await db.wecomAuthorization.create({ data: { suiteId: prefix, corpId: corp, enterpriseId: id, permanentCodeCiphertext: 'synthetic-unused', authorizationStatus: 'active', authorizedAt: new Date() } });
+    await db.wecomAuthorization.create({ data: { suiteId: prefix, corpId: corp, enterpriseId: id, permanentCodeCiphertext: secrets.encryptWecomCredential('synthetic-unused'), authorizationStatus: 'active', authorizedAt: new Date() } });
   }
   const [first, duplicate] = await Promise.all([member.onboardAuthorizedSalesMember(prefix, 'a', 'member'), member.onboardAuthorizedSalesMember(prefix, 'a', 'member')]);
   assert.equal(first.user.id, duplicate.user.id); assert.equal(first.user.role, 'sales');
@@ -48,7 +53,14 @@ async function main() {
   token = await sessions.createMarketClawSession(restored.user.email, 'enterprise', Date.now(), restored.user.authVersion);
   assert.equal((await identity.requireApplicationIdentity()).userId, first.user.id);
   assert.equal(await db.user.count({ where: { enterpriseId: { startsWith: prefix } } }), 2);
-  console.log(JSON.stringify({ status: 'PASS_LOCAL', provider: 'SIMULATION', cases: ['concurrent-deduplication', 'default-sales', 'corp-isolation', 'out-of-scope-denied', 'disabled-preserved', 'cancel-revokes-old-session', 'duplicate-cancel-idempotent', 'reactivation-retains-user-and-version', 'new-session-current-version'], realScan: 'PENDING_REAL' }));
+  const bXml = `<xml><SuiteId>${prefix}</SuiteId><AuthCorpId>b</AuthCorpId></xml>`;
+  const pendingRefresh = auth.refreshAuthorization(bXml);
+  await entered;
+  await auth.cancelAuthorization(bXml);
+  finishRefresh();
+  await assert.rejects(pendingRefresh, /WECOM_AUTHORIZATION_NOT_ACTIVE/);
+  assert.equal((await db.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId: prefix, corpId: 'b' } } })).authorizationStatus, 'cancelled');
+  console.log(JSON.stringify({ status: 'PASS_LOCAL', provider: 'SIMULATION', cases: ['concurrent-deduplication', 'default-sales', 'corp-isolation', 'out-of-scope-denied', 'disabled-preserved', 'cancel-revokes-old-session', 'duplicate-cancel-idempotent', 'reactivation-retains-user-and-version', 'new-session-current-version', 'change-auth-cannot-resurrect-cancelled-authorization'], realScan: 'PENDING_REAL' }));
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => {
   await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: prefix } });
