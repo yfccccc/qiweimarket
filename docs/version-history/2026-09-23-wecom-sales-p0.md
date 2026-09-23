@@ -1,12 +1,48 @@
 # WECOM_SALES_P0
 
 - Date: 2026-09-23
-- Status: LOCAL_ACCEPTANCE_COMPLETE_DRAFT_PR_CI_BLOCKED; no production deployment authorized by this task.
+- Status: CURRENT_CUSTOMER_LOCAL_CHECKS_PASS_REAL_WECOM_PENDING; Draft PR, no production deployment authorized.
 - Branch: codex/v1.1.3-wecom-sales-p0
 - Development base: main 612403ce36784db758926ba2d80d080e603f65fa.
 - The request calls this work v1.1.3, but that release already exists. No official version/tag is assigned or overwritten. Actual production remains v1.1.4-rc3, with the existing session-revocation-compatible rollback; v1.1.2 is historical, not a safe direct rollback after account recovery.
 
-## Capability audit (before implementation)
+## Current decision — single native entry and customer identity (Owner, 2026-09-23)
+
+This supersedes the four-native-entry requirement and the earlier read-only-menu next action below. Owner reports opening MarketClaw from 张宇@地板's mobile chat and seeing four internal tabs. Duplicate native entries open the same homepage. `THIRD_PARTY_NATIVE_ENTRY=PASS_REAL` is owner evidence of entry only, not proof of SDK external ID or this branch being deployed.
+
+- `FOUR_NATIVE_ENTRIES=NO_LONGER_REQUIRED`.
+- `TARGET_ENTRY_MODEL=SINGLE_NATIVE_MARKETCLAW_ENTRY_WITH_FOUR_INTERNAL_TABS`.
+- Sole P0: official `getCurExternalContact().userId` → server session tenant and bound member → official contact relationship → tenant/external-ID mapping → one customer shared by all tabs.
+- Name/title/DOM/URL/last customer are never identity evidence. In WeCom, URL-supplied initial customer cannot replace missing native identity; ordinary website deep links remain supported.
+- New contact: named identity + 尚未建档 + 建立客户档案; manual selection absent after successful identification. Missing optional official name is explicitly labelled unavailable; no invented name.
+- Explicit creation saves `source=wecom`, `createdAt`, and `createdByUserId` (server actor mapped to verified member), in addition to existing tenant/external ID and legally available name. Nullable additive migration `20260923140000_wecom_customer_origin` preserves unknown provenance on old rows; same-tenant creator FK and existing tenant/external-ID unique key apply.
+- Native page hide/bfcache restoration invalidates customer-dependent UI and in-flight work. Resolve/create responses re-read SDK identity before display. Old BattleRecord history loads within the mapped tenant/customer, separately from sales-confirmed facts.
+- Four tabs retain existing reply/advisor/material/followup behavior. No automatic message access, sending, application reinstall, toolbar changes or production writes.
+
+### Targeted verification for this revision
+
+- Prisma validate/generate: PASS_LOCAL. Full 17-migration chain applied to isolated `127.0.0.1:55441/sales_p0`, never production.
+- TypeScript, scope guard and optimized Next.js webpack build: PASS_LOCAL. Build output is local validation, not a release image or deployment.
+- 24 unit/provider/route/signature contracts: PASS_LOCAL. Includes missing optional name, distinct IDs with identical names and disabled pack denial.
+- `node scripts/wecom-sales-context-database.js`: 4 groups PASS_LOCAL: no implicit creation / six concurrent requests deduplicate and preserve provenance; tenant separation and cross-tenant creator FK; legacy customer history isolation; transactional DDL reversal probe with original customer preserved and provenance restored on abort. This is not a production database restore exercise.
+- Existing `node scripts/wecom-sales-p0-database.js`: 14/14 PASS_LOCAL after history query change (separate-process staging/confirmation, faults, tenant boundaries, legacy knowledge behavior).
+- `node scripts/wecom-sales-p0-browser.js --context-only`: 5 groups PASS_LOCAL, plus real local password login. Actual component and installed SDK package run in Chrome with an explicit synthetic native bridge/provider context response. New contact → explicit creation → four tabs; synthetic A→B→A; delayed A rejected after B; widths 320/768/1024/1440 without overflow or runtime errors. Authenticated history uses isolated real HTTP/DB. This does NOT prove real external ID, official signatures, native client or real A→B→A.
+- Screenshots: `docs/acceptance/20260923-context-new-local.png`, `docs/acceptance/20260923-context-matched-local.png`; labels say 模拟客户 and 本地验收企业.
+- Existing unaffected local business evidence below is reused. GitHub remains blocked before execution by billing/spending limit; never reported PASS.
+
+### Real-client acceptance readiness and remaining boundary
+
+`CURRENT_EXTERNAL_USER_ID=NOT_VERIFIED_REAL`; `A_B_A_CONTEXT_SWITCH=PENDING_REAL`; mobile native entry PASS_REAL, new implementation pending; PC NOT_TESTED. An actual external ID must come from the SDK, not from these synthetic tests. No customer ID values are guessed or printed in public evidence.
+
+Prepared steps on a separately approved, reachable test origin using this branch and an isolated test database: authenticate the actual bound member; open 张宇 chat → single MarketClaw entry → verify displayed name and 尚未建档 without manual selection; explicitly create once; visit all four tabs; open different customer B → verify B; return to 张宇 → same stored customer/history, no B data. Record platform, timestamp, masked/hash external-ID evidence, internal mapping and screenshots without chat body or credentials. Existing-contact and new-contact cases both required. PC repeats when available. No new scan/install or visibility change is needed just to perform the planned checks.
+
+Current production is still rc3, and the exact URL of the owner's observed four-tab screen / independent reachable test origin has not been supplied. Asked for domain/path only, no OAuth query secrets. Do not point mobile at localhost, alter production, or call an undeployed branch real-tested. The next dependency is identifying that authorized test entry; then Owner performs one real mobile A→B→A. Stop before merge/release.
+
+Local Postgres and Next test processes are temporary, isolated test resources; retain files until this P0 acceptance is decided, stop processes after local checks. No production asset cleanup.
+
+`AUTO_CHAT_CONTEXT=BLOCKED_DATAZONE_PERMISSION`; manual communication remains `FALLBACK_MANUAL_CONTEXT`, not the formal automatic-chat target. Deviation count for this P0: 1 unresolved real-client acceptance boundary, not a quality score. No production/config/auth/toolbar changes.
+
+## Capability audit (historical, before implementation; superseded where noted above)
 
 | Requirement | Official capability and implementation boundary |
 | --- | --- |
@@ -98,7 +134,7 @@ CHAT_CONTEXT=BLOCKED_CURRENT_CAPABILITY. Required permissions/consents/configura
 
 PC_WECOM=NOT_TESTED; MOBILE_WECOM=NOT_TESTED; WECOM_SALES_LOOP=BLOCKED_OWNER_ACCEPTANCE_MISSING. The actual installed enterprise's OAuth login was still pending before this development task; this local work does not resolve or claim that acceptance.
 
-Before a real-platform acceptance round, the owner must decide whether to accept the explicit paste-based content fallback. The approved independent test origin then needs official trusted-domain/toolbar configuration and real eligible members; none was modified in this task. After that, validate both real clients through actual customer chats. No merge/deployment is authorized by local results.
+Superseded by the owner's native-capability investigation instruction: paste is FALLBACK_MANUAL_CONTEXT only, never the final target and never an owner-acceptance prerequisite. First verify the third-party native toolbar and the official automatic-context route. A separately approved real-client PoC still needs its actual entry, eligible member and trusted origin. No merge/deployment is authorized by local results.
 
 Additional official source: https://developer.work.weixin.qq.com/document/path/92114 (customer detail: customer-basic-information permission, visible follower scope, pagination; checked 2026-09-23).
 Final local inventory: 54 distinct new acceptance scenarios passed (22 unit/contract, 14 database, 18 unique browser/HTTP). Scope guard PASS_LOCAL with all 37 intended files staged; targeted credential-pattern scan PASS. Existing unrelated untracked operational files were not staged.
@@ -112,4 +148,102 @@ Final local inventory: 54 distinct new acceptance scenarios passed (22 unit/cont
 - Final build PASS_LOCAL includes the SDK error distinction. The original generated `tsconfig.json` / `next-env.d.ts` changes caused by isolated build directories were restored, not committed.
 - Temporary-resource closeout: local test server and Chrome contexts stopped; dedicated PostgreSQL PID/data directory verified before stopping. Removed only this task's `.local-postgres/wecom-sales-p0` (68,488,727 bytes), `.next-sales-p0-test` (64,375,890 bytes) and `.next-sales-p0-build` (160,006,113 bytes), total 292,870,730 bytes. Synthetic data was disposable; evidence/screenshots/source retained. Existing operational files, shared caches, Docker assets, credentials, databases and production resources were untouched.
 - DEPLOY_TEST_ENV=PASS_LOCAL_EPHEMERAL_ENDED. No persistent/public WeCom test origin was configured. Reproduction: create the dedicated loopback test database named `sales_p0` on port `55441`, apply migrations, generate Prisma client, then run the three `test:wecom-sales-p0*` scripts with that DATABASE_URL. Browser tests require installed Chrome (or PLAYWRIGHT_CHANNEL). Never point fixture scripts at a business database.
-- NEXT_SINGLE_ACTION=review Draft PR #58 and decide whether the explicit sales-paste fallback is acceptable before arranging a separately approved real-WeCom acceptance environment. Real chat capture and owner acceptance remain incomplete; stop development here rather than manufacture platform capability.
+- Historical next action superseded: the owner requires a native-capability audit, not acceptance of paste as the final product. See the dated supplement below.
+
+## 2026-09-23 native-capability audit supplement
+
+Status: OFFICIAL_RESEARCH_AND_LIVE_PERMISSION_PROBE_COMPLETE; REAL_CLIENT_POC_BLOCKED. No runtime change, new release, production configuration/data write, purchase, reinstall, or PR push/merge. PR #58 read-only rechecked: OPEN, isDraft=true, head `dc59b5374af1a33d5794c143de168b8a7533ef18`. Previous local tests remain unchanged and are not rerun or relabelled as native WeCom evidence.
+
+### Historical context actually checked
+
+The recent three records are this P0 record, the ongoing `2026-09-21-v113-production-release.md` Master, and `2026-09-20-wecom-install-recovery-v1.md`. Related original `2026-09-14-wecom-third-party-first-auth-v1.md` confirms the existing Suite/member/tenant binding and that real OAuth/SDK acceptance was not completed by its synthetic tests. This investigation preserves those boundaries. The old read-only repository is `../marketclaw-d924-hotfix-git` at `79d86acb24468d22311e319b5aa5f8b6da3dd431`; it is evidence, not another development line.
+
+### 1. Hangyu self-built reference: what the four entries actually were
+
+- Owner correction: the native four-entry screenshot belonged to Hangyu's self-built application, not the installed third-party MarketClaw. Historical code does not independently identify the screenshot's corporation/AgentId; attribution to Hangyu is owner-provided.
+- Source commit `cd315e709c45a094322e3917b8da26798586cefc`, `custom/notes/v5.51-marketclaw-v01011-wecom-chat-toolbar-four-entries.md`, explicitly records four manually configured **customer chat toolbar application pages**. The older `custom/notes/v5.45-marketclaw-v105-deploy-v104-wecom-chat-toolbar-config-confirmation.md` records the admin path, but also states that the agent did not operate the WeCom console then. Thus code/history proves intended configuration and routes; actual historical configuration values beyond the owner's screenshot remain unverified.
+- Routes and historical URLs: `/wecom-sidebar/advisor?t=v1011` (参谋部), `/wecom-sidebar/arsenal?t=v1011` (武器库), `/wecom-sidebar/customer-sandbox?t=v1011` (客户沙盘), `/wecom-sidebar/action-log?t=v1011` (作战记录), all under `https://market.zhengmu.cn`. The `t` field was a version/cache marker, not a customer identifier.
+- At that commit, corresponding `app/wecom-sidebar/*/page.tsx` modules render `CnasSalesAssistant` from `app/wecom-sidebar/cnas-sales-assistant.tsx`, passing `entryPath` and `mode=advisor/arsenal/customer/record`; full mode remains `/wecom-sidebar/cnas-sales`. Four routes/shared UI can be reused conceptually. The record explicitly says no real WeCom API or automatic chat reading was integrated in that version.
+- Subsequent bridge commit `2d8187b4a90089a2613f87a38d3be616d2752ecf`, `app/wecom-sidebar/wecom-bridge.ts`, `inspectWeComConversation`: old jweixin `config/agentConfig`, `getContext`, `getCurExternalContact`, `getCurExternalChat`; separate `sendChatMessage` sender. This later bridge does not prove the original screenshot had automatic customer context. Its permissive alternative field/name reads are not proof of official returned fields.
+- Old `app/api/wecom/js-sdk-signature/route.ts` uses `WECOM_CORP_ID`, `WECOM_AGENT_ID`, `WECOM_JSAPI_TICKET`, `WECOM_AGENT_JSAPI_TICKET`. Actual Hangyu AgentId is **UNVERIFIED**: original v0.9.8 notes expressly leave it pending. No secret/environment file was read to guess it. Current installed third-party AgentId 1000005 must not be assigned to the historical self-built app.
+- Official configuration path: enterprise admin **客户与上下游 → 客户联系 → 聊天工具 → 聊天工具栏管理**. Self-built alternative: **应用管理 → 自建应用 → 配置到聊天工具栏**. Mobile: **工作台 → 客户联系 → 工具 → 聊天工具栏**. Source: [如何设置聊天工具栏](https://open.work.weixin.qq.com/help2/pc/14694). Per-page name/content URL and owning application need enterprise configuration; shared UI code does not configure native entries.
+
+### 2. Capability difference and native UX
+
+| Capability | Self-built | Third-party SaaS | Current MarketClaw / evidence boundary |
+| --- | --- | --- | --- |
+| Native customer chat toolbar | Enterprise-configured H5/application pages | Supported, independently evidenced by third-party permissions in official customer-context JSAPI | Official toolbar capability confirmed; current enterprise toolbar configuration not inspected |
+| Four independent pages | Historical four routes and owner-confirmed self-built screenshot | Keep A as preferred configuration experiment; official docs support toolbar pages but do not explicitly guarantee four same-app items simultaneously visible on every client | **Four native entries NOT_TESTED**, not impossible and not proven by PR's four tabs |
+| One native application entry then four tabs | Supported page model | B is the minimum implementation path if A's configuration cannot be established | PR #58 has four tabs locally; not deployed, so current production URL is not claimed to contain them |
+| Customer identity | Client SDK + appropriate customer-contact app configuration | SDK application identity + customer-basic-information permission + enabled member | Live API prerequisite check passed, actual SDK still NOT_TESTED |
+| Raw chat via ordinary customer API / toolbar JSAPI | Not provided by those interfaces | Not provided by those interfaces | No chat-content reader in current integration |
+| Data & intelligence zone analysis | Separate enterprise configuration | Separate provider admission/application permissions and enterprise secondary authorization | No datazone permission; provider returns 48002 |
+| Conventional local archive SDK | Dedicated corporate archive credential/configuration | Not an API that accepts Suite token as a substitute for archive Secret | A separate enterprise-delegated integration, not covered by current SaaS installation/credentials |
+
+Official entry sources: [聊天工具栏接口](https://developer.work.weixin.qq.com/document/path/92676), [ww.getCurExternalContact](https://developer.work.weixin.qq.com/document/path/100732), [ww.getContext](https://developer.work.weixin.qq.com/document/path/94326), [如何设置聊天工具栏](https://open.work.weixin.qq.com/help2/pc/14694). They prove third-party support without relying on the Hangyu screenshot. The help page documents enterprise/personal toolbar configuration and visibility restrictions. It does not promise installation will automatically install four desired native items. No documented automatic four-entry configuration API was established in this audit; do not silently use `agent/set` or alter the installed app.
+
+PC and mobile have toolbar entry paths, but their presentation differs: desktop sidebar vs mobile toolbar/page. The official help specifies a 360px recommended desktop width and client-specific exceptions; it does not promise four items simultaneously fit on mobile. Workbench multi-tabs ([17137](https://open.work.weixin.qq.com/help2/pc/17137), PC only) are **not** four chat toolbar buttons. SDK context support does not prove current Windows/macOS/iOS/Android devices pass. Real PC and mobile outcomes both remain NOT_TESTED. Test installation is permitted by [服务商注册应用](https://developer.work.weixin.qq.com/document/path/90595); no official basis was found for claiming these SDK interfaces universally require public listing. Test membership, visibility, trusted-domain and license restrictions still apply.
+
+Provider configuration is the current Suite's web/OAuth/JS-SDK domain and permissions; enterprise configuration is its installed application's native toolbar pages/visibility. Do not reuse Hangyu CorpID, AgentId, secrets, ticket, or toolbar settings for 整木智库. Current `lib/wecom/provider-client.ts` already follows Suite ticket → suite token → authorized corporation token → corporate/application jsapi_ticket. Business APIs use the authorized corporation token, not suite_access_token indiscriminately. `lib/sales/wecom-context-client.ts` registers corpId/suiteId/installed agentId and requests `getContext`/`getCurExternalContact`.
+
+UX priority retained: A four configured native pages → B one native MarketClaw entry plus four tabs → C another documented native customer context entry → D page-only tabs as last fallback. A is pending real configuration proof; D is not accepted as the final target.
+
+### 3. Current customer identifiers and live prerequisite probe
+
+| Field | Meaning / source | Not equivalent to |
+| --- | --- | --- |
+| `entry: string` | `ww.getContext`, e.g. `single_chat_tools` / `contact_profile`; normal workbench/link is `normal` | Customer ID or message text |
+| `userId: string` from `getCurExternalContact` | Current external customer identifier; used as external_userid for the corresponding authorized application | Employee userid/open_userid |
+| `userid` / `open_userid` | Internal member identifiers in their documented namespace; trusted OAuth/member binding selects employee | Current customer |
+| `chatId: string` | `getCurExternalChat` for customer-group context; group API `chat_id` / zone `chatid` have their documented contracts | Single-chat customer ID |
+| `conversation_id` | Not returned by these two context JSAPIs | Do not invent it or infer it from a query string |
+| URL query | App-defined route/version/customer keys, not proof of trusted platform injection | Server-side enterprise identity or verified external contact |
+
+Group source: [ww.getCurExternalChat](https://developer.work.weixin.qq.com/document/path/100733). Ordinary customer details source: [获取客户详情](https://developer.work.weixin.qq.com/document/path/92114): profiles/followers/visibility, not message bodies. Cross-provider/self-built identifiers must not be joined by display name or assumed identical.
+
+Read-only production prerequisite probe at **2026-09-23T13:34:51.557Z**: fixed Suite `wwae11000262742fc3`, installed AgentId `1000005`, enterprise row `cmudwfh820001lm0ri2r5d0a2`, canonical provider CorpID `wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw`. Owner's wwfa24a4e1df33d34a identity remains associated by prior evidence; exact plain-ww to provider-wp conversion is still not directly proven. No name-based join performed.
+
+- Existing container was healthy; no app/DB/configuration changes. The existing active authorization and encrypted credentials were used only inside the existing container to call qyapi.weixin.qq.com; no secret was sent back over SSH, logged or saved. No AuthCode was consumed.
+- `agent/get_permissions`: errcode=0, includes **externalcontact:base:base**, no `datazone:*`, timedPermissions=[] (not confused with the visible-member list).
+- `externalcontact/get_follow_user_list`: errcode=0, 5 enabled members, exact bound installer is included; only count/boolean saved.
+- `chatdata/get_corp_auth_info`: **errcode=48002**. Empty `editions` in the diagnostic is a default for the error response, **not** a successful query proving the enterprise never enabled archive. What is proven: this application presently cannot obtain its zone authorization data. Whether the enterprise separately has conventional archive or a zone entitlement remains UNVERIFIED, not “definitely absent”.
+- Source and safe output: `docs/acceptance/20260923-native-capability-readonly.cjs`, `docs/acceptance/20260923-native-capability-live.jsonl`. The program selects only fixed authorization/binding keys within a read-only DB transaction; it is streamed to `docker exec node`, not saved into the server/image. It does not pull messages or change permissions.
+- Real client P0-A/P0-B cannot run in this turn: no operational native WeCom client automation/session, no verified current toolbar setup, no published independent PoC origin, and real OAuth remains pending. Prior known browser connection failure was not retried. The old production adapter reads context on mount only; it cannot be cited as proof of in-place A→B→A switching. PR #58's revision guards remain local evidence only.
+
+Required eventual redacted PoC output is `entry:string`, `userId:string` mapped to an in-memory pseudonym, and timestamp; A1≠B and A1=A2, with stale requests rejected. Never log raw customer IDs, browser tokens or chats. No fabricated output produced; **A_B_SWITCH_TEST=NOT_TESTED**.
+
+### 4. Automatic chat content: actual supported path
+
+| Official document | Supported claim | Current condition / gap |
+| --- | --- | --- |
+| [数据与智能专区概述 99864](https://developer.work.weixin.qq.com/document/path/99864) | Raw data stays inside zone; analysis executes there; only desensitized results/message IDs leave; original text cannot be exfiltrated even encoded/encrypted | Current external LLM input must not simply receive captured zone raw chat |
+| [接入指引 99866](https://developer.work.weixin.qq.com/document/path/99866) | Provider uploads program, obtains gray-rollout access if needed, enables app zone permission; enterprise secondary authorizes, enables conversation storage, provider sets per-enterprise public key and zone callback | None is proven configured for MarketClaw; live permissions explicitly absent; no zone program code found in app/lib/components/package |
+| [数据API概述 101439](https://developer.work.weixin.qq.com/document/path/101439) and [定期授权 101545](https://developer.work.weixin.qq.com/document/path/101545) | Data purpose/scene evidence and review; installation ≠ data permission; periodic secondary authorization lasts 90 days | Current active install/7-day edition trial proves neither zone authorization nor its validity |
+| [获取会话记录 101365](https://developer.work.weixin.qq.com/document/path/101365) | `sync_msg` retrieves up to 5-day message metadata, at most 1000/page; public key required before archiving; participant must be in scope | No raw-text REST endpoint; cannot retroactively capture unarchived conversations |
+| [产生会话回调 99853](https://developer.work.weixin.qq.com/document/path/99853) | New messages trigger zone event with 10-minute token for incremental retrieval | Event-driven/near-real-time design; no hard end-to-end latency SLA verified, not synchronous composer interception |
+| [话术推荐模型 99834](https://developer.work.weixin.qq.com/document/path/99834) | Third-party supported; message IDs/keys + zone knowledge set → asynchronous reply recommendations | Official intelligent-reply route; no automatic customer sending required |
+| [通用模型 100289](https://developer.work.weixin.qq.com/document/path/100289) | Current interface explicitly supports third-party application with approved ability_id; zone models process chat placeholders | Guide 99866 still contains an older “自建 only” summary; do not propagate it as a blanket ban. Specific current interface plus actual ability review required |
+| [自有模型分析 99835](https://developer.work.weixin.qq.com/document/path/99835) | Custom model deployed inside zone; controlled input/output | Existing external model credentials are not zone-model deployment and cannot bypass zone restrictions |
+| [会话同意情况 99826](https://developer.work.weixin.qq.com/document/path/99826) | Query external participant consent for single/group chats in authorized scope | Need consent checks and employee notification; no production consent/contents tested |
+| [企业侧数据与智能专区 21537](https://open.work.weixin.qq.com/help2/pc/21537) | Certified enterprise, confirmation letter/service agreement, employee notice, storage scope; standard local archive vs zone explicitly distinct | Enterprise confirmation/activation evidence unavailable; do not claim five visible app users equals five archive-authorized users |
+| [传统获取会话内容 91774](https://developer.work.weixin.qq.com/document/path/91774) and [使用前帮助 91361](https://developer.work.weixin.qq.com/document/path/91361) | FinanceSDK with enterprise archive Secret, IP/public key and consent permits enterprise-local plaintext storage | Separate delegated enterprise integration and credentials, not granted by SaaS install; this task does not activate it or collect such credentials |
+
+**Recommendation:** retain automatic context as the target. Use official customer identity to select the exact tenant/member/customer conversation, process authorized messages inside the zone using its recommendation or reviewed custom capability, return permitted analysis/recommendation results to MarketClaw, let salesperson confirm. If raw messages must be displayed, use the official display component. PoC C should show `CONTEXT_AVAILABLE`, message count and permitted redacted analysis, not raw exported text. Automatic chat understanding is officially feasible with conditions; arbitrary raw chat retrieval by current SaaS backend is not authorized/supported by ordinary SDK.
+
+**Costs and time limits (not purchased):** provider-specific guide 99866 states a 30-day free conversation-data period after zone authorization, then 150 CNY/account/year for internal+external chat, 300 with voice calls; current zone compute is described as limited-time free. Five included accounts would arithmetically be 750/1500 CNY/year before any vendor service charges. Actual checkout/contract must be verified before purchase. Enterprise help 21537 describes zone use as free; that does not cancel the provider-specific data-interface tariff. Traditional local archive's current price/eligibility was not verified and must not be equated with this tariff. Standard app edition seven-day trial, test-install/ordinary API-license limits ([95652](https://developer.work.weixin.qq.com/document/path/95652)), zone 30-day trial and data permission 90-day renewal are different clocks.
+
+**Testing:** [开启专区调试模式 100083](https://developer.work.weixin.qq.com/document/path/100083) explicitly supports third-party test-installed enterprises with zone permissions; this is not a public-listing prerequisite. Its model debug_info substitutes supplied content ([99835](https://developer.work.weixin.qq.com/document/path/99835)); successful debug data would not prove real automatic conversation retrieval. No debug-mode setting/model call was executed. Do not reinstall to pursue this.
+
+### 5. Minimum PoC/configuration boundary and stop
+
+Completed PoC-level work: real official read-only permission/member-scope probe, historical source trace, capability contract verification. NOT completed: native UI entry, actual customer JSAPI fields, A→B→A, automatic message/analysis. No simulated provider or browser result relabelled as platform success.
+
+Before any enterprise setting change, the exact proposed narrow action is: in **整木智库 → 管理后台 → 客户与上下游 → 客户联系 → 聊天工具 → 聊天工具栏管理 → 配置应用页面**, inspect whether the **third-party MarketClaw (AgentId 1000005)** can be selected and custom page name/URL configured. This first action is **read-only, do not save**. It resolves the current four-same-app-entry configuration uncertainty without another install or extension-debug loop. If the actual page exposes a different control, capture that rather than invent a menu.
+
+For subsequent separately confirmed settings: add one existing-page native entry named “MarketClaw只读核验” pointing at `https://market.zhengmu.cn/wecom-sidebar/customer-sandbox`, without changing original entries or application visibility. Impact: a toolbar entry visible only according to existing client/app scope; enterprise-wide toolbar placement may affect all five visible users, so prefer the installer's personal toolbar where supported. Existing OAuth must first be established by the actual installer, not a fabricated session; this production page proves neither #58's four-tab UI nor masked diagnostic output. A proper local diagnostic origin requires trusted-domain/OAuth/signature setup before real A→B→A; no localhost-only demo or production hot-patch substitutes. These changes were **not executed**.
+
+Automatic-context next-stage actions would expand data authorization and involve eventual fees: provider gray-access/application permission and program/ability review, enterprise confirmation letter + limited staff/data secondary authorization, consent, per-enterprise key/callback and free-trial entitlement verification. This audit enumerates them only; it does not authorize enabling or purchasing. Precise provider path: **服务商后台 → 应用管理 → 数据专区 → 数据与智能专区**, application **权限详情 → 数据与智能专区权限**. Enterprise path: **应用管理 → MarketClaw → 授权信息**; storage activation **安全与管理 → 管理工具 → 数据与智能专区 → 会话内容**. Sources 99866/101439/21537; not claimed as current console screenshots.
+
+DEVIATION_VALUE=2_UNRESOLVED_PRODUCT_TARGETS (native four-entry real acceptance; automatic chat context). This is a count, not a computed quality score. Customer A/B real-client verification is also pending. Correction applied: no reuse of the Hangyu screenshot as third-party proof; no request to accept manual paste as final target.
+
+CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNMERGED; PRODUCTION_CHANGED=false. Current root cause for auto-context: missing application datazone permission (direct 48002 evidence) and absent zone processing integration; native PoC remains limited by unverified toolbar/client entry. Stop here before unapproved settings/permissions/payment. NEXT_SINGLE_ACTION=read-only inspect the installed MarketClaw option/custom-page controls in 整木智库's chat-toolbar configuration, then determine the single-entry PoC configuration, not another scan.

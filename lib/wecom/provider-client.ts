@@ -205,9 +205,9 @@ export async function getVerifiedExternalContact(corpId: string, memberId: strin
   for (let page = 0; page < 20; page++) {
     const reply = await get(`/cgi-bin/externalcontact/get?access_token=${encodeURIComponent(token)}&external_userid=${encodeURIComponent(externalId)}&cursor=${encodeURIComponent(cursor)}`, boundedFetch);
     const contact = reply.external_contact as Record<string, unknown> | undefined;
-    if (!contact || contact.external_userid !== externalId || typeof contact.name !== "string" || !contact.name.trim()) throw new WecomProviderError("CONTACT_INVALID");
+    if (!contact || contact.external_userid !== externalId) throw new WecomProviderError("CONTACT_INVALID");
     const followers = Array.isArray(reply.follow_user) ? reply.follow_user : [];
-    if (followers.some(member => member && typeof member === "object" && (member as Record<string, unknown>).userid === memberId)) return { name: contact.name.trim().slice(0, 120) };
+    if (followers.some(member => member && typeof member === "object" && (member as Record<string, unknown>).userid === memberId)) return { name: typeof contact.name === "string" ? contact.name.trim().slice(0, 120) : "" };
     cursor = stringValue(reply.next_cursor);
     if (!cursor || seen.has(cursor)) break;
     seen.add(cursor);

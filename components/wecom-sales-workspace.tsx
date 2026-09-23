@@ -7,7 +7,7 @@ import styles from "./wecom-sales-workspace.module.css";
 
 type Customer = { id: string; name: string; stage?: string; coreNeed?: string; nextAction?: string };
 type Draft = { id: string; fields: FollowupFields };
-type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }> };
+type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string }> };
 type Material = { id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string };
 type Context = { status: "LOADING" | "MATCHED" | "NEW_CUSTOMER" | "NO_CURRENT_CUSTOMER"; externalUserId: string; customerId: string; customerName: string };
 const emptyContext: Context = { status: "NO_CURRENT_CUSTOMER", externalUserId: "", customerId: "", customerName: "" };
@@ -66,7 +66,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         const external = await readCurrentExternalContact();
         if (!valid(before)) return false;
         if (!external) {
-          if (original.status === "LOADING" && !original.externalUserId && initialCustomer) {
+          if (!/wxwork/i.test(navigator.userAgent) && original.status === "LOADING" && !original.externalUserId && initialCustomer) {
             const revision = updateContext({ ...emptyContext, status: "MATCHED", customerId: initialCustomer.id, customerName: initialCustomer.name });
             await refreshHistory(initialCustomer.id, revision);
           } else if (original.externalUserId || original.status === "LOADING") updateContext({ ...emptyContext });
@@ -76,6 +76,9 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         const revision = updateContext({ ...emptyContext, externalUserId: external, status: "LOADING" });
         requestRevision = revision;
         const result = await api("/api/sales/context", { externalUserId: external, action: "resolve" });
+        if (!valid(revision)) return false;
+        // The native conversation can change while the server is resolving the first ID.
+        if (await readCurrentExternalContact() !== external) throw new Error("CONTEXT_CHANGED");
         if (!valid(revision)) return false;
         activeContext.current = result; setContext(result); setManual(false);
         if (result.customerId) await refreshHistory(result.customerId, revision);
@@ -95,10 +98,18 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   useEffect(() => {
     mounted.current = true; void probe();
     const foreground = () => { if (document.visibilityState === "visible") void probe(); };
-    window.addEventListener("focus", foreground); document.addEventListener("visibilitychange", foreground);
+    const visibility = () => {
+      if (document.visibilityState !== "visible" && /wxwork/i.test(navigator.userAgent)) {
+        updateContext({ ...emptyContext, status: "LOADING" });
+        probing.current = null;
+      } else foreground();
+    };
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; foreground(); } };
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("focus", foreground); document.addEventListener("visibilitychange", visibility);
     const timer = window.setInterval(foreground, 2500);
-    return () => { mounted.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(timer); window.removeEventListener("focus", foreground); document.removeEventListener("visibilitychange", foreground); };
-  }, [probe]);
+    return () => { mounted.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(timer); window.removeEventListener("focus", foreground); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
+  }, [probe, updateContext]);
   async function chooseManual(id: string) {
     const item = customers.find(value => value.id === id);
     const revision = updateContext(item ? { ...emptyContext, status: "MATCHED", customerId: item.id, customerName: item.name } : { ...emptyContext });
@@ -138,17 +149,18 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   return <main className={styles.workspace}>
     <header className={styles.header}><div><span className={styles.eyebrow}>MarketClaw · 销售助手</span><h1>{enterpriseName}</h1></div><a href="/">电脑版</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
-      <strong>{context.status === "LOADING" ? "正在识别当前客户…" : matched ? `当前客户：${context.customerName}` : context.status === "NEW_CUSTOMER" ? `发现新客户：${context.customerName}` : "暂未识别当前客户"}</strong>
-      {matched && <small>{context.externalUserId ? "已核验企微客户关系" : "手动选择 · 当前入口未提供客户身份"}</small>}
-      {context.status === "NEW_CUSTOMER" && <><p>当前客户尚未建立客户档案。</p>{!deferred ? <div className={styles.actions}><button disabled={busy} onClick={async () => {
+      <strong>{context.status === "LOADING" ? "正在识别当前客户…" : matched || context.status === "NEW_CUSTOMER" ? `当前客户：${context.customerName || "已识别的企微客户（姓名暂不可用）"}` : "暂未识别当前客户"}</strong>
+      {(matched || context.status === "NEW_CUSTOMER") && <small>{context.externalUserId ? "已自动识别当前企业微信客户" : "手动选择 · 当前入口未提供客户身份"}</small>}
+      {context.status === "NEW_CUSTOMER" && <><p>状态：尚未建档</p><p>已识别当前企业微信客户，建立档案后即可开始持续跟进。</p>{!deferred ? <div className={styles.actions}><button disabled={busy} onClick={async () => {
         const revision = currentRevision.current; const external = context.externalUserId; setBusy(true);
-        try { if (!await probe() || !valid(revision)) return; const result = await api("/api/sales/context", { externalUserId: external, action: "create" }); if (valid(revision)) { activeContext.current = result; setContext(result); await refreshHistory(result.customerId, revision); } }
+        try { if (!await probe() || !valid(revision)) return; const result = await api("/api/sales/context", { externalUserId: external, action: "create" }); if (!valid(revision)) return; const latestExternal = await readCurrentExternalContact(); if (!valid(revision)) return; if (latestExternal !== external) { updateContext({ ...emptyContext }); setError("CONTEXT_CHANGED"); return; } activeContext.current = result; setContext(result); await refreshHistory(result.customerId, revision); }
         catch (caught) { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); } finally { if (valid(revision)) setBusy(false); }
-      }}>添加到客户记录</button><button className={styles.secondary} onClick={() => setDeferred(true)}>暂不添加</button></div> : <p>暂不建档，不会保存客户信息。<button className={styles.secondary} onClick={() => setDeferred(false)}>返回</button></p>}</>}
+      }}>建立客户档案</button><button className={styles.secondary} onClick={() => setDeferred(true)}>暂不建档</button></div> : <p>暂不建档，不会保存客户信息。<button className={styles.secondary} onClick={() => setDeferred(false)}>返回</button></p>}</>}
       {context.status === "NO_CURRENT_CUSTOMER" && <div className={styles.actions}><button className={styles.secondary} onClick={() => void probe()}>重试</button><button className={styles.secondary} onClick={async () => { try { const result = await api("/api/sales/context"); setCustomers(result.customers); setManual(true); } catch { setError("NETWORK_ERROR"); } }}>手动选择客户</button></div>}
       {manual && !context.externalUserId && <label>手动选择客户<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </section>
     <nav className={styles.tabs} aria-label="销售功能">{SALES_TABS.map(item => <button key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => { setTab(item.id); void probe(); }}>{item.label}{item.id === "followup" && history.pending.length > 0 ? ` · ${history.pending.length}` : ""}</button>)}</nav>
+    <p className={styles.muted}>尚未开通自动聊天内容分析。客户身份识别不代表已读取聊天正文；手工输入或粘贴仅作为临时补充。</p>
     {error && <p className={styles.error} role="alert" data-error-code={error}>{messages[error] || "操作未完成，请核对输入后重试。"}</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {warning && <p role="status" className={styles.notice}>{messages[warning]}</p>}
@@ -158,6 +170,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       {tab === "advisor" && <><section className={styles.card}><h2>已确认事实</h2>{history.confirmed.length ? history.confirmed.slice(0, 3).map(item => <p key={item.id}>{item.fields.summary}</p>) : <p>暂无销售确认的跟进事实。</p>}<details><summary>客户全貌</summary><p>客户：{customer?.name}</p><p>档案需求：{customer?.coreNeed}</p><p>阶段：{customer?.stage}</p><p>下一步：{customer?.nextAction}</p></details></section><section className={styles.card}><h2>分析与建议 · 待销售判断</h2>{analysis ? <><dl>{[["当前需求", analysis.realNeed], ["客户阶段", analysis.cooperationStage], ["关注点", analysis.customerState], ["关键人物 / 关系判断", analysis.relationshipRead], ["建议策略", analysis.strategy], ["下一步建议", analysis.recommendedAction]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "待确认"}</dd></div>)}</dl><h3>风险</h3><ul>{analysis.risks.map((risk, index) => <li key={index}>{risk}</li>)}</ul><h3>待确认信息</h3>{analysis.customerSandboxSignals?.pendingItems?.map((item, index) => <p key={index}>{item}</p>)}<p className={styles.muted}>推断不会自动修改客户事实。项目、承诺等来源信息请在跟进记录中核对。</p></> : <p>填写本次沟通，生成针对当前客户的分析。</p>}</section></>}
       {tab === "arsenal" && <section className={styles.card}><h2>推荐资料</h2>{materials.length || analysis?.knowledgeCitations?.length ? <>{materials.map(item => <article key={item.id} className={styles.material}><small>{item.category}</small><h3>{item.title}</h3><p>{item.description}</p><p>推荐原因：{analysis?.recommendedArsenalReasons?.[item.id] || "与本次沟通匹配"}</p>{item.url && <a href={item.url} target="_blank" rel="noreferrer">打开资料</a>}{item.sourceAssetId && <a href={`/?customerId=${encodeURIComponent(context.customerId)}`}>前往来源资产区核对授权并人工复制</a>}{item.script && <><p>{item.script}</p><button className={styles.secondary} onClick={() => void withCustomer(async () => copy(item.script))}>复制资料话术</button></>}</article>)}{analysis?.knowledgeCitations?.map(item => <article key={`${item.sourceId}:${item.location}`} className={styles.material}><h3>{item.name}</h3><small>企业知识库 · {item.location}</small><p>{item.excerpt}</p></article>)}</> : <p>暂未找到高度匹配的企业资料。可补充客户需求后重新生成。</p>}</section>}
       {tab === "followup" && <><section className={styles.card}><h2>待确认信息</h2>{history.pending.length ? history.pending.map(draft => <article key={draft.id} className={styles.draft}><h3>发现新的跟进信息</h3><p className={styles.muted}>以下是从销售提供的内容中提取的候选信息，请核实归属与真实性。</p>{Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === draft.id ? { ...item, fields: { ...item.fields, [key]: event.target.value } } : item) }))} /></label>)}<div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim()} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div><small>可先编辑，再确认。编辑后的内容将被保存。</small></article>) : <p>当前没有需要确认的新跟进信息。</p>}</section><section className={styles.card}><h2>已确认跟进</h2>{history.confirmed.length ? history.confirmed.map(item => <article key={item.id} className={styles.material}><p>{item.fields.summary}</p>{Object.entries(item.fields).filter(([key, value]) => key !== "summary" && value).map(([key, value]) => <p key={key}><strong>{FOLLOWUP_LABELS[key as keyof FollowupFields]}：</strong>{value}</p>)}<small>{item.confirmedBy} · {new Date(item.confirmedAt).toLocaleString("zh-CN")} · 销售确认</small></article>) : <p>这是该客户在此工作区的第一次确认跟进。</p>}<a href="/">查看电脑版历史记录</a></section></>}
+      {tab === "followup" && Boolean(history.previousRecords?.length) && <section className={styles.card}><h2>已有作战记录</h2><p className={styles.muted}>保留原记录，不标记为本轮销售确认的事实。</p>{history.previousRecords?.map(record => <article key={record.id} className={styles.material}><p>{record.originalCommunication}</p><p>实际动作：{record.actionTaken}</p><p>下一步：{record.nextAction}</p><small>{record.operator} · {new Date(record.createdAt).toLocaleString("zh-CN")}</small></article>)}</section>}
     </>}
   </main>;
 }

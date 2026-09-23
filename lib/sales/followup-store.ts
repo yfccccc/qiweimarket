@@ -31,12 +31,15 @@ export async function stageFollowup(actor: Actor, customerId: string, sourceText
 
 export async function followupHistory(actor: Actor, customerId: string) {
   await salesCustomer(actor, customerId);
-  const [pending, confirmed] = await Promise.all([
+  const [pending, confirmed, previousRecords] = await Promise.all([
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, userId: actor.userId, status: "pending" }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed" }, orderBy: { resolvedAt: "desc" }, take: 30,
-      include: { user: { select: { name: true } } } })
+      include: { user: { select: { name: true } } } }),
+    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null },
+      orderBy: { createdAt: "desc" }, take: 30, select: { id: true, operator: true, originalCommunication: true, actionTaken: true, nextAction: true, createdAt: true } })
   ]);
   return {
+    previousRecords,
     pending: pending.map(d => ({ id: d.id, status: d.status, fields: JSON.parse(d.fieldsJson), createdAt: d.createdAt })),
     confirmed: confirmed.map(d => ({ id: d.id, fields: JSON.parse(d.fieldsJson), confirmedBy: d.user.name,
       confirmedAt: d.resolvedAt, source: "销售提供的沟通内容", sourceReference: d.id, recordId: d.recordId }))

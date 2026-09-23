@@ -7,7 +7,7 @@ const rows = new Map(); let providerCalls = 0; let createCalls = 0;
 const prisma = {
   wecomEmployeeBinding: { findMany: async ({ where }) => { assert.equal(where.enterpriseId, "tenant-a"); assert.equal(where.userId, "user-a"); assert.equal(where.suiteId, "suite-a"); return bindings; } },
   customer: { findUnique: async ({ where }) => { assert.equal(where.enterpriseId_wecomExternalUserId.enterpriseId, "tenant-a"); return rows.get(where.enterpriseId_wecomExternalUserId.wecomExternalUserId) || null; },
-    upsert: async ({ where, create, update }) => { assert.deepEqual(update, {}); assert.equal(create.enterpriseId, "tenant-a"); assert.equal(create.businessPackId, "pack-a"); assert.equal(create.name, "官方客户名称"); createCalls++; const row = { ...create, id: "customer-a" }; rows.set(where.enterpriseId_wecomExternalUserId.wecomExternalUserId, row); return row; } }
+    upsert: async ({ where, create, update }) => { assert.deepEqual(update, {}); assert.equal(create.enterpriseId, "tenant-a"); assert.equal(create.businessPackId, "pack-a"); assert.equal(create.name, "官方客户名称"); assert.equal(create.source, "wecom"); assert.equal(create.createdByUserId, "user-a"); assert.ok(create.createdAt instanceof Date); createCalls++; const row = { ...create, id: "customer-a", businessPack: { enabled: true } }; rows.set(where.enterpriseId_wecomExternalUserId.wecomExternalUserId, row); return row; } }
 };
 const { externalCustomerContext } = loadTypescriptModule(path.join(__dirname, "../lib/sales/customer-context.ts"), {
   "@/lib/prisma": { prisma }, "@/lib/wecom/configuration": { configuredSuiteId: () => "suite-a" },
@@ -30,4 +30,13 @@ test("invalid identifier, foreign contact and inactive authorization fail closed
 test("missing or ambiguous employee binding never uses browser enterprise identity", async () => {
   const binding = bindings.pop(); await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "MEMBER_FORBIDDEN");
   bindings.push(binding, binding); await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "MEMBER_FORBIDDEN"); bindings.pop();
+});
+test("same display name never selects a different external ID; disabled pack rejects mapping", async () => {
+  const context = await externalCustomerContext(actor, "external-b");
+  assert.equal(context.status, "NEW_CUSTOMER"); assert.equal(context.customerId, "");
+  const a = rows.get("external-a"); a.businessPack.enabled = false;
+  await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "MEMBER_FORBIDDEN");
+  a.businessPack.enabled = true;
+  assert.equal((await externalCustomerContext(actor, "external-a", true)).customerId, "customer-a");
+  assert.equal(createCalls, 1);
 });

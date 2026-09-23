@@ -27,6 +27,10 @@ test("provider rejects other member and wrong contact instead of trusting name",
   await assert.rejects(provider.getVerifiedExternalContact("corp-a", "member-a", "external-a", fetcher(() => ({ external_contact: { external_userid: "external-a", name: "同名客户" }, follow_user: [{ userid: "other-member" }] }))), error => error.code === "CONTACT_MEMBER_FORBIDDEN");
   await assert.rejects(provider.getVerifiedExternalContact("corp-a", "member-a", "external-a", fetcher(() => ({ external_contact: { external_userid: "foreign", name: "同名客户" }, follow_user: [{ userid: "member-a" }] }))), error => error.code === "CONTACT_INVALID");
 });
+test("missing optional display name does not erase a verified customer identity", async () => {
+  const result = await provider.getVerifiedExternalContact("corp-a", "member-a", "external-a", fetcher(() => ({ external_contact: { external_userid: "external-a" }, follow_user: [{ userid: "member-a" }] })));
+  assert.deepEqual(result, { name: "" });
+});
 test("provider preserves license failure code without exposing provider message", async () => {
   await assert.rejects(provider.getVerifiedExternalContact("corp-a", "member-a", "external-a", fetcher(() => ({ errcode: 701008, errmsg: "private-provider-detail" }))), error => error.code === "WECOM_701008" && !error.message.includes("private"));
 });

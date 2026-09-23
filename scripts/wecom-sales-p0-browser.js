@@ -40,6 +40,11 @@ async function main() {
   let serverOutput = ""; server.stdout.on("data", data => { serverOutput = (serverOutput + data).slice(-12000); }); server.stderr.on("data", data => { serverOutput = (serverOutput + data).slice(-12000); });
   for (let i = 0; i < 90; i++) { try { if ((await fetch(base + "/api/health")).ok) break; } catch {} if (i === 89) throw new Error("Local server unavailable: " + serverOutput); await new Promise(r => setTimeout(r, 1000)); }
   const salesCookie = await login(users["a-sales"].email); const adminCookie = await login(users["a-admin"].email); const foreignCookie = await login(users["b-admin"].email); pass("real password HTTP login for both enterprise roles and second tenant");
+  if (process.argv.includes("--context-only")) {
+    browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || "chrome" });
+    await require("./wecom-sales-context-browser").checkContextBrowser({ browser, base, email: users["a-sales"].email, password, customers, root });
+    return;
+  }
   assert.equal((await request("", "/api/sales/followups?customerId=" + customers[0].id, undefined, "GET")).status, 401);
   assert.equal((await request(salesCookie, "/api/admin", undefined, "GET")).status, 403);
   assert.equal((await request(salesCookie, "/api/sales/followups?customerId=" + customers[2].id, undefined, "GET")).status, 404);

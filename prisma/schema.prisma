@@ -92,6 +92,7 @@ model User {
   reviewedSourceAssets ArsenalItem[] @relation("SourceAssetReviewer")
   wecomBindings WecomEmployeeBinding[]
   followupDrafts SalesFollowupDraft[]
+  createdCustomers Customer[] @relation("CustomerCreator")
 
   @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
@@ -172,6 +173,10 @@ model Customer {
   enterpriseId      String
   businessPackId    String
   wecomExternalUserId String?
+  source            String?
+  createdAt         DateTime?
+  createdByUserId   String?
+  createdBy         User? @relation("CustomerCreator", fields: [createdByUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   name              String
   contact           String
   stage             String
