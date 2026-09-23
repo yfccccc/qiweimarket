@@ -20,7 +20,10 @@
     "local-loop stale desktop text and old sidebar implementation contracts"
   ],
   "baselineComparison": "same-runtime git-show source overlay; no assertions changed",
-  "githubCi": "PENDING_DRAFT_PR",
+  "githubCi": "CI_BLOCKED_NOT_RUN",
   "migration": "20260923110000_sales_followup_drafts",
-  "rollback": "production assets unchanged; application rollback must retain new table and authVersion state"
+  "rollback": "production assets unchanged; application rollback must retain new table and authVersion state",
+  "codeCommit": "80d6879f9d801681afb58bf8814ebd93497995b5",
+  "pr": "https://github.com/yinuocheng123-cloud/qiweimarket/pull/58",
+  "testEnvironment": "LOCAL_EPHEMERAL_ENDED"
 }

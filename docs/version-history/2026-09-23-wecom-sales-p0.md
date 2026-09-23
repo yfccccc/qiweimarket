@@ -1,7 +1,7 @@
 # WECOM_SALES_P0
 
 - Date: 2026-09-23
-- Status: LOCAL_ACCEPTANCE_COMPLETE_DRAFT_PR_PENDING; no production deployment authorized by this task.
+- Status: LOCAL_ACCEPTANCE_COMPLETE_DRAFT_PR_CI_BLOCKED; no production deployment authorized by this task.
 - Branch: codex/v1.1.3-wecom-sales-p0
 - Development base: main 612403ce36784db758926ba2d80d080e603f65fa.
 - The request calls this work v1.1.3, but that release already exists. No official version/tag is assigned or overwritten. Actual production remains v1.1.4-rc3, with the existing session-revocation-compatible rollback; v1.1.2 is historical, not a safe direct rollback after account recovery.
@@ -102,3 +102,14 @@ Before a real-platform acceptance round, the owner must decide whether to accept
 
 Additional official source: https://developer.work.weixin.qq.com/document/path/92114 (customer detail: customer-basic-information permission, visible follower scope, pagination; checked 2026-09-23).
 Final local inventory: 54 distinct new acceptance scenarios passed (22 unit/contract, 14 database, 18 unique browser/HTTP). Scope guard PASS_LOCAL with all 37 intended files staged; targeted credential-pattern scan PASS. Existing unrelated untracked operational files were not staged.
+
+## GitHub delivery and final stop
+
+- Code commit: `80d6879f9d801681afb58bf8814ebd93497995b5`.
+- Draft PR: https://github.com/yinuocheng123-cloud/qiweimarket/pull/58 . No merge or production release.
+- CI_STATUS=CI_BLOCKED_NOT_RUN. All 10 checks reported failure before executing any steps. Both workflow annotations explicitly report recent account-payment failure or spending-limit restriction. Do not call these code-test failures or passes; no recharge, forced success, protection change, or manual rerun was attempted.
+- Observed runs: https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/35864472266 and https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/35864472252 . These refer to the code commit above. The subsequent documentation-only commit records this outcome without changing runtime/test implementation.
+- Final build PASS_LOCAL includes the SDK error distinction. The original generated `tsconfig.json` / `next-env.d.ts` changes caused by isolated build directories were restored, not committed.
+- Temporary-resource closeout: local test server and Chrome contexts stopped; dedicated PostgreSQL PID/data directory verified before stopping. Removed only this task's `.local-postgres/wecom-sales-p0` (68,488,727 bytes), `.next-sales-p0-test` (64,375,890 bytes) and `.next-sales-p0-build` (160,006,113 bytes), total 292,870,730 bytes. Synthetic data was disposable; evidence/screenshots/source retained. Existing operational files, shared caches, Docker assets, credentials, databases and production resources were untouched.
+- DEPLOY_TEST_ENV=PASS_LOCAL_EPHEMERAL_ENDED. No persistent/public WeCom test origin was configured. Reproduction: create the dedicated loopback test database named `sales_p0` on port `55441`, apply migrations, generate Prisma client, then run the three `test:wecom-sales-p0*` scripts with that DATABASE_URL. Browser tests require installed Chrome (or PLAYWRIGHT_CHANNEL). Never point fixture scripts at a business database.
+- NEXT_SINGLE_ACTION=review Draft PR #58 and decide whether the explicit sales-paste fallback is acceptable before arranging a separately approved real-WeCom acceptance environment. Real chat capture and owner acceptance remain incomplete; stop development here rather than manufacture platform capability.
