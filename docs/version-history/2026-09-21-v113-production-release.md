@@ -391,3 +391,73 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 入口：https://market.zhengmu.cn/platform；企业后台 /admin；销售 /。平台账号10174426@qq.com，安全取密仍为本机 secure-backups/v114-platform-owner/Copy-platform-password.cmd（同一Windows用户DPAPI解密，仅复制剪贴板，不显示聊天/日志）；两个企业账号取密方式同上节，未重新恢复密码。
 - 生命周期只读盘点复用：N=rc3固定镜像，N-1=会话撤销兼容回滚；原v1.1.3/rc1/rc2/v1.1.1及已有历史资产按明确要求保留；配置工具归档与原配置备份为本次可恢复资产。磁盘约30.8GiB可用，本轮删除0，可自动清理0。企业微信扫码继续暂停。
 - DEPLOY_STATUS=PASS；PUBLIC_AUTHENTICATION_AND_ROLE_TENANT_CHECKS=PASS；ROLLBACK_READY=PASS；PRODUCTION_CHANGED=true；BLOCKER=NONE。DEVIATION_VALUE=最小必要配置校验兼容修订（9路径，无业务扩展）；一次审批拒绝经证明只读的替代检查消除。下一步：负责人可直接使用公网平台总后台；不再存在历史Basic Auth取密阻塞。
+
+
+### 2026-09-23：整木智库真实安装失败定位（服务商访问 IP 限制）
+
+- 负责人已确认：优势文化企微名称为整木智库，CorpID=wwfa24a4e1df33d34a；杭育CorpID=ww364278ed8f2b9484。A/B均为发布验收记录，不能改名代表真实企业，也不得转移其账号/知识/客户。两家原自建应用保留；本轮按负责人授权先优势文化、后杭育，使用安装测试，页面90天限制，不宣称长期正式接入。
+- 真实失败时间：2026-09-23T08:48:38.726155318Z（北京时间16:48:38）。实际活动upstream=3227，容器marketclaw-v114rc3-candidate-app-1；版本v1.1.4-rc3，提交4ba254ecbe096a169babfa2a049938f616c0b14d，Image ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0，healthy。
+- 实际脱敏日志：route=command（/api/wecom/command）、operation=handle_instruction、InfoType=create_auth、phase=exchange、errorCode=WECOM_AUTH_CODE_EXCHANGE_FAILED、causeName=WecomProviderError、causeCode=WECOM_60020；correlationId=1b01e7ba-6ce0-4a58-acee-f3d3505d86c1。只提取允许字段，未输出XML、AuthCode、永久码、secret、token或数据库凭据。
+- 对应时间的授权尝试：创建08:48:38.310Z、更新08:48:38.717Z；suiteId=wwae11000262742fc3，status=reauthorization_required，lastErrorCode=WECOM_AUTH_CODE_EXCHANGE_FAILED；AuthCode密文=false、永久码密文=false、CorpID/CorpName=null、completedAt=null。目标CorpID没有授权关系。这次未能取得可用的持久永久码，未进入企业开通事务，不能通过重跑开通事务恢复。CorpID未从提供商响应落库，目标归属来自负责人本次扫码陈述，不伪称数据库已验证身份。
+- 最小诊断在同一生产容器中仅调用官方 /cgi-bin/service/get_suite_token，现有SuiteTicket/Secret只在内存使用并发送至原企业微信官方主机；HTTP200但业务errcode=60020，providerReportedIps=[123.60.14.103]，tokenReceived=false。诊断未使用AuthCode、未调用永久码接口、未写数据库。证明当前应用凭证获取被服务商IP白名单限制拒绝；本次原回调日志只记录exchange整体阶段，不能据此单独证明原回调是否曾进入后续永久码子接口。
+- ROOT_CAUSE=PROVIDER_IP_ALLOWLIST_REJECTION_60020；RECOVERY_STATUS=NOT_RECOVERABLE_FROM_CURRENT_ATTEMPT；APP_CODE_CHANGE=NONE；SERVER_CONFIG_CHANGE=NONE；新镜像/迁移/恢复重试=0。独立诊断证据：工作区 docs/acceptance/20260923-wecom-provider-ip-diagnostic.json；回调与尝试证据：docs/acceptance/20260923-wecom-install-failure-redacted.txt。
+- 唯一下一步：将已核实出口IP 123.60.14.103 加入当前服务商的IP白名单，保留已有条目，不改两家自建应用。配置完成后先从同一容器验证get_suite_token成功且不输出token，再安排整木智库管理员重新获取一次新授权码；现尝试已清除旧码且标为重新授权，不能复用旧码，不手工伪造active。目前配置尚未修复，不让负责人现在重复扫码，杭育暂不推进。
+- 补记此前准备检查的局限：配置存在、SuiteTicket持续更新、回调验签拒绝和health通过，不能证明服务商出站API白名单已通过；本次发现的缺口是实际get_suite_token调用门禁。未把失败归因于菜单/浏览器，也不把本地授权0解释为历史从未授权。
+
+
+#### 2026-09-23 服务商IP白名单修正后验证
+
+- 配置位置：当前MarketClaw所属企业微信服务商管理后台的服务商级“IP白名单”（应用SuiteID=wwae11000262742fc3）。由负责人操作并确认加入123.60.14.103、保留原有条目；本轮没有读取其后台界面，不将未经现场核实的菜单层级写成事实。不是改两家企业自建应用的配置。
+- 2026-09-23T09:24:44Z（北京时间17:24:44），活动upstream仍3227，当前容器marketclaw-v114rc3-candidate-app-1，v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d，healthy。仅执行一次官方get_suite_token：HTTP200、errcode=0、tokenReceived=true，SUITE_TOKEN_VERIFICATION=PASS，此前60020阻塞已解除。
+- 现有SuiteSecret/SuiteTicket只在生产容器内存使用，token不回显、不落文件或日志；仅保存状态布尔值及错误码，结束后清除临时引用。旧AuthCode未读取/未重试，永久码接口未调用，数据库无写入，未重建镜像或重跑已通过的发布验收。脱敏证据：工作区docs/acceptance/20260923-wecom-suite-token-after-allowlist.txt。
+- 已通知负责人仅用整木智库管理员发起一次新的“安装测试”，CorpID必须为wwfa24a4e1df33d34a。真实授权/映射/登录仍PENDING，凭证获取PASS不等同于安装成功；继续遵守页面90天测试接入限制，杭育暂缓、A/B原样保留。下一步待新回调后检查授权active、CorpID到独立企业映射、安装管理员绑定和实际登录结果；不伪造session或active。
+
+
+#### 2026-09-23 整木智库新安装落库核验（成功，真实登录待手机确认）
+
+- 本节替代上一节“等待新回调”的当前状态，不改写此前60020失败事实。最新尝试创建于2026-09-23T09:26:49.603Z，09:26:50.351Z完成（北京时间17:26:50）；SuiteID=wwae11000262742fc3，status=completed，lastErrorCode=null。完成尝试与正式授权记录的授权码指纹匹配（不输出指纹）；临时授权码及尝试级永久码密文已按完成规则清除，正式WecomAuthorization中的永久码仍加密持久化。白名单修正后的活动容器日志未发现wecom_authorization_failure事件。没有重试旧授权码。
+- 正式授权authorizationStatus=active、cancelledAt=null；提供商返回并存储的corpId=wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw、corpName=整木智库。独立企业ID=cmudwfh820001lm0ri2r5d0a2，创建时间09:26:50.355Z，不是A/B，不是按企业名称合并的关系。
+- 在当前生产容器使用已有加密永久码，调用官方service/v2/get_auth_info只读核验：上述wp标识返回errcode=0、同一corpId、corpName=整木智库且存在授权应用。证明永久码能够解密并被提供商接受，不只是数据库字段非空；secret/ticket/token/永久码均不输出、不写入诊断日志。诊断业务写入0、一次性授权码使用0、镜像重建0。
+- 身份证据边界：负责人提供的明文CorpID=wwfa24a4e1df33d34a，官方此次授权返回wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw。用ww标识执行同一只读授权信息查询返回710000，未返回企业元信息；不能将这一诊断当成本次安装失败，因为canonical wp查询成功。当前常规provider级转换凭据配置未发现，尚无独立ID转换证据证明ww与wp的一一对应。记录“负责人确认本次安装企业为整木智库（优势文化）+提供商返回整木智库”这一上下文，但不靠名称断言精确ID转换已通过，不改写存储的提供商标识、不合并租户。
+- 安装管理员userId=cmudwfh870003lm0r4dnxnya4，role=admin、enabled=true；WecomEmployeeBinding中的suiteId/corpId/enterpriseId/userId及安装者企微userId匹配本次完成尝试。管理员没有网站密码，属于企微OAuth开通，不伪称网站密码登录已通过。企业现有成员1、有效管理员1；尚无员工账号/绑定，员工实际登录未验收。
+- 使用已有DPAPI保护的平台凭据完成公网真实密码登录后，GET /api/platform/enterprises显示该独立企业：name=整木智库，memberCount=1、activeAdministratorCount=1、wecomAuthorizationCount=1、websiteProvisionedAt=null。A/B名称未变；本轮人工新建企业0、修改企业0，没有将验收数据转交真实企业，杭育继续暂缓。
+- 公网登录入口https://market.zhengmu.cn/wecom：307进入/api/wecom/oauth/start，再302到官方open.weixin.qq.com OAuth；appid为目标SuiteID，redirect_uri=https://market.zhengmu.cn/api/wecom/oauth/callback，scope=snsapi_base，state cookie已签发。仅验证跳转合同，未伪造session、未把入口可达当成安装管理员登录通过。回调源码要求真实OAuth身份、active授权、同企业有效员工绑定后才签发应用session。
+- 唯一当前用户动作：用刚才整木智库安装管理员身份在企业微信内打开上述/wecom链接，提供实际落地结果；这是登录验收，不需要重新安装或扫码。成功登录后企业后台入口为https://market.zhengmu.cn/admin。REAL_ADMIN_OAUTH_LOGIN=PENDING_PHONE；PLATFORM_ENTERPRISE_VISIBLE=PASS；INSTALLER_BINDING=PASS；AUTHORIZATION_ACTIVE=PASS；PERMANENT_CODE_PROVIDER_VALIDATION=PASS；PLAIN_TO_OPEN_CORP_ID_MAPPING=NOT_INDEPENDENTLY_VERIFIED。继续标记安装测试接入及页面90天限制，不宣称长期正式接入或全部登录验收完成。
+- 脱敏证据沿用工作区docs/acceptance/20260923-zhengmu-install-result.txt、20260923-zhengmu-provider-identity-result.txt、20260923-zhengmu-platform-visible.json、20260923-zhengmu-authoritative-auth-info.json。应用制品、生产配置、A/B及杭育记录未修改。本节只补现有Master，不新增审批文档。
+
+
+#### 2026-09-23 测试授权安装后 OAuth 被平台拦截的只读核验
+
+- 唯一目标：定位负责人实际打开/wecom后“该应用未发布上线”“当前应用为测试授权，请扫描测试授权码安装使用”的原因，保留已完成安装、永久码和原绑定；不重复安装，不改A/B，不推进杭育。已重读总纲、最近主记录、WECOM_INSTALL_RECOVERY_V1、V112_RELEASE_PREPARATION及直接相关WECOM_THIRD_PARTY_FIRST_AUTH_V1；后者明确真实OAuth尚未验收，合成测试不能替代本次平台身份校验。本节更新现有Master，不新增审批文档。
+- 实际生产容器仍marketclaw-v114rc3-candidate-app-1，healthy，Image ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0。公网实际跳转：/wecom=307 -> /api/wecom/oauth/start=302 -> https://open.weixin.qq.com/connect/oauth2/authorize；appid=wwae11000262742fc3，redirect_uri=https://market.zhengmu.cn/api/wecom/oauth/callback，response_type=code，scope=snsapi_base，带state、#wechat_redirect并设置state cookie。没有跳到open.work.weixin.qq.com/3rdapp/install，没有pre_auth_code或安装回调地址。不输出state或cookie。
+- 已通过本机HTTP读取官方文档正文（web工具抓取失败不等于官方文档不存在）：/document/path/91120明确第三方OAuth使用SuiteID，当前端点、appid、scope和回调地址构造符合这一合同；/document/path/90597给出安装入口，与当前登录入口不同。尚未从服务商后台核对可信域名配置，不把参数正确等同于完整实际登录通过，也不把标识换成CorpID/AgentID来猜测绕过测试限制。
+- 官方只读接口新证据：get_auth_info errcode=0，授权仍active，企业仍wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw / 整木智库；agentid=1000005、name=MarketClaw、auth_mode=1（成员授权）、is_customized_app=false，可见用户/部门/标签列表均空。get_admin_list errcode=0、adminCount=0。成员授权模式下管理员列表为空不能证明安装者不是企业系统管理员，见官方94496；此前“安装管理员绑定有效”仅指MarketClaw安装者与本地admin绑定一致，不代表已独立确认其企微管理员权限或可使用资格。
+- get_agent errcode=0、close=0，已安装应用主页实际为https://market.zhengmu.cn/，不是/wecom；该根路径公网302到/wecom-sidebar/customer-sandbox，不能直接当作已完成OAuth的入口。当前用户明确访问/wecom的失败不能单独归因于此主页差异，未改动提供商主页或生产路由。
+- 进一步交叉核验：对现有绑定安装者调用check_member_auth，errcode=0、is_member_auth=false；list_member_auth errcode=0、member_auth_list为空、next_cursor为空（不是只取首页遗漏）；读取同一安装者user/get返回60011，不能取得独立的open_userid转换证据。未输出安装者真实标识，仅记录已绑定ID以wo开头。上述接口证明当前提供商没有返回可使用该应用的已授权成员，不能以本地active记录替代成员授权。
+- 官方/document/path/94496明确：未授权成员打开第三方OAuth链接时会进入安装授权流程；成员授权模式须核对该成员自己的使用授权。当前“授权成员列表为空”与负责人遇到测试安装/未上线提示相符，是已证实的提供商侧资格缺口；后台为何未形成成员使用授权、手机当前身份是否与安装者一致，仍需页面证据，不能宣称全部根因闭环。官方90595支持未正式上线应用的安装测试，现有证据不支持要求正式上架作为本次修复。
+- 回调日志证据边界：目标站点现有旧访问日志最后写入为6月，全局access.log最后为9月16日；实际http层access_log off，目标vhost未显式开启。活动应用自09:26起没有OAuth路径/状态日志；回调代码捕获异常后仅重定向，不记录成功/失败明细。因此无法从现有日志确认本次是否到达/api/wecom/oauth/callback，不能以空日志断言从未到达；两条提示不是本地/wecom/status的文案，没有证据归因为UNBOUND_EMPLOYEE。未为取证临时修改Nginx、增加全量查询参数日志或热改服务器代码。
+- 服务商浏览器只尝试读取一次，返回Browsers: nodeRepl.fetch request failed，无可用标签；未循环排查扩展。已用官方API核对当前安装的模式、主页及成员范围，但无法从API确定后台测试名单和界面控制项。下一最小动作：查看整木智库已安装MarketClaw详情页的“授权方式/可见范围或已授权成员”当前截图（遮盖密钥），仅补这项页面证据后确定最小配置修正；当前不要求再次扫码或盲目重试登录。协议已核对的入口仍https://market.zhengmu.cn/wecom，但实际可用状态BLOCKED_PROVIDER_MEMBER_ACCESS，未交付为已验证可用。
+- 已保存脱敏证据：工作区docs/acceptance/20260923-zhengmu-oauth-diagnostic.txt、20260923-zhengmu-installer-member-auth.txt、20260923-zhengmu-member-visibility.txt；官方公开正文20260923-official-91120/94496/94513/94514/90595/100779/100073.txt。凭据只在当前容器内存发送官方接口，不回显、不写诊断文件；业务写入0、授权变更0、代码变更0、部署0。AUTHORIZATION_ACTIVE=PASS；PERMANENT_CODE_RETAINED=PASS；LOCAL_INSTALLER_BINDING_RETAINED=PASS；PROVIDER_MEMBER_ACCESS=FAIL；REAL_OAUTH_LOGIN=BLOCKED；OAUTH_CALLBACK_ARRIVAL=UNVERIFIED_LOG_COVERAGE_MISSING；REQUIRE_FORMAL_PUBLICATION=NOT_ESTABLISHED。
+
+
+#### 2026-09-23 18:25 当前管理员授权状态复核（覆盖上一轮当前状态结论）
+
+- 负责人最新页面信息：AgentId=1000005、企业管理员授权使用、可见5人（含两位同名程道敖）、免费试用2026-09-20至2026-09-27。本轮以新鲜官方接口复核，未修改授权、可见范围、永久码、本地绑定或企业数据；不要求重装。上一节PROVIDER_MEMBER_ACCESS=FAIL仅描述当时查询结果，不再表示当前状态；不能将成员授权列表为空推广为管理员授权模式无人可用。
+- 2026-09-23T10:25:32Z起，实际活动容器healthy，Image ID仍sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0。执行前逐项assert运行SuiteID=wwae11000262742fc3、授权键corpId=wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw、enterpriseId=cmudwfh820001lm0ri2r5d0a2、agentId=1000005，不按企业名称检索。提供商返回同一corpId / 整木智库、单一agentid=1000005 / MarketClaw。
+- get_auth_info在10:25:33.437Z返回errcode=0、auth_mode=0（管理员授权）、allow_user=5、allow_party/allow_tag为空；get_agent交叉返回5名可见成员、close=0。现在不调用仅适用于成员授权模式的list_member_auth/check_member_auth来判断使用资格。安装者在两个接口的可见成员标识中精确匹配，user/get返回errcode=0、status=1；目前官方成员使用资格复核通过，真实OAuth仍需本人完成。
+- get_admin_list返回两名auth_type=1的应用管理员，标识SHA256前12位分别9e29aed77b28、9378cc4c43e1。安装尝试authUserId、本地WecomEmployeeBinding.wecomUserId与第二位9378cc4c43e1精确一致（实际标识末尾BH9neMw），其本地User=cmudwfh870003lm0r4dnxnya4、role=admin、enabled=true、企业ID不变。另一位应用管理员9e29aed77b28（标识末尾Ds8Ed-GQ）是不同成员；不能因同名自动绑定或授予本地账号权限。
+- 姓名证据边界：五次user/get返回的name均为对应wo开头成员标识而非真实姓名，userid/open_userid一致。因此可以区分实际成员及确认安装者绑定，但不能独立将截图里的两行“程道敖”与这两个管理员逐行对应；不按姓名或列表顺序推断。一次真实OAuth返回的CorpId/UserId才是当前手机身份的依据，未伪造会话。
+- 授权变更处理证据：本地WecomAuthorization.updatedAt=2026-09-23T10:22:35.260Z（北京时间18:22:35），晚于原安装完成09:26:50.351Z；authorizedAt不变、永久码仍加密保存、active不变。该企业只有原completed安装尝试，没有新安装尝试。当前运行代码change_auth路径会验签/解密后按suiteId+AuthCorpId找到现有授权，使用已存永久码读取get_auth_info，再更新agentId/active及updatedAt；不重新换码、不创建企业、也不缓存授权模式/可见列表。以上与成功处理授权变更一致，是间接证据；09:26起未见结构化授权失败。成功回调未逐条记日志且边缘访问日志未覆盖，无法直接确认该时间点的InfoType或HTTP响应，CHANGE_AUTH_RECEIPT=DIRECT_LOG_UNAVAILABLE，不能将推断写成日志已证实。
+- 试用核验：get_auth_info的edition_info同一agent1000005返回edition_id=sp20e14241cab570d1、edition_name=基础版、app_status=1（限时试用）、expired_time=1790514071，即2026-09-27T13:01:11Z / 北京时间2026-09-27 21:01:11。页面所述7天对应应用版本试用；接口只证明当前限时试用及到期时刻，开始日期来自负责人页面。当前尚未到期，不能用它解释此前“未发布上线”提示。官方91912定义到期后版本状态为试用过期，与永久码是否持久保存不是同一状态。
+- 90天须分层：负责人此前安装测试页面提示的90天属测试接入限制，不能覆盖或延长上述基础版7天试用；本次授权接口未提供该测试安装的到期时间，不能从本次09:26安装记录推算或宣称保证可用90天。官方95652另说明接口调用许可普通首次安装有90天免费期（重装不重置），以及“接口许可测试企业”配置下应用安装90天后自动删除、没有普通免费期；两者也不能与基础版收费/试用混同。当前未读取到provider级许可配置，不把整木智库擅自归类为该文档的接口许可测试企业，也不购买、激活许可或更改测试名单。官方依据：https://developer.work.weixin.qq.com/document/path/91912、https://developer.work.weixin.qq.com/document/path/95652，公开正文保存在工作区docs/acceptance/20260923-official-*.txt。
+- 已安装应用主页仍为https://market.zhengmu.cn/，与直接OAuth入口不同。本轮一次实际登录使用已核对的https://market.zhengmu.cn/wecom，由当时完成安装的整木智库账号在企业微信内打开；不从姓名选择另一账号、不扫码、不更改授权。入口继续使用SuiteID及既有state/回调校验。已向负责人请求这一步，等待实际落地结果；未把接口资格通过标成登录通过。
+- 当前结论：AUTHORIZATION_ACTIVE=PASS；EXACT_SUITE_CORP_AGENT=PASS；ADMIN_AUTH_MODE=PASS；VISIBLE_MEMBER_COUNT=5；INSTALLER_VISIBLE_AND_PROVIDER_ADMIN=PASS；LOCAL_INSTALLER_BINDING=PASS；REAL_OAUTH_LOGIN=PENDING_OWNER；CURRENT_TRIAL=ACTIVE_UNTIL_2026-09-27T21:01:11+08:00；APP_CODE_CHANGE=NONE；PRODUCTION_CONFIGURATION_CHANGE=NONE。没有证实需要代码修复或正式上架，复用已有安全验证；杭育暂缓、A/B原样、不新增企业。
+- 脱敏证据：工作区docs/acceptance/20260923-zhengmu-current-admin-authorization.txt、20260923-zhengmu-edition-and-refresh.txt。凭据只在容器内存发送官方接口，未保存token或永久码明文。更正此前将当时成员授权查询推广为当前使用资格结论的偏差；当前以管理员授权模式及精确可见成员为准。
+
+## 2026-09-23：企微销售 P0 独立开发（未部署）
+
+- 新指令称 v1.1.3，但该正式版本已存在；本轮从 main `612403ce36784db758926ba2d80d080e603f65fa` 建立 `codex/v1.1.3-wecom-sales-p0`，不分配/覆盖正式版本，不退回旧认证代码。当前生产及会话撤销兼容回滚资产均未操作。
+- 先核验官方能力：当前客户标识可通过受支持的客户联系工具栏 API 获取；普通 OAuth/JS-SDK 不提供聊天正文。当前没有数据与智能专区会话内容权限、SDK 和同意链路证据，自动聊天正文为 BLOCKED_CURRENT_CAPABILITY。四个应用内入口不能冒充已配置的原生聊天按钮。
+- 本地完成智能回复、参谋部、武器库、跟进记录四入口。服务端核验企业/成员/外部联系人关系，首次建档需明确点击；提供身份不可取得时的手动选择降级。粘贴内容明确标记为销售提供；待确认草稿独立存储，编辑/确认/忽略后持久化，只有确认创建正式记录。
+- 已完成本地真实密码与浏览器主链、双企业知识和 API 隔离、旧会话停用、并发暂存/确认、故障恢复；自动 SDK 身份采用受控接口测试，未标为 PC/手机企微真实通过。原配精材、整木智库、杭育及 A/B 记录均未操作。
+- 本轮完整证据、能力偏离、增量 migration、历史断言失败及 PR/CI 状态见 [本轮版本记录](2026-09-23-wecom-sales-p0.md)。正式发布仍需真实平台/负责人验收，本轮不合并、不发布。

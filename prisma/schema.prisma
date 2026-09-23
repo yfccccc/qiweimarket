@@ -69,6 +69,7 @@ model BusinessPack {
   arenaRuns        ArenaRun[]
   releases         BusinessPackRelease[] @relation("ReleaseSourceBusinessPack")
   contentDeliveries ContentSupplyDelivery[]
+  followupDrafts    SalesFollowupDraft[]
 
   @@unique([projectId, revision])
   @@unique([id, enterpriseId])
@@ -90,6 +91,7 @@ model User {
   contentSupplyAudits ContentSupplyAudit[]
   reviewedSourceAssets ArsenalItem[] @relation("SourceAssetReviewer")
   wecomBindings WecomEmployeeBinding[]
+  followupDrafts SalesFollowupDraft[]
 
   @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
@@ -183,6 +185,7 @@ model Customer {
   nextFollowUpAt    DateTime?
   enterprise        Enterprise     @relation(fields: [enterpriseId], references: [id])
   records           BattleRecord[]
+  followupDrafts    SalesFollowupDraft[]
   businessPack      BusinessPack   @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([id, businessPackId])
@@ -203,10 +206,34 @@ model BattleRecord {
   nextAction            String
   followUpAt            DateTime?
   createdAt             DateTime     @default(now())
+  followupDraft         SalesFollowupDraft?
   customer              Customer     @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
   businessPack          BusinessPack @relation(fields: [businessPackId], references: [id])
 
   @@index([customerId, businessPackId])
+}
+
+// Suggestions are separate from official records. Only an explicit confirmation creates a BattleRecord.
+model SalesFollowupDraft {
+  id             String       @id @default(cuid())
+  enterpriseId   String
+  businessPackId String
+  customerId     String
+  userId         String
+  sourceHash     String
+  sourceText     String
+  fieldsJson     String
+  status         String       @default("pending")
+  recordId       String?      @unique
+  createdAt      DateTime     @default(now())
+  resolvedAt     DateTime?
+  customer       Customer     @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
+  businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  user           User         @relation(fields: [userId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  record         BattleRecord? @relation(fields: [recordId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([userId, customerId, sourceHash])
+  @@index([enterpriseId, customerId, status])
 }
 
 model ArsenalItem {

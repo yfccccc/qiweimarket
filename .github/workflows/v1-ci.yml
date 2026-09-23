@@ -72,6 +72,8 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Generate Next.js route types
         run: npx next typegen
+      - name: Verify WeCom sales context and confirmation boundaries
+        run: npm run test:wecom-sales-p0
       - name: Run TypeScript typecheck
         run: npx tsc --noEmit
 
@@ -195,6 +197,10 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify application tenant isolation
         run: npm run test:rc-multi-tenant-isolation
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify followup confirmation transactions across processes
+        run: npm run test:wecom-sales-p0:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify WeCom authorization recovery across processes

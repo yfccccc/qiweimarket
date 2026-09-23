@@ -166,7 +166,7 @@ async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   return enabled[0].id;
 }
 
-function arsenalResourceUrl(contentJson: string) {
+export function arsenalResourceUrl(contentJson: string) {
   try {
     const value = JSON.parse(contentJson) as { url?: unknown };
     const url = typeof value.url === "string" ? value.url.trim() : "";
@@ -1916,12 +1916,13 @@ function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: strin
   return CNAS_DOMAIN_TERMS.filter(term => rendered.includes(term) && !communication.includes(term));
 }
 
-export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string }) {
+export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string; confirmedHistory?: string; onKnowledgeUnavailable?: () => void }) {
   const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
   const packDomain = advisorDomainForBusinessPack(businessPackId);
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
+  if (input.confirmedHistory !== undefined) customer.lastCommunication = input.confirmedHistory;
   const signalAnalysis = analyzeSalesSignals(input.communication);
   const semanticSignals = signalAnalysis.signals;
   const domain = currentTurnAdvisorDomain(packDomain, input.communication, semanticSignals);
@@ -1932,7 +1933,11 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   const [arsenal, phrases, knowledgeCitations] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } }),
-    retrieveKnowledgeSources(prisma as unknown as KnowledgeStore, input.enterpriseId, input.communication)
+    retrieveKnowledgeSources(prisma as unknown as KnowledgeStore, input.enterpriseId, input.communication).catch(error => {
+      if (!input.onKnowledgeUnavailable) throw error;
+      input.onKnowledgeUnavailable();
+      return [];
+    })
   ]);
   const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain));
   const recommendedArsenalIds = rankArsenalForSignals(currentTurnArsenal, retrievalSignals, scenario, domain);

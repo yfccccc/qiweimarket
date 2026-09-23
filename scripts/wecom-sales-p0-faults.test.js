@@ -1,0 +1,41 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { loadTypescriptModule } = require("./typescript-module-loader");
+let fault = ""; let received; let materials = [];
+const auth = loadTypescriptModule(path.join(__dirname, "../lib/auth-mode.ts"));
+const analysis = { replies: { short: "短", standard: "标准", detailed: "详细" }, recommendedArsenalIds: ["allowed-material"], knowledgeCitations: [] };
+const route = loadTypescriptModule(path.join(__dirname, "../app/api/sales/analyze/route.ts"), {
+  "@/lib/auth-mode": { ...auth, requireApplicationIdentity: async () => { if (fault === "auth") throw new auth.AuthenticationRequiredError(); if (fault === "role") throw new auth.AuthorizationRequiredError(); return { userId: "sales-a", enterpriseId: "tenant-a" }; } },
+  "@/lib/sales/followup-store": {
+    salesCustomer: async (actor, id) => { assert.equal(actor.enterpriseId, "tenant-a"); assert.equal(id, "customer-a"); return { id, businessPackId: "pack-a" }; },
+    followupHistory: async () => ({ confirmed: [{ fields: { summary: "销售确认的事实" } }] })
+  },
+  "@/lib/battle-store": { arsenalResourceUrl: () => "https://example.invalid/material.pdf", analyzeCustomer: async input => { received = input; if (fault === "ai") throw new Error("synthetic private provider failure"); if (fault === "knowledge") input.onKnowledgeUnavailable(); return analysis; } },
+  "@/lib/prisma": { prisma: { arsenalItem: { findMany: async ({ where }) => { assert.equal(where.enterpriseId, "tenant-a"); assert.equal(where.businessPackId, "pack-a"); assert.equal(where.status, "published"); return materials; } } } }
+});
+const request = body => new Request("http://local.test/api/sales/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || { customerId: "customer-a", communication: "本次沟通", enterpriseId: "foreign", businessPackId: "foreign-pack", confirmedHistory: "客户端伪造事实" }) });
+test("history and tenant come from server, never client", async () => {
+  const response = await route.POST(request()); assert.equal(response.status, 200);
+  assert.equal(received.enterpriseId, "tenant-a"); assert.equal(received.businessPackId, "pack-a"); assert.match(received.confirmedHistory, /销售确认的事实/); assert.doesNotMatch(received.confirmedHistory, /伪造/);
+});
+test("AI failure classified without logging private error", async () => {
+  fault = "ai"; const response = await route.POST(request()); const data = await response.json(); assert.equal(response.status, 503); assert.equal(data.code, "AI_UNAVAILABLE"); assert.doesNotMatch(JSON.stringify(data), /private provider/);
+});
+test("knowledge outage warns explicitly and allows knowledge-free suggestions", async () => {
+  fault = "knowledge"; const response = await route.POST(request()); const data = await response.json(); assert.equal(response.status, 200); assert.equal(data.warning, "KNOWLEDGE_UNAVAILABLE"); assert.deepEqual(data.analysis.knowledgeCitations, []);
+});
+test("expired authentication and denied role stop before any data access", async () => {
+  for (const [mode, code, status] of [["auth", "AUTH_INVALID", 401], ["role", "MEMBER_FORBIDDEN", 403]]) {
+    fault = mode; received = null; const response = await route.POST(request()); assert.equal(response.status, status); assert.equal((await response.json()).code, code); assert.equal(received, null);
+  }
+});
+test("oversize and empty communication are rejected", async () => {
+  fault = ""; for (const communication of ["", "x".repeat(4001)]) assert.equal((await route.POST(request({ customerId: "customer-a", communication }))).status, 400);
+});
+test("imported material cannot bypass its existing live authorization and copy workflow", async () => {
+  fault = "";
+  materials = [{ id: "allowed-material", sourceAssetId: "upstream-asset", title: "资料", category: "产品资料", description: "已审核说明", script: "直接复制不应提供", contentJson: '{"url":"https://example.invalid/private.pdf"}' }];
+  const result = await (await route.POST(request())).json();
+  assert.equal(result.materials[0].script, ""); assert.equal(result.materials[0].url, ""); assert.equal(result.materials[0].sourceAssetId, "upstream-asset"); assert.equal(result.materials[0].contentJson, undefined);
+});

@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-23 | WECOM_SALES_P0 | 本地闭环验证；真实企微/Owner待验收 | 四入口、客户上下文、确认跟进 | [原始记录](2026-09-23-wecom-sales-p0.md) |
 | 2026-09-21 | `V113_PRODUCTION_RELEASE` | V114_RC3_ROLLED_BACK_PUBLIC_ENTRY_AUTH_BLOCKED | v1.1.3-session-recovery.1 public and healthy; rc3 fixed candidate verified; migration 15/15; two pinned users recovered and real login passed; public pages blocked by existing site Basic Auth | [原始记录](./2026-09-21-v113-production-release.md) |
 | 2026-09-20 | `WECOM_INSTALL_RECOVERY_V1` | LOCAL_PASS_CI_PENDING | WeCom install paths, staged authorization recovery, redacted diagnostics | [原始记录](./2026-09-20-wecom-install-recovery-v1.md) |
 | 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
@@ -64,3 +65,7 @@
 
 - 2026-09-22：历史站点 Basic Auth 取消及 rc3 继续发布，沿用 [v1.1.3 生产/后续发布主记录](2026-09-21-v113-production-release.md)；配置提交与实际切流结果见原记录，不新建重复文档。
 - 2026-09-22 已切流：v1.1.4-rc3 公网三角色真实密码登录通过，历史测试认证已移除；N-1=v1.1.3-session-recovery.1，主记录已保存配置备份和回滚快照，企微扫码仍暂停。
+
+- 2026-09-23：整木智库测试安装active后OAuth核验：当前成员授权列表为空、真实登录受阻；保留原授权，详情见[同一Master](2026-09-21-v113-production-release.md)，不以未上线提示直接要求上架。
+
+- 2026-09-23 18:25：官方重新核验整木智库现为管理员授权、可见5人，安装者可见且具有应用管理权限；基础版试用至9月27日21:01:11，真实OAuth待验收。以[同一Master最新节](2026-09-21-v113-production-release.md)覆盖此前当前状态判断。
