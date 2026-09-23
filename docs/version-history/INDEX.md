@@ -19,8 +19,8 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-23 | WECOM_SALES_P0 | Draft；14类矩阵本地通过；真实入口未建立 | 焦点恢复清旧客户、默认关闭脱敏诊断、五分钟清单；CI非全绿；真实A→B→A待验收 | [原始记录](2026-09-23-wecom-sales-p0.md) |
-| 2026-09-21 | `V113_PRODUCTION_RELEASE` | V114_RC3_ROLLED_BACK_PUBLIC_ENTRY_AUTH_BLOCKED | v1.1.3-session-recovery.1 public and healthy; rc3 fixed candidate verified; migration 15/15; two pinned users recovered and real login passed; public pages blocked by existing site Basic Auth | [原始记录](./2026-09-21-v113-production-release.md) |
+| 2026-09-23 | WECOM_SALES_P0 | #58/#59 Draft；独立本机制品通过；真实入口未建立 | #59依赖#58，单命令隔离演练、范围内成员开通与撤销竞态通过；真实A→B→A及完整发布门禁待完成 | [原始记录](2026-09-23-wecom-sales-p0.md) |
+| 2026-09-21 | `V113_PRODUCTION_RELEASE` | PUBLIC_V114_RC3_UNCHANGED | 本轮只读核实公网 v1.1.4-rc3 / 4ba254e；fbe7e71仅本地独立测试，未切流或更改正式企微配置 | [原始记录](./2026-09-21-v113-production-release.md) |
 | 2026-09-20 | `WECOM_INSTALL_RECOVERY_V1` | LOCAL_PASS_CI_PENDING | WeCom install paths, staged authorization recovery, redacted diagnostics | [原始记录](./2026-09-20-wecom-install-recovery-v1.md) |
 | 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
 | 2026-09-15 | `ADMIN_CONSOLE_V112` | LOCAL_CHECKS_PASS_BROWSER_ACCEPTANCE_PENDING | Desktop admin routes, session-derived identity, scoped read-only summary, isolated static preview | [原始记录](./2026-09-15-admin-console-v112.md) |

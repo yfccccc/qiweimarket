@@ -315,3 +315,5 @@ CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNME
 ## 2026-09-23 独立交付分支更新
 
 独立 Draft PR #59（base=#58）：补本地单命令隔离部署、官方客户联系范围内成员首次登录开通、会话撤销及 change/cancel 竞态。固定候选应用提交 0404ffbfc5d603aca9826c20578db1a42f3530bd；本地制品/真实密码登录四页面/重复执行/隔离恢复通过，真实企微仍 PENDING_REAL。#58 未变更或合并。完整范围门禁仍失败，GitHub 不记 PASS；详见同一 Master 最新独立交付段落和 docs/acceptance/20260923-isolated-delivery-results.json。
+
+最终本地候选更新为 fbe7e719d35d71ce889c66af5a6883185f53b3c1（OAuth 取消/签发竞态修复），固定镜像单命令验收通过；12项开通数据库用例通过。真实入口与完整范围门禁仍阻塞，详见 Master 最终候选段落。

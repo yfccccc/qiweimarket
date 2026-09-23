@@ -78,3 +78,5 @@ PRODUCTION_CHANGED=false
 ### 独立交付分支本地演练已完成
 
 Draft PR #59 依赖 #58；本机固定应用 0404ffb 已在独立 Docker 项目 marketclaw-test-p0 / http://127.0.0.1:34447 通过登录、四页面和隔离部署恢复验收。该地址仅本机 HTTP，不是手机入口。生产和正式企微配置未改，真实授权未复制。真实入口条件仍未满足，REAL_ACCEPTANCE_READY=false；负责人不需要扫码。完整结果在同一 Master 最新段落和 20260923-isolated-delivery-results.json。
+
+最终本地应用已升级为 fbe7e719d35d71ce889c66af5a6883185f53b3c1，复验通过；上文0404ffb为中间制品。手机入口仍未建立。

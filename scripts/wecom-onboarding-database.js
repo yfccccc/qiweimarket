@@ -7,6 +7,8 @@ const target = new URL(process.env.DATABASE_URL || '');
 assert.equal(target.hostname, '127.0.0.1'); assert.equal(target.port, '55441'); assert.equal(target.pathname, '/sales_p0');
 const db = new PrismaClient(); const prefix = `onboard-${randomUUID()}`;
 process.env.AUTH_MODE = 'required'; process.env.WECOM_SUITE_ID = prefix;
+process.env.WECOM_SUITE_SECRET = 'synthetic-local-only';
+process.env.WECOM_APP_ORIGIN = 'https://isolated.example.invalid';
 process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString('base64url');
 process.env.WECOM_CREDENTIAL_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 let allowed = true, token;
@@ -53,6 +55,30 @@ async function main() {
   token = await sessions.createMarketClawSession(restored.user.email, 'enterprise', Date.now(), restored.user.authVersion);
   assert.equal((await identity.requireApplicationIdentity()).userId, first.user.id);
   assert.equal(await db.user.count({ where: { enterpriseId: { startsWith: prefix } } }), 2);
+  let cancelOnLookup = false;
+  const oauth = loadTypescriptModule(path.join(__dirname, '../app/api/wecom/oauth/callback/route.ts'), {
+    ...overrides,
+    '@/lib/prisma': { prisma: {
+      wecomAuthorization: db.wecomAuthorization,
+      wecomEmployeeBinding: { findUnique: async args => {
+        const found = await db.wecomEmployeeBinding.findUnique(args);
+        if (cancelOnLookup) { cancelOnLookup = false; await auth.cancelAuthorization(xml); }
+        return found;
+      } },
+      $transaction: db.$transaction.bind(db)
+    } },
+    '@/lib/wecom/provider-client': { getTrustedEmployeeIdentity: async () => ({ corpId: 'a', userId: 'member' }) },
+    '@/lib/wecom/browser-state': { verifyWecomBrowserState: () => true, WECOM_OAUTH_STATE_COOKIE: 'synthetic-state' }
+  });
+  const request = { nextUrl: new URL('https://isolated.example.invalid/api/wecom/oauth/callback?code=synthetic&state=synthetic'), cookies: { get: () => ({ value: 'synthetic' }) } };
+  const login = await oauth.GET(request);
+  assert.match(login.headers.get('location'), /wecom-sidebar\/customer-sandbox/);
+  const cookie = login.headers.get('set-cookie').match(/marketclaw_v1_session=([^;]+)/)[1];
+  assert.equal((await sessions.verifyMarketClawSession(cookie)).authVersion, 1);
+  cancelOnLookup = true;
+  const denied = await oauth.GET(request);
+  assert.match(denied.headers.get('location'), /UNAUTHORIZED_ENTERPRISE/);
+  assert.equal(denied.headers.get('set-cookie'), null);
   const bXml = `<xml><SuiteId>${prefix}</SuiteId><AuthCorpId>b</AuthCorpId></xml>`;
   const pendingRefresh = auth.refreshAuthorization(bXml);
   await entered;
@@ -60,7 +86,7 @@ async function main() {
   finishRefresh();
   await assert.rejects(pendingRefresh, /WECOM_AUTHORIZATION_NOT_ACTIVE/);
   assert.equal((await db.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId: prefix, corpId: 'b' } } })).authorizationStatus, 'cancelled');
-  console.log(JSON.stringify({ status: 'PASS_LOCAL', provider: 'SIMULATION', cases: ['concurrent-deduplication', 'default-sales', 'corp-isolation', 'out-of-scope-denied', 'disabled-preserved', 'cancel-revokes-old-session', 'duplicate-cancel-idempotent', 'reactivation-retains-user-and-version', 'new-session-current-version', 'change-auth-cannot-resurrect-cancelled-authorization'], realScan: 'PENDING_REAL' }));
+  console.log(JSON.stringify({ status: 'PASS_LOCAL', provider: 'SIMULATION', cases: ['concurrent-deduplication', 'default-sales', 'corp-isolation', 'out-of-scope-denied', 'disabled-preserved', 'cancel-revokes-old-session', 'duplicate-cancel-idempotent', 'reactivation-retains-user-and-version', 'new-session-current-version', 'real-database-oauth-current-version', 'cancel-between-oauth-check-and-issuance', 'change-auth-cannot-resurrect-cancelled-authorization'], realScan: 'PENDING_REAL' }));
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(async () => {
   await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: prefix } });
