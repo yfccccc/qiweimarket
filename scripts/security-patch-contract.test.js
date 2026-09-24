@@ -6,7 +6,8 @@ const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const scopeArgs = process.argv.slice(2);
-assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version' && scopeArgs[1] === 'v1.1.3-p0-test'), 'unsupported scope version');
+assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
+if (scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
 const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0': 'node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js',
   'test:wecom-sales-p0:database': 'node scripts/wecom-sales-p0-database.js',

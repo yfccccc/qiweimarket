@@ -11,7 +11,7 @@ const rc9Baseline = "v1.0.0-rc9";
 const scopeArgs = process.argv.slice(2);
 assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'invalid scope arguments');
 const p0Scope = scopeArgs.length ? require('./wecom-p0-release-scope') : null;
-if (p0Scope) assert.equal(scopeArgs[1], p0Scope.VERSION, 'unsupported scope version');
+if (p0Scope) p0Scope.profileForVersion(scopeArgs[1]);
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const count = (text, needle) => text.split(needle).length - 1;
 function run(command, args, options = {}) {
@@ -784,4 +784,4 @@ for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["sn
 }
 } finally { fs.rmSync(operationFixtureRoot, { recursive: true, force: true }); }
 
-console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true scopeVersion=${p0Scope ? p0Scope.VERSION : "legacy"} scopeBaseline=${p0Scope ? p0Scope.BASELINE : rc9Baseline}`);
+console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true scopeVersion=${p0Scope ? scopeArgs[1] : "legacy"} scopeBaseline=${p0Scope ? p0Scope.BASELINE : rc9Baseline}`);

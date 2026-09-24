@@ -61,26 +61,41 @@ const GROUPS = {
   ]
 };
 const FILES = Object.values(GROUPS).flat().sort();
+// Final application is the owner-approved four-function UI plus the locally accepted
+// identity-entry patch. Keep the older test profile and its negatives unchanged.
+const FINAL_VERSION = 'v1.1.4';
+const FINAL_APPLICATION = '4c7c69fe57f9bcbcb906b1fb1d28e0d8d0d784d7';
+const FINAL_IDENTITY_FILES = [
+  'app/login/page.tsx', 'app/page.tsx', 'app/platform/layout.tsx',
+  'lib/auth/login-target.ts', 'lib/auth/workspace-page-identity.ts',
+  'scripts/identity-entry.test.js', 'docs/version-history/2026-09-24-identity-entry-routing.md'
+];
+const FINAL_FILES = [...FILES, ...FINAL_IDENTITY_FILES].sort();
+function profileForVersion(version) {
+  if (version === VERSION) return { version, application: APPLICATION, files: FILES };
+  if (version === FINAL_VERSION) return { version, application: FINAL_APPLICATION, files: FINAL_FILES };
+  assert.fail('unsupported scope version');
+}
 function assertScope(actual, version, baseline) {
-  assert.equal(version, VERSION, 'unsupported scope version');
+  const selected = profileForVersion(version);
   assert.equal(baseline, BASELINE, 'incorrect reviewed baseline');
-  assert.equal(new Set(FILES).size, FILES.length, 'duplicate scope path');
-  for (const file of FILES) assert.ok(!/[?*]/.test(file) && !file.endsWith('/'), 'exact files only');
-  assert.deepEqual([...actual].sort(), FILES, 'candidate requires the exact reviewed P0 file set');
+  assert.equal(new Set(selected.files).size, selected.files.length, 'duplicate scope path');
+  for (const file of selected.files) assert.ok(!/[?*]/.test(file) && !file.endsWith('/'), 'exact files only');
+  assert.deepEqual([...actual].sort(), selected.files, 'candidate requires the exact reviewed P0 file set');
 }
 function verifyCommittedCandidate(run, version) {
-  assert.equal(version, VERSION, 'unsupported scope version');
+  const selected = profileForVersion(version);
   // This profile verifies the committed Git archive, never an arbitrary Docker build directory.
   // Untracked operator files are not inputs to that archive. Tracked edits may not substitute code.
   assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
   run('git', ['merge-base', '--is-ancestor', BASELINE, 'HEAD']);
-  run('git', ['merge-base', '--is-ancestor', APPLICATION, 'HEAD']);
+  run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
   const names = run('git', ['diff', '--name-only', BASELINE, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, BASELINE);
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
-  assert.equal(run('git', ['diff', '--name-only', APPLICATION, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
+  assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'proxy.ts', 'tsconfig.json']).trim(), '',
   'fixed application changed: review and build a new candidate');
-  return { version, baseline: BASELINE, applicationCommit: APPLICATION, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
+  return { version, baseline: BASELINE, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
-module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, assertScope, verifyCommittedCandidate };
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, profileForVersion, assertScope, verifyCommittedCandidate };

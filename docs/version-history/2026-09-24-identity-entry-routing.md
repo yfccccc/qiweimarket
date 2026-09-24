@@ -59,3 +59,29 @@ Production currently has 15 completed migrations; these two make 17. Existing is
 Local minimal code prepared; browser chain incomplete; GitHub push/review, required release checks, final production artifact and independent real WeCom acceptance remain pending. No new UI acceptance request. The current operational workaround is the owner-confirmed https://market.zhengmu.cn/platform for a platform account; platform access does not grant enterprise data access. This is not the final production repair.
 
 PRODUCTION_CHANGED=false
+
+## Approved browser follow-up and conditional release attempt (2026-09-24)
+
+The owner explicitly approved the corrected capture, then authorized at most five hours of scoped release work, ending early at a mandatory external gate. Runtime stayed at 4c7c69fe57f9bcbcb906b1fb1d28e0d8d0d784d7; no authentication or four-function code was changed this turn.
+
+Real isolated Chrome / existing loopback PostgreSQL 17 passed all platform/admin/sales, revoked authVersion, expired signed session, disabled identity, old redirect and UI logout/relogin chains. Both enterprise roles selected the same synthetic customer and switched four distinct tabs. Foreign-tenant route returns 404. No observed HTTP 5xx or redirect loop. Completed 2026-09-24T07:22:42Z; this is local acceptance, never real WeCom or production acceptance.
+
+One first-run harness failure is preserved: a global role=alert count included Next.js's accessibility announcer. The corrected selector rejects business alerts with data-error-code; successful DOM evidence records the extra DIV as __next-route-announcer__, empty and without a business error code. No application behavior or authentication was weakened. Reports and exact harness hash are in docs/acceptance/20260924-identity-entry; credentials/cookies were not serialized.
+
+Fast-forwarded existing Draft PR59 from 8388200 to 4c7c69f, preserving PR58/60. Current-candidate CI run 35969551159 and Release Gate 35969556434 contain ten failure jobs with zero steps. Both gate/security annotations state recent payments failed OR spending limit requires increase; precise cause and amount UNKNOWN. No repeated dispatch, billing change, protection change or exception. The standard's mandatory GitHub gate has no established standing local-only alternative; release stops there as directed.
+
+Read-only production observation at 07:23:43Z still maps public upstream 3227 to v114rc3 Caddy/app, revision 4ba254ecbe096a169babfa2a049938f616c0b14d, version v1.1.4-rc3, image ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0. No production mutation, owner-session use, migration or rollback.
+
+Do not reuse fbe7e71's image for this changed runtime. The earlier versioned shared-host scope pins fbe7e71 and its 80-path set; that PASS does not cover this identity patch. Exact final official scope/shared-host check, final image and corresponding Compose integration, current backup/isolated restore, and real WeCom A-B-A remain unfinished, not silently waived or assigned PASS. Two migration SQL files are additive with no destructive data operation; production lock/restore checks are still required before execution. Historical scanner exit 1 and two reviewed noncredential hits are retained.
+
+Outcome: identity-entry defect locally closed; release BLOCKED, not deployed. Next prerequisite is restore normal GitHub Actions execution for this repository without assuming a payment, amount or plan change. No scan is requested while the candidate entry and release conditions remain incomplete.
+
+## Authorized temporary GitHub runner release attempt
+
+The owner subsequently approved one temporary repository-only self-hosted runner on this nonproduction development PC, all ten existing GitHub checks, and a conditional single release followed immediately by real WeCom acceptance. No billing change, independent Suite, production credential use in tests, PR60 work or new feature is authorized. This supersedes only the earlier execution order, not missing-check requirements.
+
+The accepted application remains 4c7c69fe57f9bcbcb906b1fb1d28e0d8d0d784d7. The final v1.1.4 scope profile preserves the earlier 80-file test profile and adds exactly seven reviewed identity-entry code/test/record paths. Both profiles reject missing/extra files, dirty tracked files, wrong baselines and runtime drift from their pinned application commit. All original shared-host and security assertions remain. Targeted scope tests pass 3/3; security contract retains 18 negative cases. Workflow changes add an explicit manual-only temporary-runner input restricted to codex/isolated-entry-onboarding, keep hosted defaults, bind synthetic PostgreSQL to loopback, run the existing identity tests, and label build identity v1.1.4. No application source change is included in this release-check preparation.
+
+The temporary environment is Ubuntu 24.04.5 userland on 6.18.33.2-microsoft-standard-WSL2, not a native Ubuntu kernel. Windows automount and interop are disabled. A private mount namespace hides WSL cross-distribution sockets; the runner uses its own Docker data root and socket. Network access reuses the existing HTTP proxy without changing host firewall/proxy settings. Node 22.18.0 and PostgreSQL 16.10 remain workflow-pinned. Official runner v2.337.0 archive SHA-256 verified against GitHub release metadata. Registration input failures were isolated to CRLF and quoting, before any runner was registered; these are environment failures, not passed checks.
+
+Prior local browser/build/functional evidence remains reusable because runtime is unchanged. New GitHub results, final image and production recovery evidence are still required. Historical scan exit 1 with two reviewed false positives is not a zero-hit pass. Temporary runner registration and local files must be removed at task end; GitHub logs and redacted acceptance records remain. PRODUCTION_CHANGED=false at preparation time.
