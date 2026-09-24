@@ -64,7 +64,7 @@ const FILES = Object.values(GROUPS).flat().sort();
 // Final application is the owner-approved four-function UI plus the locally accepted
 // identity-entry patch. Keep the older test profile and its negatives unchanged.
 const FINAL_VERSION = 'v1.1.4';
-const FINAL_APPLICATION = '4c7c69fe57f9bcbcb906b1fb1d28e0d8d0d784d7';
+const FINAL_APPLICATION = 'f12ff2cfd8c61963d69c1334ea13b6e2210f525a';
 const FINAL_IDENTITY_FILES = [
   'app/login/page.tsx', 'app/page.tsx', 'app/platform/layout.tsx',
   'lib/auth/login-target.ts', 'lib/auth/workspace-page-identity.ts',
