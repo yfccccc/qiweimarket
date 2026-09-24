@@ -113,7 +113,40 @@ async function main() {
       assert.ok(page.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
     }
     const shared = fs.readFileSync(path.join(root, "components/wecom-sales-page.tsx"), "utf8");
-    assert.match(shared, /await requireApplicationIdentity\(\)/);
+    assert.match(shared, /import \{ requireWorkspacePageIdentity \} from "@\/lib\/auth\/workspace-page-identity"/);
+    assert.match(shared, /const identity = await requireWorkspacePageIdentity\(/);
+    // Validate the accepted page-only wrapper, not the previous inline location.
+    // APIs above still return 401; invalid page sessions redirect without granting
+    // platform identities access to enterprise data or swallowing database errors.
+    let pageScenario = "enterprise";
+    const enterpriseIdentity = { enterpriseId: "qa-tenant-a", role: "sales" };
+    const databaseError = new Error("synthetic database unavailable");
+    class PageRedirect extends Error { constructor(location) { super("redirect"); this.location = location; } }
+    const pageBoundary = loadTypescriptModule(path.join(root, "lib/auth/workspace-page-identity.ts"), {
+      "@/lib/auth-mode": {
+        AuthenticationRequiredError,
+        async requireApplicationIdentity() {
+          if (pageScenario === "enterprise") return enterpriseIdentity;
+          if (pageScenario === "database-error") throw databaseError;
+          throw new AuthenticationRequiredError();
+        },
+        async requirePlatformAdminIdentity() {
+          if (pageScenario === "platform") return { role: "platform_admin" };
+          if (pageScenario === "platform-database-error") throw databaseError;
+          throw new AuthenticationRequiredError();
+        }
+      },
+      "next/navigation": { redirect(location) { throw new PageRedirect(location); } }
+    });
+    const returnTo = "/wecom-sidebar/customer-sandbox";
+    assert.equal(await pageBoundary.requireWorkspacePageIdentity(returnTo), enterpriseIdentity);
+    pageScenario = "invalid-session";
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === `/login?redirect=${encodeURIComponent(returnTo)}`);
+    pageScenario = "platform";
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/platform");
+    for (pageScenario of ["database-error", "platform-database-error"]) {
+      await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error === databaseError);
+    }
     assert.match(shared, /query\?\.context !== "unavailable"/);
     assert.match(shared, /id: query\.businessPackId, enterpriseId: identity\.enterpriseId, enabled: true/);
     assert.match(shared, /id: query\.customerId, enterpriseId: identity\.enterpriseId/);
