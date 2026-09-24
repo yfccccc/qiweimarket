@@ -37,8 +37,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Generate Prisma client
@@ -67,8 +67,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Generate Prisma client
@@ -97,8 +97,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Run lint and scope guard
@@ -122,8 +122,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
@@ -150,8 +150,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Validate Prisma schema
@@ -186,8 +186,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Validate and generate Prisma client
@@ -245,8 +245,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Audit production dependencies
@@ -265,8 +265,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Run Fast Sales offline acceptance
@@ -287,8 +287,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Commercial readiness contracts

@@ -595,3 +595,17 @@ PRODUCTION_CHANGED=false
 - DEVIATION_VALUE=3，原三组计数不变：①生产一键链及完整门禁缺真实执行/扫描与 GitHub 条件；②真实企微入口及 A→B→A 未完成；③新候选真实扫码开通未完成。工程实现/模拟通过不代表交付组归零。
 - 还有不依赖扫码但尚未完成的工作：独立公网 HTTPS/合法测试配置建立，受配置影响范围、撤销与外部授权证据阻塞；GitHub 受额度/触发条件限制；历史扫描两处命中的正式处置未获批准；生产一键执行不在本轮授权内。当前边界内无剩余可独立完成的代码任务，不扩展范围等待人工。
 - NEXT_SINGLE_ACTION=取得可用的只读服务商配置证据后，一次核实独立测试可信域、回调、合法授权和撤销方案，必要外部配置统一审批；入口技术就绪后才安排手机验收。今晚安全停止，不要求盲目扫码。
+
+## 2026-09-24 evening continuation: temporary runner transport and optional cache
+
+Current PR59/test HEAD at resumption: f40873dcf08719ec5b5e7411f27e7c03944903a3; runtime pin f12ff2cfd8c61963d69c1334ea13b6e2210f525a. Runtime inputs have no difference between them. The old fbe7e71 image cannot represent the changed identity/followup code. No new application or production modification in this continuation.
+
+GitHub Release Gate 35991826500 attempt 1 ended failure: the self-hosted runner lost communication during Docker build. Schema, tenant, shared-host, identity/auth-mode/customer-context/RC11, audit and npm build steps actually passed; Docker build has no success conclusion and Compose remains pending. Current CI 35991821942 had all nine jobs queued. This supersedes the older statement that GitHub never executed this later candidate.
+
+The registered runner 21 and its installed files were preserved, but its WSL environment and temporary proxy were stopped. The same private mount namespace/independent Docker root were restored without registration, downloads or permissions expansion. WSL-to-Windows temporary proxy timed out; direct GitHub returned HTTP 200. The unused relay was stopped. Runner reconnected by direct transport, with cross-distribution sockets still hidden and Windows automount/interop disabled; kernel remains WSL2, not native Ubuntu. No production credentials, Docker API or data used.
+
+The resumed setup-node step found Node 22.18.0 but its optional npm cache reported 0 of 130586308 bytes repeatedly, blocking mandatory work. Previous task records show the same cache-transfer problem; no blind repeat or dependency/test weakening is used. The minimal workflow change disables explicit and automatic npm caching ONLY for runner.name qiweimarket-release-20260924. Hosted/other runners retain npm caching. Official checked-out setup-node v6 action.yml explicitly supports these optional inputs. Removing the two cache input lines from before/after produces identical workflow content: npm ci, all ten checks, versions, actions, job conditions, timeouts and permissions are unchanged. No application/schema/scope allowlist modification. The corrected candidate must actually execute; no PASS is inferred.
+
+Browser inventory became readable once, but navigation to the provider console timed out and reset the kernel. No repeated connection attempt, scan or formal configuration change. Existing independent-entry/legal-authorization/real A-B-A blockers remain; this does not prove absence of authorization or platform capability.
+
+Related versions actually read: IDENTITY_ENTRY_ROUTING_V1 (later accepted runtime and runner scope); WECOM_SALES_P0 (concurrent draft fix and unchanged UI); V113_PRODUCTION_RELEASE (previous evidence and production boundaries). The active production is not re-observed in this continuation, so older production snapshots are not claimed fresh. PR58/59 remain Draft; PR60 remains sealed.

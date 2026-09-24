@@ -42,7 +42,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22.18.0
-          cache: npm
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - run: npm ci
       - name: Commercial readiness contracts
         run: npm run test:commercial-readiness
