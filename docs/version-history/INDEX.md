@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-24 | `V114_ROOT_STALE_SESSION_HOTFIX` | LOCAL_FIX_PREPARED_PRODUCTION_UNCHANGED | 正式网站根入口旧会话错误转登录；基于实际 v1.1.4-rc3，不改数据或企微配置 | [原始记录](./2026-09-24-v114-root-stale-session-hotfix.md) |
 | 2026-09-21 | `V113_PRODUCTION_RELEASE` | V114_CANDIDATE_OWNER_INITIALIZED_BUSINESS_ACCEPTANCE_PENDING | v1.1.3 remains public; v1.1.4-rc1 fixed offline candidate healthy, migration 14/14, platform owner HTTP login verified; enterprise/sales acceptance pending before cutover | [原始记录](./2026-09-21-v113-production-release.md) |
 | 2026-09-20 | `WECOM_INSTALL_RECOVERY_V1` | LOCAL_PASS_CI_PENDING | WeCom install paths, staged authorization recovery, redacted diagnostics | [原始记录](./2026-09-20-wecom-install-recovery-v1.md) |
 | 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
