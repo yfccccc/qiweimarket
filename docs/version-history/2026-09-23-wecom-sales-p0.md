@@ -352,3 +352,11 @@ CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNME
 - DEVIATION_VALUE=3，原三组计数不变：①生产一键链及完整门禁缺真实执行/扫描与 GitHub 条件；②真实企微入口及 A→B→A 未完成；③新候选真实扫码开通未完成。工程实现/模拟通过不代表交付组归零。
 - 还有不依赖扫码但尚未完成的工作：独立公网 HTTPS/合法测试配置建立，受配置影响范围、撤销与外部授权证据阻塞；GitHub 受额度/触发条件限制；历史扫描两处命中的正式处置未获批准；生产一键执行不在本轮授权内。当前边界内无剩余可独立完成的代码任务，不扩展范围等待人工。
 - NEXT_SINGLE_ACTION=取得可用的只读服务商配置证据后，一次核实独立测试可信域、回调、合法授权和撤销方案，必要外部配置统一审批；入口技术就绪后才安排手机验收。今晚安全停止，不要求盲目扫码。
+
+### 2026-09-24 正式检查发现的并发草稿缺陷（尚未发布）
+
+- GitHub CI 35972453174 attempt 2 / job 107594879290 的原定跨进程测试实际失败：三个进程同时生成同一来源草稿时，Prisma empty-update upsert 可能先读后建，触发 userId/customerId/sourceHash 唯一键 P2002。不是 runner 或账单问题。旧候选检查停止，保留失败日志。
+- 最小修复仅在 stageFollowup 捕获该三个字段的真实 Prisma P2002，使用原用户、客户、来源摘要且附加 enterpriseId/businessPackId 重新读取已存在草稿；不重写其内容，不复活 ignored/confirmed。其他数据库错误、其他唯一键、找不到同范围赢家均原样抛出。无界面、认证、迁移或 PR60 改动。
+- 本地现有隔离库只读确认 PostgreSQL 17.4 / 127.0.0.1:55441 / sales_p0，使用合成数据；不是 CI 指定 PostgreSQL 16.10 的替代结果。node --test scripts/wecom-sales-p0-faults.test.js：7/7；npm run test:wecom-sales-p0：29/29；显式本地 DATABASE_URL 下 node scripts/wecom-sales-p0-database.js：14/14（包括三进程生成/确认、跨租户拒绝、持久化、事务失败及恢复）；npx tsc --noEmit：exit 0。
+- 需将修复提交设为最终范围的应用 pin，随后由 GitHub 对最终候选执行十项检查；未生成正式制品、未迁移、未修改生产。旧截图与身份回归仅覆盖未改变部分，不能冒充此修复已在生产验收。
+- Related Versions：2026-09-24-identity-entry-routing（当前身份与临时 runner 授权）；本记录原 P0 事务/租户合约；2026-09-21-v113-production-release（生产及回滚基线）。不扩展功能或部署体系。
