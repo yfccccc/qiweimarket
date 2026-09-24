@@ -1,7 +1,7 @@
 # FOUR_FUNCTION_RELEASE_CLOSEOUT_V1
 
 - Date: 2026-09-24
-- Status: LOCAL_ROOT_CAUSES_FIXED_GITHUB_RERUN_PENDING
+- Status: LOCAL_EQUIVALENT_VALIDATION_PENDING_ACTIONS_BLOCKED_EXTERNAL
 - Modules: shared-host Compose, release-gate integration, Gitleaks historical review, SARIF upload
 - Baseline/Tested commit: `7b09141c92945dfc88581efdd3d33e1e997cb4bd`
 - Production changed: false
@@ -50,3 +50,13 @@ These records require the smallest configuration/security correction, a fresh fo
 ## Current conclusion
 
 Local root causes are closed with exact, reversible changes. GitHub results and production/real-WeCom outcomes must be appended after actual execution; no PASS is inferred in advance.
+
+## Owner-approved ordinary-risk release rule update
+
+The owner has classified GitHub-hosted Actions as an unavailable external condition and explicitly prohibited billing recovery, self-hosted runners, and replacement CI. This release may continue only if the exact final candidate remains light/ordinary risk and completes the applicable isolated local equivalents for build, typecheck, lint/scope, Prisma and both additive migrations, tenant isolation, authentication boundaries, four-function critical paths, security scan, and Compose integration. GitHub Actions remains `BLOCKED_EXTERNAL`, never PASS. High-risk findings still stop release.
+
+The two reviewed migrations remain additive: one creates `SalesFollowupDraft` with constraints/indexes/foreign keys; the other adds nullable provenance columns plus a same-tenant creator foreign key. Neither contains `DROP`, irreversible data transformation, authentication redesign, tenant-boundary relaxation, or WeCom authorization-scope expansion. Backup, application rollback, production smoke, and real WeCom acceptance requirements are unchanged.
+
+This rule is recorded in the existing release standard and current production Master without adding a new CI platform, image publication system, server, domain, Suite, or deployment architecture. The exact release-standard path is added to the v1.1.4 reviewed file set; no wildcard or directory allowance is introduced.
+
+History re-read for this update: `FOUR_FUNCTION_RELEASE_CLOSEOUT_V1` for the exact Compose/security fixes; `IDENTITY_ENTRY_ROUTING_V1` for unchanged auth and additive migration boundaries; `WECOM_SALES_P0` for the accepted four-function/tenant evidence; and `V113_PRODUCTION_RELEASE` for current production, backup, rollback, and shared-host constraints.

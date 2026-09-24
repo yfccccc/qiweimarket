@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-24 | FOUR_FUNCTION_RELEASE_CLOSEOUT_V1 | LOCAL_ROOT_CAUSES_FIXED_GITHUB_RERUN_PENDING | Compose 代理旁路、精确历史误报处置、SARIF 根目录对齐；不改应用运行时代码 | [原始记录](2026-09-24-four-function-release-closeout.md) |
+| 2026-09-24 | FOUR_FUNCTION_RELEASE_CLOSEOUT_V1 | LOCAL_EQUIVALENT_VALIDATION_PENDING_ACTIONS_BLOCKED_EXTERNAL | Compose 代理旁路、精确历史误报处置、SARIF 根目录对齐及普通风险本地等价发布口径；不改应用运行时代码 | [原始记录](2026-09-24-four-function-release-closeout.md) |
 | 2026-09-24 | IDENTITY_ENTRY_ROUTING_V1 | LOCAL_BROWSER_PASS_TEMP_RUNNER_CHECKS_PENDING_NOT_DEPLOYED | 三角色及四入口浏览器回归通过；负责人批准临时runner真实检查；最终范围固定至已验收身份补丁，生产未改 | [原始记录](2026-09-24-identity-entry-routing.md) |
 | 2026-09-23 | WECOM_SALES_P0 | Draft；GitHub发现并发草稿缺陷，最小修复本地14项数据库回归通过 | 界面不变；最终候选GitHub检查与制品待完成，未发布；真实A→B→A待验收 | [原始记录](2026-09-23-wecom-sales-p0.md) |
 | 2026-09-21 | `V113_PRODUCTION_RELEASE` | PUBLIC_V114_RC3_UNCHANGED | 本轮只读核实公网 v1.1.4-rc3 / 4ba254e；fbe7e71仅本地独立测试，未切流或更改正式企微配置 | [原始记录](./2026-09-21-v113-production-release.md) |

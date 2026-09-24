@@ -636,3 +636,11 @@ Final aggregate: GitHub ten-check mapping = 8 PASS / 2 FAIL (security scan; rele
 LOCAL_RELEASE_GATE=PARTIAL; GITHUB_CI=FAIL_8_OF_10; ONE_CLICK_DEPLOY_IMPLEMENTATION=IMPLEMENTED_DRAFT; ISOLATED_DEPLOY_REHEARSAL=CURRENT_CANDIDATE_COMPOSE_FAIL. Prior production orchestration fault injection remains PASS_SIMULATION, never actual production deployment. REAL_ENTRY_STATUS=BLOCKED_CONFIG_UNVERIFIED; REAL_ACCEPTANCE_READY=false; RELEASE_READY=false. PRODUCTION_APP_CHANGED=false; SERVER_TEST_RESOURCES_CHANGED=false; WECOM_CONFIG_CHANGED=false. Only local runner resources and temporary GitHub execution/registration were changed. No fresh production version claim is made.
 
 DEVIATION_VALUE=3 under the unchanged grouping: (1) production one-click/release gates remain incomplete, now with concrete security and Compose failures; (2) independent real entry and A-B-A remain unverified; (3) new-candidate real scan onboarding remains unverified. Non-scan engineering DOES remain: first diagnose the isolated Caddy-to-app EOF on the same source with preserved GitHub logs, then correct SARIF root compatibility and explicitly dispose of the exact historical noncredential hit; finalize/verifiably retain a candidate only after those gates. Independent HTTPS/WeCom configuration still needs legal configuration evidence and any necessary external approval. No owner scan/password/screenshot request tonight. NEXT_SINGLE_ACTION=Diagnose and minimally repair the current candidate's isolated Compose 502 before arranging real WeCom acceptance. PR58/59 remain Draft, PR60 sealed, no merge/release.
+
+### 2026-09-24 普通功能发布口径更新（Actions 外部阻塞）
+
+- 负责人明确停止 GitHub 付费恢复与 self-hosted runner；GitHub-hosted Actions 当前统一记录为 `BLOCKED_EXTERNAL`，不得伪造 PASS，也不再作为轻量/普通功能改动的绝对上线前置。
+- 本次四功能候选经逐项风险复核：两项 migration 只有增量建表/加可空列/索引/约束/同租户外键；没有 `DROP`、不可逆数据变换、认证体系大改、租户隔离放宽或企微授权范围扩大。因此可按普通功能流程，在最终候选完成完整本地隔离等价验证、GitHub 提交/PR 留档和既有负责人批准后，进入现有 Docker/Compose 最短发布路径。
+- 本地等价验证仍须真实覆盖 build、typecheck、lint/scope、Prisma/migration、租户隔离、认证边界、四功能关键路径、security scan 与 Compose；未运行不得写 PASS。已有证据仅在候选及相关行为未变化时复用。备份、恢复点、应用回滚、生产烟测及真实企微验收均不减免。
+- 若后续发现破坏性 migration、不可逆变换、租户/认证高风险或授权范围扩大，立即恢复严格高风险门禁并停止发布。不得引入新 CI、服务器、域名、Suite、镜像发布体系或服务器源码修改。
+- 永久口径已最小写入 `docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md`；当前四功能执行状态见 `FOUR_FUNCTION_RELEASE_CLOSEOUT_V1`。本节不改变既有生产身份、回滚目标或企微共享配置。
