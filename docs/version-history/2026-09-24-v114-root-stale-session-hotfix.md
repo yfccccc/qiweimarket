@@ -24,8 +24,13 @@ The production-baseline customer-sandbox identity boundary now catches only `Aut
 
 ## Verification
 
-- `npm run test:root-stale-session`: PASS; revoked sessions redirect, valid identity passes through, and unexpected failures remain fail-closed.
-- `npx tsc --noEmit`: PASS using the already-installed dependency tree; no dependency install, upgrade, application build, or image build was performed.
+- `npm run test:root-stale-session`: PASS against the real identity boundary. Anonymous sessions do not query the database; disabled and `authVersion`-mismatched sessions redirect; valid admin and sales identities pass through; database failures are not converted to login redirects; the fixed return target and public login path do not create a login loop; no write-capable Prisma method is provided to the test.
+- `npx tsc --noEmit`: PASS.
+- `npm run lint`: PASS (`scopeGuard=PASS`, indexed files only).
+- `npm run test:v1-auth-boundary`: PASS.
+- `npm run test:wecom-sidebar`: PASS.
+- `npm run build`: PASS with the repository-standard Next.js 16.3.3 Turbopack production build after generating the pinned Prisma 6.12.0 client; compilation, TypeScript, page-data collection, static generation, and route finalization all completed.
+- `npm run test:customer-context`: NOT RUN because the isolated worktree intentionally has no `DATABASE_URL`; no database was connected or changed for this hotfix. The focused test and the earlier read-only production checks cover valid admin/sales access without business writes.
 - Existing production-baseline `npm run test:auth-mode`: FAIL on its pre-existing source regex expecting a two-argument session call while the production source uses four arguments. This unrelated assertion was not weakened or edited.
 - Production deployment and browser rendering: not performed or claimed.
 
