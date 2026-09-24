@@ -1,10 +1,10 @@
 # FOUR_FUNCTION_RELEASE_CLOSEOUT_V1
 
 - Date: 2026-09-24
-- Status: LOCAL_EQUIVALENT_VALIDATION_PENDING_ACTIONS_BLOCKED_EXTERNAL
+- Status: PRODUCTION_RELEASED_REAL_WECOM_ACCEPTANCE_PENDING
 - Modules: shared-host Compose, release-gate integration, Gitleaks historical review, SARIF upload
-- Baseline/Tested commit: `7b09141c92945dfc88581efdd3d33e1e997cb4bd`
-- Production changed: false
+- Final release commit: `7320007b9bf35d547f42acf1618406cb76f1fa57`
+- Production changed: true
 
 ## Objective and fixed scope
 
@@ -60,3 +60,17 @@ The two reviewed migrations remain additive: one creates `SalesFollowupDraft` wi
 This rule is recorded in the existing release standard and current production Master without adding a new CI platform, image publication system, server, domain, Suite, or deployment architecture. The exact release-standard path is added to the v1.1.4 reviewed file set; no wildcard or directory allowance is introduced.
 
 History re-read for this update: `FOUR_FUNCTION_RELEASE_CLOSEOUT_V1` for the exact Compose/security fixes; `IDENTITY_ENTRY_ROUTING_V1` for unchanged auth and additive migration boundaries; `WECOM_SALES_P0` for the accepted four-function/tenant evidence; and `V113_PRODUCTION_RELEASE` for current production, backup, rollback, and shared-host constraints.
+
+## 2026-09-25 production result
+
+The final candidate is ordinary risk. Exact local equivalents passed for production build and embedded TypeScript, explicit typecheck, lint/scope and scope regression, Prisma validation, all 17 migrations on a fresh isolated database, reused tenant-isolation and authentication evidence for unchanged runtime boundaries, real three-role/four-function Compose access through Caddy, invalid-session handling, and a full-history Gitleaks scan of 263 commits with zero findings after the exact reviewed historical fingerprint disposition. GitHub Actions remains `BLOCKED_EXTERNAL`; it is not reported as PASS and no self-hosted runner remains registered.
+
+Release commit `7320007b9bf35d547f42acf1618406cb76f1fa57` was pushed to the existing `codex/isolated-entry-onboarding` branch and recorded by Draft PR #59. The only production image is Docker Image ID `sha256:539e1669e5f2db02d3e746bc09b11ead5a71c7f9f481301b64294ec771a03a3a`; its embedded release identity is `v1.1.4` at the exact final commit. The image was transferred through the existing encrypted SSH path, and the 265321984-byte archive SHA-256 `357d544f0c1eb095f1b3b2aa5e4ac6fe14c95a83cc9f780bd20e8a01c96130d8` and imported Image ID matched. No registry, signature, or new image-management system was added.
+
+Migration-before backup `four-functions-predeploy-20260924T160149Z` is retained at `/opt/marketclaw/backups/four-functions-predeploy-20260924T160149Z`. Database, storage and required configuration checksums passed; an isolated restore database matched the source counts and was removed. `SHA256SUMS` hashes to `70d64a16e83a828562e95cfc0b5f6281ffa7fe7ec31e6e1ecaa7e2ffe979b755`. The two reviewed additive migrations applied cleanly from 15 to 17; failed or rolled-back migration count is zero.
+
+The fixed candidate started healthy on loopback 3229 and passed platform, enterprise-admin and sales login, exact build identity, all four function routes, tenant-selection and role boundaries, and invalid-session handling before cutover. The existing application-auth-compatible atomic upstream tool switched only `market.zhengmu.cn` from 3227 to 3229. Rollback snapshot `20260924T161435Z-switch-candidate-qlVnNv` has SHA-256 `66d016c20bf2a63adfdafa8891f59e0bc8b87a11bc6028d230edf325bb4e7c77`; the former `v1.1.4-rc3` application on 3227 remains healthy and its rollback dry-run passed.
+
+After cutover, public HTTPS health, platform/admin/sales login and routing, exact running identity, the four functions, tenant/role boundaries, a unique follow-up confirm followed by a fresh persisted read, and invalid-session redirect all passed. The active container is healthy with zero restarts and no matching fatal, unhandled, Prisma, or 500 errors in the release window. Production now runs commit `7320007b9bf35d547f42acf1618406cb76f1fa57` and the fixed Image ID above.
+
+Real enterprise-WeChat A→B→A remains the only acceptance item not executable without a responsible colleague in the legitimate enterprise-WeChat client. No independent entry, domain, Suite, authorization-scope change, or shared WeCom configuration was created. Lifecycle inventory: N is the 3229 v1.1.4 image; N-1 is the healthy 3227 v1.1.4-rc3 application rollback plus the verified migration-before backup. Older retained assets were not deleted or reclassified in this release.
