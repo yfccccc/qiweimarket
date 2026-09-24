@@ -4,7 +4,7 @@
 
 - Version ID: `V114_ROOT_STALE_SESSION_HOTFIX`
 - Date: 2026-09-24
-- Status: LOCAL_FIX_PREPARED_PRODUCTION_UNCHANGED
+- Status: DRAFT_PR_LOCAL_REQUIRED_PASS_GITHUB_JOBS_NOT_STARTED
 - Modules: root customer-sandbox entry, required authentication handoff
 - Baseline: production `v1.1.4-rc3` commit `4ba254ecbe096a169babfa2a049938f616c0b14d`
 
@@ -30,8 +30,10 @@ The production-baseline customer-sandbox identity boundary now catches only `Aut
 - `npm run test:v1-auth-boundary`: PASS.
 - `npm run test:wecom-sidebar`: PASS.
 - `npm run build`: PASS with the repository-standard Next.js 16.3.3 Turbopack production build after generating the pinned Prisma 6.12.0 client; compilation, TypeScript, page-data collection, static generation, and route finalization all completed.
-- `npm run test:customer-context`: NOT RUN because the isolated worktree intentionally has no `DATABASE_URL`; no database was connected or changed for this hotfix. The focused test and the earlier read-only production checks cover valid admin/sales access without business writes.
-- Existing production-baseline `npm run test:auth-mode`: FAIL on its pre-existing source regex expecting a two-argument session call while the production source uses four arguments. This unrelated assertion was not weakened or edited.
+- `npm run test:customer-context`: PASS on a local-only PostgreSQL 17 database at `127.0.0.1:55460/pr60_hotfix`, owned by restricted role `pr60_test` (`NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE`). All 15 migrations were applied to the empty database; synthetic fixtures covered zero/single/multiple-customer resolution, cross-tenant rejection, business-pack mismatch, enterprise arsenal isolation, and WeCom mapping scope. Test cleanup restored Enterprise, BusinessPack, Customer, and ArsenalItem counts to zero.
+- Production baseline `4ba254e...` and the PR60 candidate had identical `scripts/auth-mode-acceptance.js`, production login route, and authentication core before the test-only correction. Both therefore failed the same obsolete assertion that required a two-argument `createMarketClawSession` call, while both implementations bind `authenticatedEmail`, `subject`, `Date.now()`, and the enterprise user's current `authVersion`. The assertion now enforces that four-part contract and adds negative source guards for missing/disabled users, `authVersion` mismatch, unsupported roles, and non-enterprise sessions.
+- `npm run test:auth-mode`: PASS on the same isolated database after the test-only correction. Production `disabled`/`test` bypasses were rejected; test sales reached the authenticated home but received `403` from admin; test admin retained its cookie and reached the admin API; session clearing passed. `npm run test:root-stale-session` separately executes anonymous, disabled/revoked, `authVersion` mismatch, valid admin/sales, and non-authentication-error paths.
+- GitHub PR60 is Draft and mergeable. The CI and release-gate workflows triggered, but hosted jobs did not start. GitHub annotated every completed failure with: recent account payments failed or the spending limit must be increased. The authenticated token lacks the `user` scope required to read personal-account billing, so the available evidence cannot distinguish payment failure, exhausted included quota, or a blocking budget; no amount is known.
 - Production deployment and browser rendering: not performed or claimed.
 
 ## Current Conclusion
