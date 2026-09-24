@@ -66,9 +66,11 @@ const FILES = Object.values(GROUPS).flat().sort();
 const FINAL_VERSION = 'v1.1.4';
 const FINAL_APPLICATION = 'f12ff2cfd8c61963d69c1334ea13b6e2210f525a';
 const FINAL_IDENTITY_FILES = [
+  '.gitleaksignore', 'deployment/shared-host/compose.yml',
   'app/login/page.tsx', 'app/page.tsx', 'app/platform/layout.tsx',
   'lib/auth/login-target.ts', 'lib/auth/workspace-page-identity.ts',
-  'scripts/identity-entry.test.js', 'docs/version-history/2026-09-24-identity-entry-routing.md'
+  'scripts/identity-entry.test.js', 'docs/version-history/2026-09-24-identity-entry-routing.md',
+  'docs/version-history/2026-09-24-four-function-release-closeout.md'
 ];
 const FINAL_FILES = [...FILES, ...FINAL_IDENTITY_FILES].sort();
 function profileForVersion(version) {

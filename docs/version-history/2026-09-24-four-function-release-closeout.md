@@ -1,0 +1,52 @@
+# FOUR_FUNCTION_RELEASE_CLOSEOUT_V1
+
+- Date: 2026-09-24
+- Status: LOCAL_ROOT_CAUSES_FIXED_GITHUB_RERUN_PENDING
+- Modules: shared-host Compose, release-gate integration, Gitleaks historical review, SARIF upload
+- Baseline/Tested commit: `7b09141c92945dfc88581efdd3d33e1e997cb4bd`
+- Production changed: false
+
+## Objective and fixed scope
+
+Close only the two remaining GitHub failures for the approved four-function release: the shared Compose 502 and the security-scan/SARIF pair. Do not add an independent WeCom HTTPS entry, test Suite, domain, server, UI work, production database use, Nginx change, or deployment-platform redesign. Stop after the required checks pass and the already-authorized release/acceptance flow completes.
+
+## Baseline and evidence
+
+GitHub CI run 35997534657 on `7b09141` passed eight jobs and failed the security job. Release Gate run 35997539258 attempt 4 passed its preceding checks and image build, then all Caddy health requests returned 502 while the app reported Next.js ready. The exact Gitleaks finding is fingerprint `818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a:deployment/shared-host/tools/nginx-upstream-transform.js:generic-api-key:15`; the preserved redacted result identifies a fixed SHA-256 configuration checksum, not a credential. SARIF upload independently failed because the pinned action used `/root` as artifact root while `results.sarif` was under the runner workspace.
+
+## Root cause and minimal changes
+
+The exact `7b09141` image was rebuilt from a detached clean worktree. With the original Compose topology, the app listened on `0.0.0.0:3000`, the app health check passed, Caddy resolved `app` on the shared edge network, direct Caddy-container access to `http://app:3000/api/health` returned 200, and host access through Caddy returned 200. Injecting a synthetic unusable `HTTP_PROXY` into the same Caddy container produced a deterministic 502 because Caddy's reverse proxy honors the proxy environment. Keeping that proxy and adding only `NO_PROXY/no_proxy=app,localhost,127.0.0.1` restored HTTP 200. This matches the failed runner's documented temporary HTTP proxy relay and Caddy EOF; application listen address, service name/port, Docker DNS/network, health path, readiness ordering and process lifetime are not defective.
+
+The shared-host Caddy service now declares the exact internal bypass in uppercase and lowercase. The existing release contract asserts both values. No app source, public port, production Nginx, database topology, or health success condition changed.
+
+The exact historical Gitleaks fingerprint is recorded in `.gitleaksignore`. No rule, directory, commit, path pattern or global allowlist is excluded; the original redacted finding and commit remain. Review disposition is one scan match, zero true secrets, one reviewed false positive.
+
+The pinned Gitleaks action now receives `HOME=${{ github.workspace }}` only for its scan step, aligning its hard-coded SARIF artifact root with the actual report path. The scan and SARIF upload remain enabled.
+
+## Verification so far
+
+- Exact locked image build: PASS_LOCAL.
+- Original Compose without injected proxy: HTTP through Caddy 200.
+- Synthetic proxy fault: deterministic Caddy 502.
+- Same fault plus exact internal `NO_PROXY/no_proxy`: HTTP through Caddy 200.
+- Versioned scope negative tests: 3/3 PASS_LOCAL.
+- `v1-ci.yml` actionlint: PASS_LOCAL; unrelated existing workflow shellcheck findings are not changed.
+- Through the original Caddy service, `/api/health` and `/login` returned 200; synthetic admin and sales logins returned 200; authenticated build identity reported commit `7b09141`, build ID `7b09141c9294`, release tag `v1.1.4` and `source=release-artifact` for both roles; `/reply`, `/advisor`, `/arsenal` and `/action-log` returned 200 for both roles. An invalid signed-session value reached the login URL in one redirect with final 200, without 5xx or a loop. GitHub rerun and release remain pending at this record stage.
+
+## Rollback and risks
+
+Before release, rollback is reverting this configuration/workflow commit. After release, application rollback remains the verified previous official image; both pending migrations are additive and are retained rather than destructively reversed. The proxy bypass is limited to the Compose-internal app hostname and loopback. A future service-name change must update the exact bypass and its contract together.
+
+## Related Versions and history actually read
+
+- `IDENTITY_ENTRY_ROUTING_V1` — direct predecessor; fixes the accepted role routing and records the exact failed GitHub runs and temporary-runner proxy environment.
+- `WECOM_SALES_P0` — preserves the four-function UI, concurrent follow-up fix, tenant checks and two additive migrations.
+- `V113_PRODUCTION_RELEASE` — preserves current production/rollback identity, shared-host boundary and prohibition on direct server source edits.
+- `WECOM_INSTALL_RECOVERY_V1` — preserves verified CorpID authorization, active-state issuance and tenant isolation; this closeout does not alter provider configuration or identity logic.
+
+These records require the smallest configuration/security correction, a fresh formal image only after GitHub passes, a current backup/restore point, and application rollback verification. They prohibit using older image acceptance as evidence for the changed candidate or treating local tests as real WeCom acceptance.
+
+## Current conclusion
+
+Local root causes are closed with exact, reversible changes. GitHub results and production/real-WeCom outcomes must be appended after actual execution; no PASS is inferred in advance.

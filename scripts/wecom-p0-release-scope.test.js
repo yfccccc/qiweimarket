@@ -14,7 +14,7 @@ test('exact version and complete reviewed scope; additional or missing paths fai
 });
 test('final identity candidate is a separate exact scope, not a relaxation of the old profile', () => {
   assertScope(FINAL_FILES, FINAL_VERSION, BASELINE);
-  assert.equal(FINAL_FILES.length, FILES.length + 7);
+  assert.equal(FINAL_FILES.length, FILES.length + 10);
   assert.equal(profileForVersion(FINAL_VERSION).application, FINAL_APPLICATION);
   assert.throws(() => assertScope(FINAL_FILES, VERSION, BASELINE), /exact reviewed/);
   assert.throws(() => assertScope(FILES, FINAL_VERSION, BASELINE), /exact reviewed/);

@@ -29,6 +29,8 @@ assert.match(compose, /shared-marketclaw-database:\r?\n    external: true/);
 assert.match(compose, /MARKETCLAW_SHARED_DATABASE_NETWORK:\?MARKETCLAW_SHARED_DATABASE_NETWORK is required/);
 assert.match(compose, /127\.0\.0\.1:\$\{MARKETCLAW_CANDIDATE_PORT:\?MARKETCLAW_CANDIDATE_PORT is required\}:80/);
 assert.match(compose, /MARKETCLAW_SHARED_STORAGE_VOLUME:\?MARKETCLAW_SHARED_STORAGE_VOLUME is required/);
+assert.match(compose, /NO_PROXY: app,localhost,127\.0\.0\.1/);
+assert.match(compose, /no_proxy: app,localhost,127\.0\.0\.1/);
 assert.doesNotMatch(compose, /(?:0\.0\.0\.0:|["'])(?:3000|5432|6379):/);
 assert.match(compose, /\/api\/health/);
 assert.doesNotMatch(compose, /\/api\/build-info/);
