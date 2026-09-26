@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-26 | PLATFORM_ENTERPRISE_IMPERSONATION_V1 | LOCAL_BUILD_BROWSER_AND_TENANT_ISOLATION_PASS_PENDING_RELEASE | 平台管理员选择企业、独立代管会话、复用企业后台、持续状态栏、退出与关键写审计；不授予永久企业角色 | [原始记录](2026-09-26-platform-enterprise-impersonation-v1.md) |
 | 2026-09-26 | PLATFORM_WECOM_TOOLBAR_ACCESS_V1 | PRODUCTION_RELEASED_AND_PLATFORM_ACCESS_VERIFIED | 平台管理员只读企微工具栏配置入口、共享平台导航；不改租户数据权限/账号/数据库/企微授权 | [原始记录](2026-09-26-platform-wecom-toolbar-access-v1.md) |
 | 2026-09-25 | WECOM_TOOLBAR_CONFIGURATION_HELPER_V1 | LOCAL_BROWSER_AND_BUILD_PASS_NOT_DEPLOYED | 管理后台企微工具栏配置助手、环境Origin生成URL及复制交互；不改企微配置/授权/四功能 | [原始记录](2026-09-25-wecom-toolbar-configuration-helper-v1.md) |
 | 2026-09-24 | FOUR_FUNCTION_RELEASE_CLOSEOUT_V1 | LOCAL_EQUIVALENT_VALIDATION_PENDING_ACTIONS_BLOCKED_EXTERNAL | Compose 代理旁路、精确历史误报处置、SARIF 根目录对齐及普通风险本地等价发布口径；不改应用运行时代码 | [原始记录](2026-09-24-four-function-release-closeout.md) |

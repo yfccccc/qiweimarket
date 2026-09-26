@@ -1,4 +1,4 @@
-import { AuthenticationRequiredError, requireApplicationIdentity, requirePlatformAdminIdentity } from "@/lib/auth-mode";
+import { AuthenticationRequiredError, requireApplicationIdentity, requirePlatformAdminIdentity, requirePlatformImpersonationIdentity } from "@/lib/auth-mode";
 import { redirect } from "next/navigation";
 
 // Page navigation only: API callers continue to reject a non-enterprise identity.
@@ -6,6 +6,12 @@ import { redirect } from "next/navigation";
 export async function requireWorkspacePageIdentity(returnTo: "/" | `/wecom-sidebar/${string}`) {
   try {
     return await requireApplicationIdentity();
+  } catch (error) {
+    if (!(error instanceof AuthenticationRequiredError)) throw error;
+  }
+  try {
+    await requirePlatformImpersonationIdentity();
+    redirect("/admin");
   } catch (error) {
     if (!(error instanceof AuthenticationRequiredError)) throw error;
   }

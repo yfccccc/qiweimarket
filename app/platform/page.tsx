@@ -19,6 +19,7 @@ export default function PlatformPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [enteringEnterpriseId, setEnteringEnterpriseId] = useState("");
 
   async function reload() {
     const response = await fetch("/api/platform/enterprises", { cache: "no-store" });
@@ -56,8 +57,25 @@ export default function PlatformPage() {
     setBusy(false);
   }
 
+  async function enterEnterprise(enterprise: EnterpriseSummary) {
+    if (enteringEnterpriseId) return;
+    setEnteringEnterpriseId(enterprise.id); setError(""); setMessage("");
+    const response = await fetch("/api/platform/impersonation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enterpriseId: enterprise.id })
+    }).catch(() => null);
+    const result = await response?.json().catch(() => ({}));
+    if (!response?.ok) {
+      setError(result?.error || "暂时无法进入该企业，请重试。");
+      setEnteringEnterpriseId("");
+      return;
+    }
+    window.location.assign(result.redirectTo || "/admin");
+  }
+
   return <PlatformShell administrator={administrator}>
-    <div className="admin-page-heading"><h1>企业管理</h1><p>创建企业与首位企业管理员。平台管理员仅查看企业元信息，不能代登录或读取企业私有内容。</p></div>
+    <div className="admin-page-heading"><h1>企业管理</h1><p>正常状态只查看企业元信息；“进入企业”会建立有明确企业范围和审计记录的平台代管会话。</p></div>
     {error ? <p className="state-message error" role="alert">{error}</p> : null}
     {message ? <p className="state-message success" role="status">{message}</p> : null}
     <section className="admin-card"><h2>开通企业</h2>
@@ -70,8 +88,8 @@ export default function PlatformPage() {
       </form>
     </section>
     <section className="admin-card"><h2>企业列表 <small>{enterprises.length} 家</small></h2>
-      <div className="admin-table-wrap"><table><thead><tr><th>企业</th><th>成员</th><th>有效管理员</th><th>网站开通</th><th>企微授权记录</th></tr></thead>
-        <tbody>{enterprises.map(enterprise => <tr key={enterprise.id}><td><strong>{enterprise.name}</strong><small className="admin-user-id">{enterprise.id}</small></td><td>{enterprise.memberCount}</td><td>{enterprise.activeAdministratorCount}</td><td>{enterprise.websiteProvisionedAt ? "已记录" : "历史/企微来源"}</td><td>{enterprise.wecomAuthorizationCount}</td></tr>)}</tbody>
+      <div className="admin-table-wrap"><table><thead><tr><th>企业</th><th>成员</th><th>有效管理员</th><th>网站开通</th><th>企微授权记录</th><th>代管</th></tr></thead>
+        <tbody>{enterprises.map(enterprise => <tr key={enterprise.id}><td><strong>{enterprise.name}</strong><small className="admin-user-id">{enterprise.id}</small></td><td>{enterprise.memberCount}</td><td>{enterprise.activeAdministratorCount}</td><td>{enterprise.websiteProvisionedAt ? "已记录" : "历史/企微来源"}</td><td>{enterprise.wecomAuthorizationCount}</td><td><button type="button" className="admin-enter-enterprise" disabled={Boolean(enteringEnterpriseId)} onClick={() => void enterEnterprise(enterprise)}>{enteringEnterpriseId === enterprise.id ? "正在进入…" : "进入企业"}</button></td></tr>)}</tbody>
       </table></div>
       {!enterprises.length ? <p className="empty-hint">尚未开通企业。</p> : null}
     </section>
