@@ -1,10 +1,12 @@
 # ENTERPRISE_AI_OPERATIONS_V1
 
 - Date: 2026-09-27
-- Status: LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_RELEASE
+- Status: PRODUCTION_DEPLOYED_AND_ACCEPTED
 - Modules: administrator AI service status, provider usage ledger, member/feature summaries, recent calls, server-side pricing snapshot
 - Source baseline: `8631e97527a841e5c4684150bd49ea15d0fd1db0`
 - Production baseline at start: `v1.1.9` / `6ff6de803f0c8fd2a2d354829ea3d02dcc72fbc8`
+- Production release: `v1.2.0` / `234bf40dc85c5f0ddb8c9b42959439a08c16a279`
+- Production image digest: `sha256:65919bc471592837c7e4ac70a306fefc420bd432db79a57e471e54814d2ed233`
 
 ## Objective and fixed scope
 
@@ -34,7 +36,17 @@ Add one administrator area, “AI运营”, with only two tabs: AI service and u
 
 ## Risk and rollback
 
-The migration creates one table, three indexes and one restrictive enterprise foreign key. It contains no DROP, rename, destructive update, backfill or existing-row mutation. Application rollback is compatible while retaining the additive table. Production release still requires a fresh backup, unchanged three-record knowledge fingerprint, migration deployment, health check, one real AI call and production tenant/role smoke tests.
+The migration creates one table, three indexes and one restrictive enterprise foreign key. It contains no DROP, rename, destructive update, backfill or existing-row mutation. Application rollback is compatible while retaining the additive table.
+
+## Production release and acceptance
+
+- A fresh pre-deployment database/storage/configuration backup was created at `/opt/marketclaw/backups/knowledge-ai-predeploy-20260926T172813Z`; its manifest SHA-256 is `cf30efc2c733c49c469f7bb8ae2a820a9a2525a80e2eebf0f24043051e0d9e42`. A temporary restore verified 30 tables, five enterprises, seven users and all three existing knowledge records.
+- Both additive migrations deployed successfully. Production now reports 20 completed migrations. Active knowledge remained 3 before and after deployment; no existing knowledge row was deleted or overwritten.
+- Candidate application and Caddy were healthy with zero restarts before the existing Nginx upstream atomically moved from port 3238 to 3239. The prior `v1.1.9` instance remains healthy on port 3238 as the application rollback target; the pre-switch upstream file is retained under `/opt/marketclaw/nginx-evidence/knowledge-ai-v120-20260926T174932Z`.
+- Public health, authenticated build identity, enterprise administrator AI/knowledge pages, sales business access plus AI-admin denial, platform page/API, invalid-session denial and A/B tenant isolation passed through `https://market.zhengmu.cn`.
+- One production acceptance knowledge item was uploaded as `sales_material`, retrieved and cited by one real Ark call, then soft-deleted. Active knowledge returned to 3. No test knowledge remains active.
+- The real call produced one immutable usage event with 589 input Tokens, 127 output Tokens and 716 total Tokens. Provider/model, enterprise/member attribution, knowledge usage (`true`, count 1), enterprise/member/feature summaries and recent-call presence all matched. Stored cost `CNY 0.00081060` matched the release price snapshot exactly.
+- The status/usage responses and acceptance outputs contained no complete API key. WeCom code, authorization and license configuration were unchanged.
 
 ## Related Versions and history actually read
 
