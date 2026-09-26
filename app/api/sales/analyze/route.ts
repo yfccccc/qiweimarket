@@ -8,6 +8,7 @@ import { confirmedText } from "@/lib/sales/conversation";
 import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { prisma } from "@/lib/prisma";
+import { runWithAiUsageContext } from "@/lib/ai/usage-ledger";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
@@ -19,9 +20,12 @@ export async function POST(request: Request) {
     let knowledgeUnavailable = false;
     let analysis;
     try {
-      analysis = await analyzeCustomer({ enterpriseId: actor.enterpriseId, customerId: customer.id, businessPackId: customer.businessPackId,
+      analysis = await runWithAiUsageContext({
+        enterpriseId: actor.enterpriseId, memberId: actor.userId, memberName: actor.userName, memberRole: actor.role,
+        feature: "smart_reply", operationSource: "enterprise", actualOperator: actor.userId
+      }, () => analyzeCustomer({ enterpriseId: actor.enterpriseId, customerId: customer.id, businessPackId: customer.businessPackId,
         communication: body.communication, confirmedHistory: history.confirmed.map(item => confirmedText(item.fields)).join("\n").slice(0, 12000),
-        onKnowledgeUnavailable: () => { knowledgeUnavailable = true; } });
+        onKnowledgeUnavailable: () => { knowledgeUnavailable = true; } }));
     } catch { throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用"); }
     const materials = await prisma.arsenalItem.findMany({ where: { id: { in: analysis.recommendedArsenalIds },
       enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, ...availableArsenalWhere() },

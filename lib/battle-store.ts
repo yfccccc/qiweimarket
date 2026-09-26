@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { createHash } from "node:crypto";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { V3_SAFE_UNAVAILABLE_MESSAGE, runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
+import { markAiUsageKnowledge } from "@/lib/ai/usage-ledger";
 import { fastSalesResponseMode, prepareFastSalesContract, runFastSalesRuntime } from "@/lib/ai/fast-sales-runtime";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, formatHumanSendDraft, formatSalesNextAction, isCustomerSendableScript, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
 import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
@@ -1940,6 +1941,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     })
   ]);
   const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain));
+  markAiUsageKnowledge(knowledgeCitations.length);
   const recommendedArsenalIds = rankArsenalForSignals(currentTurnArsenal, retrievalSignals, scenario, domain);
   const phrasePriority = domain === "cnas"
     ? SCENARIO_REPLY_PRIORITY[scenario]

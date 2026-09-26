@@ -27,7 +27,7 @@ export function useAdmin() {
 export const adminLinks = [
   ["/admin", "企业概览"], ["/admin/members", "企业成员"],
   ["/admin/knowledge", "企业知识库"], ["/admin/materials", "销售配置"],
-  ["/admin/wecom-toolbar", "企微工具栏"]
+  ["/admin/ai", "AI运营"], ["/admin/wecom-toolbar", "企微工具栏"]
 ] as const;
 export function packStatus(pack: AdminData["businessPack"]) {
   if (!pack) return "未配置";

@@ -27,7 +27,41 @@ model Enterprise {
   websiteProvisioning EnterpriseWebsiteProvisioning?
   platformImpersonationSessions PlatformImpersonationSession[]
   platformImpersonationAudits PlatformImpersonationAudit[]
+  aiUsageEvents AiUsageEvent[]
   createdAt     DateTime       @default(now())
+}
+
+
+model AiUsageEvent {
+  id                    String     @id @default(cuid())
+  enterpriseId          String
+  memberId               String?
+  memberName             String?
+  memberRole             String?
+  feature                String
+  provider               String
+  model                  String
+  inputTokens            Int?
+  outputTokens           Int?
+  totalTokens            Int?
+  tokenStatus            String
+  estimatedCost          Decimal?  @db.Decimal(18, 8)
+  currency               String?
+  inputUnitPricePer1M    Decimal?  @db.Decimal(18, 6)
+  outputUnitPricePer1M   Decimal?  @db.Decimal(18, 6)
+  pricingEffectiveFrom  DateTime?
+  latencyMs              Int
+  status                 String
+  knowledgeUsed          Boolean    @default(false)
+  knowledgeCount         Int        @default(0)
+  operationSource        String
+  actualOperator         String?
+  createdAt              DateTime   @default(now())
+  enterprise             Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+
+  @@index([enterpriseId, createdAt])
+  @@index([enterpriseId, memberId, createdAt])
+  @@index([enterpriseId, feature, createdAt])
 }
 
 model PlatformAdmin {

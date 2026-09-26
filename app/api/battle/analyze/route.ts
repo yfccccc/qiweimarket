@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { analyzeCustomer, saveBattleRecord } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { runWithAiUsageContext } from "@/lib/ai/usage-ledger";
 
 const MAXIMUM_COMMUNICATION_CHARACTERS = 4_000;
 
@@ -15,7 +16,10 @@ export async function POST(request: Request) {
     const businessPackId = String(body?.businessPackId || "");
     const customerId = String(body?.customerId || "");
     const analysisSessionId = String(body?.analysisSessionId || "");
-    const analysis = await analyzeCustomer({ enterpriseId: identity.enterpriseId, businessPackId, customerId, communication });
+    const analysis = await runWithAiUsageContext({
+      enterpriseId: identity.enterpriseId, memberId: identity.userId, memberName: identity.userName, memberRole: identity.role,
+      feature: "smart_reply", operationSource: "enterprise", actualOperator: identity.userId
+    }, () => analyzeCustomer({ enterpriseId: identity.enterpriseId, businessPackId, customerId, communication }));
     const record = await saveBattleRecord({
       enterpriseId: identity.enterpriseId,
       businessPackId,

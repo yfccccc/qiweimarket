@@ -11,6 +11,8 @@
     "test:knowledge-mvp:postgres": "node scripts/knowledge-mvp-postgres-acceptance.js",
     "test:knowledge-mvp:browser": "node scripts/knowledge-mvp-browser-acceptance.js",
     "test:knowledge-assets": "node scripts/knowledge-assets-acceptance.js",
+    "test:ai-operations": "node scripts/ai-operations-acceptance.js",
+    "test:ai-operations:browser": "node scripts/ai-operations-browser-acceptance.js",
     "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",
     "lint": "node scripts/scope-guard.js",
     "test:scope-guard": "node scripts/scope-guard-regression.js",

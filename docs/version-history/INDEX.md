@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-27 | ENTERPRISE_AI_OPERATIONS_V1 | LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_RELEASE | AI服务真实状态、真实Token账本、调用时价格快照、企业/成员/功能用量与最近20条；服务端租户与平台代管复用 | [原始记录](2026-09-27-enterprise-ai-operations-v1.md) |
 | 2026-09-27 | ENTERPRISE_KNOWLEDGE_ASSETS_V1 | LOCAL_BUILD_BROWSER_DATABASE_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE | 企业知识资产首页、七分类、来源资料管理、销售资料并入分类及 additive KnowledgeSource 元数据；企微和 AI 调用链不变 | [原始记录](2026-09-27-enterprise-knowledge-assets-v1.md) |
 | 2026-09-26 | WECOM_SMART_REPLY_OAUTH_V1 | PRODUCTION_V1_1_9_DEPLOYED_PENDING_REAL_WECOM_RECLICK | 企微直达智能回复时回到既有成员 OAuth；增加脱敏阶段事件与 Cookie 失败显式状态；旧 market 已删除；不改授权/其余三入口/数据库 | [原始记录](2026-09-26-wecom-smart-reply-oauth-v1.md) |
 | 2026-09-26 | PLATFORM_ENTERPRISE_IMPERSONATION_V1 | LOCAL_BUILD_BROWSER_AND_TENANT_ISOLATION_PASS_PENDING_RELEASE | 平台管理员选择企业、独立代管会话、复用企业后台、持续状态栏、退出与关键写审计；不授予永久企业角色 | [原始记录](2026-09-26-platform-enterprise-impersonation-v1.md) |
