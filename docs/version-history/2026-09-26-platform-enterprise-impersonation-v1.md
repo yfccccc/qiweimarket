@@ -1,10 +1,10 @@
 # PLATFORM_ENTERPRISE_IMPERSONATION_V1
 
 - Date: 2026-09-26
-- Status: LOCAL_BUILD_BROWSER_AND_TENANT_ISOLATION_PASS_PENDING_RELEASE
+- Status: PRODUCTION_PASS
 - Modules: platform enterprise list, signed authentication context, enterprise admin authorization, persistent impersonation banner, operation audit, additive database migration
 - Baseline: `00b2db433efc937689a21cf5bfd14ed6dc655414`
-- Production changed: false
+- Production changed: true
 
 ## Objective and fixed scope
 
@@ -46,6 +46,20 @@ Migration `20260926150000_platform_enterprise_impersonation` only creates `Platf
 - Existing regressions: auth mode PASS, v1 auth boundary PASS, customer context PASS, knowledge MVP PASS, toolbar helper 3/3 PASS, multi-tenant isolation PASS.
 - Database tenant-attack suite on a separately migrated test database: PASS; all cross-tenant customer, record, arsenal, phrase and loader mutations rejected with zero residue.
 - Production data used: false.
+
+## Production release
+
+- Application commit: `335476848e27bf426851516cfdf63890fac4f417`; pushed to the existing `codex/isolated-entry-onboarding` branch before deployment.
+- Release identity: `v1.1.7`; OCI image id `sha256:53ae12d46382440a4f378eb40ba842283f0ea01fac32cea5eef8c1303bdf37c4`; revision and version labels match the application commit and release.
+- Pre-deployment recovery point: `/opt/marketclaw/backups/platform-impersonation-predeploy-20260926T125553Z`; its database dump was restored into a temporary database and the source/restored counts matched. `SHA256SUMS` file SHA-256: `54e664a8eff299e9665bc566c7ec41ba48d7fc7e195c9dbf52ffaf352d96eac7`.
+- Migration `20260926150000_platform_enterprise_impersonation` applied successfully; production now has 18 completed migrations, zero failed migrations and both new tables. No destructive migration was run.
+- Candidate `3354768` started healthy on loopback port 3236 and passed authenticated platform entry, tenant binding, platform/application identity separation, explicit exit and ended-token replay rejection before cutover.
+- The existing atomic Nginx tool switched only `market.zhengmu.cn` from 3235 to 3236. Public HTTPS health and login are 200 and the public response carries `X-MarketClaw-Release: v1.1.7`.
+- Rollback snapshot `20260926T131501Z-switch-candidate-GLLUB5` has SHA-256 `b1a4948c32bb32095f45d92e323486c1b96d50a600d2c7e0bb43ccb13b917ce4`. The previous application on 3235 remains healthy; trusted-snapshot verification and rollback dry-run passed.
+- Production role regression: enterprise administrator PASS, sales PASS, existing admin/knowledge/materials/toolbar pages PASS, all four sales feature pages PASS, normal browser logout PASS and invalid-session rejection PASS.
+- Production impersonation acceptance: platform login and enterprise list PASS; enter selected enterprise PASS; request query attempting another enterprise remained bound to the selected enterprise; impersonation cannot use sales/application APIs or platform-only APIs; exit returns `/platform`; ended-token replay is rejected.
+- Production audit: the latest completed acceptance session has one `IMPERSONATION_ENTER`, one `IMPERSONATION_EXIT`, a non-null platform administrator id and enterprise id, and no active session remains. The one harness-aborted pre-cutover test session was explicitly closed with `IMPERSONATION_ACCEPTANCE_ABORT`; no business data was deleted or changed.
+- Final runtime: application and Caddy healthy with zero restarts; running commit `335476848e27bf426851516cfdf63890fac4f417`; fatal application log count zero.
 
 ## Scope audit and rollback
 
