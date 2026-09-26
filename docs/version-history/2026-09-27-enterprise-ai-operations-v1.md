@@ -47,6 +47,7 @@ The migration creates one table, three indexes and one restrictive enterprise fo
 - One production acceptance knowledge item was uploaded as `sales_material`, retrieved and cited by one real Ark call, then soft-deleted. Active knowledge returned to 3. No test knowledge remains active.
 - The real call produced one immutable usage event with 589 input Tokens, 127 output Tokens and 716 total Tokens. Provider/model, enterprise/member attribution, knowledge usage (`true`, count 1), enterprise/member/feature summaries and recent-call presence all matched. Stored cost `CNY 0.00081060` matched the release price snapshot exactly.
 - The status/usage responses and acceptance outputs contained no complete API key. WeCom code, authorization and license configuration were unchanged.
+- Post-release asset inventory retained the current `v1.2.0` image (1.08 GB), the healthy `v1.1.9` rollback image (1.43 GB), the fresh backup and the pre-switch upstream snapshot. Six older tagged application images remain referenced by 26 historical running containers; they are candidates for a separately authorized dependency/retirement review, not this release. No historical asset was deleted and immediately reclaimable authorized space is 0.
 
 ## Related Versions and history actually read
 
