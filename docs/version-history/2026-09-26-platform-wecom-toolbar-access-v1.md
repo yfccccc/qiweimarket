@@ -1,10 +1,10 @@
 # PLATFORM_WECOM_TOOLBAR_ACCESS_V1
 
 - Date: 2026-09-26
-- Status: LOCAL_TARGETED_TEST_TYPECHECK_BUILD_PASS_DEPLOYMENT_PENDING
+- Status: PRODUCTION_RELEASED_AND_PLATFORM_ACCESS_VERIFIED
 - Modules: platform navigation, platform-only WeCom toolbar helper route, shared toolbar presentation component
 - Baseline: `10c1aa7c50923d5761712f56c51d9099da60837c`
-- Production changed: false
+- Production changed: true
 
 ## Objective and fixed scope
 
@@ -36,6 +36,12 @@ The platform page therefore reuses only the origin generator and presentational 
 The new route reads only the enabled platform administrator identity and public application origin. Enterprise-private API guards are unchanged. Rollback is removal of the new route and platform navigation link plus restoration of the previous inline platform shell; no database, account, WeCom, tenant or migration state requires reversal.
 
 Stop after GitHub archival, deployment through the existing Docker/Compose path, authenticated production verification with the existing platform account, and confirmation that enterprise-private endpoints remain denied to the platform session.
+
+## Production result
+
+Application commit `5a9d1c24e617e511868c7e586ae82e2ad1696971` was pushed to the existing `codex/isolated-entry-onboarding` branch and built once as the Compose runtime image. The candidate started healthy on loopback port 3234 without a database migration or WeCom configuration change. The existing application-auth-compatible atomic tool switched only `market.zhengmu.cn` from 3233 to 3234; rollback snapshot `20260926T114700Z-switch-candidate-cBao5z` was verified and the former 3233 application remains healthy.
+
+Using the existing enabled platform administrator account through the real HTTPS entry, `/platform` displayed the “企微工具栏配置” navigation item and `/platform/wecom-toolbar` returned 200 at desktop and 320px widths. The four exact production-domain URLs, each name/URL copy action and “复制全部配置” passed. The same platform session received 401 from `/api/admin` and 403 from `/api/admin/knowledge`, confirming that enterprise-private data access remains denied. Public health returned 200 and the running image labels resolve to the application commit above. No account, database, migration, authorization, Suite, callback or four-function business logic changed.
 
 ## Related Versions and history actually read
 
