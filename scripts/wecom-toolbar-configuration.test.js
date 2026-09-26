@@ -32,3 +32,17 @@ test("keeps the helper manual and exposes every required copy action", () => {
   assert.match(page, /currentAppOrigin\(\)/);
   assert.doesNotMatch(component + page, /qyapi|access_token|agent\/set|fetch\(/i);
 });
+
+test("platform administrators receive only the static toolbar helper", () => {
+  const platformPage = fs.readFileSync(path.join(root, "app/platform/wecom-toolbar/page.tsx"), "utf8");
+  const platformShell = fs.readFileSync(path.join(root, "components/platform/platform-shell.tsx"), "utf8");
+  const platformHome = fs.readFileSync(path.join(root, "app/platform/page.tsx"), "utf8");
+  const platformLayout = fs.readFileSync(path.join(root, "app/platform/layout.tsx"), "utf8");
+  assert.match(platformPage, /requirePlatformAdminIdentity\(\)/);
+  assert.match(platformPage, /buildWecomToolbarConfiguration\(currentAppOrigin\(\)\)/);
+  assert.match(platformPage, /WecomToolbarConfiguration/);
+  assert.match(platformShell, /\/platform\/wecom-toolbar/);
+  assert.match(platformHome, /PlatformShell/);
+  assert.match(platformLayout, /requirePlatformAdminIdentity\(\)/);
+  assert.doesNotMatch(platformPage, /\/api\/admin|useAdmin|requireAdminIdentity|requireApplicationIdentity|prisma|customer|knowledge|member/i);
+});
