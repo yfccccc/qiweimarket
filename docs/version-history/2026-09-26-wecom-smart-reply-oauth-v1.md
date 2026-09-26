@@ -1,10 +1,10 @@
 # WECOM_SMART_REPLY_OAUTH_V1
 
 - Date: 2026-09-26
-- Status: LOCAL_PASS_PENDING_PRODUCTION_CONFIG
+- Status: PRODUCTION_DEPLOYED_PENDING_REAL_WECOM_CLICK
 - Modules: WeCom toolbar URL helper, third-party employee OAuth callback, targeted acceptance tests
 - Baseline: `a3362750020dd14c709350d272fd3c1032e6bc73`
-- Production changed: false
+- Production changed: true
 
 ## Objective and fixed scope
 
@@ -37,11 +37,18 @@ The minimal application change is:
 
 ## Production configuration and acceptance
 
-Pending. The only authorized WeCom configuration changes are deletion of the legacy custom toolbar page named `market` and setting the existing `智能回复` page URL to the production `/wecom` entry. The third-party application and enterprise authorization must remain present and unchanged. Deleting the cloud configuration requires an immediate confirmation at the final deletion action.
+- The owner confirmed that the legacy custom toolbar page named `market` has already been deleted. No additional deletion was attempted. The MarketClaw third-party application and enterprise authorization remain outside this deletion scope.
+- Application commit `8f4953edd7136fb058c8a618fd8dca4faa09270d` was pushed to the existing `codex/isolated-entry-onboarding` branch and deployed as `v1.1.8`.
+- The existing v1.1.7 production image was reused as the runtime/dependency base layer; only the locked commit's release-built `.next` output replaced the application layer. This avoided adding an image registry or release system. OCI image id: `sha256:dc3a5fc79e7b7f08561f241f11b7813abcbcf11c642a29ebf3875974ede9219a`; embedded commit and release identity match.
+- The candidate started healthy on loopback port 3237 with the existing database network and storage volume, zero restarts and no migration. Before cutover, `/wecom` redirected only to `/api/wecom/oauth/start`, the OAuth start redirected to the official WeCom endpoint with `snsapi_base` and the production callback, and no `/login` detour was present.
+- The existing atomic Nginx tool switched only `market.zhengmu.cn` from 3236 to 3237. Snapshot `20260926T142446Z-switch-candidate-7Bj1QQ` was verified before the switch. A single immediate HTTP/2 probe during reload returned a framing error; two subsequent HTTP/1.1 public probes, candidate health and rollback health all returned 200, so no rollback was required.
+- Production now reports `v1.1.8`; application and Caddy are healthy with zero restarts and no fatal application logs. Port 3236 remains healthy as the application rollback target.
+- Read-only production checks found at least one active third-party authorization and at least one enabled admin/sales employee binding under an active authorization, with zero cross-tenant binding mismatches. Unauthenticated `/admin` and `/platform` boundaries remain protected. Local real-database enterprise-admin and platform identity regressions passed; no password was read or reset.
+- Final native-client acceptance remains pending because the official toolbar configuration has no readable server API and the available WeCom administration browser is at QR login. The existing `智能回复` page must be confirmed as `https://market.zhengmu.cn/wecom`, then one authorized enterprise member must click it in a real customer chat. Only that click can prove the official code exchange, exact corp/member resolution, session cookie and final reply page in the native client.
 
 ## Rollback
 
-Application rollback is the previous production commit. There is no schema change. WeCom configuration rollback is to restore only the prior `智能回复` URL if needed; the legacy `market` custom page is not part of the application or authorization rollback.
+Application rollback is the healthy v1.1.7 application on loopback port 3236. There is no schema change. WeCom configuration rollback is to restore only the prior `智能回复` URL if needed; the legacy `market` custom page is not part of the application or authorization rollback.
 
 ## Related Versions and history actually read
 
