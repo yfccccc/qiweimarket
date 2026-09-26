@@ -72,7 +72,7 @@ async function main() {
   });
   const request = { nextUrl: new URL('https://isolated.example.invalid/api/wecom/oauth/callback?code=synthetic&state=synthetic'), cookies: { get: () => ({ value: 'synthetic' }) } };
   const login = await oauth.GET(request);
-  assert.match(login.headers.get('location'), /wecom-sidebar\/customer-sandbox/);
+  assert.match(login.headers.get('location'), /wecom-sidebar\/reply/);
   const cookie = login.headers.get('set-cookie').match(/marketclaw_v1_session=([^;]+)/)[1];
   assert.equal((await sessions.verifyMarketClawSession(cookie)).authVersion, 1);
   cancelOnLookup = true;

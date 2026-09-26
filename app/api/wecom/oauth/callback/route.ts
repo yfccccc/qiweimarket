@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
     });
     if (finalLogin.failure) return statusRedirect(appOrigin, finalLogin.failure);
     const session = finalLogin.session;
-    const response = NextResponse.redirect(`${appOrigin}/wecom-sidebar/customer-sandbox`, 302);
+    const response = NextResponse.redirect(`${appOrigin}/wecom-sidebar/reply`, 302);
     response.cookies.set(MARKETCLAW_SESSION_COOKIE, session, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: MARKETCLAW_SESSION_MAX_AGE_SECONDS, path: "/" });
     response.cookies.delete(WECOM_OAUTH_STATE_COOKIE);
     return response;

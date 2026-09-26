@@ -401,7 +401,8 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   const oauthRequest = cookie => ({ nextUrl: new URL("https://market.zhengmu.cn/api/wecom/oauth/callback?code=trusted-code&state=trusted-state"), cookies: { get: () => cookie ? { value: cookie } : undefined } });
   const oauthSuccess = await oauthRoute.GET(oauthRequest("trusted-state"));
   assert.equal(oauthSuccess.status, 302);
-  assert.equal(oauthSuccess.headers.get("location"), "https://market.zhengmu.cn/wecom-sidebar/customer-sandbox");
+  assert.equal(oauthSuccess.headers.get("location"), "https://market.zhengmu.cn/wecom-sidebar/reply");
+  assert.doesNotMatch(oauthSuccess.headers.get("location"), /\/login(?:[/?#]|$)/);
   assert.match(oauthSuccess.headers.get("set-cookie") || "", /marketclaw_v1_session=synthetic-signed-session/);
   cancelledBeforeIssuance = true;
   const raceDenied = await oauthRoute.GET(oauthRequest("trusted-state"));
