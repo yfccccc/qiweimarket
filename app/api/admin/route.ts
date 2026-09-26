@@ -37,7 +37,7 @@ export async function GET() {
     }),
     prisma.businessPack.findFirst({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" }, select: { name: true, enabled: true, lifecycle: true } }),
     knowledgeMvpEnabled()
-      ? prisma.knowledgeSource.aggregate({ where: { enterpriseId, lifecycle: "imported" }, _count: { id: true }, _max: { createdAt: true } })
+      ? prisma.knowledgeSource.aggregate({ where: { enterpriseId, lifecycle: "imported" }, _count: { id: true }, _max: { updatedAt: true } })
       : Promise.resolve(null)
   ]);
   const runtime = v1RuntimeDiagnostic();
@@ -52,7 +52,7 @@ export async function GET() {
         }
       : { source: "enterprise" },
     businessPack,
-    knowledgeSummary: { count: knowledgeSummary?._count.id ?? 0, updatedAt: knowledgeSummary?._max.createdAt ?? null },
+    knowledgeSummary: { count: knowledgeSummary?._count.id ?? 0, updatedAt: knowledgeSummary?._max.updatedAt ?? null },
     arsenal: arsenal.filter(item => !placeholder.test(`${item.title} ${item.description}`)),
     phrases: phrases.filter(item => !placeholder.test(`${item.title} ${item.content}`)),
     stages: stages.filter(item => !placeholder.test(`${item.label} ${item.value}`)),

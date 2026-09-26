@@ -435,18 +435,22 @@ model KnowledgeSource {
   projectId      String
   businessPackId String?
   name           String
+  category       String        @default("other")
   type           String
   storageRef     String
   fileSizeBytes  Int
   contentHash    String
   normalizedText String
   lifecycle      String        @default("imported")
+  createdByName  String?
   createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
   project        Project       @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
   businessPack   BusinessPack? @relation(fields: [businessPackId, projectId, enterpriseId], references: [id, projectId, enterpriseId], onUpdate: Restrict)
 
   @@index([projectId, lifecycle])
   @@index([businessPackId])
+  @@index([enterpriseId, category, lifecycle])
 }
 
 model ArenaSuite {

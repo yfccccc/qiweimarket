@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import type { AdvisorAnalysis, KnowledgeCitation } from "@/lib/types";
+import { normalizeKnowledgeCategory } from "@/lib/knowledge/categories";
+export { KNOWLEDGE_CATEGORIES, knowledgeCategoryLabel, normalizeKnowledgeCategory } from "@/lib/knowledge/categories";
+export type { KnowledgeCategory } from "@/lib/knowledge/categories";
 
 export const KNOWLEDGE_MVP_MAXIMUM_BYTES = 256 * 1024;
 export const KNOWLEDGE_MVP_MAXIMUM_CITATIONS = 3;
@@ -20,11 +23,14 @@ export type PreparedKnowledgeSource = {
 export type KnowledgeSourceSummary = {
   id: string;
   name: string;
+  category: string;
   type: string;
   lifecycle: string;
   contentHash: string;
   fileSizeBytes: number;
   createdAt: Date;
+  updatedAt: Date;
+  createdByName: string | null;
 };
 
 type KnowledgeSourceForRetrieval = {
@@ -98,7 +104,14 @@ export function knowledgeMvpEnabled(value = process.env.MARKETCLAW_KNOWLEDGE_V1_
   return value === "true";
 }
 
-export async function createKnowledgeSource(store: KnowledgeStore, enterpriseId: string, source: PreparedKnowledgeSource) {
+export async function createKnowledgeSource(
+  store: KnowledgeStore,
+  enterpriseId: string,
+  source: PreparedKnowledgeSource,
+  metadata: { category?: unknown; createdByName?: string | null } = {}
+) {
+  const category = normalizeKnowledgeCategory(metadata.category);
+  const createdByName = String(metadata.createdByName || "").trim().slice(0, 80) || null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       return await store.$transaction(async transaction => {
@@ -119,14 +132,27 @@ export async function createKnowledgeSource(store: KnowledgeStore, enterpriseId:
             projectId: project.id,
             businessPackId: null,
             name: source.name,
+            category,
             type: source.type,
             storageRef: source.storageRef,
             fileSizeBytes: source.fileSizeBytes,
             contentHash: source.contentHash,
             normalizedText: source.normalizedText,
-            lifecycle: "imported"
+            lifecycle: "imported",
+            createdByName
           },
-          select: { id: true, name: true, type: true, lifecycle: true, contentHash: true, fileSizeBytes: true, createdAt: true }
+          select: {
+            id: true,
+            name: true,
+            category: true,
+            type: true,
+            lifecycle: true,
+            contentHash: true,
+            fileSizeBytes: true,
+            createdByName: true,
+            createdAt: true,
+            updatedAt: true
+          }
         });
       }, { isolationLevel: "Serializable" });
     } catch (error) {
@@ -141,8 +167,19 @@ export async function listKnowledgeSources(store: KnowledgeStore, enterpriseId: 
   return store.knowledgeSource.findMany({
     where: { enterpriseId, lifecycle: "imported" },
     orderBy: { createdAt: "desc" },
-    take: 50,
-    select: { id: true, name: true, type: true, lifecycle: true, contentHash: true, fileSizeBytes: true, createdAt: true }
+    take: 200,
+    select: {
+      id: true,
+      name: true,
+      category: true,
+      type: true,
+      lifecycle: true,
+      contentHash: true,
+      fileSizeBytes: true,
+      createdByName: true,
+      createdAt: true,
+      updatedAt: true
+    }
   });
 }
 

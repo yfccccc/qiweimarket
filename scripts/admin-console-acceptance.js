@@ -10,6 +10,7 @@ const tenants = {
   TENANT_B: { name: "另一家企业", pack: "另一家企业资料", count: 2 }
 };
 class AuthorizationRequiredError extends Error {}
+class AuthenticationRequiredError extends Error {}
 const scoped = (kind, result) => async args => {
   assert.equal(args.where.enterpriseId, tenant, kind + " must use the session tenant");
   observed.push(kind);
@@ -31,12 +32,12 @@ const prisma = {
   knowledgeSource: { aggregate: scoped("knowledge", args => {
     assert.equal(args.where.lifecycle, "imported");
     assert.deepEqual(args._count, { id: true });
-    return { _count: { id: tenants[tenant].count }, _max: { createdAt: new Date("2026-09-15T00:00:00Z") } };
+    return { _count: { id: tenants[tenant].count }, _max: { updatedAt: new Date("2026-09-15T00:00:00Z") } };
   }) }
 };
 const route = loadTypescriptModule(path.join(root, "app/api/admin/route.ts"), {
   "@/lib/prisma": { prisma },
-  "@/lib/auth-mode": { AuthorizationRequiredError, requireAdminIdentity: async () => {
+  "@/lib/auth-mode": { AuthorizationRequiredError, AuthenticationRequiredError, requireAdminIdentity: async () => {
     if (role !== "admin") throw new AuthorizationRequiredError();
     return { enterpriseId: tenant, enterpriseName: tenants[tenant].name, userId: tenant + "-admin" };
   } },

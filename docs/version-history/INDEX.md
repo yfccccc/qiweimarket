@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-27 | ENTERPRISE_KNOWLEDGE_ASSETS_V1 | LOCAL_BUILD_BROWSER_DATABASE_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE | 企业知识资产首页、七分类、来源资料管理、销售资料并入分类及 additive KnowledgeSource 元数据；企微和 AI 调用链不变 | [原始记录](2026-09-27-enterprise-knowledge-assets-v1.md) |
 | 2026-09-26 | WECOM_SMART_REPLY_OAUTH_V1 | PRODUCTION_V1_1_9_DEPLOYED_PENDING_REAL_WECOM_RECLICK | 企微直达智能回复时回到既有成员 OAuth；增加脱敏阶段事件与 Cookie 失败显式状态；旧 market 已删除；不改授权/其余三入口/数据库 | [原始记录](2026-09-26-wecom-smart-reply-oauth-v1.md) |
 | 2026-09-26 | PLATFORM_ENTERPRISE_IMPERSONATION_V1 | LOCAL_BUILD_BROWSER_AND_TENANT_ISOLATION_PASS_PENDING_RELEASE | 平台管理员选择企业、独立代管会话、复用企业后台、持续状态栏、退出与关键写审计；不授予永久企业角色 | [原始记录](2026-09-26-platform-enterprise-impersonation-v1.md) |
 | 2026-09-26 | PLATFORM_WECOM_TOOLBAR_ACCESS_V1 | PRODUCTION_RELEASED_AND_PLATFORM_ACCESS_VERIFIED | 平台管理员只读企微工具栏配置入口、共享平台导航；不改租户数据权限/账号/数据库/企微授权 | [原始记录](2026-09-26-platform-wecom-toolbar-access-v1.md) |

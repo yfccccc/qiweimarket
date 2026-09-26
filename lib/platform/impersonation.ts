@@ -14,6 +14,8 @@ export const PLATFORM_IMPERSONATION_ACTIONS = {
   actionCreate: "ADMIN_ACTION_CREATE",
   actionUpdate: "ADMIN_ACTION_UPDATE",
   knowledgeCreate: "ADMIN_KNOWLEDGE_CREATE",
+  knowledgeUpdate: "ADMIN_KNOWLEDGE_UPDATE",
+  knowledgeDelete: "ADMIN_KNOWLEDGE_DELETE",
   wecomBindingCreate: "ADMIN_WECOM_BINDING_CREATE"
 } as const;
 

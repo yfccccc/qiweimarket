@@ -12,6 +12,6 @@ export default function AdminOverview() {
       <section className="admin-card"><h2>企业成员</h2><strong className="admin-stat">{data.members.length}<small> 人</small></strong><p>管理员 {admins} · 销售 {data.members.length - admins}</p><Link href="/admin/members">管理成员 →</Link></section>
       <section className="admin-card admin-knowledge-card"><h2>企业知识库</h2><strong className="admin-stat">{data.knowledgeSummary.count}<small> 份资料</small></strong><p>{data.knowledgeMvpEnabled ? "用于 AI 理解企业事实" : "企业知识库尚未启用"}</p><small>最近更新：{data.knowledgeSummary.updatedAt ? new Date(data.knowledgeSummary.updatedAt).toLocaleString("zh-CN") : "暂无上传记录"}</small><Link className="admin-knowledge-action" href="/admin/knowledge">管理知识库 →</Link></section>
     </div>
-    <section className="admin-card admin-quick-section"><h2>快捷入口</h2><div className="admin-quick-links"><Link href="/admin/knowledge#knowledge-upload">上传企业知识 <span>→</span></Link><Link href="/admin/members#new-member">新增销售成员 <span>→</span></Link><Link href="/">进入销售助手 <span>→</span></Link></div></section>
+    <section className="admin-card admin-quick-section"><h2>快捷入口</h2><div className="admin-quick-links"><Link href="/admin/knowledge/new">上传企业知识 <span>→</span></Link><Link href="/admin/members#new-member">新增销售成员 <span>→</span></Link><Link href="/">进入销售助手 <span>→</span></Link></div></section>
   </>;
 }

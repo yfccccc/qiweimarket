@@ -47,13 +47,13 @@ export default function MaterialsPage() {
     finally { setBusy(false); }
   }
   return <>
-    <PageHeading title="销售资料" description="维护销售过程中直接使用的标准话术、武器库资料、客户阶段和下一步动作。" />
-    <div className="admin-material-tabs" role="group" aria-label="销售资料分类">{groups.map(([value, label, key]) => <button key={value} type="button" aria-pressed={kind === value} disabled={busy} onClick={() => { setKind(value); setTitle(""); setMessage(""); }}>{label}<span>{data[key].length}</span></button>)}</div>
+    <PageHeading title="销售配置" description="维护销售助手直接使用的武器库、基础话术、客户阶段和下一步动作。" />
+    <div className="admin-material-tabs" role="group" aria-label="销售配置分类">{groups.map(([value, label, key]) => <button key={value} type="button" aria-pressed={kind === value} disabled={busy} onClick={() => { setKind(value); setTitle(""); setMessage(""); }}>{label}<span>{data[key].length}</span></button>)}</div>
     <section className="admin-card"><h2>{selected[1]}</h2>
       <form className="admin-material-create" onSubmit={add}><label>新增{selected[1]}<input value={title} onChange={event => setTitle(event.target.value)} placeholder="输入名称" required /></label><button className="primary" disabled={busy || !title.trim()}>{busy ? "正在新增…" : "新增"}</button></form>
       {message ? <p role="status" className={"state-message " + (message === "内容已新增。" ? "success" : "error")}>{message}</p> : null}
       <div className="admin-material-list">{items.length ? items.map(item => <MaterialRow key={item.id} item={item} kind={kind} />) : <p className="empty-hint">暂无内容，可在上方添加。</p>}</div>
     </section>
-    <p className="admin-muted">销售资料供销售直接调用；企业事实、产品和工艺知识请在“企业知识库”维护。</p>
+    <p className="admin-muted">这里保留销售助手运行配置；面向企业的销售资料请在“企业知识库 → 销售资料”分类维护。</p>
   </>;
 }
