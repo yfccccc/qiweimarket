@@ -382,6 +382,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   let oauthBinding = { enterpriseId: "oauth-enterprise", user: { enterpriseId: "oauth-enterprise", enabled: true, role: "admin", email: "oauth-user@example.invalid", authVersion: 7 } };
   let cancelledBeforeIssuance = false;
   let issuedSessions = 0;
+  const oauthEvents = [];
   const oauthRoute = loadTypescriptModule(path.join(root, "app/api/wecom/oauth/callback/route.ts"), {
     "@/lib/prisma": { prisma: {
       wecomAuthorization: { findUnique: async () => oauthAuthorization },
@@ -396,14 +397,18 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
     "@/lib/wecom/employee-onboarding": { onboardAuthorizedSalesMember: async () => null },
     "@/lib/wecom/configuration": { thirdPartyConfiguration: () => ({ suiteId: process.env.WECOM_SUITE_ID, appOrigin: process.env.WECOM_APP_ORIGIN }) },
     "@/lib/wecom/provider-client": { getTrustedEmployeeIdentity: async () => ({ corpId: "oauth-corp", userId: "oauth-user" }) },
-    "@/lib/wecom/browser-state": { verifyWecomBrowserState: () => true, WECOM_OAUTH_STATE_COOKIE: "marketclaw_wecom_oauth_state" }
+    "@/lib/wecom/browser-state": { verifyWecomBrowserState: () => true, WECOM_OAUTH_STATE_COOKIE: "marketclaw_wecom_oauth_state" },
+    "@/lib/wecom/oauth-observability": { wecomOAuthCorrelation: async () => "synthetic-correlation", logWecomOAuth: (event, details) => oauthEvents.push({ event, details }) }
   });
   const oauthRequest = cookie => ({ nextUrl: new URL("https://market.zhengmu.cn/api/wecom/oauth/callback?code=trusted-code&state=trusted-state"), cookies: { get: () => cookie ? { value: cookie } : undefined } });
   const oauthSuccess = await oauthRoute.GET(oauthRequest("trusted-state"));
   assert.equal(oauthSuccess.status, 302);
-  assert.equal(oauthSuccess.headers.get("location"), "https://market.zhengmu.cn/wecom-sidebar/reply");
+  assert.equal(oauthSuccess.headers.get("location"), "https://market.zhengmu.cn/wecom-sidebar/reply?wecomOauth=1");
   assert.doesNotMatch(oauthSuccess.headers.get("location"), /\/login(?:[/?#]|$)/);
   assert.match(oauthSuccess.headers.get("set-cookie") || "", /marketclaw_v1_session=synthetic-signed-session/);
+  for (const event of ["WECOM_OAUTH_CODE_RECEIVED", "TENANT_RESOLVED", "MEMBER_RESOLVED", "MARKETCLAW_SESSION_CREATED", "SESSION_COOKIE_ISSUED", "SMART_REPLY_REDIRECTED"]) {
+    assert.ok(oauthEvents.some(item => item.event === event), `missing redacted OAuth event ${event}`);
+  }
   cancelledBeforeIssuance = true;
   const raceDenied = await oauthRoute.GET(oauthRequest("trusted-state"));
   assert.match(raceDenied.headers.get("location"), /code=UNAUTHORIZED_ENTERPRISE/);
