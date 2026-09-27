@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-27 | PLATFORM_ENTERPRISE_LIFECYCLE_V11 | LOCAL_BUILD_DATABASE_BROWSER_PASS_PENDING_GITHUB_AND_RELEASE_APPROVAL | v1.2.4 候选；企业类型/状态/期限/来源、停用恢复归档、删除保护、登录状态门禁及平台列表；additive migration | [原始记录](2026-09-27-platform-enterprise-lifecycle-v11.md) |
+| 2026-09-27 | PLATFORM_ENTERPRISE_LIFECYCLE_V11 | PASS_PRODUCTION_ACCEPTANCE | v1.2.4 已上线；企业类型/状态/期限/来源、停用恢复归档、删除保护、登录状态门禁及平台列表通过生产验收；additive migration 仅执行一次 | [原始记录](2026-09-27-platform-enterprise-lifecycle-v11.md) |
 | 2026-09-27 | BUSINESSPACK_PRODUCT_MODEL_V123 | PASS_PRODUCTION_ACCEPTANCE | v1.2.3 已上线；客户推进阶段八字段、行业模板与企业实例分离、销售只读阶段及推荐武器通过生产验收；无 schema migration | [原始记录](2026-09-27-businesspack-product-model-v123.md) |
 | 2026-09-27 | ENTERPRISE_OPERATION_CONFIG_V11_WHOLE_WOOD_BUSINESSPACK_V1 | LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE | 整木行业模板初始化、6/8/7/12/20 默认经营内容、结构化销售武器、销售只读武器库及 AI 读取准备；无 schema migration | [原始记录](2026-09-27-enterprise-operation-config-v11-whole-wood-businesspack-v1.md) |
 | 2026-09-27 | ENTERPRISE_OPERATION_CONFIG_V1 | PRODUCTION_DEPLOYED_AND_ACCEPTED | 企业经营配置四模块、客户分类/标签、经营阶段、沟通规则及既有 Arsenal 复用；additive migration 未重复执行，连接容量恢复后 v1.2.1 已发布并通过生产角色/租户/健康验收 | [原始记录](2026-09-27-enterprise-operation-config-v1.md) |

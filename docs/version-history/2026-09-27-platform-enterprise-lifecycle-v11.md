@@ -5,9 +5,9 @@
 - Version ID: `PLATFORM_ENTERPRISE_LIFECYCLE_V11`
 - Application candidate version: `v1.2.4`
 - Date: `2026-09-27`
-- Status: `LOCAL_BUILD_DATABASE_BROWSER_PASS_PENDING_GITHUB_AND_RELEASE_APPROVAL`
+- Status: `PASS_PRODUCTION_ACCEPTANCE`
 - Baseline commit/tag: `v1.2.3` / `339c36c9a913d59cc5a422061dad9b9600f8e3cd`
-- Result application commit: `f9d7763c8cfbe9d8a6d3f7359394fb637089fe03`
+- Result commit/PR/release: `1a8c649eff00d75db7ba472cb9e02673b1a72dfe` / Draft PR `#62` / tag `v1.2.4`.
 - Author: `Codex`
 
 ## Objective
@@ -68,16 +68,31 @@ Add the minimum enterprise lifecycle foundation needed for platform operations: 
 - Multi-user roles and multi-tenant isolation regressions: PASS; synthetic fixtures cleaned to zero residual rows.
 - Knowledge-assets regression: PASS.
 - Repository-wide scope scan and scope-guard regression: PASS after adding the unchanged v1.2.3 production record to the exact-path historical-record set; the guard still rejects the same forbidden content everywhere else.
+- GitHub source identity: PASS. Branch `codex/platform-enterprise-lifecycle-v11`, exact application commit `1a8c649eff00d75db7ba472cb9e02673b1a72dfe` and immutable tag `v1.2.4` were pushed. Draft PR `#62` is attached and remains unmerged because merge authorization was not included.
+- GitHub hosted execution: `BLOCKED_EXTERNAL`. PR runs `36312762821` and `36312762825`, and tag release-image run `36312822840`, all failed before any workflow step (`steps=[]`) in 1–3 seconds. This is the same external runner-start failure observed on recent releases, not an application test failure. The established ordinary-risk local equivalents and production acceptance were completed without weakening any gate.
+- Immutable production image: PASS. `marketclaw-v1@sha256:1bf93ff5b272ca7ece59d74599ae3084931ef817f30f0f697aee9519c45e7eca` carries OCI version `v1.2.4` and exact source revision `1a8c649eff00d75db7ba472cb9e02673b1a72dfe`. Export archive SHA-256 was `7426775107ba0205282bb344e5cb7704d182a7493782ec7b0d756cfccfdc08f4` and matched after transfer.
+- Production preflight and backup: PASS. Before migration, v1.2.3 and rollback v1.2.2 were healthy, the database had 21 completed and 0 failed migrations, and the target migration count was zero. Backup `/opt/marketclaw/backups/enterprise-lifecycle-v124-predeploy/20260927T104001Z` passed manifest hashes and an isolated 34-table restore verification.
+- Production migration: PASS. The exact v1.2.4 image applied only `20260927230000_enterprise_lifecycle_management`; final state is 22 completed, 0 failed and exactly one completed target migration. The migration was not replayed.
+- Candidate and cutover: PASS. Candidate port 3243 uses the audited release-specific `10.233.124.0/24` subnet. Atomic cutover snapshot `20260927T105627Z-switch-candidate-sDVAD5` and its evidence hashes passed after cutover. The first switch attempt stopped before mutation because an old execution package did not recognize the current application-auth vhost identity; the already-audited application-auth package accepted the real state and completed the atomic switch.
+- Production acceptance: PASS through `https://market.zhengmu.cn`. A platform administrator created an enterprise with defaults, changed duration to 90 days and verified expiry, disabled existing and new administrator/sales access, restored access, archived the enterprise and retained its data. Enterprise administrators and sales were denied platform enterprise management. A forged tenant query remained server-derived, existing platform administrator state was unchanged, and synthetic acceptance fixtures were cleaned to zero residual rows.
+- Final health and rollback: PASS. Public and active 3243 health passed three consecutive checks; release header is `v1.2.4`; app and proxy are healthy with zero restarts and zero matching fatal/unhandled errors. v1.2.3 remains healthy on 3242 as N-1 rollback. Final database connections were 18/30.
 
 ## Current Conclusion
 
-The v1.2.4 application candidate is locally complete and accepted. No GitHub push, tag, image, server migration or production change is authorized yet. Production remains v1.2.3 until a human explicitly approves this exact candidate commit and scope.
+V1.2.4 is deployed and has passed production acceptance. Public traffic points to the exact audited v1.2.4 image on port 3243. The additive lifecycle migration is complete exactly once, and v1.2.3 remains healthy on port 3242 as the verified rollback target.
 
 ## Known Risks and Open Items
 
-- Production migration state, image identity, rollback target and backup must be re-observed read-only immediately before release.
-- The additive migration must run once through the established deployment workflow; it must not be replayed manually.
-- Final owner acceptance is required after a production deployment.
+- Draft PR `#62` remains unmerged because this authorization covered push, tag and production deployment, not merge.
+- GitHub hosted checks remain externally blocked before workflow steps. Local equivalents, immutable identity checks, real production acceptance and post-cutover checks passed; restoring hosted runner execution remains a separate infrastructure task.
+- Release lifecycle inventory: N is v1.2.4 (1.6 GB image; 361 MB release directory) and N-1 is v1.2.3 (1.42 GB image; 336 MB release directory). v1.2.2 and older images/releases are retirement candidates, but no container, image, backup or official artifact was deleted without separate cleanup authorization. Production disk is 83% used with 20 GB available; this is a capacity risk to monitor, not authorization to clean shared assets.
+
+## Rollback Conditions and Procedure
+
+- Roll back if public health or release identity fails, lifecycle status enforcement differs, role/tenant boundaries regress, or the additive migration causes a data anomaly.
+- Atomically switch traffic from port 3243 to the verified v1.2.3 instance on port 3242 through the audited application-auth topology gate.
+- Leave additive columns in place for an application-only rollback. Restore the verified pre-deployment backup only for confirmed data corruption and only under separate destructive authorization.
+- Verified cutover snapshot: `20260927T105627Z-switch-candidate-sDVAD5`, SHA-256 `bc614ad65ff0bd42ad2d68aa93f87f0401f7a2a2c6b5b8508beb734dfabfe6d5`.
 
 ## Related Versions
 
@@ -111,3 +126,10 @@ The v1.2.4 application candidate is locally complete and accepted. No GitHub pus
 - `docs/acceptance/v124-platform-enterprise-lifecycle.png`
 - `docs/acceptance/v124-platform-enterprise-lifecycle-mobile.png`
 - Local command output in this task for build, schema, migration, database, browser, role, tenant and regression acceptance.
+- Production backup: `/opt/marketclaw/backups/enterprise-lifecycle-v124-predeploy/20260927T104001Z`.
+- Production cutover evidence: snapshot `20260927T105627Z-switch-candidate-sDVAD5`, SHA-256 `bc614ad65ff0bd42ad2d68aa93f87f0401f7a2a2c6b5b8508beb734dfabfe6d5`.
+- Final release fields: `DEPLOY_STATUS=PASS`, `MIGRATION_STATUS=PASS_APPLIED_ONCE`, `HEALTH_STATUS=PASS`, `ENTERPRISE_LIFECYCLE_STATUS=PASS`, `ROLE_PERMISSION_STATUS=PASS`, `TENANT_ISOLATION_STATUS=PASS`, `ROLLBACK_READY=YES`, `SCOPE_AUDIT=PASS`, `REGRESSION_STATUS=PASS`, `BLOCKER=NONE`.
+
+## Index Update
+
+- `docs/version-history/INDEX.md` updated: `true`.
