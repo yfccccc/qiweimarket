@@ -1,0 +1,126 @@
+# ENTERPRISE_OPERATION_CONFIG_V1
+
+## Metadata
+
+- Version ID: `ENTERPRISE_OPERATION_CONFIG_V1`
+- Date: `2026-09-27`
+- Status: `RELEASE_AUTHORIZED_PENDING_GITHUB_AND_PRODUCTION`
+- Author: `Codex`
+- Modules: `/admin/materials`, `/api/admin/operation-config`, enterprise operation configuration data model
+- Baseline commit/tag/release: `8810b9e12044737a25bcd5dc9bcf5593fca8ce6c`
+- Result commit/PR/release: `PENDING`
+- Production release target: `v1.2.1`
+- Production deploy permission: `APPROVED_VERSION=ENTERPRISE_OPERATION_CONFIG_V1`
+
+## Objective
+
+将原“销售配置”升级为“企业经营配置”，以四模块首页承载客户分类与标签、销售流程、沟通策略和既有 Arsenal 销售武器库。仅企业管理员及已进入明确企业代管上下文的平台管理员可配置；销售角色拒绝访问。AI 与企微运行链保持不变。
+
+## Baseline Before Change
+
+- 原 `/admin/materials` 是武器库、基础话术、客户阶段、下一步动作四个页内 Tab。
+- `StageOption` 只有名称与启停状态；客户分类、客户标签、沟通规则没有独立企业级模型。
+- Arsenal 已是正式销售资料承载模型，内容供应来源资产有独立人工审核边界，必须继续复用而不能复制资料库。
+- 生产只读基线为 `v1.2.0` / `234bf40dc85c5f0ddb8c9b42959439a08c16a279`；本任务未修改生产。
+
+## Changes
+
+- `/admin/materials` 改为四张模块卡首页，并新增客户管理、销售流程、沟通策略、销售武器库四个子页面。
+- 新增专用 `/api/admin/operation-config`；企业身份完全由 `requireAdminIdentity()` 服务端派生，拒绝客户端 `enterpriseId` / `tenantId`。
+- 新增 `CustomerCategory`、`CustomerTag`、`SalesRule`；additive 扩展 `StageOption` 与 `ArsenalItem.relatedStageId`。
+- 默认客户与阶段仅由管理员显式一键启用；GET 不写库，不对存量企业自动回填。
+- 复用既有 Arsenal；`sourceAssetId` 存在的来源资产保持只读，继续走原人工审核链。
+- 增加平台代管关键写操作动作类型，保留真实 platform admin 与 tenant 来源。
+- 新增 server-only `readEnterpriseOperationContext()` 预留读取面；本版本不接入任何 AI 调用链。
+- 更新受导航文案影响的既有验收断言；未修改企微、客户、跟进或 AI 运行时代码。
+
+## Database Change
+
+- Mode: `ADD ONLY`
+- Additions: `CustomerCategory`、`CustomerTag`、`SalesRule` 三表；`StageOption` 五个带安全默认值的列与租户排序/复合唯一索引；`ArsenalItem.relatedStageId` 可空列、索引及 `(relatedStageId, enterpriseId)` 复合外键。
+- Modifications: 仅上述 additive 列、索引与外键。
+- Deletions: `NONE`
+- Data backfill: `NONE`
+- Destructive SQL: `NONE`
+
+## Experiments, Tests, and Performance Results
+
+- `npx prisma validate`: PASS。
+- `npx tsc --noEmit`: PASS。
+- `next build --webpack`: PASS；四个新页面与 API 均进入 production build。Turbopack 首次因跨目录依赖 junction 被工具拒绝，按根因改用官方 webpack 模式，无产品代码规避。
+- `test:enterprise-operation-config`: PASS，覆盖页面、字段、租户身份、additive migration、Arsenal 来源锁、AI/企微未接线。
+- PostgreSQL 16 一次性 tmpfs 数据库从 0 应用 21/21 migrations: PASS。
+- `enterprise-operation-config-database.sql`: PASS；A/B 同名企业配置可隔离存在，跨租户 Arsenal→Stage 外键写入被拒绝，事务最终 ROLLBACK。
+- `test:enterprise-operation-config:browser`: PASS；企业管理员四模块、默认模板、规则/资料创建、伪造 tenantId 拒绝、销售 403、desktop/320px 均通过。
+- `test:platform-impersonation`: PASS（3/3），确认独立平台代管身份、复用企业后台与写审计合同。
+- `test:knowledge-assets`: PASS；`test:ai-operations`: PASS。
+- `next-env.d.ts`、临时 Prisma client、`.next`、dependency junction、一次性数据库容器均已恢复或清理。
+
+## Success or Failure Analysis
+
+成功原因是复用了现有 admin shell、`requireAdminIdentity`、平台代管上下文和 Arsenal，而没有复制后台或接受客户端租户标识。数据库复合外键把关联阶段限制在同一企业；浏览器与 SQL 双重验证了角色和租户边界。
+
+## Current Conclusion
+
+本地候选已满足 V1.0 功能、角色、数据库、浏览器和范围验收。负责人已基于当前生产 `v1.2.0` 的登录、角色和租户隔离验收，明确批准仅部署 `ENTERPRISE_OPERATION_CONFIG_V1`；不得改变登录、权限模型、租户隔离或创建新测试环境。
+
+## Known Risks and Open Items
+
+- Known risks: 正式发布前必须创建最新数据库备份；旧应用可忽略新增表/列，应用回滚兼容 additive schema，但严格数据库回退依赖发布前备份恢复。
+- Open items: GitHub 留档、生产发布前备份、additive migration、既有 Docker/Compose 部署与正式服务器验收。
+- Assumptions requiring confirmation: 默认模板文案是否符合负责人首轮运营口径。
+
+## Rollback Conditions and Procedure
+
+- 本地未发布：直接撤销本分支改动即可，生产无需回滚。
+- 未来发布后若新页面、权限或租户边界异常：先切回发布前应用版本；新增表和可空/默认列可保留，不阻塞旧应用。
+- 若必须严格恢复数据库 schema，则停止写入并使用发布前最新数据库备份恢复；不得在生产直接执行临时 DROP。
+
+## Related Versions
+
+- `ENTERPRISE_AI_OPERATIONS_V1`
+  - 关系：相同企业管理后台与平台代管边界。
+  - 原因：要求保留真实 AI provider/usage ledger，经营配置本轮不得接入或改变 AI 调用链。
+- `ENTERPRISE_KNOWLEDGE_ASSETS_V1`
+  - 关系：相同企业后台导航与知识/销售资料边界。
+  - 原因：销售资料仍是企业知识分类；本轮只复用 Arsenal，不回退知识库结构。
+- `PLATFORM_ENTERPRISE_IMPERSONATION_V1`
+  - 关系：权限与审计直接依赖。
+  - 原因：平台管理员必须通过独立 tenant context 配置，不能获得永久企业角色。
+- `ADMIN_CONSOLE_V112`
+  - 关系：后台视觉与路由壳层来源。
+  - 原因：四模块页面复用既有 admin shell 与响应式语言。
+- `CONTENT_SUPPLY_TO_MARKETCLAW_NONPROD_INTEGRATION_V1`
+  - 关系：Arsenal 来源资产兼容性与审核边界。
+  - 原因：禁止通用配置页修改外部来源资产，必须保留原审核链。
+
+## Historical Records Actually Read
+
+### Recent Versions
+
+- `ENTERPRISE_AI_OPERATIONS_V1` (`docs/version-history/2026-09-27-enterprise-ai-operations-v1.md`)：确认 AI 真实状态、用量与代管归因不可改变。
+- `ENTERPRISE_KNOWLEDGE_ASSETS_V1` (`docs/version-history/2026-09-27-enterprise-knowledge-assets-v1.md`)：确认知识库分类和销售资料边界。
+- `WECOM_SMART_REPLY_OAUTH_V1` (`docs/version-history/2026-09-26-wecom-smart-reply-oauth-v1.md`)：确认企微 OAuth/成员身份运行链不在本轮范围。
+
+### Relevant Historical Versions Followed
+
+- `PLATFORM_ENTERPRISE_IMPERSONATION_V1`、`ADMIN_CONSOLE_V112`、`SALES_ASSISTANT_POLISH_V1`、`MAIN_ALIGNED_SALES_WORKSPACE_CANDIDATE_V1`、`CONTENT_SUPPLY_TO_MARKETCLAW_NONPROD_INTEGRATION_V1`：分别限定平台代管、后台壳层、销售流程、现有工作台和 Arsenal 来源资产边界。
+
+## Historical Context Impact on Decisions
+
+- AI 历史记录使本轮只增加 server-only read surface，不在建议生成时消费新配置。
+- 知识资产记录使“销售资料”继续作为知识分类存在，经营配置页的“销售武器库”只管理既有 Arsenal。
+- 企微记录使所有 WeCom runtime 路径保持零修改。
+- 平台代管记录决定所有 API 继续使用服务端身份并记录代管写来源。
+- 内容供应记录决定来源 Arsenal 只读，而不是被通用编辑器覆盖。
+
+## Evidence
+
+- `scripts/enterprise-operation-config-acceptance.js` — 静态与范围合同验收。
+- `scripts/enterprise-operation-config-database.sql` — additive migration 后跨租户数据库约束验收。
+- `scripts/enterprise-operation-config-browser.js` — 企业管理员、销售拒绝与响应式真实浏览器验收。
+- `prisma/migrations/20260927190000_enterprise_operation_config/migration.sql` — additive 数据库变更。
+
+## Index Update
+
+- `docs/version-history/INDEX.md` updated: `true`
