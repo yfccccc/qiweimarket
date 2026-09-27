@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-27 | BUSINESSPACK_PRODUCT_MODEL_V123 | LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE | 客户推进阶段八字段、行业模板与企业实例分离、销售只读阶段及推荐武器；无 schema migration | [原始记录](2026-09-27-businesspack-product-model-v123.md) |
+| 2026-09-27 | BUSINESSPACK_PRODUCT_MODEL_V123 | PASS_PRODUCTION_ACCEPTANCE | v1.2.3 已上线；客户推进阶段八字段、行业模板与企业实例分离、销售只读阶段及推荐武器通过生产验收；无 schema migration | [原始记录](2026-09-27-businesspack-product-model-v123.md) |
 | 2026-09-27 | ENTERPRISE_OPERATION_CONFIG_V11_WHOLE_WOOD_BUSINESSPACK_V1 | LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE | 整木行业模板初始化、6/8/7/12/20 默认经营内容、结构化销售武器、销售只读武器库及 AI 读取准备；无 schema migration | [原始记录](2026-09-27-enterprise-operation-config-v11-whole-wood-businesspack-v1.md) |
 | 2026-09-27 | ENTERPRISE_OPERATION_CONFIG_V1 | PRODUCTION_DEPLOYED_AND_ACCEPTED | 企业经营配置四模块、客户分类/标签、经营阶段、沟通规则及既有 Arsenal 复用；additive migration 未重复执行，连接容量恢复后 v1.2.1 已发布并通过生产角色/租户/健康验收 | [原始记录](2026-09-27-enterprise-operation-config-v1.md) |
 | 2026-09-27 | ENTERPRISE_AI_OPERATIONS_V1 | LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_RELEASE | AI服务真实状态、真实Token账本、调用时价格快照、企业/成员/功能用量与最近20条；服务端租户与平台代管复用 | [原始记录](2026-09-27-enterprise-ai-operations-v1.md) |

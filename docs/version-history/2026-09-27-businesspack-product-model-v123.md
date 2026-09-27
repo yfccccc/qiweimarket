@@ -5,10 +5,10 @@
 - Version ID: `BUSINESSPACK_PRODUCT_MODEL_V123`
 - Application version: `v1.2.3`
 - Date: `2026-09-27`
-- Status: `LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE`
+- Status: `PASS_PRODUCTION_ACCEPTANCE`
 - Modules: whole-wood BusinessPack template, enterprise operation configuration, customer advancement stages, sales read-only stages and weapons.
 - Baseline commit/tag/release: `v1.2.2` / `ffc2e9707c858316b7394deab6097fa6ea0df2bc`.
-- Result commit/PR/release: `PENDING`.
+- Result commit/PR/release: `339c36c9a913d59cc5a422061dad9b9600f8e3cd` / Draft PR `#61` / tag `v1.2.3`.
 - Author: `Codex`.
 
 ## Objective
@@ -60,6 +60,13 @@ Rename the product concept from sales stages to customer advancement stages, exp
 - Fresh local PostgreSQL acceptance: PASS. A task-owned synthetic database received the current 21 migrations once, was seeded only under `AUTH_MODE=test`, and was deleted after acceptance. The local PostgreSQL process was stopped afterward.
 - Real browser acceptance: PASS for template initialization and idempotency, 6/8/7/12/20 counts, template/instance separation after an enterprise edit, all eight stage fields, category/rule/weapon editing, sales read-only stages and weapons, sales administrator denial, forged-tenant rejection, desktop and 320px layout.
 - Database verification: PASS for the seven stable codes, all required persisted stage values, structured weapons and independent-tenant sentinel preservation.
+- GitHub source identity: PASS. Branch `codex/enterprise-operation-config-v1`, commit `339c36c9a913d59cc5a422061dad9b9600f8e3cd` and tag `v1.2.3` were pushed. Draft PR `#61` points at the same commit and is mergeable; this repository has no configured PR status checks, so the documented local gates are the release evidence.
+- Immutable production image: PASS. `marketclaw-v1@sha256:3b550b1812d2091b16a4cdaa403cf1ac4cf75eb144293c09d4934826d35f9d45` carries OCI version `v1.2.3` and the exact source revision. The exported archive SHA-256 is `c1cbfd92b8e317825d1f3fd17932c81eb9239de8674bb61fab194e73caf48a89`.
+- Build-path note: the normal Dockerfile dependency-fetch step failed twice on upstream npm `ECONNRESET`/stall and was stopped under the two-failure rule. The official `.next` output was built once locally from the exact commit, then packaged offline with the unchanged Linux runtime dependency layer from v1.2.2. Image identity and local/server health were verified before candidate startup.
+- Production preflight and backup: PASS. The production database remained at 21 completed migrations and 0 failed migrations; no migration command was executed. Backup `/opt/marketclaw/backups/businesspack-v123-predeploy/20260927T083554Z` passed manifest hashes and a 34-table restore verification.
+- Candidate and cutover: PASS. Candidate port 3242 used a release-specific unused `10.233.123.0/24` Docker subnet after the host default address pools were exhausted; no existing network was deleted or reused. Atomic Nginx evidence is `/opt/marketclaw/nginx-evidence/businesspack-v123/20260927T085654Z-switch-candidate-k4pjSP`.
+- Production browser acceptance: PASS with the real administrator and sales identities. The existing tenant's seven stage rows were updated through the authenticated administrator API; counts are 6/8/7/12/20, all eight stage fields are present, industry-template definitions remain unchanged, sales can read stages and recommended weapons, sales configuration writes are denied, and a forged tenant request is rejected.
+- Post-cutover health and rollback: PASS. Public health and candidate 3242 return `{"status":"ok"}`; v1.2.2 remains healthy on 3241 as the verified rollback target. Database connections were 11/30 at final observation.
 
 ## Success or Failure Analysis
 
@@ -67,12 +74,12 @@ The minimal-change path succeeded because the existing tenant-owned `StageOption
 
 ## Current Conclusion
 
-The V1.2.3 source is locally release-ready. It does not yet imply GitHub/CI success or production acceptance until the exact committed artifact is audited, approved, deployed and exercised with real production identities.
+V1.2.3 is deployed and has passed production acceptance. The live route points to the exact audited v1.2.3 image on port 3242; v1.2.2 remains available on port 3241 for rollback. No schema migration, login change, permission-architecture change or tenant-isolation change occurred.
 
 ## Known Risks and Open Items
 
-- Known risks: the existing production tenant instance contains V1.2.2 stage labels and requires one authenticated, tenant-scoped seven-row content update after deployment; it must not be implemented as automatic template synchronization.
-- Open items: Git commit/push, CI/release gate, immutable image build, production backup/preflight, deployment and production acceptance.
+- Known risks: the host Docker default address pools are exhausted. V1.2.3 therefore has an explicit release-specific subnet; future candidates must continue to audit host routes and choose non-overlapping topology rather than weakening the network gate.
+- Open items: Draft PR `#61` remains unmerged because production authorization did not authorize merging. Lifecycle inventory identifies v1.2.3 as N and v1.2.2 as N-1; v1.2.1 and older assets are retirement candidates but were not deleted without separate cleanup authorization. Incomplete task-created backup directory `/opt/marketclaw/backups/businesspack-v123-predeploy/20260927T083513Z` is also retained pending explicit deletion authorization; the verified backup is the separate `20260927T083554Z` directory.
 - Assumptions requiring confirmation: none.
 
 ## Rollback Conditions and Procedure
@@ -132,7 +139,8 @@ The V1.2.3 source is locally release-ready. It does not yet imply GitHub/CI succ
 ## Evidence
 
 - Local command output in this task: type check, scope guard, static acceptance, production build, 21-migration fresh database, fixture verification and real browser acceptance.
-- Production evidence: pending deployment.
+- Production evidence: `docs/acceptance/v123-production-customer-stages.png`, `docs/acceptance/v123-production-sales-stages.png`, verified backup `/opt/marketclaw/backups/businesspack-v123-predeploy/20260927T083554Z`, and atomic cutover evidence `/opt/marketclaw/nginx-evidence/businesspack-v123/20260927T085654Z-switch-candidate-k4pjSP`.
+- Final release fields: `DEPLOY_STATUS=PASS`, `HEALTH_STATUS=PASS`, `ROLLBACK_READY=YES`, `SCOPE_AUDIT=PASS`, `REGRESSION_STATUS=PASS`, `BLOCKER=NONE`.
 
 ## Index Update
 
