@@ -38,6 +38,11 @@ function enabled(value: unknown, fallback = true) {
   return typeof value === "boolean" ? value : fallback;
 }
 
+function stageCode(value: unknown) {
+  const normalized = text(value, 80);
+  return normalized && /^[a-z][a-z0-9_]*$/.test(normalized) ? normalized : null;
+}
+
 function conflict(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
@@ -99,16 +104,17 @@ export async function POST(request: Request) {
     }
     if (body.kind === "stage") {
       const label = text(body.name, 80, true);
-      const description = text(body.description, 500);
-      const goal = text(body.goal, 1000);
-      const recommendedActions = text(body.recommendedActions, 1200);
-      const aiRules = text(body.aiRules, 1200);
-      if (!label || [description, goal, recommendedActions, aiRules].some(value => value === null)) {
-        return NextResponse.json({ error: "请检查经营阶段内容" }, { status: 400 });
+      const code = stageCode(body.code);
+      const description = text(body.customerStatusDescription ?? body.description, 500);
+      const goal = text(body.stageGoal ?? body.goal, 1000);
+      const recommendedActions = text(body.keyActions ?? body.recommendedActions, 1200);
+      const aiRules = text(body.completionCriteria ?? body.aiRules, 1200);
+      if (!label || ("code" in body && !code) || [description, goal, recommendedActions, aiRules].some(value => value === null)) {
+        return NextResponse.json({ error: "请检查客户推进阶段内容" }, { status: 400 });
       }
       const maximum = await prisma.stageOption.aggregate({ where: { enterpriseId }, _max: { sortOrder: true } });
       const item = await prisma.stageOption.create({ data: {
-        enterpriseId, value: `stage-${randomUUID()}`, label, description: description!, goal: goal!,
+        enterpriseId, value: code ?? `stage_${randomUUID().replaceAll("-", "")}`, label, description: description!, goal: goal!,
         recommendedActions: recommendedActions!, aiRules: aiRules!, sortOrder: (maximum._max.sortOrder ?? -10) + 10
       } });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.stageCreate, { type: "StageOption", id: item.id });
@@ -189,7 +195,7 @@ export async function PATCH(request: Request) {
     }
     if (body.kind === "stage") {
       const owned = await prisma.stageOption.findFirst({ where: { id, enterpriseId } });
-      if (!owned) return NextResponse.json({ error: "经营阶段不存在或不可访问" }, { status: 404 });
+      if (!owned) return NextResponse.json({ error: "客户推进阶段不存在或不可访问" }, { status: 404 });
       if (body.operation === "move" && (body.direction === "up" || body.direction === "down")) {
         const rows = await prisma.stageOption.findMany({ where: { enterpriseId }, orderBy: [{ sortOrder: "asc" }, { label: "asc" }], select: { id: true } });
         const current = rows.findIndex(row => row.id === owned.id);
@@ -201,9 +207,9 @@ export async function PATCH(request: Request) {
         await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.stageUpdate, { type: "StageOption", id: owned.id });
         return NextResponse.json({ moved: true });
       }
-      const label = text(body.name, 80, true); const description = text(body.description, 500);
-      const goal = text(body.goal, 1000); const recommendedActions = text(body.recommendedActions, 1200); const aiRules = text(body.aiRules, 1200);
-      if (!label || [description, goal, recommendedActions, aiRules].some(value => value === null)) return NextResponse.json({ error: "请检查经营阶段内容" }, { status: 400 });
+      const label = text(body.name, 80, true); const description = text(body.customerStatusDescription ?? body.description, 500);
+      const goal = text(body.stageGoal ?? body.goal, 1000); const recommendedActions = text(body.keyActions ?? body.recommendedActions, 1200); const aiRules = text(body.completionCriteria ?? body.aiRules, 1200);
+      if (!label || [description, goal, recommendedActions, aiRules].some(value => value === null)) return NextResponse.json({ error: "请检查客户推进阶段内容" }, { status: 400 });
       const item = await prisma.stageOption.update({ where: { id: owned.id }, data: { label, description: description!, goal: goal!, recommendedActions: recommendedActions!, aiRules: aiRules!, enabled: enabled(body.enabled) } });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.stageUpdate, { type: "StageOption", id: item.id });
       return NextResponse.json({ item });

@@ -58,7 +58,9 @@ async function verify() {
   ]);
   assert.equal(categories.length, 6);
   assert.equal(tags.length, 8);
-  assert.deepEqual(stages.map(item => item.label), ["建立连接", "需求洞察", "价值认同", "方案交流", "试单验证", "深度合作", "长期经营"]);
+  assert.deepEqual(stages.map(item => item.label), ["认识客户", "了解需求", "认可价值", "沟通方案", "开始合作", "持续合作", "长期经营"]);
+  assert.deepEqual(stages.map(item => item.value), ["whole_wood_connect", "whole_wood_discovery", "whole_wood_value", "whole_wood_solution", "whole_wood_trial", "whole_wood_cooperation", "whole_wood_growth"]);
+  assert.equal(stages.every(item => item.description && item.goal && item.recommendedActions && item.aiRules), true);
   assert.equal(rules.length, 12);
   assert.equal(weapons.length, 20);
   assert.ok(precisionWeapon);

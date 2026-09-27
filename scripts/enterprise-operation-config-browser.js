@@ -24,11 +24,11 @@ async function selectIdentity(page, identity) {
     await page.goto(`${baseUrl}/admin/materials`, { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "企业经营配置", exact: true }).waitFor();
     await page.getByRole("link", { name: /客户管理/ }).waitFor();
-    for (const label of ["客户管理", "销售流程", "沟通策略", "销售武器库"]) assert.equal(await page.getByRole("link", { name: new RegExp(label) }).isVisible(), true, await page.locator("body").innerText());
+    for (const label of ["客户管理", "客户推进阶段", "沟通策略", "销售武器库"]) assert.equal(await page.getByRole("link", { name: new RegExp(label) }).isVisible(), true, await page.locator("body").innerText());
     await page.getByLabel("选择行业模板").selectOption("whole_wood_v1");
     await page.getByRole("button", { name: "初始化企业经营配置" }).click();
     await page.getByText("整木行业模板已初始化。企业现在可以按实际经营方式继续修改。").waitFor();
-    for (const metric of ["客户分类 6", "客户标签 8", "经营阶段 7", "规则数量 12", "销售武器 20"]) await page.getByText(metric, { exact: true }).waitFor();
+    for (const metric of ["客户分类 6", "客户标签 8", "推进阶段 7", "规则数量 12", "销售武器 20"]) await page.getByText(metric, { exact: true }).waitFor();
 
     const repeatedInit = await jsonFetch(page, "/api/admin/operation-config", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -49,11 +49,17 @@ async function selectIdentity(page, identity) {
     await page.goto(`${baseUrl}/admin/materials/stages`, { waitUntil: "networkidle" });
     await page.locator(".operation-stage-heading").first().waitFor();
     assert.equal(await page.locator(".operation-stage-heading").count(), 7);
-    for (const stage of ["建立连接", "需求洞察", "价值认同", "方案交流", "试单验证", "深度合作", "长期经营"]) await page.locator(`input[value="${stage}"]`).waitFor();
-    const connectStage = page.locator(".operation-editor-card").filter({ has: page.locator('input[value="建立连接"]') });
+    for (const stage of ["认识客户", "了解需求", "认可价值", "沟通方案", "开始合作", "持续合作", "长期经营"]) await page.locator(`input[value="${stage}"]`).waitFor();
+    const connectStage = page.locator(".operation-editor-card").filter({ has: page.locator('input[value="认识客户"]') });
     await connectStage.getByLabel("阶段目标").fill("让客户认识本企业价值。");
     await connectStage.getByRole("button", { name: "保存", exact: true }).click();
     await connectStage.getByText("已保存。").waitFor();
+    for (const label of ["阶段名称", "阶段编码", "阶段目标", "客户状态描述", "关键推进动作", "完成标准"]) assert.equal(await connectStage.getByLabel(label).count(), 1);
+    await connectStage.getByText("推荐销售武器").waitFor();
+    await connectStage.getByText("下一阶段").waitFor();
+    const separatedConfig = await jsonFetch(page, "/api/admin/operation-config");
+    assert.equal(separatedConfig.body.availableTemplates[0].stages[0].stageGoal, "建立初步连接，让客户了解企业。");
+    assert.equal(separatedConfig.body.salesStages[0].stageGoal, "让客户认识本企业价值。");
 
     await page.goto(`${baseUrl}/admin/materials/rules`, { waitUntil: "networkidle" });
     await page.locator(".operation-editor-card").first().waitFor();
@@ -70,7 +76,7 @@ async function selectIdentity(page, identity) {
     await precisionWeapon.getByLabel("适用客户").fill("原木需求与品质导向客户");
     await precisionWeapon.getByRole("button", { name: "保存", exact: true }).click();
     await precisionWeapon.getByText("已保存。").waitFor();
-    for (const label of ["适用阶段", "适用客户", "使用场景", "客户资料", "配套讲解话术", "下一步动作", "关联知识库内容"]) assert.equal(await precisionWeapon.getByLabel(label).count(), 1);
+    for (const label of ["适用推进阶段", "适用客户", "使用场景", "客户资料", "配套讲解话术", "下一步动作", "关联知识库内容"]) assert.equal(await precisionWeapon.getByLabel(label).count(), 1);
 
     const forgedTenant = await jsonFetch(page, "/api/admin/operation-config", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -91,12 +97,14 @@ async function selectIdentity(page, identity) {
     await salesPage.goto(`${baseUrl}/`, { waitUntil: "load" });
     assert.equal((await jsonFetch(salesPage, "/api/admin/operation-config")).status, 403);
     await salesPage.goto(`${baseUrl}/wecom-sidebar/arsenal`, { waitUntil: "networkidle" });
+    await salesPage.getByRole("heading", { name: "客户推进阶段", exact: true }).waitFor();
+    for (const stage of ["认识客户", "了解需求", "认可价值", "沟通方案", "开始合作", "持续合作", "长期经营"]) await salesPage.getByRole("heading", { name: stage, exact: true }).waitFor();
     await salesPage.getByText(/为什么原木需要精配/).first().waitFor();
     const salesWeapon = salesPage.locator("article").filter({ hasText: "为什么原木需要精配" });
     for (const label of ["适用客户：", "使用场景：", "客户资料：", "配套讲解话术：", "下一步动作：", "关联知识库内容："]) await salesWeapon.getByText(label, { exact: false }).waitFor();
     await salesWeapon.getByRole("button", { name: "复制资料话术" }).waitFor();
     await sales.close();
 
-    console.log(JSON.stringify({ enterpriseAdmin: "PASS", templateInitialization: "PASS", idempotency: "PASS", businessPackCounts: "6/8/7/12/20", adminEditPaths: "PASS", salesReadOnlyWeapon: "PASS", salesDeniedAdminConfig: "PASS", fourModules: "PASS", forgedTenantRejected: "PASS", desktopAnd320px: "PASS" }, null, 2));
+    console.log(JSON.stringify({ enterpriseAdmin: "PASS", templateInitialization: "PASS", templateInstanceSeparation: "PASS", idempotency: "PASS", businessPackCounts: "6/8/7/12/20", adminEditPaths: "PASS", customerStageFields: "PASS", salesReadOnlyStagesAndWeapons: "PASS", salesDeniedAdminConfig: "PASS", fourModules: "PASS", forgedTenantRejected: "PASS", desktopAnd320px: "PASS" }, null, 2));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

@@ -3,7 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 
 export type CustomerCategoryItem = { id: string; name: string; description: string; focusPoints: string; enabled: boolean };
 export type CustomerTagItem = { id: string; name: string; description: string; enabled: boolean };
-export type SalesStageItem = { id: string; label: string; description: string; goal: string; recommendedActions: string; aiRules: string; sortOrder: number; enabled: boolean };
+export type SalesStageItem = {
+  id: string; value: string; label: string; description: string; goal: string; recommendedActions: string; aiRules: string; sortOrder: number; enabled: boolean;
+  code: string; name: string; customerStatusDescription: string; stageGoal: string; keyActions: string; completionCriteria: string;
+  recommendedWeapons: Array<{ id: string; name: string }>;
+  nextStage: null | { id: string; code: string; name: string };
+};
 export type SalesRuleItem = { id: string; ruleType: string; content: string; priority: number; enabled: boolean };
 export type SalesAssetItem = {
   id: string; title: string; category: string; description: string; talkTrack: string; audience: string; useScenario: string;
@@ -11,6 +16,7 @@ export type SalesAssetItem = {
 };
 export type OperationTemplateItem = {
   id: string; name: string; industry: string; version: string;
+  stages: Array<{ code: string; name: string; customerStatusDescription: string; stageGoal: string; keyActions: string; completionCriteria: string; nextStageCode: string | null }>;
   contents: { customerCategories: number; customerTags: number; salesStages: number; communicationRules: number; salesAssets: number };
 };
 export type OperationConfigData = {

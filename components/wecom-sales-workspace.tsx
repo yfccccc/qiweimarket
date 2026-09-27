@@ -12,6 +12,7 @@ type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
   applicableStage?: string; audience?: string; useScenario?: string; nextAction?: string; knowledgeReference?: string;
 };
+type CustomerStage = { code: string; name: string; goal: string; customerStatusDescription: string; recommendedWeapons: Array<{ id: string; name: string }>; nextStage: null | { code: string; name: string } };
 type Context = { status: "LOADING" | "MATCHED" | "NEW_CUSTOMER" | "NO_CURRENT_CUSTOMER"; externalUserId: string; customerId: string; customerName: string };
 const emptyContext: Context = { status: "NO_CURRENT_CUSTOMER", externalUserId: "", customerId: "", customerName: "" };
 const messages: Record<string, string> = {
@@ -42,6 +43,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const [analysis, setAnalysis] = useState<AdvisorAnalysis | null>(null);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [arsenal, setArsenal] = useState<Material[]>([]);
+  const [customerStages, setCustomerStages] = useState<CustomerStage[]>([]);
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -123,7 +125,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   useEffect(() => {
     if (tab !== "arsenal" || arsenal.length) return;
     let active = true;
-    void api("/api/sales/arsenal").then(result => { if (active) setArsenal(result.items || []); }).catch(caught => {
+    void api("/api/sales/arsenal").then(result => { if (active) { setArsenal(result.items || []); setCustomerStages(result.customerStages || []); } }).catch(caught => {
       if (active) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR");
     });
     return () => { active = false; };
@@ -183,8 +185,8 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     {error && <p className={styles.error} role="alert" data-error-code={error}>{messages[error] || "操作未完成，请核对输入后重试。"}</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {warning && <p role="status" className={styles.notice}>{messages[warning]}</p>}
-    {tab === "arsenal" && <section className={styles.card}><h2>{materials.length ? "本次沟通推荐武器" : "企业销售武器库"}</h2>{visibleMaterials.length ? <>{visibleMaterials.map(item => <article key={item.id} className={styles.material}>
-      <small>{item.category}{item.applicableStage ? ` · ${item.applicableStage}` : ""}</small><h3>{item.title}</h3>
+    {tab === "arsenal" && <><section className={styles.card}><h2>客户推进阶段</h2><p className={styles.muted}>企业管理员配置的推进模型，仅供销售查看和使用。</p>{customerStages.length ? customerStages.map((stage, index) => <article key={stage.code} className={styles.material}><small>阶段 {index + 1} · {stage.code}</small><h3>{stage.name}</h3><p><strong>阶段目标：</strong>{stage.goal}</p><p><strong>客户状态：</strong>{stage.customerStatusDescription}</p><p><strong>推荐销售武器：</strong>{stage.recommendedWeapons.length ? stage.recommendedWeapons.map(item => item.name).join("、") : "暂未关联"}</p><p><strong>下一阶段：</strong>{stage.nextStage?.name ?? "最终阶段"}</p></article>) : <p>当前企业还没有可用的客户推进阶段，请联系企业管理员初始化或维护经营配置。</p>}</section><section className={styles.card}><h2>{materials.length ? "本次沟通推荐武器" : "企业销售武器库"}</h2>{visibleMaterials.length ? <>{visibleMaterials.map(item => <article key={item.id} className={styles.material}>
+      <small>{item.category}{item.applicableStage ? ` · 适用推进阶段：${item.applicableStage}` : ""}</small><h3>{item.title}</h3>
       {item.audience ? <p><strong>适用客户：</strong>{item.audience}</p> : null}
       {item.useScenario ? <p><strong>使用场景：</strong>{item.useScenario}</p> : null}
       <p><strong>客户资料：</strong>{item.description}</p>
@@ -193,7 +195,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       {item.knowledgeReference ? <p><strong>关联知识库内容：</strong>{item.knowledgeReference}</p> : null}
       {materials.length ? <p>推荐原因：{analysis?.recommendedArsenalReasons?.[item.id] || "与本次沟通匹配"}</p> : null}
       {item.url && <a href={item.url} target="_blank" rel="noreferrer">打开资料</a>}{item.sourceAssetId && context.customerId ? <a href={`/?customerId=${encodeURIComponent(context.customerId)}`}>前往来源资产区核对授权并人工复制</a> : null}
-    </article>)}</> : <p>当前企业还没有可用的销售武器，请联系企业管理员初始化或维护经营配置。</p>}</section>}
+    </article>)}</> : <p>当前企业还没有可用的销售武器，请联系企业管理员初始化或维护经营配置。</p>}</section></>}
     {matched && <>
       {tab !== "followup" && <section className={styles.card}><label htmlFor="communication">本次沟通</label><textarea id="communication" rows={5} maxLength={4000} value={source} onChange={event => setSource(event.target.value)} placeholder="粘贴需要分析的客户沟通内容" /><p className={styles.muted}>来源：销售粘贴。本应用当前没有自动读取聊天正文的权限；提交后会保存待确认草稿，确认后才正式入档。</p><button disabled={busy || !source.trim()} onClick={() => void generate()}>{busy ? "正在整理…" : analysis ? "重新生成建议" : "生成建议与待确认信息"}</button></section>}
       {tab === "reply" && <section className={styles.card}><h2>智能回复</h2>{analysis ? <><div className={styles.replyChoices}>{(["short", "standard", "detailed"] as const).map((key, index) => <article key={key}><h3>{["简短回复", "专业回复", "详细回复"][index]}</h3><p>{analysis.replies[key]}</p><button className={styles.secondary} onClick={() => setReply(analysis.replies[key])}>使用{["简短", "专业", "详细"][index]}回复</button></article>)}</div><label htmlFor="reply-draft">编辑回复</label><textarea id="reply-draft" rows={5} value={reply} onChange={event => setReply(event.target.value)} /><button disabled={!reply} onClick={() => void withCustomer(async () => copy(reply))}>复制回复</button><small>不会自动发送客户消息。</small></> : <p className={styles.muted}>提供本次沟通后生成建议，已确认的历史跟进会作为上下文。</p>}</section>}

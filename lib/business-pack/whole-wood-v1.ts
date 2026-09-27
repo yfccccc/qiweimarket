@@ -15,13 +15,13 @@ export const WHOLE_WOOD_BUSINESS_PACK_V1 = {
   ],
   customerTags: ["高端住宅", "设计师渠道", "整装公司", "工程项目", "原木需求", "品质导向", "供应链痛点", "急单需求"],
   stages: [
-    { value: "whole_wood_connect", label: "建立连接", description: "建立首次有效联系并呈现企业价值", goal: "让客户认识企业价值。", recommendedActions: "确认客户身份与业务场景\n用一句话说明差异价值\n约定下一次沟通", aiRules: "先建立价值认知，不急于报价或堆砌产品参数。" },
-    { value: "whole_wood_discovery", label: "需求洞察", description: "理解客户显性需求及背后的经营问题", goal: "理解客户问题。", recommendedActions: "追问使用场景与项目背景\n识别品质、交付和供应链痛点\n确认决策人与时间窗口", aiRules: "基于已确认事实提问，不替客户推断需求。" },
-    { value: "whole_wood_value", label: "价值认同", description: "通过专业内容和证据建立差异化信任", goal: "建立专业信任。", recommendedActions: "匹配案例与专业资料\n解释工艺和服务差异\n确认客户认同点", aiRules: "用可验证的案例和专业内容证明价值，避免空泛承诺。" },
-    { value: "whole_wood_solution", label: "方案交流", description: "围绕已确认需求形成可讨论的合作方案", goal: "形成合作方案。", recommendedActions: "明确产品与服务组合\n核对关键参数和边界\n形成下一版方案动作", aiRules: "先说明方案与需求的对应关系，再讨论具体配置。" },
-    { value: "whole_wood_trial", label: "试单验证", description: "以样品或小批量订单验证合作能力", goal: "降低合作风险。", recommendedActions: "明确验证目标\n约定样品或试单标准\n复盘验证结果", aiRules: "不夸大试单结果，明确验证范围、条件和双方责任。" },
-    { value: "whole_wood_cooperation", label: "深度合作", description: "将已验证能力转化为稳定、持续的订单", goal: "形成持续订单。", recommendedActions: "复盘交付表现\n规划持续供货节奏\n解决协同瓶颈", aiRules: "围绕稳定交付与共同效率提出建议，不替企业承诺未确认条件。" },
-    { value: "whole_wood_growth", label: "长期经营", description: "持续创造复购、转介绍和共同成长机会", goal: "复购、转介绍、共同成长。", recommendedActions: "定期回访使用结果\n识别复购与新品机会\n邀请转介绍或联合案例", aiRules: "先关心合作结果，再提出复购、转介绍或共同成长建议。" }
+    { value: "whole_wood_connect", label: "认识客户", description: "客户与企业已建立初步连接，正在了解企业能力与合作价值。", goal: "建立初步连接，让客户了解企业。", recommendedActions: "确认客户身份与业务场景\n用一句话说明差异价值\n约定下一次沟通", aiRules: "已确认客户基本信息、核心场景，并约定下一次有效沟通。" },
+    { value: "whole_wood_discovery", label: "了解需求", description: "客户愿意交流现状、问题、机会与决策背景。", goal: "了解客户现状、问题和合作机会。", recommendedActions: "追问使用场景与项目背景\n识别品质、交付和供应链痛点\n确认决策人与时间窗口", aiRules: "已形成经客户确认的需求摘要，关键问题、决策人与时间窗口基本清楚。" },
+    { value: "whole_wood_value", label: "认可价值", description: "客户理解企业的差异价值，愿意超越单纯价格进行比较。", goal: "让客户理解合作价值，避免价格竞争。", recommendedActions: "匹配案例与专业资料\n解释工艺和服务差异\n确认客户认同点", aiRules: "客户已明确认可至少一个差异价值，并愿意继续讨论合作方案。" },
+    { value: "whole_wood_solution", label: "沟通方案", description: "客户正在围绕已确认需求评估合作方案与边界。", goal: "围绕客户需求形成合作方案。", recommendedActions: "明确产品与服务组合\n核对关键参数和边界\n形成下一版方案动作", aiRules: "方案范围、关键参数、责任边界与下一步动作已得到双方确认。" },
+    { value: "whole_wood_trial", label: "开始合作", description: "客户愿意通过样品或小单验证合作能力与交付结果。", goal: "通过样品、小单验证合作。", recommendedActions: "明确验证目标\n约定样品或试单标准\n复盘验证结果", aiRules: "样品或试单的范围、标准、责任与复盘时间已确认并启动。" },
+    { value: "whole_wood_cooperation", label: "持续合作", description: "客户认可验证结果，合作正在扩大并趋于稳定。", goal: "扩大合作范围，形成稳定合作。", recommendedActions: "复盘交付表现\n规划持续供货节奏\n解决协同瓶颈", aiRules: "双方已形成稳定订单或协同节奏，并明确持续改进事项。" },
+    { value: "whole_wood_growth", label: "长期经营", description: "客户与企业形成长期伙伴关系，共同创造复购与增长机会。", goal: "形成长期伙伴关系。", recommendedActions: "定期回访使用结果\n识别复购与新品机会\n邀请转介绍或联合案例", aiRules: "已建立定期经营机制，并形成复购、转介绍或共同成长计划。" }
   ],
   communicationRules: [
     { ruleType: "prohibited", content: "不先谈价格：需求、场景和价值尚未澄清前，不直接进入价格比较。", priority: 10 },

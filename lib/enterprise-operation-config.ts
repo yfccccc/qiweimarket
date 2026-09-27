@@ -45,10 +45,32 @@ export async function readEnterpriseOperationConfig(enterpriseId: string) {
     communicationRuleCount: communicationRules.length,
     salesAssetCount: salesAssets.length
   };
+  const weaponsByStage = new Map<string, Array<{ id: string; name: string }>>();
+  for (const asset of salesAssets) {
+    if (!asset.relatedStageId) continue;
+    const weapons = weaponsByStage.get(asset.relatedStageId) ?? [];
+    weapons.push({ id: asset.id, name: asset.title });
+    weaponsByStage.set(asset.relatedStageId, weapons);
+  }
+  const stageInstances = salesStages.map((stage, index) => ({
+    ...stage,
+    code: stage.value,
+    name: stage.label,
+    customerStatusDescription: stage.description,
+    stageGoal: stage.goal,
+    keyActions: stage.recommendedActions,
+    completionCriteria: stage.aiRules,
+    recommendedWeapons: weaponsByStage.get(stage.id) ?? [],
+    nextStage: salesStages[index + 1] ? {
+      id: salesStages[index + 1].id,
+      code: salesStages[index + 1].value,
+      name: salesStages[index + 1].label
+    } : null
+  }));
   return {
     customerCategories,
     customerTags,
-    salesStages,
+    salesStages: stageInstances,
     communicationRules,
     salesAssets: salesAssets.map(({ sourceAssetId, contentJson, script, ...item }) => ({
       ...item, ...parseArsenalSolutionContent(contentJson), talkTrack: script, sourceLocked: Boolean(sourceAssetId)
@@ -58,6 +80,15 @@ export async function readEnterpriseOperationConfig(enterpriseId: string) {
       name: WHOLE_WOOD_BUSINESS_PACK_V1.name,
       industry: WHOLE_WOOD_BUSINESS_PACK_V1.industry,
       version: WHOLE_WOOD_BUSINESS_PACK_V1.version,
+      stages: WHOLE_WOOD_BUSINESS_PACK_V1.stages.map((stage, index) => ({
+        code: stage.value,
+        name: stage.label,
+        customerStatusDescription: stage.description,
+        stageGoal: stage.goal,
+        keyActions: stage.recommendedActions,
+        completionCriteria: stage.aiRules,
+        nextStageCode: WHOLE_WOOD_BUSINESS_PACK_V1.stages[index + 1]?.value ?? null
+      })),
       contents: {
         customerCategories: WHOLE_WOOD_BUSINESS_PACK_V1.customerCategories.length,
         customerTags: WHOLE_WOOD_BUSINESS_PACK_V1.customerTags.length,
@@ -145,7 +176,7 @@ export async function readEnterpriseOperationContext(enterpriseId: string) {
   const [customerCategories, customerTags, salesStages, communicationRules, salesAssets] = await Promise.all([
     prisma.customerCategory.findMany({ where: { enterpriseId, enabled: true }, select: { name: true, description: true, focusPoints: true } }),
     prisma.customerTag.findMany({ where: { enterpriseId, enabled: true }, select: { name: true, description: true } }),
-    prisma.stageOption.findMany({ where: { enterpriseId, enabled: true }, orderBy: { sortOrder: "asc" }, select: { id: true, label: true, description: true, goal: true, recommendedActions: true, aiRules: true } }),
+    prisma.stageOption.findMany({ where: { enterpriseId, enabled: true }, orderBy: { sortOrder: "asc" }, select: { id: true, value: true, label: true, description: true, goal: true, recommendedActions: true, aiRules: true } }),
     prisma.salesRule.findMany({ where: { enterpriseId, enabled: true }, orderBy: { priority: "asc" }, select: { ruleType: true, content: true, priority: true } }),
     prisma.arsenalItem.findMany({ where: { enterpriseId, status: "published" }, select: { id: true, title: true, category: true, description: true, script: true, contentJson: true, relatedStageId: true } })
   ]);
@@ -153,7 +184,17 @@ export async function readEnterpriseOperationContext(enterpriseId: string) {
     template: installedTemplate(salesAssets),
     customerCategories,
     customerTags,
-    salesStages,
+    salesStages: salesStages.map((stage, index) => ({
+      id: stage.id,
+      code: stage.value,
+      name: stage.label,
+      customerStatusDescription: stage.description,
+      stageGoal: stage.goal,
+      keyActions: stage.recommendedActions,
+      completionCriteria: stage.aiRules,
+      recommendedWeapons: salesAssets.filter(asset => asset.relatedStageId === stage.id).map(asset => ({ id: asset.id, name: asset.title })),
+      nextStage: salesStages[index + 1] ? { code: salesStages[index + 1].value, name: salesStages[index + 1].label } : null
+    })),
     communicationRules,
     salesAssets: salesAssets.map(({ contentJson, script, ...item }) => ({
       ...item, ...parseArsenalSolutionContent(contentJson), talkTrack: script, customerMaterial: item.description
