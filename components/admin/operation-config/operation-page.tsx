@@ -14,5 +14,5 @@ export function ConfigState({ loading, error, retry }: { loading: boolean; error
 }
 
 export function SaveMessage({ value }: { value: string }) {
-  return value ? <p role="status" className={`state-message ${value === "已保存。" || value.includes("已添加") || value.includes("已启用") ? "success" : "error"}`}>{value}</p> : null;
+  return value ? <p role="status" className={`state-message ${value === "已保存。" || value.includes("已添加") || value.includes("已启用") || value.includes("已初始化") ? "success" : "error"}`}>{value}</p> : null;
 }

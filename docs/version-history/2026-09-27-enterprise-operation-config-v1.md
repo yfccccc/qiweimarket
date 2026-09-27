@@ -4,7 +4,7 @@
 
 - Version ID: `ENTERPRISE_OPERATION_CONFIG_V1`
 - Date: `2026-09-27`
-- Status: `PRODUCTION_MIGRATION_APPLIED_APPLICATION_ROLLED_BACK_DB_CONNECTION_CAPACITY_BLOCKED`
+- Status: `PRODUCTION_DEPLOYED_AND_ACCEPTED`
 - Author: `Codex`
 - Modules: `/admin/materials`, `/api/admin/operation-config`, enterprise operation configuration data model
 - Baseline commit/tag/release: `8810b9e12044737a25bcd5dc9bcf5593fca8ce6c`
@@ -135,3 +135,27 @@
 - The database is configured with `max_connections=30`; the read-only post-stop observation still reported 35 total connections because many retained historical MarketClaw application instances remain running. Stopping or retiring those historical instances was not authorized in this release.
 - Public upstream was therefore restored from 3240 to the verified v1.2.0 port 3239. The v1.2.1 candidate containers were stopped. Public administrator login returned 200 and authenticated build identity again reported `v1.2.0` / `234bf40dc85c5f0ddb8c9b42959439a08c16a279`.
 - The additive schema remains compatible with v1.2.0. Production application behavior is rolled back; no authentication, authorization, tenant model, WeCom or AI runtime configuration was changed.
+
+## Production Resume Deployment and Acceptance
+
+- The user explicitly authorized continuing the same `ENTERPRISE_OPERATION_CONFIG_V1` release without redesign, database rollback, migration replay, or changes to authentication, authorization or tenant isolation. The fixed target remained `v1.2.1` / `67e1b236eb76dc40b459fbc5248ef50740c5a834` / image `sha256:2a587489bffe1afb9fca8360387660bc7b623660341c4f38729825e6f87bb24c`.
+- The live preflight re-confirmed production `v1.2.0` / `234bf40dc85c5f0ddb8c9b42959439a08c16a279` on port 3239. Production had 21 completed migrations, zero failed/unfinished/rolled-back migrations, the target migration was already complete, and `CustomerCategory`, `CustomerTag` and `SalesRule` existed. No migration command was executed during the resumed deployment.
+- The previous capacity blocker was no longer present before startup: PostgreSQL `max_connections=30`, total connections 10 and client connections 5, leaving 25 connection slots. Only the active v1.2.0 application and the v1.1.9 dark/rollback predecessor remained running, rather than the 26 historical application containers reported by the failed attempt.
+- A fresh host-local recovery point was created at `/opt/marketclaw/backups/operation-config-v121-resume/20260927T042058Z`. Its database dump, storage archive, active Compose reference, Nginx vhost, named upstream, manifest and checksums passed; an isolated restore verified 34 tables. The earlier stopped backup attempt left incomplete task directory `20260927T042032Z` without `SHA256SUMS`; it is not a recovery point and was not deleted without separate cleanup authorization.
+- The existing candidate containers were restarted on loopback port 3240 without recreation or source build. Application and Caddy became healthy with zero restarts. The exact OCI version/revision/image matched the fixed target. After startup PostgreSQL still reported only five client connections and no `P2037` or `too many clients already` event. Migration state remained 21/21 and the target migration was not replayed.
+- Pre-cutover real-account HTTP acceptance used the existing encrypted administrator and sales credentials without printing or persisting plaintext. It verified unauthenticated 401, administrator 200, sales login/business access 200, sales operation-config denial 403, authenticated build identity, the four module names, query tenant spoofing having no effect, and body tenant spoofing rejected with 400. It made zero business writes.
+- The existing atomic Nginx tool verified the named topology and rollback target, sealed rollback snapshot `20260927T042353Z-switch-candidate-pVGUJp` with SHA-256 `2b602db6d7cdfc6db08256b325f8864171f42c9d95627f344c0a01313476dcf2`, and switched only `market.zhengmu.cn` from port 3239 to 3240. Other vhosts were not modified and Nginx was reloaded, not restarted.
+- Public production acceptance passed through `https://market.zhengmu.cn`: health HTTP 200, `X-MarketClaw-Release: v1.2.1`, authenticated build identity at the exact commit, administrator four-module operation configuration, sales 403, unauthenticated 401 and the same tenant-spoofing rejection. The operation-config modules are 客户管理、销售流程、沟通策略、销售武器库.
+- Final topology verification passed in `acceptance` state. The v1.2.1 application and Caddy are healthy on 3240 with zero restarts. The v1.2.0 application and Caddy remain healthy on 3239 with zero restarts as the verified immediate rollback target. Recent candidate logs contain zero capacity/fatal matches. PostgreSQL reports 21/21 successful migrations, zero failures, 7 client connections out of 30, and all three operation-config tables.
+- Lifecycle inventory retains the current v1.2.1 image (269235180 bytes), the immediate v1.2.0 rollback image (267905790 bytes), the verified backup and rollback snapshot. The running v1.1.9 historical image (388110299 bytes) and the incomplete failed-attempt backup directory are retirement candidates only; no deletion occurred. Root disk was 81% used with 22 GB available.
+
+### Final Production Fields
+
+- `DEPLOY_STATUS=DEPLOYED`
+- `VERSION=v1.2.1`
+- `COMMIT=67e1b236eb76dc40b459fbc5248ef50740c5a834`
+- `HEALTH_STATUS=PASS`
+- `ROLLBACK_READY=YES_V1.2.0_PORT_3239`
+- `SCOPE_AUDIT=PASS_NO_OUT_OF_SCOPE_APPLICATION_CHANGE`
+- `REGRESSION_STATUS=PASS_PRODUCTION_HTTP_ROLE_TENANT_AND_BUILD_IDENTITY`
+- `BLOCKER=NONE`

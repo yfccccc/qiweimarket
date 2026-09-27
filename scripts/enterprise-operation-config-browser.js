@@ -25,31 +25,52 @@ async function selectIdentity(page, identity) {
     await page.getByRole("heading", { name: "企业经营配置", exact: true }).waitFor();
     await page.getByRole("link", { name: /客户管理/ }).waitFor();
     for (const label of ["客户管理", "销售流程", "沟通策略", "销售武器库"]) assert.equal(await page.getByRole("link", { name: new RegExp(label) }).isVisible(), true, await page.locator("body").innerText());
+    await page.getByLabel("选择行业模板").selectOption("whole_wood_v1");
+    await page.getByRole("button", { name: "初始化企业经营配置" }).click();
+    await page.getByText("整木行业模板已初始化。企业现在可以按实际经营方式继续修改。").waitFor();
+    for (const metric of ["客户分类 6", "客户标签 8", "经营阶段 7", "规则数量 12", "销售武器 20"]) await page.getByText(metric, { exact: true }).waitFor();
+
+    const repeatedInit = await jsonFetch(page, "/api/admin/operation-config", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "industry_template", templateId: "whole_wood_v1" })
+    });
+    assert.equal(repeatedInit.status, 200);
+    assert.equal(repeatedInit.body.status, "already_initialized");
 
     await page.getByRole("link", { name: /客户管理/ }).click();
-    await page.getByRole("button", { name: "一键启用默认模板" }).click();
-    await page.locator('input[value="企业客户"]').waitFor();
-    assert.equal(await page.locator('input[value="企业客户"]').count(), 1);
-    assert.equal(await page.locator('input[value="高价值客户"]').count(), 1);
+    await page.locator('input[value="战略客户"]').waitFor();
+    assert.equal(await page.locator('input[value="战略客户"]').count(), 1);
+    assert.equal(await page.locator('input[value="高端住宅"]').count(), 1);
+    const strategicCategory = page.locator(".operation-editor-card").filter({ has: page.locator('input[value="战略客户"]') });
+    await strategicCategory.getByLabel("说明").fill("本企业重点经营的长期合作客户");
+    await strategicCategory.getByRole("button", { name: "保存", exact: true }).click();
+    await strategicCategory.getByText("已保存。").waitFor();
 
     await page.goto(`${baseUrl}/admin/materials/stages`, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "一键启用默认阶段" }).click();
-    await page.getByText("经营阶段模板已启用。").waitFor();
+    await page.locator(".operation-stage-heading").first().waitFor();
     assert.equal(await page.locator(".operation-stage-heading").count(), 7);
+    for (const stage of ["建立连接", "需求洞察", "价值认同", "方案交流", "试单验证", "深度合作", "长期经营"]) await page.locator(`input[value="${stage}"]`).waitFor();
+    const connectStage = page.locator(".operation-editor-card").filter({ has: page.locator('input[value="建立连接"]') });
+    await connectStage.getByLabel("阶段目标").fill("让客户认识本企业价值。");
+    await connectStage.getByRole("button", { name: "保存", exact: true }).click();
+    await connectStage.getByText("已保存。").waitFor();
 
     await page.goto(`${baseUrl}/admin/materials/rules`, { waitUntil: "networkidle" });
-    await page.getByLabel("规则内容", { exact: true }).first().fill("统一使用清晰、专业且可验证的表达。");
-    await page.getByRole("button", { name: "新增沟通规则" }).click();
-    await page.getByText("已添加沟通规则。").waitFor();
-    assert.ok(await page.locator("textarea").evaluateAll((nodes, value) => nodes.filter(node => node.value === value).length, "统一使用清晰、专业且可验证的表达。") >= 1);
+    await page.locator(".operation-editor-card").first().waitFor();
+    assert.equal(await page.locator(".operation-editor-card").count(), 12);
+    const firstRule = page.locator(".operation-editor-card").first();
+    await firstRule.getByLabel("规则内容").fill("不先谈价格：先确认需求、场景与价值。");
+    await firstRule.getByRole("button", { name: "保存", exact: true }).click();
+    await firstRule.getByText("已保存。").waitFor();
 
     await page.goto(`${baseUrl}/admin/materials/arsenal`, { waitUntil: "networkidle" });
-    await page.getByLabel("资料名称").first().fill("经营配置验收产品资料");
-    await page.getByLabel("说明").first().fill("仅用于本地隔离验收");
-    await page.getByLabel("关联经营阶段").first().selectOption({ label: "新客户" });
-    await page.getByRole("button", { name: "新增销售武器" }).click();
-    await page.getByText("已添加销售武器。").waitFor();
-    assert.ok(await page.locator('input[value="经营配置验收产品资料"]').count() >= 1);
+    await page.locator(".operation-editor-list .operation-editor-card").first().waitFor();
+    assert.equal(await page.locator(".operation-editor-list .operation-editor-card").count(), 20);
+    const precisionWeapon = page.locator(".operation-editor-card").filter({ has: page.locator('input[value="《为什么原木需要精配》"]') });
+    await precisionWeapon.getByLabel("适用客户").fill("原木需求与品质导向客户");
+    await precisionWeapon.getByRole("button", { name: "保存", exact: true }).click();
+    await precisionWeapon.getByText("已保存。").waitFor();
+    for (const label of ["适用阶段", "适用客户", "使用场景", "客户资料", "配套讲解话术", "下一步动作", "关联知识库内容"]) assert.equal(await precisionWeapon.getByLabel(label).count(), 1);
 
     const forgedTenant = await jsonFetch(page, "/api/admin/operation-config", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -69,8 +90,13 @@ async function selectIdentity(page, identity) {
     await selectIdentity(salesPage, "test-sales");
     await salesPage.goto(`${baseUrl}/`, { waitUntil: "load" });
     assert.equal((await jsonFetch(salesPage, "/api/admin/operation-config")).status, 403);
+    await salesPage.goto(`${baseUrl}/wecom-sidebar/arsenal`, { waitUntil: "networkidle" });
+    await salesPage.getByText(/为什么原木需要精配/).first().waitFor();
+    const salesWeapon = salesPage.locator("article").filter({ hasText: "为什么原木需要精配" });
+    for (const label of ["适用客户：", "使用场景：", "客户资料：", "配套讲解话术：", "下一步动作：", "关联知识库内容："]) await salesWeapon.getByText(label, { exact: false }).waitFor();
+    await salesWeapon.getByRole("button", { name: "复制资料话术" }).waitFor();
     await sales.close();
 
-    console.log(JSON.stringify({ enterpriseAdmin: "PASS", salesDenied: "PASS", fourModules: "PASS", createAndEditPaths: "PASS", forgedTenantRejected: "PASS", desktopAnd320px: "PASS" }, null, 2));
+    console.log(JSON.stringify({ enterpriseAdmin: "PASS", templateInitialization: "PASS", idempotency: "PASS", businessPackCounts: "6/8/7/12/20", adminEditPaths: "PASS", salesReadOnlyWeapon: "PASS", salesDeniedAdminConfig: "PASS", fourModules: "PASS", forgedTenantRejected: "PASS", desktopAnd320px: "PASS" }, null, 2));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

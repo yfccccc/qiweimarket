@@ -8,12 +8,11 @@ import {
   requireAdminIdentity
 } from "@/lib/auth-mode";
 import {
-  CUSTOMER_CATEGORY_TEMPLATES,
-  CUSTOMER_TAG_TEMPLATES,
+  arsenalSolutionContent,
+  initializeEnterpriseOperationTemplate,
   readEnterpriseOperationConfig,
   SALES_ASSET_CATEGORIES,
-  SALES_RULE_TYPES,
-  SALES_STAGE_TEMPLATES
+  SALES_RULE_TYPES
 } from "@/lib/enterprise-operation-config";
 import { PLATFORM_IMPERSONATION_ACTIONS, recordPlatformImpersonationOperation } from "@/lib/platform/impersonation";
 
@@ -67,29 +66,19 @@ export async function POST(request: Request) {
   }
 
   try {
-    if (body.kind === "template" && body.template === "customers") {
-      const [categories, tags] = await prisma.$transaction([
-        prisma.customerCategory.createMany({
-          data: CUSTOMER_CATEGORY_TEMPLATES.map(item => ({ enterpriseId, ...item })),
-          skipDuplicates: true
-        }),
-        prisma.customerTag.createMany({
-          data: CUSTOMER_TAG_TEMPLATES.map(name => ({ enterpriseId, name })),
-          skipDuplicates: true
-        })
-      ]);
-      await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.customerCategoryCreate, { type: "CustomerTemplate" });
-      return NextResponse.json({ created: categories.count + tags.count }, { status: 201 });
-    }
-    if (body.kind === "template" && body.template === "stages") {
-      const maximum = await prisma.stageOption.aggregate({ where: { enterpriseId }, _max: { sortOrder: true } });
-      const start = (maximum._max.sortOrder ?? -10) + 10;
-      const result = await prisma.stageOption.createMany({
-        data: SALES_STAGE_TEMPLATES.map((item, index) => ({ enterpriseId, ...item, sortOrder: start + index * 10 })),
-        skipDuplicates: true
+    if (body.kind === "industry_template") {
+      const templateId = text(body.templateId, 80, true);
+      if (!templateId) return NextResponse.json({ error: "请选择行业模板" }, { status: 400 });
+      const result = await initializeEnterpriseOperationTemplate(enterpriseId, templateId).catch(error => {
+        if (error instanceof Error && error.message === "OPERATION_TEMPLATE_NOT_SUPPORTED") return null;
+        throw error;
       });
-      await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.stageCreate, { type: "SalesStageTemplate" });
-      return NextResponse.json({ created: result.count }, { status: 201 });
+      if (!result) return NextResponse.json({ error: "所选行业模板不存在" }, { status: 400 });
+      if (result.status === "business_pack_missing") return NextResponse.json({ error: "业务包不存在或不可访问" }, { status: 400 });
+      if (result.status === "configuration_not_empty") return NextResponse.json({ error: "当前企业已有经营配置，行业模板不会覆盖或混入现有数据" }, { status: 409 });
+      if (result.status === "already_initialized") return NextResponse.json({ status: result.status });
+      await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.arsenalCreate, { type: "EnterpriseOperationTemplate", id: templateId });
+      return NextResponse.json(result, { status: 201 });
     }
     if (body.kind === "customer_category") {
       const name = text(body.name, 80, true);
@@ -140,7 +129,12 @@ export async function POST(request: Request) {
       const title = text(body.name, 120, true);
       const category = text(body.category, 40, true);
       const description = text(body.description, 2000);
-      if (!title || !category || !SALES_ASSET_CATEGORIES.some(item => item.value === category) || description === null) {
+      const talkTrack = text(body.talkTrack, 2000);
+      const audience = text(body.audience, 500);
+      const useScenario = text(body.useScenario, 1000);
+      const nextAction = text(body.nextAction, 1000);
+      const knowledgeReference = text(body.knowledgeReference, 1000);
+      if (!title || !category || !SALES_ASSET_CATEGORIES.some(item => item.value === category) || [description, talkTrack, audience, useScenario, nextAction, knowledgeReference].some(value => value === null)) {
         return NextResponse.json({ error: "请检查销售武器内容" }, { status: 400 });
       }
       const businessPack = await prisma.businessPack.findFirst({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" }, select: { id: true } });
@@ -148,8 +142,10 @@ export async function POST(request: Request) {
       const stage = body.relatedStageId ? await validStage(enterpriseId, body.relatedStageId) : null;
       if (body.relatedStageId && !stage) return NextResponse.json({ error: "关联阶段不存在或不可访问" }, { status: 400 });
       const item = await prisma.arsenalItem.create({ data: {
-        enterpriseId, businessPackId: businessPack.id, title, category, description,
-        script: description || title, relatedStageId: stage?.id, status: "published"
+        enterpriseId, businessPackId: businessPack.id, title, category, description: description!,
+        script: talkTrack || "", contentJson: arsenalSolutionContent("{}", {
+          audience: audience!, useScenario: useScenario!, nextAction: nextAction!, knowledgeReference: knowledgeReference!
+        }), relatedStageId: stage?.id, status: "published"
       } });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.arsenalCreate, { type: "ArsenalItem", id: item.id });
       return NextResponse.json({ item }, { status: 201 });
@@ -222,14 +218,20 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ item });
     }
     if (body.kind === "arsenal") {
-      const owned = await prisma.arsenalItem.findFirst({ where: { id, enterpriseId }, select: { id: true, sourceAssetId: true } });
+      const owned = await prisma.arsenalItem.findFirst({ where: { id, enterpriseId }, select: { id: true, sourceAssetId: true, contentJson: true } });
       if (!owned) return NextResponse.json({ error: "销售武器不存在或不可访问" }, { status: 404 });
       if (owned.sourceAssetId) return NextResponse.json({ error: "来源资产必须通过武器库的人工审核操作处理" }, { status: 403 });
       const title = text(body.name, 120, true); const category = text(body.category, 40, true); const description = text(body.description, 2000);
-      if (!title || !category || !SALES_ASSET_CATEGORIES.some(item => item.value === category) || description === null) return NextResponse.json({ error: "请检查销售武器内容" }, { status: 400 });
+      const talkTrack = text(body.talkTrack, 2000); const audience = text(body.audience, 500); const useScenario = text(body.useScenario, 1000);
+      const nextAction = text(body.nextAction, 1000); const knowledgeReference = text(body.knowledgeReference, 1000);
+      if (!title || !category || !SALES_ASSET_CATEGORIES.some(item => item.value === category) || [description, talkTrack, audience, useScenario, nextAction, knowledgeReference].some(value => value === null)) return NextResponse.json({ error: "请检查销售武器内容" }, { status: 400 });
       const stage = body.relatedStageId ? await validStage(enterpriseId, body.relatedStageId) : null;
       if (body.relatedStageId && !stage) return NextResponse.json({ error: "关联阶段不存在或不可访问" }, { status: 400 });
-      const item = await prisma.arsenalItem.update({ where: { id: owned.id }, data: { title, category, description, relatedStageId: stage?.id ?? null, status: enabled(body.enabled) ? "published" : "disabled" } });
+      const item = await prisma.arsenalItem.update({ where: { id: owned.id }, data: {
+        title, category, description: description!, script: talkTrack!, relatedStageId: stage?.id ?? null,
+        contentJson: arsenalSolutionContent(owned.contentJson, { audience: audience!, useScenario: useScenario!, nextAction: nextAction!, knowledgeReference: knowledgeReference! }),
+        status: enabled(body.enabled) ? "published" : "disabled"
+      } });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.arsenalUpdate, { type: "ArsenalItem", id: item.id });
       return NextResponse.json({ item });
     }

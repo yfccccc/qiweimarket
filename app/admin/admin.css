@@ -141,6 +141,15 @@
 .admin-toolbar-path { margin: 0; padding: 12px 16px; border-radius: 6px; background: var(--paper); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .admin-toolbar-note { padding: 16px 20px; border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 6px; background: var(--soft); }
 .admin-toolbar-note p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+.operation-template-picker { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(280px,.65fr); gap: 20px 28px; padding: 24px; border: 1px solid var(--brand); border-radius: 8px; background: var(--soft); }
+.operation-template-copy h2 { margin: 10px 0 8px; font-size: 21px; }
+.operation-template-copy p, .operation-template-installed span, .operation-template-action small { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.operation-template-action, .operation-template-installed { display: grid; align-content: start; gap: 12px; }
+.operation-template-action label { display: grid; gap: 7px; font-weight: 700; }
+.operation-template-action button { justify-self: start; }
+.operation-template-installed { padding: 16px; border-left: 3px solid var(--brand-2); background: var(--panel); }
+.operation-template-counts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; }
+.operation-template-counts li { padding: 5px 9px; border-radius: 4px; background: var(--panel); color: var(--muted); font-size: 12px; }
 .operation-card-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .admin-console .operation-module-card { display: grid; min-height: 190px; align-content: space-between; gap: 20px; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
 .admin-console .operation-module-card:hover { border-color: var(--brand); background: var(--soft); text-decoration: none; }
@@ -188,6 +197,8 @@
   .admin-quick-links { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .admin-category-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .operation-card-grid { grid-template-columns: minmax(0,1fr); }
+  .operation-template-picker { grid-template-columns: minmax(0,1fr); }
+  .operation-template-counts { grid-column: auto; }
 }
 @media (max-width: 700px) {
   .admin-console { grid-template-columns: minmax(0,1fr); }
@@ -222,6 +233,8 @@
   .admin-ai-service-grid, .admin-ai-summary { grid-template-columns: minmax(0,1fr); }
   .admin-ai-service-grid .admin-ai-pricing { grid-column: auto; }
   .operation-template-bar, .operation-section-title, .operation-row-footer { align-items: stretch; flex-direction: column; }
+  .operation-template-picker { padding: 20px 16px; }
+  .operation-template-action button { width: 100%; }
   .operation-template-bar button, .operation-create-form > button { width: 100%; }
   .operation-form-grid { grid-template-columns: minmax(0,1fr); }
   .operation-form-grid .operation-wide { grid-column: auto; }

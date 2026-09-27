@@ -5,13 +5,25 @@ export type CustomerCategoryItem = { id: string; name: string; description: stri
 export type CustomerTagItem = { id: string; name: string; description: string; enabled: boolean };
 export type SalesStageItem = { id: string; label: string; description: string; goal: string; recommendedActions: string; aiRules: string; sortOrder: number; enabled: boolean };
 export type SalesRuleItem = { id: string; ruleType: string; content: string; priority: number; enabled: boolean };
-export type SalesAssetItem = { id: string; title: string; category: string; description: string; status: string; relatedStageId: string | null; sourceLocked: boolean };
+export type SalesAssetItem = {
+  id: string; title: string; category: string; description: string; talkTrack: string; audience: string; useScenario: string;
+  nextAction: string; knowledgeReference: string; status: string; relatedStageId: string | null; sourceLocked: boolean;
+};
+export type OperationTemplateItem = {
+  id: string; name: string; industry: string; version: string;
+  contents: { customerCategories: number; customerTags: number; salesStages: number; communicationRules: number; salesAssets: number };
+};
 export type OperationConfigData = {
   customerCategories: CustomerCategoryItem[];
   customerTags: CustomerTagItem[];
   salesStages: SalesStageItem[];
   communicationRules: SalesRuleItem[];
   salesAssets: SalesAssetItem[];
+  availableTemplates: OperationTemplateItem[];
+  templateStatus: {
+    installed: null | { id: string; name: string; industry: string; version: string; initializedAt: string };
+    canInitialize: boolean;
+  };
   summary: {
     customerCategoryCount: number;
     customerTagCount: number;
