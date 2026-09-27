@@ -4,11 +4,11 @@
 
 - Version ID: `ENTERPRISE_OPERATION_CONFIG_V1`
 - Date: `2026-09-27`
-- Status: `RELEASE_AUTHORIZED_PENDING_GITHUB_AND_PRODUCTION`
+- Status: `PRODUCTION_MIGRATION_APPLIED_APPLICATION_ROLLED_BACK_DB_CONNECTION_CAPACITY_BLOCKED`
 - Author: `Codex`
 - Modules: `/admin/materials`, `/api/admin/operation-config`, enterprise operation configuration data model
 - Baseline commit/tag/release: `8810b9e12044737a25bcd5dc9bcf5593fca8ce6c`
-- Result commit/PR/release: `PENDING`
+- Result commit/PR/release: `67e1b236eb76dc40b459fbc5248ef50740c5a834` / Draft PR `#61` / `v1.2.1` application rollout blocked and rolled back
 - Production release target: `v1.2.1`
 - Production deploy permission: `APPROVED_VERSION=ENTERPRISE_OPERATION_CONFIG_V1`
 
@@ -124,3 +124,14 @@
 ## Index Update
 
 - `docs/version-history/INDEX.md` updated: `true`
+
+## Production Attempt and Safe Rollback
+
+- The exact release commit `67e1b236eb76dc40b459fbc5248ef50740c5a834` was pushed and recorded in Draft PR #61. The single production image embeds `v1.2.1` and that commit; its image ID is `sha256:2a587489bffe1afb9fca8360387660bc7b623660341c4f38729825e6f87bb24c`.
+- Pre-deployment backup `enterprise-operation-config-v121-predeploy-20260927T021934Z` contains the database, storage and active configuration. Restore verification succeeded with 31 tables.
+- Migration `20260927190000_enterprise_operation_config` applied successfully. Production reports 21 completed migrations, zero failed/rolled-back migrations and all three additive tables. No existing row was transformed or deleted.
+- The candidate application and Caddy were healthy on loopback port 3240. A secret-safe environment parity audit matched the active v1.2.0 runtime after correcting Compose dollar-sign escaping; no secret value was printed.
+- After the atomic upstream switch, real production administrator login returned HTTP 500. Candidate logs identified Prisma `P2037`: PostgreSQL rejected the user lookup with `too many clients already`.
+- The database is configured with `max_connections=30`; the read-only post-stop observation still reported 35 total connections because many retained historical MarketClaw application instances remain running. Stopping or retiring those historical instances was not authorized in this release.
+- Public upstream was therefore restored from 3240 to the verified v1.2.0 port 3239. The v1.2.1 candidate containers were stopped. Public administrator login returned 200 and authenticated build identity again reported `v1.2.0` / `234bf40dc85c5f0ddb8c9b42959439a08c16a279`.
+- The additive schema remains compatible with v1.2.0. Production application behavior is rolled back; no authentication, authorization, tenant model, WeCom or AI runtime configuration was changed.
