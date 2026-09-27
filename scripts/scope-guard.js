@@ -26,6 +26,7 @@ const declarationFiles = new Set([
   "scripts/scope-guard-regression.js"
 ]);
 const sharedHostNginxExceptionFiles = new Set([
+  "docs/version-history/2026-09-27-businesspack-product-model-v123.md",
   "docs/version-history/2026-09-21-v113-production-release.md",
   "docs/version-history/2026-09-26-platform-enterprise-impersonation-v1.md",
   "docs/version-history/2026-09-26-platform-wecom-toolbar-access-v1.md",

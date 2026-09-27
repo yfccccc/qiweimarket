@@ -41,6 +41,7 @@ Add the minimum enterprise lifecycle foundation needed for platform operations: 
 - Existing access boundary extension: `lib/auth-mode.ts`, `lib/platform/impersonation.ts`, `app/api/auth/login/route.ts`, `app/api/platform/impersonation/route.ts`.
 - Platform API/UI: `app/api/platform/enterprises/route.ts`, `app/platform/page.tsx`, `components/platform/enterprise-*`, `app/admin/admin.css`.
 - Acceptance maintenance: lifecycle scripts, identity/platform tests, and test fixtures updated only to include the new active-enterprise default.
+- Release-gate maintenance: `scripts/scope-guard.js` adds the already-committed v1.2.3 production record to the existing exact-path historical-record exception set; forbidden keywords and application-code policy are unchanged.
 - Incidental refactoring or unrelated development: none.
 - Login architecture, permission architecture, tenant isolation, BusinessPack core logic and customer-operation modules: unchanged.
 
@@ -66,7 +67,7 @@ Add the minimum enterprise lifecycle foundation needed for platform operations: 
 - Platform impersonation, identity-entry and authentication-boundary regressions: PASS.
 - Multi-user roles and multi-tenant isolation regressions: PASS; synthetic fixtures cleaned to zero residual rows.
 - Knowledge-assets regression: PASS.
-- Scope-guard regression: PASS. The repository-wide scope scan still reports a baseline-only conflict in the unchanged v1.2.3 history record; the current task did not weaken the guard or alter that history.
+- Repository-wide scope scan and scope-guard regression: PASS after adding the unchanged v1.2.3 production record to the exact-path historical-record set; the guard still rejects the same forbidden content everywhere else.
 
 ## Current Conclusion
 
@@ -77,7 +78,6 @@ The v1.2.4 application candidate is locally complete and accepted. No GitHub pus
 - Production migration state, image identity, rollback target and backup must be re-observed read-only immediately before release.
 - The additive migration must run once through the established deployment workflow; it must not be replayed manually.
 - Final owner acceptance is required after a production deployment.
-- The unchanged v1.2.3 history record triggers the existing repository-wide scope scan because its exact path is absent from that gate's historical-record allowlist. This is a baseline governance defect, not a product-code failure; it remains unresolved to avoid unrelated gate changes in this release.
 
 ## Related Versions
 
