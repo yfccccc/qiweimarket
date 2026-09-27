@@ -71,7 +71,15 @@ export async function POST(request: Request) {
   const [user, platformAdministrator] = await Promise.all([
     prisma.user.findUnique({
       where: { email: normalizedEmail },
-      select: { email: true, enabled: true, enterpriseId: true, role: true, passwordHash: true, authVersion: true }
+      select: {
+        email: true,
+        enabled: true,
+        enterpriseId: true,
+        role: true,
+        passwordHash: true,
+        authVersion: true,
+        enterprise: { select: { enterpriseStatus: true } }
+      }
     }),
     prisma.platformAdmin.findUnique({
       where: { email: normalizedEmail },
@@ -90,7 +98,11 @@ export async function POST(request: Request) {
     : false;
   const legacyEmail = user?.passwordHash ? null : await verifyProductionCredentials(email, password);
   const enterpriseCredentialsValid = databasePasswordValid || legacyEmail === normalizedEmail;
-  const validEnterpriseUser = enterpriseCredentialsValid && user?.enabled && user.enterpriseId && ["sales", "admin"].includes(user.role);
+  const validEnterpriseUser = enterpriseCredentialsValid
+    && user?.enabled
+    && user.enterprise.enterpriseStatus === "active"
+    && user.enterpriseId
+    && ["sales", "admin"].includes(user.role);
   const validPlatformAdministrator = platformPasswordValid && platformAdministrator?.enabled;
   if (!validEnterpriseUser && !validPlatformAdministrator) {
     productionLoginAttemptLimiter.recordFailure(address, email);

@@ -48,16 +48,17 @@ test("keeps platform, enterprise and impersonation identities server-derived and
   process.env.AUTH_MODE = "required";
   let session = { version: 2, email: "owner@example.invalid", subject: "platform", issuedAt: 1, expiresAt: 2 };
   let impersonationEnded = false;
+  let enterpriseStatus = "active";
   const users = {
-    "admin-a@example.invalid": { id: "admin-a", name: "A管理员", email: "admin-a@example.invalid", enabled: true, authVersion: 0, role: "admin", enterpriseId: "tenant-a", enterprise: { name: "企业A" } },
-    "sales-a@example.invalid": { id: "sales-a", name: "A销售", email: "sales-a@example.invalid", enabled: true, authVersion: 0, role: "sales", enterpriseId: "tenant-a", enterprise: { name: "企业A" } }
+    "admin-a@example.invalid": { id: "admin-a", name: "A管理员", email: "admin-a@example.invalid", enabled: true, authVersion: 0, role: "admin", enterpriseId: "tenant-a", enterprise: { name: "企业A", enterpriseStatus: "active" } },
+    "sales-a@example.invalid": { id: "sales-a", name: "A销售", email: "sales-a@example.invalid", enabled: true, authVersion: 0, role: "sales", enterpriseId: "tenant-a", enterprise: { name: "企业A", enterpriseStatus: "active" } }
   };
   const prisma = {
     user: { findUnique: async ({ where }) => users[where.email] || null },
     platformAdmin: { findUnique: async ({ where }) => where.email === "owner@example.invalid" ? { id: "platform-1", name: "平台管理员", email: where.email, enabled: true } : null },
     platformImpersonationSession: { findFirst: async ({ where }) => {
       if (impersonationEnded || where.id !== "imp-1" || where.platformAdminId !== "platform-1" || where.enterpriseId !== "tenant-a" || where.endedAt !== null) return null;
-      return { id: "imp-1", startedAt: new Date(1_700_000_000_000), enterprise: { id: "tenant-a", name: "企业A" } };
+      return { id: "imp-1", startedAt: new Date(1_700_000_000_000), enterprise: { id: "tenant-a", name: "企业A", enterpriseStatus } };
     } }
   };
   try {
@@ -88,6 +89,14 @@ test("keeps platform, enterprise and impersonation identities server-derived and
     const enterpriseAdmin = await auth.requireAdminIdentity();
     assert.equal(enterpriseAdmin.identitySource, "enterprise");
     assert.equal(enterpriseAdmin.enterpriseId, "tenant-a");
+    users["admin-a@example.invalid"].enterprise.enterpriseStatus = "disabled";
+    await assert.rejects(auth.requireApplicationIdentity(), auth.AuthenticationRequiredError);
+    users["admin-a@example.invalid"].enterprise.enterpriseStatus = "active";
+
+    session = { version: 3, email: "owner@example.invalid", subject: "platform_impersonation", impersonationId: "imp-1", enterpriseId: "tenant-a", impersonationStartedAt: 1_700_000_000_000, issuedAt: 1_700_000_000_000, expiresAt: 1_700_000_100_000 };
+    enterpriseStatus = "archived";
+    await assert.rejects(auth.requirePlatformImpersonationIdentity(), auth.AuthenticationRequiredError);
+    enterpriseStatus = "active";
 
     session = { version: 2, email: "sales-a@example.invalid", subject: "enterprise", authVersion: 0, issuedAt: 1, expiresAt: 2 };
     await assert.rejects(auth.requireAdminIdentity(), auth.AuthorizationRequiredError);
@@ -100,6 +109,7 @@ test("keeps platform, enterprise and impersonation identities server-derived and
 test("binds entry, exit, UI and admin writes to the explicit impersonation contract", () => {
   const read = relative => fs.readFileSync(path.join(root, relative), "utf8");
   const platformPage = read("app/platform/page.tsx");
+  const enterpriseTable = read("components/platform/enterprise-lifecycle-table.tsx");
   const adminShell = read("components/admin/admin-shell.tsx");
   const enterRoute = read("app/api/platform/impersonation/route.ts");
   const exitRoute = read("app/api/platform/impersonation/exit/route.ts");
@@ -108,7 +118,7 @@ test("binds entry, exit, UI and admin writes to the explicit impersonation contr
   const schema = read("prisma/schema.prisma");
   const migration = read("prisma/migrations/20260926150000_platform_enterprise_impersonation/migration.sql");
 
-  assert.match(platformPage, /进入企业/);
+  assert.match(platformPage + enterpriseTable, /进入企业/);
   assert.match(platformPage, /POST[\s\S]*\/api\/platform\/impersonation/);
   assert.match(adminShell, /平台代管模式/);
   assert.match(adminShell, /当前企业/);

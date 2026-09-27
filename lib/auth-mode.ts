@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
+import { enterpriseIsUsable } from "@/lib/platform/enterprise-lifecycle-contract";
 
 export type AuthenticationMode = "disabled" | "required" | "test";
 export type ApplicationRole = "sales" | "admin";
@@ -56,7 +57,7 @@ async function loadIdentityByEmail(email: string, mode: AuthenticationMode, auth
     where: { email },
     include: { enterprise: true }
   });
-  if (!user || !user.enabled) throw new AuthenticationRequiredError();
+  if (!user || !user.enabled || !enterpriseIsUsable(user.enterprise.enterpriseStatus)) throw new AuthenticationRequiredError();
   if (mode === "required" && user.authVersion !== authVersion) throw new AuthenticationRequiredError();
   if (user.role !== "sales" && user.role !== "admin") throw new AuthenticationRequiredError();
   return {
@@ -129,9 +130,11 @@ export async function requirePlatformImpersonationIdentity() {
       enterpriseId: session.enterpriseId,
       endedAt: null
     },
-    include: { enterprise: { select: { id: true, name: true } } }
+    include: { enterprise: { select: { id: true, name: true, enterpriseStatus: true } } }
   });
-  if (!impersonation || impersonation.startedAt.getTime() !== session.impersonationStartedAt) {
+  if (!impersonation
+    || !enterpriseIsUsable(impersonation.enterprise.enterpriseStatus)
+    || impersonation.startedAt.getTime() !== session.impersonationStartedAt) {
     throw new AuthenticationRequiredError();
   }
   return {

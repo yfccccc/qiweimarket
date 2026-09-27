@@ -10,6 +10,7 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const production='4ba254ecbe096a169babfa2a049938f616c0b14d';
 const accepted='fbe7e719d35d71ce889c66af5a6883185f53b3c1';
+const lifecycleBaseline='339c36c9a913d59cc5a422061dad9b9600f8e3cd';
 test('unmodified production and accepted candidate reproduce wrong platform return target in executable source',()=>{
   for(const revision of [production,accepted]){
     const source=execFileSync('git',['show',revision+':app/login/page.tsx'],{cwd:root,encoding:'utf8'});
@@ -55,7 +56,7 @@ test('real identity functions and page boundary retain subject, enabled, role, a
     assert.equal(await platformLayout({children:'platform-only'}),'platform-only');
     platform.enabled=false;await redirects(workspace('/'),'/login?redirect=%2F');await redirects(platformLayout({children:'hidden'}),'/login?redirect=%2Fplatform');
     session={subject:'enterprise',email:'synthetic-sales@example.invalid',authVersion:2};
-    user={id:'u',name:'test',email:session.email,role:'sales',enabled:true,authVersion:2,enterpriseId:'tenant-a',enterprise:{name:'A'}};
+    user={id:'u',name:'test',email:session.email,role:'sales',enabled:true,authVersion:2,enterpriseId:'tenant-a',enterprise:{name:'A',enterpriseStatus:'active'}};
     for(const role of ['admin','sales']){user.role=role;const result=await workspace('/');assert.equal(result.role,role);assert.equal(result.enterpriseId,'tenant-a');}
     await assert.rejects(auth.requirePlatformAdminIdentity(),auth.AuthenticationRequiredError);
     await assert.rejects(auth.requireAdminIdentity(),auth.AuthorizationRequiredError);
@@ -67,11 +68,13 @@ test('real identity functions and page boundary retain subject, enabled, role, a
     session={subject:'platform',email:'synthetic-platform@example.invalid'};await assert.rejects(workspace('/'),e=>e===error);await assert.rejects(platformLayout({children:null}),e=>e===error);
   }finally{if(saved===undefined)delete process.env.AUTH_MODE;else process.env.AUTH_MODE=saved;}
 });
-test('original session-slot and permission contracts stay unchanged; no credential clearing introduced',()=>{
-  for(const file of ['lib/auth-mode.ts','lib/auth/session.ts','app/api/auth/login/route.ts','proxy.ts']){
-    const original=execFileSync('git',['show',accepted+':'+file],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');assert.equal(read(file).replace(/\r\n/g,'\n'),original);
+test('session architecture stays unchanged while enterprise lifecycle blocks inactive access',()=>{
+  for(const file of ['lib/auth/session.ts','proxy.ts']){
+    const original=execFileSync('git',['show',lifecycleBaseline+':'+file],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');assert.equal(read(file).replace(/\r\n/g,'\n'),original);
   }
   assert.match(read('app/api/auth/login/route.ts'),/if \(user && platformAdministrator\)/);
+  assert.match(read('app/api/auth/login/route.ts'),/user\.enterprise\.enterpriseStatus === "active"/);
+  assert.match(read('lib/auth-mode.ts'),/enterpriseIsUsable\(user\.enterprise\.enterpriseStatus\)/);
   assert.match(read('app/api/auth/login/route.ts'),/path: "\/"/);
   assert.match(read('lib/auth/session.ts'),/const SESSION_COOKIE = "marketclaw_v1_session"/);
   assert.doesNotMatch(read('lib/auth/workspace-page-identity.ts'),/\.delete\(|\.set\(|\.update\(/);

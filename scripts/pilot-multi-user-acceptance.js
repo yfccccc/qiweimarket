@@ -44,8 +44,8 @@ async function main() {
     assert.equal(await credentials.verifyUserPassword("wrong-password", adminHash), false);
 
     const loginUsers = new Map([
-      [emails.adminA, { email: emails.adminA, enabled: true, enterpriseId: ids.enterpriseA, role: "admin", passwordHash: adminHash }],
-      [emails.salesA, { email: emails.salesA, enabled: true, enterpriseId: ids.enterpriseA, role: "sales", passwordHash: salesHash }]
+      [emails.adminA, { email: emails.adminA, enabled: true, enterpriseId: ids.enterpriseA, role: "admin", passwordHash: adminHash, enterprise: { enterpriseStatus: "active" } }],
+      [emails.salesA, { email: emails.salesA, enabled: true, enterpriseId: ids.enterpriseA, role: "sales", passwordHash: salesHash, enterprise: { enterpriseStatus: "active" } }]
     ]);
     const loginRouteModule = loadTypescriptModule(path.join(root, "app/api/auth/login/route.ts"), {
       "@/lib/prisma": { prisma: {

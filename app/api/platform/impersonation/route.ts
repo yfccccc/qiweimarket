@@ -25,7 +25,11 @@ export async function POST(request: Request) {
   const impersonation = await beginPlatformImpersonation({
     platformAdminId: identity.platformAdminId,
     enterpriseId
+  }).catch(error => {
+    if (error instanceof Error && error.message === "ENTERPRISE_UNAVAILABLE") return "unavailable" as const;
+    throw error;
   });
+  if (impersonation === "unavailable") return NextResponse.json({ error: "停用或归档企业不可进入日常管理" }, { status: 409 });
   if (!impersonation) return NextResponse.json({ error: "企业不存在" }, { status: 404 });
   const response = NextResponse.json({
     impersonating: true,

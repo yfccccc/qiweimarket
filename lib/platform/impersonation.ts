@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { enterpriseIsUsable } from "@/lib/platform/enterprise-lifecycle-contract";
 
 export const PLATFORM_IMPERSONATION_ACTIONS = {
   enter: "IMPERSONATION_ENTER",
@@ -36,9 +37,10 @@ export async function beginPlatformImpersonation(input: { platformAdminId: strin
   return prisma.$transaction(async tx => {
     const enterprise = await tx.enterprise.findUnique({
       where: { id: input.enterpriseId },
-      select: { id: true, name: true }
+      select: { id: true, name: true, enterpriseStatus: true }
     });
     if (!enterprise) return null;
+    if (!enterpriseIsUsable(enterprise.enterpriseStatus)) throw new Error("ENTERPRISE_UNAVAILABLE");
     const session = await tx.platformImpersonationSession.create({
       data: { platformAdminId: input.platformAdminId, enterpriseId: enterprise.id }
     });
@@ -50,7 +52,7 @@ export async function beginPlatformImpersonation(input: { platformAdminId: strin
         action: PLATFORM_IMPERSONATION_ACTIONS.enter
       }
     });
-    return { id: session.id, startedAt: session.startedAt, enterprise };
+    return { id: session.id, startedAt: session.startedAt, enterprise: { id: enterprise.id, name: enterprise.name } };
   });
 }
 

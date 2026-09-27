@@ -10,6 +10,13 @@ datasource db {
 model Enterprise {
   id            String         @id @default(cuid())
   name          String
+  enterpriseType String        @default("formal") @map("enterprise_type")
+  enterpriseStatus String      @default("active") @map("enterprise_status")
+  activatedAt   DateTime       @default(now()) @map("activated_at")
+  serviceDurationDays Int      @default(365) @map("service_duration_days")
+  expireAt      DateTime       @default(dbgenerated("(CURRENT_TIMESTAMP + INTERVAL '365 days')")) @map("expire_at")
+  sourceType    String         @default("platform_created") @map("source_type")
+  deletionRequestedAt DateTime? @map("deletion_requested_at")
   users         User[]
   customers     Customer[]
   arsenal       ArsenalItem[]
@@ -32,6 +39,8 @@ model Enterprise {
   platformImpersonationAudits PlatformImpersonationAudit[]
   aiUsageEvents AiUsageEvent[]
   createdAt     DateTime       @default(now())
+
+  @@index([enterpriseStatus, enterpriseType], map: "Enterprise_enterprise_status_enterprise_type_idx")
 }
 
 
