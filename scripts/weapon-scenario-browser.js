@@ -53,8 +53,8 @@ async function main() {
     const login = await page.context().request.post(`${baseUrl}/api/auth/login`, { data: { email, password } });
     assert.equal(login.status(), 200);
     await page.goto(`${baseUrl}/wecom-sidebar/customer-sandbox?customerId=${encodeURIComponent(ids.customer)}&context=manual`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "当前客户可用武器", exact: true }).waitFor();
-    await page.getByText("1 项匹配当前阶段", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "当前最适合使用的武器", exact: true }).waitFor();
+    await page.getByText("1 项推荐", { exact: true }).waitFor();
     assert.equal(await page.getByText("隔离企业武器", { exact: true }).count(), 0);
     await page.getByText("为什么原木需要精配", { exact: true }).click();
     await page.getByText("客户认为供应商差异不大", { exact: false }).waitFor();

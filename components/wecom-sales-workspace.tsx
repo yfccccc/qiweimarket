@@ -5,6 +5,7 @@ import { ContextRevision, FOLLOWUP_LABELS, SALES_TABS, type FollowupFields, type
 import { readCurrentExternalContact } from "@/lib/sales/wecom-context-client";
 import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
+import { SALES_SCENES, type SalesSceneTag } from "@/lib/arsenal-recommendation";
 import styles from "./wecom-sales-workspace.module.css";
 
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string };
@@ -12,9 +13,11 @@ type Draft = { id: string; fields: FollowupFields };
 type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; usedWeapons: Array<{ id: string; title: string }> }> };
 type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
-  applicableStage?: string; audience?: string; useScenario?: string; nextAction?: string; knowledgeReference?: string;
+  applicableStage?: string; applicableStageCode?: string; audience?: string; useScenario?: string; nextAction?: string; knowledgeReference?: string;
+  salesScenes?: SalesSceneTag[]; recommendationReason?: string;
 };
 type CustomerStage = { code: string; name: string; goal: string; customerStatusDescription: string; recommendedWeapons: Array<{ id: string; name: string }>; nextStage: null | { code: string; name: string } };
+type CustomerRecommendation = { scene: SalesSceneTag; judgment: string; informationSufficient: boolean; weapons: Material[] };
 type Context = { status: "LOADING" | "MATCHED" | "NEW_CUSTOMER" | "NO_CURRENT_CUSTOMER"; externalUserId: string; customerId: string; customerName: string };
 const emptyContext: Context = { status: "NO_CURRENT_CUSTOMER", externalUserId: "", customerId: "", customerName: "" };
 const messages: Record<string, string> = {
@@ -49,6 +52,28 @@ function readableDate(value?: string) {
   if (Number.isNaN(date.getTime())) return "待安排";
   return new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
 }
+
+function WeaponCards({ items, copy, customerId = "" }: { items: Material[]; copy: (value: string) => void; customerId?: string }) {
+  return <div className={styles.weaponList}>{items.map(item => <details key={item.id} className={styles.weaponCard}>
+    <summary>
+      <span className={styles.weaponMeta}>{item.salesScenes?.map(scene => scene.label).join(" · ") || weaponCategoryLabel(item.category)}{item.applicableStage ? ` · ${item.applicableStage}` : ""}</span>
+      <h3>{weaponName(item.title)}</h3>
+      {item.recommendationReason ? <p className={styles.weaponReason}>{item.recommendationReason}</p> : null}
+      <p><strong>使用场景：</strong>{item.useScenario || "结合客户当前问题人工判断"}</p>
+      <p className={styles.weaponProblem}><strong>核心用途：</strong>{item.description || "查看资料内容后判断"}</p>
+      <span className={styles.weaponOpen}>查看用法</span>
+    </summary>
+    <div className={styles.weaponDetails}>
+      {item.applicableStage ? <p><strong>适用推进阶段：</strong><span>{item.applicableStage}</span></p> : null}
+      {item.audience ? <p><strong>适用客户：</strong><span>{item.audience}</span></p> : null}
+      <p><strong>客户资料：</strong><span>{item.description || (item.url ? "已配置资料入口" : "暂无独立资料")}</span></p>
+      {item.script ? <p><strong>配套讲解话术：</strong><span>{item.script}</span></p> : null}
+      {item.nextAction ? <p><strong>下一步动作：</strong><span>{item.nextAction}</span></p> : null}
+      {item.knowledgeReference ? <p><strong>关联知识库内容：</strong><span>{item.knowledgeReference}</span></p> : null}
+      <div className={styles.weaponActions}>{item.script ? <button onClick={() => copy(item.script)}>复制建议说法</button> : null}{item.url ? <a className={styles.secondary} href={item.url} target="_blank" rel="noreferrer">查看资料</a> : null}{item.sourceAssetId && customerId ? <a className={styles.secondary} href={`/?customerId=${encodeURIComponent(customerId)}`}>核对来源授权</a> : null}</div>
+    </div>
+  </details>)}</div>;
+}
 function visibleAction(value: string) {
   return value.replace(/\\?analysis-session:[a-z0-9-]+/gi, "").replace(/；?已人工引用武器/g, "").replace(/[；;]\s*$/, "").trim();
 }
@@ -75,6 +100,10 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const [materials, setMaterials] = useState<Material[]>([]);
   const [arsenal, setArsenal] = useState<Material[]>([]);
   const [customerStages, setCustomerStages] = useState<CustomerStage[]>([]);
+  const [customerRecommendation, setCustomerRecommendation] = useState<CustomerRecommendation | null>(null);
+  const [sceneFilter, setSceneFilter] = useState("all");
+  const [stageFilter, setStageFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -85,6 +114,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     currentRevision.current = revisions.current.advance();
     activeContext.current = next; setContext(next);
     setSource(""); setAnalysis(null); setMaterials([]); setReply(""); setHistory({ pending: [], confirmed: [] });
+    setCustomerRecommendation(null);
     setCustomer(null); setError(""); setWarning(""); setNotice(""); setBusy(false); setDeferred(false);
     return currentRevision.current;
   }, []);
@@ -161,6 +191,19 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     });
     return () => { active = false; };
   }, [tab, arsenal.length]);
+  useEffect(() => {
+    if (tab !== "arsenal" || !context.customerId) {
+      setCustomerRecommendation(null);
+      return;
+    }
+    let active = true;
+    void api(`/api/customers/${encodeURIComponent(context.customerId)}`).then(result => {
+      if (active) setCustomerRecommendation(result.recommendation || null);
+    }).catch(caught => {
+      if (active) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR");
+    });
+    return () => { active = false; };
+  }, [tab, context.customerId]);
   async function chooseManual(id: string) {
     const item = customers.find(value => value.id === id);
     const revision = updateContext(item ? { ...emptyContext, status: "MATCHED", customerId: item.id, customerName: item.name } : { ...emptyContext });
@@ -197,7 +240,13 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   }
   async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
   const matched = context.status === "MATCHED";
-  const visibleMaterials = materials.length ? materials : arsenal;
+  const recommendedMaterials = customerRecommendation?.weapons ?? (materials.length ? materials : []);
+  const weaponTypes = Array.from(new Set(arsenal.map(item => item.category))).sort((left, right) => weaponCategoryLabel(left).localeCompare(weaponCategoryLabel(right), "zh-CN"));
+  const filteredArsenal = arsenal.filter(item => (
+    (sceneFilter === "all" || item.salesScenes?.some(scene => scene.id === sceneFilter))
+    && (stageFilter === "all" || item.applicableStageCode === stageFilter)
+    && (typeFilter === "all" || item.category === typeFilter)
+  ));
   const currentStageName = customer?.stageLabel || "阶段待确认";
   const latestRecord = history.previousRecords?.[0];
   return <main className={styles.workspace}>
@@ -225,25 +274,24 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         <div className={styles.currentStage}><small>当前客户阶段</small><strong>{currentStageName}</strong></div>
         {customerStages.length ? <ol className={styles.stagePath} aria-label="客户推进阶段">{customerStages.map((stage, index) => <li key={stage.code} aria-current={stage.name === currentStageName ? "step" : undefined}><span>{index + 1}</span>{stage.name}</li>)}</ol> : null}
       </section>
-      <section className={`${styles.card} ${styles.weaponCatalog}`}>
-        <div className={styles.sectionHeading}><div><small>{materials.length ? "本次沟通匹配" : "企业武器库"}</small><h2>{visibleMaterials.length ? `${visibleMaterials.length} 个可用武器` : "暂无可用武器"}</h2></div><span>人工确认后使用</span></div>
-        {visibleMaterials.length ? <div className={styles.weaponList}>{visibleMaterials.map(item => <details key={item.id} className={styles.weaponCard}>
-          <summary>
-            <span className={styles.weaponMeta}>{weaponCategoryLabel(item.category)}{item.applicableStage ? ` · ${item.applicableStage}` : ""}</span>
-            <h3>{weaponName(item.title)}</h3>
-            <p><strong>使用场景：</strong>{item.useScenario || "结合客户当前问题人工判断"}</p>
-            <p className={styles.weaponProblem}><strong>解决问题：</strong>{item.description || "查看资料内容后判断"}</p>
-            <span className={styles.weaponOpen}>查看用法</span>
-          </summary>
-          <div className={styles.weaponDetails}>
-            {item.audience ? <p><strong>适用客户</strong><span>{item.audience}</span></p> : null}
-            {item.script ? <p><strong>配套讲解话术</strong><span>{item.script}</span></p> : null}
-            {item.nextAction ? <p><strong>下一步动作</strong><span>{item.nextAction}</span></p> : null}
-            {item.knowledgeReference ? <p><strong>关联企业知识</strong><span>{item.knowledgeReference}</span></p> : null}
-            {materials.length ? <p><strong>匹配原因</strong><span>{analysis?.recommendedArsenalReasons?.[item.id] || "与本次沟通匹配"}</span></p> : null}
-            <div className={styles.weaponActions}>{item.script ? <button onClick={() => void copy(item.script)}>复制给客户</button> : null}{item.url ? <a className={styles.secondary} href={item.url} target="_blank" rel="noreferrer">打开资料</a> : null}{item.sourceAssetId && context.customerId ? <a className={styles.secondary} href={`/?customerId=${encodeURIComponent(context.customerId)}`}>核对来源授权</a> : null}</div>
+      {context.customerId ? <section className={`${styles.card} ${styles.weaponCatalog}`} aria-labelledby="customer-recommendations-heading">
+        <div className={styles.sectionHeading}><div><small>当前客户 · 规则推荐</small><h2 id="customer-recommendations-heading">{recommendedMaterials.length ? `${recommendedMaterials.length} 个当前最适合的武器` : "正在形成客户推荐"}</h2></div><span>零 AI 调用</span></div>
+        {customerRecommendation ? <div className={styles.weaponJudgment}><small>当前判断 · {customerRecommendation.scene.label}</small><strong>当前主要问题：{customerRecommendation.judgment}</strong>{!customerRecommendation.informationSufficient ? <span>客户信息不足，暂按当前阶段推荐。</span> : null}</div> : null}
+        {recommendedMaterials.length ? <WeaponCards items={recommendedMaterials} copy={text => void copy(text)} customerId={context.customerId} /> : <p className={styles.weaponEmpty}>客户推荐加载中；企业武器库仍可按场景浏览。</p>}
+      </section> : null}
+      <section className={`${styles.card} ${styles.weaponCatalog}`} aria-labelledby="weapon-catalog-heading">
+        <div className={styles.sectionHeading}><div><small>企业销售武器库 · 场景浏览</small><h2 id="weapon-catalog-heading">按销售场景找到可直接使用的武器</h2></div><span>{arsenal.length} 个可用武器</span></div>
+        <div className={styles.weaponFilters}>
+          <div className={styles.sceneFilters} role="group" aria-label="销售场景筛选">
+            <button className={sceneFilter === "all" ? styles.activeFilter : styles.secondary} type="button" onClick={() => setSceneFilter("all")}>全部场景</button>
+            {SALES_SCENES.map(scene => <button className={sceneFilter === scene.id ? styles.activeFilter : styles.secondary} type="button" key={scene.id} aria-pressed={sceneFilter === scene.id} onClick={() => setSceneFilter(scene.id)}>{scene.label}</button>)}
           </div>
-        </details>)}</div> : <p>当前企业还没有可用的销售武器，请联系企业管理员初始化或维护经营配置。</p>}
+          <div className={styles.selectFilters}>
+            <label>客户阶段<select value={stageFilter} onChange={event => setStageFilter(event.target.value)}><option value="all">全部阶段</option>{customerStages.map(stage => <option key={stage.code} value={stage.code}>{stage.name}</option>)}</select></label>
+            <label>武器类型<select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="all">全部类型</option>{weaponTypes.map(type => <option key={type} value={type}>{weaponCategoryLabel(type)}</option>)}</select></label>
+          </div>
+        </div>
+        {filteredArsenal.length ? <WeaponCards items={filteredArsenal} copy={text => void copy(text)} customerId={context.customerId} /> : <div className={styles.weaponEmpty} role="status"><p>当前筛选没有匹配武器，请换一个场景、阶段或类型。</p><button className={styles.secondary} type="button" onClick={() => { setSceneFilter("all"); setStageFilter("all"); setTypeFilter("all"); }}>清除筛选</button></div>}
       </section>
     </div>}
     {matched && <>

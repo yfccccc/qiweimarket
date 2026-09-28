@@ -1,6 +1,7 @@
 "use client";
 
-import type { CustomerWeaponOption } from "./types";
+import { useState } from "react";
+import type { CustomerProfileResponse, CustomerWeaponOption } from "./types";
 import styles from "./customer-operations.module.css";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -26,29 +27,47 @@ function orderedWeapons(weapons: CustomerWeaponOption[], currentStageId: string)
   });
 }
 
-export function CustomerWeaponLibrary({ weapons, currentStageId }: {
-  weapons: CustomerWeaponOption[];
-  currentStageId: string;
+export function CustomerWeaponLibrary({ recommendation }: {
+  recommendation: CustomerProfileResponse["recommendation"];
 }) {
-  const ordered = orderedWeapons(weapons, currentStageId);
-  const matched = ordered.filter(weapon => weapon.relatedStageId === currentStageId).length;
+  const [copiedId, setCopiedId] = useState("");
+  async function copyTalkTrack(id: string, script: string) {
+    try {
+      await navigator.clipboard.writeText(script);
+      setCopiedId(id);
+    } catch {
+      setCopiedId("");
+    }
+  }
+  const weapons = recommendation.weapons;
   return <section className={styles.weaponSection} aria-labelledby="customer-weapons-heading">
     <div className={styles.heading}>
-      <div><p className={styles.muted}>推进武器 · 人工选择</p><h3 id="customer-weapons-heading">这个阶段可以怎么推进</h3></div>
-      <span className={styles.weaponCount}>{matched ? `${matched} 项匹配当前阶段` : `${ordered.length} 项可查看`}</span>
+      <div><p className={styles.muted}>规则推荐 · 零 AI 调用</p><h3 id="customer-weapons-heading">当前最适合使用的武器</h3></div>
+      <span className={styles.weaponCount}>{weapons.length ? `${weapons.length} 项推荐` : "暂无推荐"}</span>
     </div>
-    <p className={styles.muted}>按当前客户阶段优先排列；销售确认后使用，不会自动推荐或发送。</p>
-    {ordered.length ? <div className={styles.weaponGrid}>{ordered.map(weapon => <details className={styles.weaponCard} key={weapon.id}>
-      <summary><span><small>{typeLabel(weapon.category)}{weapon.relatedStageId === currentStageId ? " · 当前阶段" : weapon.applicableStage ? ` · ${weapon.applicableStage}` : ""}</small><strong>{weapon.title}</strong><span>{weapon.useScenario || weapon.description || "结合客户情况人工判断使用"}</span></span></summary>
-      <div className={styles.weaponDetails}>
-        <p><b>解决问题：</b>{weapon.description || "尚未配置资料内容"}</p>
-        <p><b>适用客户：</b>{weapon.audience || "由销售结合客户判断"}</p>
-        <p><b>配套话术：</b>{weapon.script || (weapon.sourceAssetId ? "来源资料需在武器库显式复制后使用" : "尚未配置话术")}</p>
-        <p><b>下一步动作：</b>{weapon.nextAction || "尚未配置"}</p>
-        <p><b>关联企业知识：</b>{weapon.knowledgeReference || "尚未关联"}</p>
-        {weapon.url ? <a className="secondary-action" href={weapon.url} target="_blank" rel="noreferrer">打开内容入口</a> : null}
+    <div className={styles.customerJudgment}>
+      <small>当前判断 · {recommendation.scene.label}</small>
+      <strong>当前主要问题：{recommendation.judgment}</strong>
+      {!recommendation.informationSufficient ? <span>客户信息不足，暂按当前阶段推荐。</span> : null}
+    </div>
+    {weapons.length ? <div className={styles.weaponGrid}>{weapons.map(weapon => <article className={styles.weaponCard} key={weapon.id}>
+      <div className={styles.weaponSummary}>
+        <small>{weapon.salesScenes.map(scene => scene.label).join(" · ")}{weapon.applicableStage ? ` · ${weapon.applicableStage}` : ""}</small>
+        <strong>{weapon.title}</strong>
+        <span className={styles.recommendationReason}>{weapon.recommendationReason}</span>
       </div>
-    </details>)}</div> : <p className={styles.emptyState}>当前企业尚无可用武器；请由企业管理员在经营配置中维护。</p>}
+      <div className={styles.weaponDetails}>
+        <p><b>核心用途：</b>{weapon.description || weapon.useScenario || "结合客户情况人工判断使用"}</p>
+        <p><b>建议说法：</b>{weapon.script || (weapon.sourceAssetId ? "来源资料需先核对授权后使用" : "尚未配置话术")}</p>
+        <p><b>可发送资料：</b>{weapon.knowledgeReference || (weapon.url ? "已配置资料入口" : "暂无独立资料入口")}</p>
+        <p><b>下一步动作：</b>{weapon.nextAction || "尚未配置"}</p>
+        <div className={styles.weaponActions}>
+          {weapon.script ? <button className="secondary-action" type="button" onClick={() => void copyTalkTrack(weapon.id, weapon.script)}>{copiedId === weapon.id ? "已复制" : "复制建议说法"}</button> : null}
+          {weapon.url ? <a className="secondary-action" href={weapon.url} target="_blank" rel="noreferrer">查看资料</a> : null}
+        </div>
+      </div>
+    </article>)}</div> : <p className={styles.emptyState}>当前企业尚无可用武器；请由企业管理员在经营配置中维护。</p>}
+    <p className={styles.muted} role="status" aria-live="polite">{copiedId ? "建议说法已复制，请核对后自行发送。" : "推荐仅用于辅助判断，不会自动发送。"}</p>
   </section>;
 }
 

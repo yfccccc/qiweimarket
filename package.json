@@ -23,6 +23,7 @@
     "test:customer-operations:database": "node scripts/customer-operations-database.js",
     "test:customer-operations:browser": "node scripts/customer-operations-browser.js",
     "test:weapon-scenario": "node scripts/weapon-scenario-acceptance.js",
+    "test:weapon-scenario:recommendation": "node scripts/weapon-scenario-recommendation-acceptance.js",
     "test:weapon-scenario:database": "node scripts/weapon-scenario-database.js",
     "test:weapon-scenario:browser": "node scripts/weapon-scenario-browser.js",
     "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",

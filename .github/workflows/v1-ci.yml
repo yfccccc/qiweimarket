@@ -79,6 +79,8 @@ jobs:
         run: npx next typegen
       - name: Verify WeCom sales context and confirmation boundaries
         run: npm run test:wecom-sales-p0
+      - name: Verify weapon scenario recommendation contracts
+        run: npm run test:weapon-scenario:recommendation
       - name: Verify accepted website identity routing
         run: node --test scripts/identity-entry.test.js
       - name: Run TypeScript typecheck
@@ -272,6 +274,8 @@ jobs:
         run: npm ci
       - name: Run Fast Sales offline acceptance
         run: npm run test:fast-sales
+      - name: Run weapon scenario acceptance
+        run: npm run test:weapon-scenario
       - name: Run RC5 fresh holdout acceptance
         run: npm run test:rc5-fresh-holdout
 

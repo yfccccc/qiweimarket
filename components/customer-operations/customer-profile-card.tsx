@@ -87,7 +87,7 @@ export function CustomerProfileCard({ customerId, onUpdated }: {
       <div><small>核心需求</small><p>{customer.coreNeed || "待确认"}</p></div>
       <div><small>客户标签</small><div className={styles.tags}>{customer.tags.length ? customer.tags.map(tag => <span className={styles.tag} key={tag.id}>{tag.name}{tag.enabled ? "" : " · 已停用"}</span>) : <span className={styles.muted}>暂无标签</span>}</div></div>
     </div>
-    <CustomerWeaponLibrary weapons={options.weapons} currentStageId={customer.currentStage?.id || ""} />
+    <CustomerWeaponLibrary recommendation={data.recommendation} />
     {message ? <p role="status" className={styles.message}>{message}</p> : null}
   </section>;
 

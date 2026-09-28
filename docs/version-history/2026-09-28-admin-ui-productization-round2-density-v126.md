@@ -93,7 +93,7 @@ Independent WeCom license issue remains untouched: `WECOM_LICENSE_PENDING`.
   - Reason: customer, weapon and BattleRecord behavior must remain outside this administration-only presentation change.
 - `PLATFORM_ENTERPRISE_LIFECYCLE_V11`
   - Relationship: authoritative enterprise fields and transitions.
-  - Reason: all lifecycle data, filters, actions and access effects remain unchanged while fields are redistributed between the core row and existing details.
+  - Reason: all lifecycle data, filters, actions and access effects remain unchanged while fields are rearranged between the core row and existing details.
 - `PLATFORM_ENTERPRISE_IMPERSONATION_V1`
   - Relationship: authoritative “进入企业” behavior.
   - Reason: the primary operation remains the same server-validated impersonation flow.

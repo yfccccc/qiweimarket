@@ -204,6 +204,18 @@
   white-space: nowrap;
 }
 
+.customerJudgment {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  border-left: 3px solid var(--brand);
+  background: var(--soft);
+}
+
+.customerJudgment small,
+.customerJudgment span { color: var(--muted); font-size: 0.75rem; }
+.customerJudgment strong { line-height: 1.5; }
+
 .weaponGrid,
 .weaponChoices {
   display: grid;
@@ -224,6 +236,12 @@
   cursor: pointer;
 }
 
+.weaponSummary {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0.75rem 0;
+}
+
 .weaponCard summary > span,
 .weaponChoice > span {
   display: grid;
@@ -232,6 +250,8 @@
 }
 
 .weaponCard summary > span > span { color: var(--muted); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; }
+
+.recommendationReason { color: var(--brand-2); font-size: 0.8125rem; font-weight: 650; line-height: 1.45; }
 
 .weaponCard small,
 .weaponChoice small {
@@ -246,6 +266,9 @@
 }
 
 .weaponDetails p { margin: 0; }
+
+.weaponActions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.25rem; }
+.weaponActions a { text-decoration: none; }
 
 .weaponChoice {
   display: flex;

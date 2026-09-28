@@ -1,4 +1,5 @@
 import type { AdvisorAnalysis } from "@/lib/types";
+import type { SalesSceneTag } from "@/lib/arsenal-recommendation";
 
 export type CustomerStageOption = {
   id: string;
@@ -33,6 +34,12 @@ export type CustomerWeaponOption = {
   applicableStageCode: string;
   url: string;
   selectable: boolean;
+  salesScenes: SalesSceneTag[];
+};
+
+export type CustomerWeaponRecommendation = CustomerWeaponOption & {
+  recommendationReason: string;
+  recommendationScore: number;
 };
 
 export type CustomerProfile = {
@@ -60,6 +67,12 @@ export type CustomerProfileResponse = {
     stages: CustomerStageOption[];
     tags: CustomerTagOption[];
     weapons: CustomerWeaponOption[];
+  };
+  recommendation: {
+    scene: SalesSceneTag;
+    judgment: string;
+    informationSufficient: boolean;
+    weapons: CustomerWeaponRecommendation[];
   };
 };
 

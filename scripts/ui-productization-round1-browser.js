@@ -56,7 +56,8 @@ async function main() {
     await page.goto(`${baseUrl}${routes.weapon}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "找到这个客户下一步要用的武器", exact: true }).waitFor();
     await page.getByLabel("当前客户").getByText("云栖整装", { exact: true }).waitFor();
-    await page.getByRole("heading", { name: "5 个可用武器", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "按销售场景找到可直接使用的武器", exact: true }).waitFor();
+    await page.getByText("5 个可用武器", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "为什么原木需要精配", exact: true }).waitFor();
     await page.screenshot({ path: path.join(root, "docs/acceptance/v126-ui-round1-weapon-desktop.png"), fullPage: true });
 
@@ -75,7 +76,8 @@ async function main() {
     await page.goto(`${baseUrl}${routes.weapon}`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "找到这个客户下一步要用的武器", exact: true }).waitFor();
     await page.getByLabel("当前客户").getByText("云栖整装", { exact: true }).waitFor();
-    await page.getByRole("heading", { name: "5 个可用武器", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "按销售场景找到可直接使用的武器", exact: true }).waitFor();
+    await page.getByText("5 个可用武器", { exact: true }).waitFor();
     await assertResponsive(page, "390px weapon library");
     await page.screenshot({ path: path.join(root, "docs/acceptance/v126-ui-round1-weapon-mobile-390.png"), fullPage: true });
 

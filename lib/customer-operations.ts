@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
+import { recommendArsenalForCustomer, withArsenalSalesScenes } from "@/lib/arsenal-recommendation";
 import { arsenalResourceUrl, resolveOrCreateDefaultBusinessPackId } from "@/lib/battle-store";
 import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { isCustomerSendableScript } from "@/lib/internal-metadata-guard";
@@ -137,6 +138,27 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       }
     })
   ]);
+  const weaponOptions = weapons.map(({ contentJson, script, relatedStage, ...weapon }) => withArsenalSalesScenes({
+    ...weapon,
+    ...parseArsenalSolutionContent(contentJson),
+    applicableStage: relatedStage?.label ?? "",
+    applicableStageCode: relatedStage?.value ?? "",
+    script: !weapon.sourceAssetId && isCustomerSendableScript(script) ? script : "",
+    url: weapon.sourceAssetId ? "" : arsenalResourceUrl(contentJson),
+    selectable: !weapon.sourceAssetId
+  }));
+  const recommendation = recommendArsenalForCustomer({
+    stageCode: customer.currentStage?.value ?? customer.stage,
+    stageLabel: customer.currentStage?.label ?? customer.stage,
+    currentStageId: customer.currentStage?.id ?? "",
+    coreNeed: customer.coreNeed,
+    obstacle: customer.obstacle,
+    stakeholderRead: customer.stakeholderRead,
+    lastCommunication: customer.lastCommunication,
+    risk: customer.risk,
+    opportunity: customer.opportunity,
+    nextAction: customer.nextAction
+  }, weaponOptions);
   return {
     customer: {
       id: customer.id,
@@ -159,16 +181,9 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
     options: {
       stages,
       tags,
-      weapons: weapons.map(({ contentJson, script, relatedStage, ...weapon }) => ({
-        ...weapon,
-        ...parseArsenalSolutionContent(contentJson),
-        applicableStage: relatedStage?.label ?? "",
-        applicableStageCode: relatedStage?.value ?? "",
-        script: !weapon.sourceAssetId && isCustomerSendableScript(script) ? script : "",
-        url: weapon.sourceAssetId ? "" : arsenalResourceUrl(contentJson),
-        selectable: !weapon.sourceAssetId
-      }))
-    }
+      weapons: weaponOptions
+    },
+    recommendation
   };
 }
 

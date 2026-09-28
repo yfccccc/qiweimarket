@@ -24,13 +24,14 @@ assert.match(service, /已人工引用武器/);
 assert.match(service, /INVALID_ARSENAL/);
 assert.match(history, /usedWeapons/);
 assert.match(service, /prisma\.\$transaction/);
+assert.match(service, /recommendArsenalForCustomer/);
 
 assert.match(profile, /CustomerWeaponLibrary/);
 assert.match(manual, /form\.getAll\("arsenalIds"\)/);
 assert.match(manual, /CustomerWeaponSelector/);
 for (const label of ["产品资料", "案例资料", "企业知识", "销售话术", "解决方案资料"]) assert.match(library, new RegExp(label));
-assert.match(library, /人工选择/);
-assert.match(library, /不会自动推荐、复制或发送/);
+assert.match(library, /规则推荐/);
+assert.match(library, /推荐仅用于辅助判断，不会自动发送/);
 assert.doesNotMatch(manual, /\/api\/sales\/analyze|SalesFollowupDraft|AI.*fetch/);
 
 console.log(JSON.stringify({
@@ -38,7 +39,8 @@ console.log(JSON.stringify({
   migrationRequired: false,
   reusedArsenalItem: true,
   reusedBattleRecord: true,
-  manualSelectionOnly: true,
+  ruleRecommendationEnabled: true,
+  manualUseOnly: true,
   tenantScoped: true,
   aiRecommendationEnabled: false
 }));

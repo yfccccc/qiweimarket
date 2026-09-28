@@ -124,6 +124,16 @@
 .stagePath li[aria-current="step"] span { color: #fff; background: var(--brand); }
 .weaponCatalog { min-width: 0; margin-bottom: 0; }
 .weaponCatalog .sectionHeading { margin-bottom: 8px; }
+.weaponJudgment { display: grid; gap: 5px; margin: 12px 0 14px; padding: 12px 14px; border-left: 3px solid var(--brand); background: var(--soft); }
+.weaponJudgment small, .weaponJudgment span { color: var(--muted); font-size: 12px; }
+.weaponJudgment strong { line-height: 1.5; }
+.weaponFilters { display: grid; gap: 12px; padding: 12px 0 16px; border-top: 1px solid var(--line); }
+.sceneFilters { display: flex; flex-wrap: wrap; gap: 6px; }
+.sceneFilters button { min-height: 36px; padding: 7px 10px; }
+.activeFilter { color: #fff; background: var(--brand); }
+.selectFilters { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 10px; }
+.selectFilters label { display: grid; gap: 5px; margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.selectFilters select { min-height: 42px; }
 .weaponList { display: grid; border-top: 1px solid var(--line); }
 .weaponCard { border-bottom: 1px solid var(--line); }
 .weaponCard summary { position: relative; display: grid; gap: 6px; padding: 18px 128px 18px 0; list-style: none; }
@@ -132,6 +142,7 @@
 .weaponCard summary p { margin: 0; color: var(--muted); }
 .weaponCard summary p strong { color: var(--ink); }
 .weaponMeta { width: fit-content; margin: 0; color: var(--brand-2) !important; font-size: 11px !important; font-weight: 700; }
+.weaponReason { color: var(--brand-2) !important; font-size: 13px; font-weight: 700; }
 .weaponProblem { font-size: 13px; }
 .weaponOpen { position: absolute; top: 50%; right: 0; translate: 0 -50%; color: var(--brand-2); font-size: 13px; font-weight: 700; }
 .weaponOpen::after { margin-left: 6px; content: "↓"; }
@@ -141,6 +152,8 @@
 .weaponDetails > p strong { color: var(--muted); font-size: 12px; }
 .weaponActions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; }
 .weaponActions a { min-height: 44px; display: inline-flex; align-items: center; padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--panel); font-weight: 600; text-decoration: none; }
+.weaponEmpty { margin: 12px 0 0; padding: 14px; background: var(--soft); color: var(--muted); }
+.weaponEmpty p { margin: 0 0 10px; }
 
 @media (hover: hover) and (pointer: fine) {
   .workspace button:hover { background: var(--brand-2); }
@@ -164,6 +177,7 @@
   .tabs button { padding-inline: 2px; font-size: 13px; }
   .contextProgress { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .contextProgress dd { max-width: none; white-space: normal; }
+  .selectFilters { grid-template-columns: minmax(0, 1fr); }
   .sectionHeading { align-items: stretch; flex-direction: column; }
   .recentFollowup .sectionHeading button { width: 100%; }
   .recentFollowupBody p, .weaponDetails > p { grid-template-columns: minmax(0, 1fr); gap: 4px; }

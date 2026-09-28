@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
+import { SALES_SCENES, withArsenalSalesScenes } from "@/lib/arsenal-recommendation";
 import { arsenalResourceUrl } from "@/lib/battle-store";
 import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { isCustomerSendableScript } from "@/lib/internal-metadata-guard";
@@ -28,14 +29,14 @@ export async function GET() {
         select: { id: true, value: true, label: true, goal: true, description: true }
       })
     ]);
-    return NextResponse.json({ items: items.map(({ contentJson, script, relatedStage, ...item }) => ({
+    return NextResponse.json({ items: items.map(({ contentJson, script, relatedStage, ...item }) => withArsenalSalesScenes({
       ...item,
       ...parseArsenalSolutionContent(contentJson),
       applicableStage: relatedStage?.label ?? "",
       applicableStageCode: relatedStage?.value ?? "",
       script: !item.sourceAssetId && isCustomerSendableScript(script) ? script : "",
       url: item.sourceAssetId ? "" : arsenalResourceUrl(contentJson)
-    })), customerStages: stages.map((stage, index) => ({
+    })), salesScenes: SALES_SCENES, customerStages: stages.map((stage, index) => ({
       code: stage.value,
       name: stage.label,
       goal: stage.goal,
