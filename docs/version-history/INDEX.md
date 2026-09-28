@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-28 | CUSTOMER_AI_ACTIVE_ADVICE_V128 | PRODUCTION_RELEASED_ACCEPTED | v1.2.8 已上线；八字段主动建议、单次受控 AI 表达、规则回退、2—3 个租户武器、无调用循环及完整生产回归通过；无 migration，v1.2.7 N-1 健康 | [原始记录](2026-09-28-customer-ai-active-advice-v128.md) |
 | 2026-09-28 | WEAPON_LIBRARY_SCENARIO_V127 | PRODUCTION_RELEASED_ACCEPTED | v1.2.7 已切换生产并稳定运行；8 场景、3—5 条可解释推荐与正式 20 武器直接使用契约通过；无 migration、AI 调用 0、v1.2.6 N-1 健康 | [原始记录](2026-09-28-weapon-library-scenario-v127.md) |
 | 2026-09-28 | V126_PRODUCTION_RELEASE_ATTEMPT | FAILED_ROLLED_BACK_TO_V124 | v1.2.6 制品与单次 additive migration 完成，3244 候选健康；首次切流后公网 HTTP/2 健康检查 framing 失败，已立即回滚 3243/v1.2.4，其他站点正常、AI 调用 0 | [原始记录](2026-09-28-v126-production-release-attempt.md) |
 | 2026-09-28 | ADMIN_UI_PRODUCTIZATION_ROUND2_DENSITY_V126 | LOCAL_BUILD_BROWSER_REGRESSION_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 平台企业列表 1366/1440px 无横向滚动、状态筛选单行、关键文本单行省略、次要日期进入详情及统计区压缩；仅 UI，无功能/API/数据库/权限变化 | [原始记录](2026-09-28-admin-ui-productization-round2-density-v126.md) |
