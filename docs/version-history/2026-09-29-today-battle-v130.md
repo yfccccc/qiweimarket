@@ -4,7 +4,7 @@
 
 - Version ID: `TODAY_BATTLE_V130`
 - Date: `2026-09-29`
-- Status: `PRODUCTION_ATTEMPT_FAILED_ROLLED_BACK_TO_V129`
+- Status: `PRODUCTION_RELEASED_ACCEPTED`
 - Baseline: `v1.2.9` / `df3b209b64fb6f69bdab6d9108995f0a3a0f3ca9`
 - Target: `v1.3.0`
 - Author: `Codex`
@@ -55,20 +55,28 @@
 - 根据“Workspace 主页面不可用”回滚条件，活动 upstream 已原子恢复至 v1.2.9/3247。回滚后公网健康 200、v1.2.9 应用 healthy、重启数 0；v1.3.0 候选仍在 3248 隔离运行且 healthy。
 - Migration 未执行，仍为 23/23；发布前备份 `pre-v130-20260929T0520+0800.dump` 非零。测试数据残留 0，bopoform.com 与 admin.bopoform.com 均为 200。
 
+## Authorized Root Route Fix and Final Release
+
+- 获得只针对 `market.zhengmu.cn` HTTPS 根路径 `/` 的明确生产配置授权后，先保存 vhost 原配置并再次运行 `nginx -t`；修改前检查通过。
+- 唯一配置差异为删除精确 `location = / { return 302 /wecom-sidebar/customer-sandbox; }` 块，使 `/` 进入同一 vhost 已存在的 `location /` Workspace upstream；未修改其他域名、location、企微、业务代码或数据库。
+- 修改后 `nginx -t` 通过并平滑 reload；未登录访问 `/` 正确进入 `/login?redirect=%2F`，不再跳转 customer-sandbox。
+- 已验收的 v1.3.0/3248 候选再次确认 healthy 后，active upstream 从 v1.2.9/3247 原子切换到 v1.3.0/3248；公网健康返回 200 和 `X-MarketClaw-Release: v1.3.0`。
+- 公网最小生产回归全部 PASS：登录、Workspace/今日作战、客户、武器库、筛选、排序、原因、动作、刷新重排、建议采用/执行、Followup、BattleRecord、角色权限和租户隔离；AI 调用增量 0、无批量扫描、无调用循环，cleanup PASS，测试数据残留 0。
+- 最终 `nginx -t` PASS；v1.3.0 应用与代理 healthy、重启数 0。v1.2.9/3247 保持 healthy、重启数 0，作为正式 N-1。bopoform.com 与 admin.bopoform.com 均保持 HTTP 200。
+
 ## Current Conclusion
 
-v1.3.0 精确提交、PR、标签、正式构建和候选验收均已完成，但公网第一屏被现有 Nginx 根路径 302 遮蔽，生产发布失败并安全回滚至 v1.2.9。应用代码不需要现场修改；若后续明确授权对 `market.zhengmu.cn` 根路径进行可审计、可回滚的最小 Nginx 配置变更，可复用当前 healthy 候选继续发布。
+v1.3.0 已按精确提交 `4a8fe3804cbb2b3c98bc0d52ece01b192c4c3d2c` 正式上线并通过既定最小生产回归。根路径已进入正式 Workspace / 今日作战；无数据库变更、无 migration、无付费 AI 批量调用，v1.2.9 N-1 回滚链保持健康。
 
-`BLOCKER=MARKETCLAW_ROOT_VHOST_REDIRECT_REQUIRES_EXPLICIT_CONFIG_APPROVAL`
+`BLOCKER=NONE`
 
 ## Known Risks and Rollback Conditions
 
-- 候选必须验证真实生产数据上的今日清单、最新状态刷新和 v1.2.9 完整闭环。
 - 若应用、登录、工作台、客户闭环或租户隔离失败，恢复 v1.2.9 活动 upstream；单次 Runner transport、夹具或 cleanup 故障不构成产品回滚条件。
 - GitHub Actions 可能继续受账户额度外部阻断；若 steps 仍未启动，记录为 `BLOCKED_EXTERNAL` 并沿用已授权本地等价门禁。
-- 当前 N：v1.2.9 / 3247 / `sha256:b9c6cfc...`，healthy，公网活动。
-- 当前 N-1：v1.2.8 / 3246 / `sha256:2876d215...`，healthy；在 v1.3.0 真正上线前，正式回滚基线仍按用户要求视为 v1.2.9。
-- v1.3.0 失败候选：3248 / `sha256:2e79b51...`，healthy、非活动；保留用于经授权后的根路由修正重试，本轮不删除。
+- 当前 N：v1.3.0 / 3248 / `sha256:2e79b51...`，healthy，公网活动。
+- 当前 N-1：v1.2.9 / 3247 / `sha256:b9c6cfc...`，healthy，正式回滚基线。
+- v1.2.8 / 3246 为 N-2，后续可纳入只读资产清单评估；本轮无删除授权，未删除任何正式版本、镜像、备份或发布记录。
 
 ## Related Versions
 
