@@ -4,10 +4,12 @@
 
 - Version ID: `TODAY_BATTLE_V130`
 - Date: `2026-09-29`
-- Status: `LOCAL_EQUIVALENT_PASS_RELEASE_PENDING`
+- Status: `PRODUCTION_ATTEMPT_FAILED_ROLLED_BACK_TO_V129`
 - Baseline: `v1.2.9` / `df3b209b64fb6f69bdab6d9108995f0a3a0f3ca9`
 - Target: `v1.3.0`
 - Author: `Codex`
+- Result commit / PR / tag: `4a8fe3804cbb2b3c98bc0d52ece01b192c4c3d2c` / `#67` / `v1.3.0`
+- Candidate image: `sha256:2e79b51fef520029b65feccef1a4597187d97a63de5c176afdbb629ea181f35c`
 
 ## Objective
 
@@ -42,16 +44,31 @@
 - `npx tsc --noEmit`、scope guard、diff whitespace: PASS。
 - `npx next build --webpack`: PASS；包含 `/api/sales/today-battle` 动态路由。
 - 旧 `test:workbench-context` 需要未启动的本地 PostgreSQL，因本轮禁止恢复本机环境未重复运行；其上下文实现未改变，生产候选将通过真实登录、客户入口和跨租户回归验证。
+- GitHub CI run `36484345142` 与 Release Gate `36484348877`：`BLOCKED_EXTERNAL`；所有 Job 均在任何步骤前结束且 `steps=[]`，不是代码测试失败。
+- 3248 候选验收：健康/构建身份、登录、工作台直连、客户、武器库、今日筛选与顺序、原因、动作、刷新重排、建议采用/执行、Followup、BattleRecord、角色、租户隔离全部 PASS；AI 调用增量 0，测试数据残留 0。
+
+## Production Attempt and Root Cause
+
+- v1.3.0 候选健康后，活动 upstream 从 3247 原子切到 3248；Nginx 配置测试和 reload 均成功，公网 `/api/health` 返回 200 与 `X-MarketClaw-Release: v1.3.0`，其他站点保持 200。
+- 切流后公网工作台验收失败：`market.zhengmu.cn` HTTPS vhost 仍存在精确 `location = / { return 302 /wecom-sidebar/customer-sandbox; }`，因此根工作台被旧入口规则遮蔽，用户无法从公网第一屏进入“今日作战”。候选应用、登录、API 与今日作战查询本身正常。
+- 同一公网 HTML 断言两次失败后停止重复 Runner；只读 vhost 检查确认该 302 是具体根因。删除旧根路径重定向属于持久化生产 Nginx 配置变更，不在已批准的精确应用提交权限内，安全门禁拒绝执行；未绕过、未修改 vhost。
+- 根据“Workspace 主页面不可用”回滚条件，活动 upstream 已原子恢复至 v1.2.9/3247。回滚后公网健康 200、v1.2.9 应用 healthy、重启数 0；v1.3.0 候选仍在 3248 隔离运行且 healthy。
+- Migration 未执行，仍为 23/23；发布前备份 `pre-v130-20260929T0520+0800.dump` 非零。测试数据残留 0，bopoform.com 与 admin.bopoform.com 均为 200。
 
 ## Current Conclusion
 
-v1.3.0 的本地静态、规则和基线契约通过，零 migration、零批量 AI。待完成私有仓库 PR、候选部署、生产验收与记录更新后才能标记正式完成。
+v1.3.0 精确提交、PR、标签、正式构建和候选验收均已完成，但公网第一屏被现有 Nginx 根路径 302 遮蔽，生产发布失败并安全回滚至 v1.2.9。应用代码不需要现场修改；若后续明确授权对 `market.zhengmu.cn` 根路径进行可审计、可回滚的最小 Nginx 配置变更，可复用当前 healthy 候选继续发布。
+
+`BLOCKER=MARKETCLAW_ROOT_VHOST_REDIRECT_REQUIRES_EXPLICIT_CONFIG_APPROVAL`
 
 ## Known Risks and Rollback Conditions
 
 - 候选必须验证真实生产数据上的今日清单、最新状态刷新和 v1.2.9 完整闭环。
 - 若应用、登录、工作台、客户闭环或租户隔离失败，恢复 v1.2.9 活动 upstream；单次 Runner transport、夹具或 cleanup 故障不构成产品回滚条件。
 - GitHub Actions 可能继续受账户额度外部阻断；若 steps 仍未启动，记录为 `BLOCKED_EXTERNAL` 并沿用已授权本地等价门禁。
+- 当前 N：v1.2.9 / 3247 / `sha256:b9c6cfc...`，healthy，公网活动。
+- 当前 N-1：v1.2.8 / 3246 / `sha256:2876d215...`，healthy；在 v1.3.0 真正上线前，正式回滚基线仍按用户要求视为 v1.2.9。
+- v1.3.0 失败候选：3248 / `sha256:2e79b51...`，healthy、非活动；保留用于经授权后的根路由修正重试，本轮不删除。
 
 ## Related Versions
 
