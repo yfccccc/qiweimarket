@@ -68,6 +68,7 @@ jobs:
       - run: npm run test:customer-context
       - run: npm run test:weapon-scenario:recommendation
       - run: npm run test:weapon-scenario
+      - run: npm run test:customer-ai-advice
       - run: npm run test:rc5-fresh-holdout
       - run: npm run test:fixture-isolation
       - run: npm run test:rc9-wecom-security

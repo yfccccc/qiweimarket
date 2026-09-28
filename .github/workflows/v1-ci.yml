@@ -276,6 +276,8 @@ jobs:
         run: npm run test:fast-sales
       - name: Run weapon scenario acceptance
         run: npm run test:weapon-scenario
+      - name: Run customer active advice acceptance
+        run: npm run test:customer-ai-advice
       - name: Run RC5 fresh holdout acceptance
         run: npm run test:rc5-fresh-holdout
 

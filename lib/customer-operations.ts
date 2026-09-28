@@ -4,6 +4,7 @@ import { recommendArsenalForCustomer, withArsenalSalesScenes } from "@/lib/arsen
 import { arsenalResourceUrl, resolveOrCreateDefaultBusinessPackId } from "@/lib/battle-store";
 import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { isCustomerSendableScript } from "@/lib/internal-metadata-guard";
+import { buildCustomerRuleAdvice } from "@/lib/customer-ai-advice";
 import { emptyFollowupAnalysis, type FollowupFields } from "@/lib/sales/conversation";
 import { SalesFlowError } from "@/lib/sales/api-error";
 
@@ -147,7 +148,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
     url: weapon.sourceAssetId ? "" : arsenalResourceUrl(contentJson),
     selectable: !weapon.sourceAssetId
   }));
-  const recommendation = recommendArsenalForCustomer({
+  const recommendationContext = {
     stageCode: customer.currentStage?.value ?? customer.stage,
     stageLabel: customer.currentStage?.label ?? customer.stage,
     currentStageId: customer.currentStage?.id ?? "",
@@ -158,7 +159,14 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
     risk: customer.risk,
     opportunity: customer.opportunity,
     nextAction: customer.nextAction
-  }, weaponOptions);
+  };
+  const recommendation = recommendArsenalForCustomer(recommendationContext, weaponOptions);
+  const ruleAdvice = buildCustomerRuleAdvice({
+    customerId: customer.id,
+    businessPackId: customer.businessPackId,
+    customerName: customer.name,
+    ...recommendationContext
+  }, recommendation);
   return {
     customer: {
       id: customer.id,
@@ -183,7 +191,9 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       tags,
       weapons: weaponOptions
     },
-    recommendation
+    recommendation,
+    adviceFingerprint: ruleAdvice.contextFingerprint,
+    ruleAdvice
   };
 }
 

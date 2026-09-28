@@ -177,7 +177,8 @@
 }
 
 .weaponSection,
-.weaponSelector {
+.weaponSelector,
+.adviceSection {
   display: grid;
   gap: 0.625rem;
   padding: 0.875rem;
@@ -187,6 +188,39 @@
 }
 
 .weaponSection { margin-top: 0.25rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 1rem 0 0; background: transparent; }
+
+.adviceSection { margin-top: 0.25rem; border-color: color-mix(in srgb, var(--brand) 30%, var(--line)); background: color-mix(in srgb, var(--soft) 55%, var(--panel)); }
+
+.adviceMode {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adviceModeAi { background: color-mix(in srgb, var(--brand) 12%, var(--panel)); color: var(--brand-2); }
+
+.contextNotice {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-left: 3px solid var(--brand);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.adviceGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin: 0; }
+.adviceGrid > div { padding: 0.625rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--panel); }
+.adviceGrid dt, .wordingBox small, .adviceWeapons small { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.adviceGrid dd { margin: 0.25rem 0 0; line-height: 1.5; }
+.wordingBox { padding: 0.75rem; border-radius: 0.375rem; background: var(--panel); }
+.wordingBox p { margin: 0.375rem 0 0; line-height: 1.65; }
+.adviceWeapons { display: grid; gap: 0.375rem; }
+.adviceWeapons > div { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.adviceWeapons a { padding: 0.375rem 0.5rem; border: 1px solid var(--line); border-radius: 0.375rem; color: var(--brand-2); font-size: 0.8125rem; font-weight: 650; text-decoration: none; background: var(--panel); }
 
 .weaponSelector { margin: 0; }
 
@@ -304,6 +338,7 @@
   .tagOptions,
   .customerFocus,
   .customerDetails,
+  .adviceGrid,
   .weaponGrid,
   .weaponChoices { grid-template-columns: 1fr; }
 

@@ -74,6 +74,23 @@ export type CustomerProfileResponse = {
     informationSufficient: boolean;
     weapons: CustomerWeaponRecommendation[];
   };
+  adviceFingerprint: string;
+  ruleAdvice: CustomerActiveAdvice;
+};
+
+export type CustomerActiveAdvice = {
+  mode: "ai" | "rule";
+  currentJudgment: string;
+  priorityAction: string;
+  reason: string;
+  suggestedWording: string;
+  nextAction: string;
+  missingFields: string[];
+  weapons: Array<{ id: string; title: string; recommendationReason: string }>;
+  contextFingerprint: string;
+  providerCallCount: 0 | 1;
+  generatedAt: string;
+  fallbackReason?: string;
 };
 
 export type ManualFollowupResult = {

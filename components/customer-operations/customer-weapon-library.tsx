@@ -50,7 +50,7 @@ export function CustomerWeaponLibrary({ recommendation }: {
       <strong>当前主要问题：{recommendation.judgment}</strong>
       {!recommendation.informationSufficient ? <span>客户信息不足，暂按当前阶段推荐。</span> : null}
     </div>
-    {weapons.length ? <div className={styles.weaponGrid}>{weapons.map(weapon => <article className={styles.weaponCard} key={weapon.id}>
+    {weapons.length ? <div className={styles.weaponGrid}>{weapons.map(weapon => <article className={styles.weaponCard} id={`customer-weapon-${weapon.id}`} key={weapon.id}>
       <div className={styles.weaponSummary}>
         <small>{weapon.salesScenes.map(scene => scene.label).join(" · ")}{weapon.applicableStage ? ` · ${weapon.applicableStage}` : ""}</small>
         <strong>{weapon.title}</strong>

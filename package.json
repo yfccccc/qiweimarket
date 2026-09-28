@@ -26,6 +26,7 @@
     "test:weapon-scenario:recommendation": "node scripts/weapon-scenario-recommendation-acceptance.js",
     "test:weapon-scenario:database": "node scripts/weapon-scenario-database.js",
     "test:weapon-scenario:browser": "node scripts/weapon-scenario-browser.js",
+    "test:customer-ai-advice": "node scripts/customer-ai-advice-acceptance.js",
     "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",
     "lint": "node scripts/scope-guard.js",
     "test:scope-guard": "node scripts/scope-guard-regression.js",
