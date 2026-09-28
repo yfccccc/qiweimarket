@@ -13,21 +13,22 @@ const followupRoute = read("app/api/customers/[id]/followups/route.ts");
 const client = read("components/customer-operations/customer-ai-advice.tsx");
 const executionForm = read("components/customer-operations/customer-advice-execution-form.tsx");
 const schema = read("prisma/schema.prisma");
+const draftMigration = read("prisma/migrations/20260923110000_sales_followup_drafts/migration.sql");
 
 assert.match(adoptRoute, /requireApplicationIdentity/);
 assert.match(adoptRoute, /readCustomerProfile\(identity\.enterpriseId, id\)/);
 assert.match(adoptRoute, /adoptCustomerAdvice\(identity, id, input, profile\.ruleAdvice, profile\.customer\)/);
 assert.doesNotMatch(adoptRoute, /body\.enterpriseId|body\.businessPackId/);
 assert.match(service, /source: "customer_active_advice"/);
-assert.match(service, /status: "adopted"/);
+assert.match(service, /status: "pending"/);
 assert.match(service, /nextAction: advice\.nextAction, nextFollowUpAt: followUpAt/);
 assert.match(service, /ADVICE_ALREADY_ADOPTED/);
 assert.match(service, /if \(!unchanged\) throw new SalesFlowError\("ADVICE_STALE"/);
 assert.match(service, /adviceFields \? adviceFields\.weapons\.map/);
 assert.match(service, /tx\.battleRecord\.create/);
 assert.match(service, /tx\.customer\.update/);
-assert.match(service, /status: "completed", recordId: record\.id, resolvedAt: now/);
-assert.match(service, /status: "executing"/);
+assert.match(service, /status: "confirmed", recordId: record\.id, resolvedAt: now/);
+assert.doesNotMatch(service, /status: "executing"/, "database statuses must honor the existing draft constraints");
 assert.match(service, /customerResponse: input\.customerResponse/);
 assert.match(service, /contextChange: input\.contextChange/);
 assert.match(service, /where: \{ id: input\.adviceDraftId, enterpriseId: actor\.enterpriseId, customerId/);
@@ -46,6 +47,8 @@ assert.doesNotMatch(service, /send(?:Wecom|Sms|Message)|stage:\s*advice|dealStat
 assert.equal((schema.match(/model SalesFollowupDraft \{/g) || []).length, 1);
 assert.equal((schema.match(/model BattleRecord \{/g) || []).length, 1);
 assert.doesNotMatch(schema, /model (?:AdviceExecution|AdviceCycle|CustomerAdvice)/);
+assert.match(draftMigration, /status" IN \('pending', 'ignored', 'confirmed'\)/);
+assert.match(service, /cycleDraft\.status === "pending" \? "adopted"/);
 
 const runtime = loadTypescriptModule(path.join(root, "lib/customer-ai-advice.ts"));
 const context = {

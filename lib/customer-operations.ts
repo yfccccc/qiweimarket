@@ -204,12 +204,12 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       }
     }),
     prisma.salesFollowupDraft.findFirst({
-      where: { enterpriseId, customerId, status: "adopted", sourceHash: { startsWith: "customer-advice:" } },
+      where: { enterpriseId, customerId, status: "pending", sourceHash: { startsWith: "customer-advice:" } },
       orderBy: { createdAt: "desc" },
       select: { id: true, status: true, fieldsJson: true, recordId: true, createdAt: true, resolvedAt: true }
     }),
     prisma.salesFollowupDraft.findFirst({
-      where: { enterpriseId, customerId, status: "completed", sourceHash: { startsWith: "customer-advice:" } },
+      where: { enterpriseId, customerId, status: "confirmed", sourceHash: { startsWith: "customer-advice:" } },
       orderBy: { resolvedAt: "desc" },
       select: { id: true, status: true, fieldsJson: true, recordId: true, createdAt: true, resolvedAt: true }
     }),
@@ -289,7 +289,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
     } : null,
     adviceCycle: cycleDraft && cycleFields ? {
       id: cycleDraft.id,
-      status: cycleDraft.status as "adopted" | "completed",
+      status: cycleDraft.status === "pending" ? "adopted" as const : "completed" as const,
       advice: cycleFields,
       recordId: cycleDraft.recordId,
       adoptedAt: cycleDraft.createdAt.toISOString(),
@@ -321,7 +321,7 @@ export async function adoptCustomerAdvice(actor: CustomerActor, customerId: stri
       && (customer.currentStage?.value ?? customer.stage) === (expected.currentStage?.value ?? expected.legacyStage);
     if (!unchanged) throw new SalesFlowError("ADVICE_STALE", 409, "客户信息已变化，请重新判断后再采用");
     const active = await tx.salesFollowupDraft.findFirst({
-      where: { enterpriseId: actor.enterpriseId, customerId, status: "adopted", sourceHash: { startsWith: "customer-advice:" } },
+      where: { enterpriseId: actor.enterpriseId, customerId, status: "pending", sourceHash: { startsWith: "customer-advice:" } },
       orderBy: { createdAt: "desc" }
     });
     if (active) {
@@ -362,7 +362,7 @@ export async function adoptCustomerAdvice(actor: CustomerActor, customerId: stri
       sourceHash: `customer-advice:${advice.contextFingerprint}`,
       sourceText: advice.currentJudgment,
       fieldsJson: JSON.stringify(fields),
-      status: "adopted",
+      status: "pending",
       createdAt: now
     } });
     await tx.customer.update({ where: { id: customer.id }, data: { nextAction: advice.nextAction, nextFollowUpAt: followUpAt } });
@@ -506,7 +506,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
     });
     if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不属于当前企业");
     const adviceDraft = input.adviceDraftId ? await tx.salesFollowupDraft.findFirst({
-      where: { id: input.adviceDraftId, enterpriseId: actor.enterpriseId, customerId, businessPackId: customer.businessPackId, status: "adopted" }
+      where: { id: input.adviceDraftId, enterpriseId: actor.enterpriseId, customerId, businessPackId: customer.businessPackId, status: "pending" }
     }) : null;
     if (input.adviceDraftId && !adviceDraft) throw new SalesFlowError("ADVICE_NOT_ACTIVE", 409, "本轮建议已失效，请刷新客户后重试");
     const adviceFields = adviceDraft ? parseAdviceCycleFields(adviceDraft.fieldsJson) : null;
@@ -518,10 +518,6 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       ? `客户回应：${input.customerResponse}\n当前新变化：${input.contextChange}`
       : input.content;
     const requestedArsenalIds = adviceFields ? adviceFields.weapons.map(item => item.id) : (input.arsenalIds ?? []);
-    if (adviceDraft) {
-      const claimed = await tx.salesFollowupDraft.updateMany({ where: { id: adviceDraft.id, status: "adopted" }, data: { status: "executing" } });
-      if (claimed.count !== 1) throw new SalesFlowError("ADVICE_NOT_ACTIVE", 409, "本轮建议已被执行，请刷新客户");
-    }
     const stage = !adviceDraft && input.currentStageId ? await tx.stageOption.findFirst({
       where: { id: input.currentStageId, enterpriseId: actor.enterpriseId },
       select: { id: true, value: true, label: true, enabled: true }
@@ -576,7 +572,11 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       ...(stage ? { currentStageId: stage.id, stage: stage.value } : {})
     } });
     if (adviceDraft) {
-      await tx.salesFollowupDraft.update({ where: { id: adviceDraft.id }, data: { status: "completed", recordId: record.id, resolvedAt: now } });
+      const completed = await tx.salesFollowupDraft.updateMany({
+        where: { id: adviceDraft.id, status: "pending" },
+        data: { status: "confirmed", recordId: record.id, resolvedAt: now }
+      });
+      if (completed.count !== 1) throw new SalesFlowError("ADVICE_NOT_ACTIVE", 409, "本轮建议已被执行，请刷新客户");
     }
     return {
       record: {
