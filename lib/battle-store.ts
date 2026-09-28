@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { Customer as PrismaCustomer, Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { V3_SAFE_UNAVAILABLE_MESSAGE, runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
@@ -17,7 +18,10 @@ export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
 export const SALES_BUSINESS_PACK_ID = "bp-sales-sample";
 
-type CustomerRow = Awaited<ReturnType<typeof prisma.customer.findFirstOrThrow>>;
+type CustomerRow = PrismaCustomer & {
+  currentStage?: { id: string; label: string } | null;
+  tagAssignments?: Array<{ tag: { id: string; name: string; enabled: boolean } }>;
+};
 type SalesScenario = "first_inquiry" | "objection" | "next_step" | "general";
 type ScopedReplyPhrase = { id: string; title: string; content: string };
 
@@ -111,7 +115,11 @@ function toCustomer(item: CustomerRow): Customer {
     risk: item.risk,
     opportunity: item.opportunity,
     nextAction: item.nextAction,
-    nextFollowUpAt: item.nextFollowUpAt?.toISOString() ?? ""
+    nextFollowUpAt: item.nextFollowUpAt?.toISOString() ?? "",
+    lastFollowUpAt: item.lastFollowUpAt?.toISOString() ?? "",
+    currentStageId: item.currentStageId ?? "",
+    stageLabel: item.currentStage?.label ?? customerStageDisplayName(normalizeStage(item.stage)),
+    tags: item.tagAssignments?.map(assignment => assignment.tag) ?? []
   };
 }
 
@@ -134,17 +142,20 @@ function generatedDefaultBusinessPackId(enterpriseId: string) {
   return `bp-${createHash("sha256").update(enterpriseId).digest("hex").slice(0, 16)}-default`;
 }
 
-export async function resolveOrCreateDefaultBusinessPackId(enterpriseId: string) {
-  const existing = await prisma.businessPack.findFirst({
+export async function resolveOrCreateDefaultBusinessPackId(
+  enterpriseId: string,
+  database: Pick<Prisma.TransactionClient, "businessPack"> = prisma
+) {
+  const existing = await database.businessPack.findFirst({
     where: { enterpriseId, enabled: true },
     orderBy: { id: "asc" },
     select: { id: true }
   });
   if (existing) return existing.id;
   const id = generatedDefaultBusinessPackId(enterpriseId);
-  const occupied = await prisma.businessPack.findUnique({ where: { id }, select: { enterpriseId: true } });
+  const occupied = await database.businessPack.findUnique({ where: { id }, select: { enterpriseId: true } });
   if (occupied && occupied.enterpriseId !== enterpriseId) throw new Error("默认业务包标识冲突");
-  const created = await prisma.businessPack.upsert({
+  const created = await database.businessPack.upsert({
     where: { id },
     update: { enabled: true },
     create: { id, enterpriseId, name: "企业基础资料", enabled: true },
@@ -185,7 +196,14 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
-    prisma.customer.findMany({ where: { enterpriseId }, orderBy: { name: "asc" } }),
+    prisma.customer.findMany({
+      where: { enterpriseId },
+      include: {
+        currentStage: { select: { id: true, label: true } },
+        tagAssignments: { include: { tag: { select: { id: true, name: true, enabled: true } } } }
+      },
+      orderBy: { name: "asc" }
+    }),
     prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
     prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
   ]);
@@ -2065,7 +2083,12 @@ export async function saveBattleRecord(input: {
     const record = existing
       ? await tx.battleRecord.update({ where: { id: existing.id }, data })
       : await tx.battleRecord.create({ data });
-    await tx.customer.update({ where: { id: customer.id }, data: { lastCommunication: input.originalCommunication, nextAction, nextFollowUpAt: followUpAt } });
+    await tx.customer.update({ where: { id: customer.id }, data: {
+      lastCommunication: input.originalCommunication,
+      lastFollowUpAt: record.createdAt,
+      nextAction,
+      nextFollowUpAt: followUpAt
+    } });
     return { ...record, analysis, arsenalIds: allowedArsenal.map(item => item.id), followUpAt: record.followUpAt?.toISOString() ?? "", createdAt: record.createdAt.toISOString() };
   });
 }

@@ -5,6 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AdvisorAnalysis, ArsenalItem, BattleRecord, BattleState, Customer, ReplyMode, SalesIntent } from "@/lib/types";
 import { WeComChannelAdapter } from "@/components/wecom-channel-adapter";
 import { ContentSupplyArsenal } from "@/components/content-supply-arsenal";
+import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
+import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
+import { WorkbenchOperationsOverview } from "@/components/workbench-operations-overview";
 
 const stageLabels: Record<Customer["stage"], string> = {
   new: "初步了解",
@@ -432,7 +435,7 @@ function formatSandboxDate(value: string) {
 }
 
 function actionLogMaterials(record: BattleRecord, arsenal: ArsenalItem[]) {
-  if (!record.actionTaken.includes("已复制资料")) return [];
+  if (!record.actionTaken.includes("已复制资料") && !record.actionTaken.includes("已人工引用武器")) return [];
   return record.arsenalIds
     .map(id => arsenal.find(item => item.id === id))
     .filter((item): item is ArsenalItem => Boolean(item));
@@ -441,6 +444,11 @@ function actionLogMaterials(record: BattleRecord, arsenal: ArsenalItem[]) {
 function actionLogDoneAction(record: BattleRecord, arsenal: ArsenalItem[]) {
   const materials = actionLogMaterials(record, arsenal).map(item => cleanWeaponTitle(item.title));
   const copiedReply = record.actionTaken.includes("已复制回复");
+  const recordedWeapons = record.actionTaken.includes("已人工引用武器");
+  if (recordedWeapons && materials.length) {
+    const action = record.actionTaken.replace(/；?已人工引用武器/g, "").trim() || "已完成人工跟进";
+    return `${action}；已记录使用武器“${materials.join("、")}”（不代表系统发送）。`;
+  }
   if (copiedReply && materials.length) return `已复制回复和资料“${materials.join("、")}”；系统未发送消息。`;
   if (copiedReply) return "已复制回复；系统未发送消息。";
   if (materials.length) return `已复制资料“${materials.join("、")}”；系统未发送消息。`;
@@ -557,7 +565,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         risk: "",
         opportunity: "",
         nextAction: "",
-        nextFollowUpAt: ""
+        nextFollowUpAt: "",
+        lastFollowUpAt: "",
+        currentStageId: "",
+        stageLabel: "",
+        tags: []
       } : undefined);
   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
   const recommendedMaterials = useMemo(() => {
@@ -968,7 +980,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       </nav>
       <header className="workbench-customer-bar">
         <div className="customer-context-identity">
-          <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "请手动选择本次要跟进的客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{stageLabels[customer.stage]}</span> : null}</div>
+          <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "请手动选择本次要跟进的客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{customer.stageLabel || stageLabels[customer.stage]}</span> : null}</div>
         </div>
         {!hideIdentity && customer?.id ? <span className="customer-context-summary">{customer.contact} · {customer.coreNeed}</span> : null}
         {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select aria-label="切换当前客户" value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
@@ -988,17 +1000,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   if (!customer && !arsenalFocus) {
     const hasCustomers = state.customers.length > 0;
     return <main className={`shell workbench-shell customer-entry-shell ${channel === "wecom" ? "wecom-workbench" : ""}`} data-channel={channel} data-testid={hasCustomers ? "customer-selection" : "zero-customer-state"}>
-      <SidebarWorkbenchHeader eyebrow="客户工作台" title={hasCustomers ? "选择客户" : "开始使用"} description="选择客户后进入本轮跟进；客户信息仅在当前企业内可见。" />
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, false)}
       <section className="customer-entry-main">
-        <section className="empty-state customer-entry-state">
-        <p className="eyebrow">客户</p>
-        <h1>{hasCustomers ? "选择本次跟进客户" : "暂无客户"}</h1>
-        <p>{hasCustomers ? "选择后即可查看客户判断、准备回复并记录下一步动作。" : "添加第一位客户开始工作，或等待客户从企业微信进入。"}</p>
-        {hasCustomers ? <label className="customer-context-switch customer-entry-picker"><span>客户</span><select disabled={!clientReady} value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty-state-actions"><a className="primary-action" href="/customers/new">添加第一个客户</a><a className="secondary-action" href="/wecom-sidebar/customer-sandbox">等待企微客户进入</a></div>}
-        <small>系统不会替你猜选客户；客户信息只在当前企业内可见；系统不会自动发送客户消息。</small>
-        </section>
+        <WorkbenchOperationsOverview enterpriseName={state.enterprise.name} businessPackId={packId} customers={state.customers} records={state.records} onSelectCustomer={selectCustomer} />
       </section>
     </main>;
   }
@@ -1011,6 +1016,20 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       {renderCustomerContextNav(false, true)}
 
       <section className="action-log-main">
+        <CustomerManualFollowupForm customerId={customer.id} onSaved={result => {
+          setState(previous => ({
+            ...previous,
+            customers: previous.customers.map(item => item.id === customer.id ? {
+              ...item,
+              nextAction: result.customer.nextAction,
+              nextFollowUpAt: result.customer.nextFollowUpAt,
+              lastFollowUpAt: result.customer.lastFollowUpAt,
+              currentStageId: result.customer.currentStage?.id ?? item.currentStageId,
+              stageLabel: result.customer.currentStage?.label ?? item.stageLabel
+            } : item),
+            records: [result.record, ...previous.records]
+          }));
+        }} />
         <section className="work-section action-log-history-card">
           <div className="section-heading"><h2>跟进记录</h2><small>{customerRecords.length ? `${customerRecords.length} 条` : "暂无记录"}</small></div>
           {customerRecords.length ? <div className="action-log-timeline">
@@ -1029,7 +1048,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 {expanded ? <div className="record-card-body">
                   <p><small>客户原话</small>{record.originalCommunication || "本条事项未保存客户原话。"}</p>
                   <p><small>最终复制的回复</small>{record.actionTaken.includes("已复制回复") ? record.finalReply : "本次尚未复制回复。"}</p>
-                  <p><small>已复制资料</small>{materials.length ? materials.map(item => cleanWeaponTitle(item.title)).join("、") : "本次尚未复制资料。"}</p>
+                  <p><small>{record.actionTaken.includes("已人工引用武器") ? "使用的武器" : "已复制资料"}</small>{materials.length ? materials.map(item => cleanWeaponTitle(item.title)).join("、") : "本次尚未记录使用资料。"}</p>
                   <div className="record-judgement-evidence">
                     <strong>判断依据</strong>
                     <p><small>核心诉求</small>{record.analysis?.realNeed || "暂无已记录判断。"}</p>
@@ -1052,6 +1071,28 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       {renderCustomerContextNav(false, true)}
 
       <section className="customer-sandbox-main">
+        <CustomerProfileCard customerId={customer.id} onUpdated={profile => {
+          setState(previous => ({
+            ...previous,
+            customers: previous.customers.map(item => item.id === customer.id ? {
+              ...item,
+              name: profile.name,
+              contact: profile.contact,
+              coreNeed: profile.coreNeed,
+              obstacle: profile.obstacle,
+              stakeholderRead: profile.stakeholderRead,
+              lastCommunication: profile.lastCommunication,
+              risk: profile.risk,
+              opportunity: profile.opportunity,
+              nextAction: profile.nextAction,
+              nextFollowUpAt: profile.nextFollowUpAt,
+              lastFollowUpAt: profile.lastFollowUpAt,
+              currentStageId: profile.currentStage?.id ?? "",
+              stageLabel: profile.currentStage?.label ?? "阶段待确认",
+              tags: profile.tags.map(tag => ({ id: tag.id, name: tag.name, enabled: tag.enabled }))
+            } : item)
+          }));
+        }} />
         <section className="work-section advisor-focus-judgement">
           <div className="section-heading"><h2>最新销售判断</h2></div>
           {latestSalesJudgment ? <div className="advisor-judgement-grid">

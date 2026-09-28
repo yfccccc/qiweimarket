@@ -870,3 +870,73 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   .section-heading small { font-size: 12px; }
   .session-actions a, .session-actions button { color: var(--ink); background: #fff; border-color: var(--line); }
 }
+
+/* v1.2.6 UI Round 1: an operating workbench, not a dashboard of decorative cards. */
+.customer-entry-shell .customer-entry-main {
+  align-items: stretch;
+  padding-top: 28px;
+}
+.operations-overview { width: min(1120px, 100%); display: grid; gap: 24px; }
+.operations-overview-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
+.operations-overview-header .eyebrow { margin: 0 0 6px; color: var(--brand-2); font-size: 12px; }
+.operations-overview-header h1 { margin: 0; font-size: clamp(26px, 3vw, 38px); line-height: 1.18; letter-spacing: -.035em; }
+.operations-overview-header p:not(.eyebrow) { max-width: 680px; margin: 10px 0 0; color: var(--muted); }
+.operations-overview-header > .primary-action { flex: 0 0 auto; text-decoration: none; }
+.operations-focus { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.operations-focus-heading, .operations-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.operations-focus-heading { padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+.operations-focus-heading small, .operations-section-heading small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.operations-focus-heading h2, .operations-section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+.operations-focus-heading > span { color: var(--muted); font-size: 13px; }
+.operations-customer-list { display: grid; }
+.operations-customer-row { display: grid; grid-template-columns: minmax(160px,.8fr) minmax(260px,1.5fr) minmax(120px,.55fr) auto; align-items: center; gap: 20px; min-height: 82px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+.operations-customer-row:last-child { border-bottom: 0; }
+.operations-customer-name { display: grid; gap: 5px; min-width: 0; }
+.operations-customer-name strong { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.operations-customer-name span { width: fit-content; padding: 2px 7px; border-radius: 999px; color: var(--muted); background: var(--paper); font-size: 11px; }
+.operations-customer-next { min-width: 0; }
+.operations-customer-next small, .operations-followup-time small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 11px; }
+.operations-customer-next p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.operations-followup-time { padding-left: 12px; border-left: 2px solid var(--line); }
+.operations-followup-time time { font-size: 13px; font-weight: 650; white-space: nowrap; }
+.operations-followup-time.due { border-left-color: #b46b17; }
+.operations-followup-time.due small { color: #8a4f0e; }
+.operations-customer-row > button { min-height: 40px; white-space: nowrap; }
+.operations-secondary-grid { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(260px,.65fr); gap: 24px; }
+.operations-activity, .operations-shortcuts { padding: 20px 22px; border-top: 2px solid var(--ink); background: var(--panel); }
+.operations-activity ol { margin: 14px 0 0; padding: 0; list-style: none; }
+.operations-activity li { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 18px; padding: 14px 0; border-top: 1px solid var(--line); }
+.operations-activity li > time { color: var(--muted); font-size: 12px; }
+.operations-activity li strong { font-size: 14px; }
+.operations-activity li p { margin: 4px 0; }
+.operations-activity li small { color: var(--muted); }
+.operations-shortcuts > div:last-child { display: grid; margin-top: 14px; border-top: 1px solid var(--line); }
+.operations-shortcuts a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.operations-shortcuts a::after { color: var(--brand-2); content: "→"; }
+.operations-shortcuts a span { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.operations-empty { display: grid; justify-items: start; gap: 10px; padding: 32px 22px; }
+.operations-empty h2, .operations-empty p { margin: 0; }
+.operations-empty p { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .customer-entry-shell .customer-entry-main { padding-top: 20px; }
+  .operations-customer-row { grid-template-columns: minmax(140px,.8fr) minmax(220px,1.2fr) minmax(120px,.55fr); }
+  .operations-customer-row > button { grid-column: 1 / -1; width: fit-content; }
+}
+@media (max-width: 700px) {
+  .operations-overview { gap: 18px; }
+  .operations-overview-header { align-items: stretch; flex-direction: column; gap: 16px; }
+  .operations-overview-header > .primary-action { width: 100%; text-align: center; }
+  .operations-customer-row { grid-template-columns: minmax(0,1fr) auto; gap: 12px 16px; padding: 16px; }
+  .operations-customer-next { grid-column: 1 / -1; }
+  .operations-customer-next p { white-space: normal; }
+  .operations-followup-time { grid-column: 1; padding-left: 10px; }
+  .operations-customer-row > button { grid-column: 2; grid-row: 3; width: auto; }
+  .operations-secondary-grid { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .operations-activity, .operations-shortcuts { padding: 18px 16px; }
+}
+@media (max-width: 430px) {
+  .operations-overview-header h1 { font-size: 27px; }
+  .operations-focus-heading { align-items: flex-start; padding: 18px 16px 14px; }
+  .operations-activity li { grid-template-columns: minmax(0,1fr); gap: 5px; }
+}

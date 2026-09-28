@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlatformShell } from "@/components/platform/platform-shell";
 import { EnterpriseCreateForm } from "@/components/platform/enterprise-create-form";
 import { EnterpriseLifecycleTable } from "@/components/platform/enterprise-lifecycle-table";
@@ -19,8 +19,11 @@ export default function PlatformPage() {
   const [administrator, setAdministrator] = useState<{ name: string; email: string } | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [createOpen, setCreateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pendingId, setPendingId] = useState("");
+  const createButtonRef = useRef<HTMLButtonElement>(null);
 
   async function reload() {
     const response = await fetch("/api/platform/enterprises", { cache: "no-store" });
@@ -30,7 +33,11 @@ export default function PlatformPage() {
     setAdministrator(result.platformAdministrator);
   }
 
-  useEffect(() => { void reload().catch(reason => setError(reason instanceof Error ? reason.message : "加载失败")); }, []);
+  useEffect(() => {
+    void reload()
+      .catch(reason => setError(reason instanceof Error ? reason.message : "加载失败"))
+      .finally(() => setLoading(false));
+  }, []);
 
   async function createEnterprise(input: EnterpriseCreateInput) {
     if (busy) return false;
@@ -45,6 +52,8 @@ export default function PlatformPage() {
     else {
       setMessage("企业、生命周期信息和首位企业管理员已安全开通。企微授权仍需单独完成。");
       await reload();
+      setCreateOpen(false);
+      window.setTimeout(() => createButtonRef.current?.focus(), 0);
     }
     setBusy(false);
     return Boolean(response?.ok);
@@ -85,11 +94,35 @@ export default function PlatformPage() {
     window.location.assign(result.redirectTo || "/admin");
   }
 
+  const counts = {
+    active: enterprises.filter(item => item.enterpriseStatus === "active").length,
+    trial: enterprises.filter(item => item.enterpriseStatus === "active" && item.enterpriseType === "trial").length,
+    attention: enterprises.filter(item => item.enterpriseStatus !== "active" || item.remainingDays <= 30).length
+  };
+
+  function closeCreateDialog() {
+    if (busy) return;
+    setCreateOpen(false);
+    window.setTimeout(() => createButtonRef.current?.focus(), 0);
+  }
+
   return <PlatformShell administrator={administrator}>
-    <div className="admin-page-heading"><h1>企业管理</h1><p>统一管理企业开通、运营状态和服务期限。停用与归档只限制访问，企业数据、知识库和经营配置始终保留。</p></div>
+    <header className="admin-page-heading admin-page-heading-with-action">
+      <div><span className="admin-eyebrow">平台运营</span><h1>企业运营管理中心</h1><p>查看企业运营状态、服务期限和成员概况，再进入企业处理具体管理事项。</p></div>
+      <button ref={createButtonRef} className="primary admin-page-primary-action" type="button" onClick={() => setCreateOpen(true)}>创建企业</button>
+    </header>
     {error ? <p className="state-message error" role="alert">{error}</p> : null}
     {message ? <p className="state-message success" role="status">{message}</p> : null}
-    <EnterpriseCreateForm busy={busy} onCreate={createEnterprise} />
-    <EnterpriseLifecycleTable enterprises={enterprises} pendingId={pendingId} onEnter={enterEnterprise} onAction={updateLifecycle} />
+    <section className="platform-operations-summary" aria-label="企业运营摘要">
+      <div><span>企业总数</span><strong>{enterprises.length}</strong><small>含保留的停用与归档企业</small></div>
+      <div><span>正常运营</span><strong>{counts.active}</strong><small>当前允许企业成员使用</small></div>
+      <div><span>试用企业</span><strong>{counts.trial}</strong><small>仍在正常状态的试用企业</small></div>
+      <div><span>需要关注</span><strong>{counts.attention}</strong><small>停用、归档或 30 天内到期</small></div>
+    </section>
+    {loading ? <section className="admin-loading-state" role="status" aria-live="polite"><strong>正在加载企业运营信息</strong><span>正在核对企业状态与服务期限…</span></section>
+      : <EnterpriseLifecycleTable enterprises={enterprises} pendingId={pendingId} onEnter={enterEnterprise} onAction={updateLifecycle} />}
+    {createOpen ? <div className="admin-dialog-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeCreateDialog(); }}>
+      <EnterpriseCreateForm busy={busy} onCreate={createEnterprise} onCancel={closeCreateDialog} />
+    </div> : null}
   </PlatformShell>;
 }

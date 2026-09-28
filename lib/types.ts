@@ -410,6 +410,10 @@ export type Customer = {
   opportunity: string;
   nextAction: string;
   nextFollowUpAt: string;
+  lastFollowUpAt: string;
+  currentStageId: string;
+  stageLabel: string;
+  tags: Array<{ id: string; name: string; enabled: boolean }>;
 };
 
 export type ArsenalItem = {

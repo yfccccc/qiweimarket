@@ -3,6 +3,13 @@
 import { useState } from "react";
 import type { WecomToolbarConfigurationItem } from "@/lib/wecom-toolbar-configuration";
 
+const ENTRY_DESCRIPTIONS: Record<string, string> = {
+  "/wecom-sidebar/reply": "根据当前客户和沟通内容整理可人工确认的回复。",
+  "/wecom-sidebar/advisor": "查看客户判断、推进策略和下一步动作。",
+  "/wecom-sidebar/arsenal": "按客户阶段查找资料、案例、话术和解决方案。",
+  "/wecom-sidebar/action-log": "记录正式跟进并查看客户推进历史。"
+};
+
 async function writeClipboard(value: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(value);
@@ -36,23 +43,25 @@ export function WecomToolbarConfiguration({ items }: { items: WecomToolbarConfig
   const allConfiguration = items.map(item => `${item.name} = ${item.url}`).join("\n");
 
   return <>
+    <section className="admin-toolbar-status" aria-label="企微入口配置状态">
+      <div><span>配置清单</span><strong>{items.length} 个入口已生成</strong><small>名称和地址可直接复制</small></div>
+      <div><span>配置方式</span><strong>企业管理员手工配置</strong><small>本页不会自动写入企业微信</small></div>
+      <div><span>授权边界</span><strong>保持现有授权</strong><small>本页不读取、不修改成员许可或应用授权</small></div>
+    </section>
+
     <section className="admin-card admin-toolbar-summary" aria-labelledby="toolbar-config-title">
-      <div>
-        <h2 id="toolbar-config-title">四个应用页面</h2>
-        <p>地址根据当前应用环境自动生成，可直接复制到企业微信后台。</p>
-      </div>
-      <button className="primary admin-copy-all" type="button" onClick={() => void copy(allConfiguration, "已复制全部四项配置。")}>复制全部配置</button>
+      <div><span className="admin-eyebrow">配置清单</span><h2 id="toolbar-config-title">聊天工具栏入口</h2><p>先确认每个入口的用途，再复制名称和地址到企业微信管理后台。</p></div>
+      <button className="primary admin-copy-all" type="button" onClick={() => void copy(allConfiguration, `已复制全部 ${items.length} 项配置。`)}>复制全部配置</button>
     </section>
 
     <div className="admin-toolbar-list" role="list" aria-label="企业微信聊天工具栏页面配置">
       {items.map(item => <section className="admin-card admin-toolbar-item" role="listitem" key={item.path}>
-        <div className="admin-toolbar-field">
-          <span>页面名称</span>
-          <strong>{item.name}</strong>
+        <div className="admin-toolbar-item-heading">
+          <div><span className="admin-badge">可配置</span><strong>{item.name}</strong><p>{ENTRY_DESCRIPTIONS[item.path] || "MarketClaw 企业微信客户经营入口。"}</p></div>
           <button type="button" onClick={() => void copy(item.name, `已复制名称“${item.name}”。`)}>复制名称</button>
         </div>
         <div className="admin-toolbar-field admin-toolbar-url-field">
-          <span>完整 URL</span>
+          <span>配置地址</span>
           <code>{item.url}</code>
           <button type="button" onClick={() => void copy(item.url, `已复制“${item.name}”的 URL。`)}>复制 URL</button>
         </div>
@@ -62,7 +71,7 @@ export function WecomToolbarConfiguration({ items }: { items: WecomToolbarConfig
     <p className="admin-copy-notice" role="status" aria-live="polite">{notice}</p>
 
     <section className="admin-card admin-toolbar-instructions" aria-labelledby="toolbar-instructions-title">
-      <h2 id="toolbar-instructions-title">三步完成配置</h2>
+      <span className="admin-eyebrow">操作说明</span><h2 id="toolbar-instructions-title">三步完成配置</h2>
       <ol>
         <li><strong>进入客户联系</strong><span>登录企业微信管理后台，打开“客户联系”。</span></li>
         <li><strong>打开配置应用页面</strong><span>进入“聊天工具栏管理”，选择“配置应用页面”。</span></li>
@@ -73,7 +82,7 @@ export function WecomToolbarConfiguration({ items }: { items: WecomToolbarConfig
 
     <aside className="admin-toolbar-note" aria-label="MarketClaw 固有入口说明">
       <strong>MarketClaw 固有入口会保留</strong>
-      <p>这是企业微信第三方应用入口，不属于上述管理员配置页面，本助手不会修改或隐藏它。</p>
+      <p>MarketClaw 第三方应用入口会继续保留；成员许可、应用授权及可见范围请以企业微信管理后台实际状态为准。</p>
     </aside>
   </>;
 }

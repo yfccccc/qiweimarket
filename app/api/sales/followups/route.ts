@@ -9,7 +9,17 @@ export async function GET(request: Request) {
     const actor = await requireApplicationIdentity();
     const customerId = new URL(request.url).searchParams.get("customerId") || "";
     const [customer, history] = await Promise.all([salesCustomer(actor, customerId), followupHistory(actor, customerId)]);
-    return NextResponse.json({ customer: { id: customer.id, name: customer.name, stage: customer.stage, coreNeed: customer.coreNeed, nextAction: customer.nextAction }, ...history }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ customer: {
+      id: customer.id,
+      name: customer.name,
+      stage: customer.stage,
+      stageLabel: customer.currentStage?.label ?? "阶段待确认",
+      currentStageId: customer.currentStage?.id ?? "",
+      coreNeed: customer.coreNeed,
+      nextAction: customer.nextAction,
+      nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? "",
+      lastFollowUpAt: customer.lastFollowUpAt?.toISOString() ?? ""
+    }, ...history }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return salesError(error); }
 }
 export async function POST(request: Request) {

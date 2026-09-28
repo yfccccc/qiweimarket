@@ -19,6 +19,11 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-28 | ADMIN_UI_PRODUCTIZATION_ROUND2_DENSITY_V126 | LOCAL_BUILD_BROWSER_REGRESSION_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 平台企业列表 1366/1440px 无横向滚动、状态筛选单行、关键文本单行省略、次要日期进入详情及统计区压缩；仅 UI，无功能/API/数据库/权限变化 | [原始记录](2026-09-28-admin-ui-productization-round2-density-v126.md) |
+| 2026-09-28 | ADMIN_UI_PRODUCTIZATION_ROUND2_V126 | LOCAL_BUILD_BROWSER_REGRESSION_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 平台企业运营、企业管理工作台、企微入口配置及统一按钮/Badge/Dialog/空态/加载态；仅 UI，无功能/API/数据库/权限变化 | [原始记录](2026-09-28-admin-ui-productization-round2-v126.md) |
+| 2026-09-27 | UI_PRODUCTIZATION_ROUND1_V126 | LOCAL_BUILD_BROWSER_REGRESSION_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 工作台经营化、客户推进信息重排、武器库场景化与桌面/390px真实浏览器验收；仅 UI，无功能/API/数据库/权限变化 | [原始记录](2026-09-27-ui-productization-round1-v126.md) |
+| 2026-09-27 | WEAPON_LIBRARY_SCENARIO_V126 | LOCAL_BUILD_DATABASE_BROWSER_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 复用 ArsenalItem 与 BattleRecord，实现客户阶段武器浏览、人工选择、正式跟进关联与历史可见；零 migration、零 AI 调用 | [原始记录](2026-09-27-weapon-library-scenario-v126.md) |
+| 2026-09-27 | CUSTOMER_OPERATIONS_MINIMAL_LOOP_V125 | LOCAL_BUILD_DATABASE_BROWSER_PASS_BLOCKED_OWNER_ACCEPTANCE | v1.2.5 客户档案、标签关联、客户推进阶段、下一步动作及 BattleRecord 人工跟进事务闭环；additive migration，无旧阶段映射、无 CRM/新跟进表 | [原始记录](2026-09-27-customer-operations-minimal-loop-v125.md) |
 | 2026-09-27 | PLATFORM_ENTERPRISE_LIFECYCLE_V11 | PASS_PRODUCTION_ACCEPTANCE | v1.2.4 已上线；企业类型/状态/期限/来源、停用恢复归档、删除保护、登录状态门禁及平台列表通过生产验收；additive migration 仅执行一次 | [原始记录](2026-09-27-platform-enterprise-lifecycle-v11.md) |
 | 2026-09-27 | BUSINESSPACK_PRODUCT_MODEL_V123 | PASS_PRODUCTION_ACCEPTANCE | v1.2.3 已上线；客户推进阶段八字段、行业模板与企业实例分离、销售只读阶段及推荐武器通过生产验收；无 schema migration | [原始记录](2026-09-27-businesspack-product-model-v123.md) |
 | 2026-09-27 | ENTERPRISE_OPERATION_CONFIG_V11_WHOLE_WOOD_BUSINESSPACK_V1 | LOCAL_BUILD_DATABASE_BROWSER_AND_SCOPE_PASS_PENDING_GITHUB_AND_RELEASE | 整木行业模板初始化、6/8/7/12/20 默认经营内容、结构化销售武器、销售只读武器库及 AI 读取准备；无 schema migration | [原始记录](2026-09-27-enterprise-operation-config-v11-whole-wood-businesspack-v1.md) |

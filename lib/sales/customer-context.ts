@@ -22,15 +22,22 @@ export async function externalCustomerContext(actor: Actor, externalUserId: stri
   }, include: { businessPack: { select: { enabled: true } } } });
   if (customer && !customer.businessPack.enabled) throw new SalesFlowError("MEMBER_FORBIDDEN", 403, "客户所属资料包已停用");
   if (!customer && create) {
-    const businessPackId = await resolveOrCreateDefaultBusinessPackId(actor.enterpriseId);
-    customer = await prisma.customer.upsert({ where: {
-      enterpriseId_wecomExternalUserId: { enterpriseId: actor.enterpriseId, wecomExternalUserId: externalUserId }
-    }, update: {}, create: {
-      enterpriseId: actor.enterpriseId, businessPackId, wecomExternalUserId: externalUserId,
-      source: "wecom", createdAt: new Date(), createdByUserId: actor.userId,
-      name: contact.name || "企微客户（姓名暂不可用）", contact: contact.name || "待确认", stage: "new", coreNeed: "待确认", obstacle: "待确认",
-      stakeholderRead: "待确认", lastCommunication: "", risk: "待确认", opportunity: "待确认", nextAction: "完成首次沟通"
-    }, include: { businessPack: { select: { enabled: true } } } });
+    customer = await prisma.$transaction(async tx => {
+      const businessPackId = await resolveOrCreateDefaultBusinessPackId(actor.enterpriseId, tx);
+      const firstStage = await tx.stageOption.findFirst({
+        where: { enterpriseId: actor.enterpriseId, enabled: true },
+        orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+        select: { id: true, value: true }
+      });
+      return tx.customer.upsert({ where: {
+        enterpriseId_wecomExternalUserId: { enterpriseId: actor.enterpriseId, wecomExternalUserId: externalUserId }
+      }, update: {}, create: {
+        enterpriseId: actor.enterpriseId, businessPackId, currentStageId: firstStage?.id ?? null, wecomExternalUserId: externalUserId,
+        source: "wecom", createdAt: new Date(), createdByUserId: actor.userId,
+        name: contact.name || "企微客户（姓名暂不可用）", contact: contact.name || "待确认", stage: firstStage?.value ?? "new", coreNeed: "待确认", obstacle: "待确认",
+        stakeholderRead: "待确认", lastCommunication: "", risk: "待确认", opportunity: "待确认", nextAction: "完成首次沟通"
+      }, include: { businessPack: { select: { enabled: true } } } });
+    });
   }
   return { status: customer ? "MATCHED" : "NEW_CUSTOMER", customerId: customer?.id ?? "",
     customerName: customer?.name ?? contact.name, externalUserId, conversationType: "external_contact",

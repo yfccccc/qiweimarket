@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdvisorAnalysis } from "@/lib/types";
 import { ContextRevision, FOLLOWUP_LABELS, SALES_TABS, type FollowupFields, type SalesTab } from "@/lib/sales/conversation";
 import { readCurrentExternalContact } from "@/lib/sales/wecom-context-client";
+import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
+import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
 import styles from "./wecom-sales-workspace.module.css";
 
-type Customer = { id: string; name: string; stage?: string; coreNeed?: string; nextAction?: string };
+type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string };
 type Draft = { id: string; fields: FollowupFields };
-type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string }> };
+type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; usedWeapons: Array<{ id: string; title: string }> }> };
 type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
   applicableStage?: string; audience?: string; useScenario?: string; nextAction?: string; knowledgeReference?: string;
@@ -21,6 +23,35 @@ const messages: Record<string, string> = {
   AI_UNAVAILABLE: "AI建议暂时无法生成，已有档案和跟进记录仍可查看。", KNOWLEDGE_UNAVAILABLE: "企业知识库暂时不可用，本次建议未引用企业知识。",
   NETWORK_ERROR: "网络异常，请稍后重试。", CONTEXT_CHANGED: "当前客户已切换，请核对客户后再操作。"
 };
+
+const weaponCategoryLabels: Record<string, string> = {
+  product_weapon: "产品资料",
+  case_weapon: "客户案例",
+  knowledge_weapon: "企业知识",
+  script_weapon: "销售话术",
+  solution_weapon: "解决方案资料",
+  objection_handling: "销售话术",
+  progress_action: "解决方案",
+  enterprise_knowledge: "企业知识"
+};
+
+function weaponCategoryLabel(category: string) {
+  return weaponCategoryLabels[category] || category || "销售武器";
+}
+
+function weaponName(title: string) {
+  return title.replace(/\.(pdf|docx|xlsx|pptx)$/i, "");
+}
+
+function readableDate(value?: string) {
+  if (!value) return "待安排";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "待安排";
+  return new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+}
+function visibleAction(value: string) {
+  return value.replace(/\\?analysis-session:[a-z0-9-]+/gi, "").replace(/；?已人工引用武器/g, "").replace(/[；;]\s*$/, "").trim();
+}
 async function api(path: string, body?: unknown) {
   const response = await fetch(path, body === undefined ? { cache: "no-store", signal: AbortSignal.timeout(35000) } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(35000) });
   const result = await response.json().catch(() => null);
@@ -167,11 +198,14 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
   const matched = context.status === "MATCHED";
   const visibleMaterials = materials.length ? materials : arsenal;
+  const currentStageName = customer?.stageLabel || "阶段待确认";
+  const latestRecord = history.previousRecords?.[0];
   return <main className={styles.workspace}>
-    <header className={styles.header}><div><span className={styles.eyebrow}>MarketClaw · 销售助手</span><h1>{enterpriseName}</h1></div><a href="/">电脑版</a></header>
+    <header className={styles.header}><div><span className={styles.eyebrow}>MarketClaw · 企业经营</span><h1>{enterpriseName}</h1></div><a href="/">工作台</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
-      <strong>{context.status === "LOADING" ? "正在识别当前客户…" : matched || context.status === "NEW_CUSTOMER" ? `当前客户：${context.customerName || "已识别的企微客户（姓名暂不可用）"}` : "暂未识别当前客户"}</strong>
-      {(matched || context.status === "NEW_CUSTOMER") && <small>{context.externalUserId ? "已自动识别当前企业微信客户" : "手动选择 · 当前入口未提供客户身份"}</small>}
+      <div className={styles.contextIdentity}><small>当前客户</small><strong>{context.status === "LOADING" ? "正在识别…" : matched || context.status === "NEW_CUSTOMER" ? context.customerName || "已识别客户" : "暂未识别"}</strong>{matched && customer ? <span>{currentStageName}</span> : null}</div>
+      {(matched || context.status === "NEW_CUSTOMER") && <small>{context.externalUserId ? "已自动识别企业微信客户" : "手动选择 · 当前入口未提供客户身份"}</small>}
+      {matched && customer ? <dl className={styles.contextProgress}><div><dt>下一步</dt><dd>{customer.nextAction || "待明确"}</dd></div><div><dt>下次跟进</dt><dd>{readableDate(customer.nextFollowUpAt)}</dd></div></dl> : null}
       {context.status === "NEW_CUSTOMER" && <><p>状态：尚未建档</p><p>已识别当前企业微信客户，建立档案后即可开始持续跟进。</p>{!deferred ? <div className={styles.actions}><button disabled={busy} onClick={async () => {
         const revision = currentRevision.current; const external = context.externalUserId; setBusy(true);
         try { if (!await probe() || !valid(revision)) return; const result = await api("/api/sales/context", { externalUserId: external, action: "create" }); if (!valid(revision)) return; const latestExternal = await readCurrentExternalContact(); if (!valid(revision)) return; if (latestExternal !== external) { updateContext({ ...emptyContext }); setError("CONTEXT_CHANGED"); return; } activeContext.current = result; setContext(result); await refreshHistory(result.customerId, revision); }
@@ -185,23 +219,47 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     {error && <p className={styles.error} role="alert" data-error-code={error}>{messages[error] || "操作未完成，请核对输入后重试。"}</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {warning && <p role="status" className={styles.notice}>{messages[warning]}</p>}
-    {tab === "arsenal" && <><section className={styles.card}><h2>客户推进阶段</h2><p className={styles.muted}>企业管理员配置的推进模型，仅供销售查看和使用。</p>{customerStages.length ? customerStages.map((stage, index) => <article key={stage.code} className={styles.material}><small>阶段 {index + 1} · {stage.code}</small><h3>{stage.name}</h3><p><strong>阶段目标：</strong>{stage.goal}</p><p><strong>客户状态：</strong>{stage.customerStatusDescription}</p><p><strong>推荐销售武器：</strong>{stage.recommendedWeapons.length ? stage.recommendedWeapons.map(item => item.name).join("、") : "暂未关联"}</p><p><strong>下一阶段：</strong>{stage.nextStage?.name ?? "最终阶段"}</p></article>) : <p>当前企业还没有可用的客户推进阶段，请联系企业管理员初始化或维护经营配置。</p>}</section><section className={styles.card}><h2>{materials.length ? "本次沟通推荐武器" : "企业销售武器库"}</h2>{visibleMaterials.length ? <>{visibleMaterials.map(item => <article key={item.id} className={styles.material}>
-      <small>{item.category}{item.applicableStage ? ` · 适用推进阶段：${item.applicableStage}` : ""}</small><h3>{item.title}</h3>
-      {item.audience ? <p><strong>适用客户：</strong>{item.audience}</p> : null}
-      {item.useScenario ? <p><strong>使用场景：</strong>{item.useScenario}</p> : null}
-      <p><strong>客户资料：</strong>{item.description}</p>
-      {item.script ? <><p><strong>配套讲解话术：</strong>{item.script}</p><button className={styles.secondary} onClick={() => void copy(item.script)}>复制资料话术</button></> : null}
-      {item.nextAction ? <p><strong>下一步动作：</strong>{item.nextAction}</p> : null}
-      {item.knowledgeReference ? <p><strong>关联知识库内容：</strong>{item.knowledgeReference}</p> : null}
-      {materials.length ? <p>推荐原因：{analysis?.recommendedArsenalReasons?.[item.id] || "与本次沟通匹配"}</p> : null}
-      {item.url && <a href={item.url} target="_blank" rel="noreferrer">打开资料</a>}{item.sourceAssetId && context.customerId ? <a href={`/?customerId=${encodeURIComponent(context.customerId)}`}>前往来源资产区核对授权并人工复制</a> : null}
-    </article>)}</> : <p>当前企业还没有可用的销售武器，请联系企业管理员初始化或维护经营配置。</p>}</section></>}
+    {tab === "arsenal" && <div className={styles.weaponPage}>
+      <section className={styles.weaponHero}>
+        <div><span className={styles.eyebrow}>销售作战工具</span><h2>找到这个客户下一步要用的武器</h2><p>先看使用场景和解决的问题，再决定是否打开资料或复制话术。</p></div>
+        <div className={styles.currentStage}><small>当前客户阶段</small><strong>{currentStageName}</strong></div>
+        {customerStages.length ? <ol className={styles.stagePath} aria-label="客户推进阶段">{customerStages.map((stage, index) => <li key={stage.code} aria-current={stage.name === currentStageName ? "step" : undefined}><span>{index + 1}</span>{stage.name}</li>)}</ol> : null}
+      </section>
+      <section className={`${styles.card} ${styles.weaponCatalog}`}>
+        <div className={styles.sectionHeading}><div><small>{materials.length ? "本次沟通匹配" : "企业武器库"}</small><h2>{visibleMaterials.length ? `${visibleMaterials.length} 个可用武器` : "暂无可用武器"}</h2></div><span>人工确认后使用</span></div>
+        {visibleMaterials.length ? <div className={styles.weaponList}>{visibleMaterials.map(item => <details key={item.id} className={styles.weaponCard}>
+          <summary>
+            <span className={styles.weaponMeta}>{weaponCategoryLabel(item.category)}{item.applicableStage ? ` · ${item.applicableStage}` : ""}</span>
+            <h3>{weaponName(item.title)}</h3>
+            <p><strong>使用场景：</strong>{item.useScenario || "结合客户当前问题人工判断"}</p>
+            <p className={styles.weaponProblem}><strong>解决问题：</strong>{item.description || "查看资料内容后判断"}</p>
+            <span className={styles.weaponOpen}>查看用法</span>
+          </summary>
+          <div className={styles.weaponDetails}>
+            {item.audience ? <p><strong>适用客户</strong><span>{item.audience}</span></p> : null}
+            {item.script ? <p><strong>配套讲解话术</strong><span>{item.script}</span></p> : null}
+            {item.nextAction ? <p><strong>下一步动作</strong><span>{item.nextAction}</span></p> : null}
+            {item.knowledgeReference ? <p><strong>关联企业知识</strong><span>{item.knowledgeReference}</span></p> : null}
+            {materials.length ? <p><strong>匹配原因</strong><span>{analysis?.recommendedArsenalReasons?.[item.id] || "与本次沟通匹配"}</span></p> : null}
+            <div className={styles.weaponActions}>{item.script ? <button onClick={() => void copy(item.script)}>复制给客户</button> : null}{item.url ? <a className={styles.secondary} href={item.url} target="_blank" rel="noreferrer">打开资料</a> : null}{item.sourceAssetId && context.customerId ? <a className={styles.secondary} href={`/?customerId=${encodeURIComponent(context.customerId)}`}>核对来源授权</a> : null}</div>
+          </div>
+        </details>)}</div> : <p>当前企业还没有可用的销售武器，请联系企业管理员初始化或维护经营配置。</p>}
+      </section>
+    </div>}
     {matched && <>
-      {tab !== "followup" && <section className={styles.card}><label htmlFor="communication">本次沟通</label><textarea id="communication" rows={5} maxLength={4000} value={source} onChange={event => setSource(event.target.value)} placeholder="粘贴需要分析的客户沟通内容" /><p className={styles.muted}>来源：销售粘贴。本应用当前没有自动读取聊天正文的权限；提交后会保存待确认草稿，确认后才正式入档。</p><button disabled={busy || !source.trim()} onClick={() => void generate()}>{busy ? "正在整理…" : analysis ? "重新生成建议" : "生成建议与待确认信息"}</button></section>}
+      {tab === "reply" && <section className={styles.card}><label htmlFor="communication">本次沟通</label><textarea id="communication" rows={5} maxLength={4000} value={source} onChange={event => setSource(event.target.value)} placeholder="粘贴需要分析的客户沟通内容" /><p className={styles.muted}>来源：销售粘贴。本应用当前没有自动读取聊天正文的权限；提交后会保存待确认草稿，确认后才正式入档。</p><button disabled={busy || !source.trim()} onClick={() => void generate()}>{busy ? "正在整理…" : analysis ? "重新生成建议" : "生成建议与待确认信息"}</button></section>}
       {tab === "reply" && <section className={styles.card}><h2>智能回复</h2>{analysis ? <><div className={styles.replyChoices}>{(["short", "standard", "detailed"] as const).map((key, index) => <article key={key}><h3>{["简短回复", "专业回复", "详细回复"][index]}</h3><p>{analysis.replies[key]}</p><button className={styles.secondary} onClick={() => setReply(analysis.replies[key])}>使用{["简短", "专业", "详细"][index]}回复</button></article>)}</div><label htmlFor="reply-draft">编辑回复</label><textarea id="reply-draft" rows={5} value={reply} onChange={event => setReply(event.target.value)} /><button disabled={!reply} onClick={() => void withCustomer(async () => copy(reply))}>复制回复</button><small>不会自动发送客户消息。</small></> : <p className={styles.muted}>提供本次沟通后生成建议，已确认的历史跟进会作为上下文。</p>}</section>}
-      {tab === "advisor" && <><section className={styles.card}><h2>已确认事实</h2>{history.confirmed.length ? history.confirmed.slice(0, 3).map(item => <p key={item.id}>{item.fields.summary}</p>) : <p>暂无销售确认的跟进事实。</p>}<details><summary>客户全貌</summary><p>客户：{customer?.name}</p><p>档案需求：{customer?.coreNeed}</p><p>阶段：{customer?.stage}</p><p>下一步：{customer?.nextAction}</p></details></section><section className={styles.card}><h2>分析与建议 · 待销售判断</h2>{analysis ? <><dl>{[["当前需求", analysis.realNeed], ["客户阶段", analysis.cooperationStage], ["关注点", analysis.customerState], ["关键人物 / 关系判断", analysis.relationshipRead], ["建议策略", analysis.strategy], ["下一步建议", analysis.recommendedAction]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "待确认"}</dd></div>)}</dl><h3>风险</h3><ul>{analysis.risks.map((risk, index) => <li key={index}>{risk}</li>)}</ul><h3>待确认信息</h3>{analysis.customerSandboxSignals?.pendingItems?.map((item, index) => <p key={index}>{item}</p>)}<p className={styles.muted}>推断不会自动修改客户事实。项目、承诺等来源信息请在跟进记录中核对。</p></> : <p>填写本次沟通，生成针对当前客户的分析。</p>}</section></>}
-      {tab === "followup" && <><section className={styles.card}><h2>待确认信息</h2>{history.pending.length ? history.pending.map(draft => <article key={draft.id} className={styles.draft}><h3>发现新的跟进信息</h3><p className={styles.muted}>以下是从销售提供的内容中提取的候选信息，请核实归属与真实性。</p>{Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === draft.id ? { ...item, fields: { ...item.fields, [key]: event.target.value } } : item) }))} /></label>)}<div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim()} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div><small>可先编辑，再确认。编辑后的内容将被保存。</small></article>) : <p>当前没有需要确认的新跟进信息。</p>}</section><section className={styles.card}><h2>已确认跟进</h2>{history.confirmed.length ? history.confirmed.map(item => <article key={item.id} className={styles.material}><p>{item.fields.summary}</p>{Object.entries(item.fields).filter(([key, value]) => key !== "summary" && value).map(([key, value]) => <p key={key}><strong>{FOLLOWUP_LABELS[key as keyof FollowupFields]}：</strong>{value}</p>)}<small>{item.confirmedBy} · {new Date(item.confirmedAt).toLocaleString("zh-CN")} · 销售确认</small></article>) : <p>这是该客户在此工作区的第一次确认跟进。</p>}<a href="/">查看电脑版历史记录</a></section></>}
-      {tab === "followup" && Boolean(history.previousRecords?.length) && <section className={styles.card}><h2>已有作战记录</h2><p className={styles.muted}>保留原记录，不标记为本轮销售确认的事实。</p>{history.previousRecords?.map(record => <article key={record.id} className={styles.material}><p>{record.originalCommunication}</p><p>实际动作：{record.actionTaken}</p><p>下一步：{record.nextAction}</p><small>{record.operator} · {new Date(record.createdAt).toLocaleString("zh-CN")}</small></article>)}</section>}
+      {tab === "advisor" && <div className={styles.customerOperations}>
+        <CustomerProfileCard key={`profile-${context.customerId}`} customerId={context.customerId} onUpdated={() => refreshHistory(context.customerId, currentRevision.current)} />
+        <section className={`${styles.card} ${styles.recentFollowup}`}>
+          <div className={styles.sectionHeading}><div><small>最近跟进</small><h2>{latestRecord ? "上次推进到这里" : "还没有正式跟进"}</h2></div><button onClick={() => setTab("followup")}>记录本次跟进</button></div>
+          {latestRecord ? <div className={styles.recentFollowupBody}><p><strong>客户沟通</strong><span>{latestRecord.originalCommunication || "本次未记录客户原话"}</span></p><p><strong>实际动作</strong><span>{visibleAction(latestRecord.actionTaken) || "待补充"}</span></p>{latestRecord.usedWeapons.length ? <p><strong>使用武器</strong><span>{latestRecord.usedWeapons.map(weapon => weapon.title).join("、")}</span></p> : null}<p><strong>下一步</strong><span>{latestRecord.nextAction || "待确认"}</span></p><small>{latestRecord.operator} · {readableDate(latestRecord.createdAt)}</small></div> : <p className={styles.muted}>完成一次人工跟进后，这里会显示动作、使用武器和下一步。</p>}
+        </section>
+        <section className={styles.card}><h2>已确认事实</h2>{history.confirmed.length ? history.confirmed.slice(0, 3).map(item => <p key={item.id}>{item.fields.summary}</p>) : <p>暂无销售确认的跟进事实。</p>}<details><summary>查看完整客户情况</summary><p>客户：{customer?.name}</p><p>档案需求：{customer?.coreNeed}</p><p>阶段：{currentStageName}</p><p>下一步：{customer?.nextAction}</p></details></section>
+        <section className={`${styles.card} ${styles.advisorSuggestion}`}><h2>分析与建议 · 待销售判断</h2>{analysis ? <><dl>{[["当前需求", analysis.realNeed], ["客户阶段", analysis.cooperationStage], ["关注点", analysis.customerState], ["关键人物 / 关系判断", analysis.relationshipRead], ["建议策略", analysis.strategy], ["下一步建议", analysis.recommendedAction]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "待确认"}</dd></div>)}</dl><h3>风险</h3><ul>{analysis.risks.map((risk, index) => <li key={index}>{risk}</li>)}</ul><h3>待确认信息</h3>{analysis.customerSandboxSignals?.pendingItems?.map((item, index) => <p key={index}>{item}</p>)}<p className={styles.muted}>推断不会自动修改客户事实。项目、承诺等来源信息请在跟进记录中核对。</p></> : <p className={styles.muted}>需要分析客户新沟通时，请先到“智能回复”输入本次沟通；建议不会自动修改客户事实。</p>}</section>
+      </div>}
+      {tab === "followup" && <><CustomerManualFollowupForm key={`manual-${context.customerId}`} customerId={context.customerId} onSaved={() => refreshHistory(context.customerId, currentRevision.current)} /><section className={styles.card}><h2>待确认信息</h2>{history.pending.length ? history.pending.map(draft => <article key={draft.id} className={styles.draft}><h3>发现新的跟进信息</h3><p className={styles.muted}>以下是从销售提供的内容中提取的候选信息，请核实归属与真实性。</p>{Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === draft.id ? { ...item, fields: { ...item.fields, [key]: event.target.value } } : item) }))} /></label>)}<div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim()} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div><small>可先编辑，再确认。编辑后的内容将被保存。</small></article>) : <p>当前没有需要确认的新跟进信息。</p>}</section><section className={styles.card}><h2>已确认跟进</h2>{history.confirmed.length ? history.confirmed.map(item => <article key={item.id} className={styles.material}><p>{item.fields.summary}</p>{Object.entries(item.fields).filter(([key, value]) => key !== "summary" && value).map(([key, value]) => <p key={key}><strong>{FOLLOWUP_LABELS[key as keyof FollowupFields]}：</strong>{value}</p>)}<small>{item.confirmedBy} · {new Date(item.confirmedAt).toLocaleString("zh-CN")} · 销售确认</small></article>) : <p>这是该客户在此工作区的第一次确认跟进。</p>}<a href="/">查看电脑版历史记录</a></section></>}
+      {tab === "followup" && Boolean(history.previousRecords?.length) && <section className={styles.card}><h2>已有作战记录</h2><p className={styles.muted}>保留原记录，不标记为本轮销售确认的事实。</p>{history.previousRecords?.map(record => <article key={record.id} className={styles.material}><p>{record.originalCommunication}</p><p>实际动作：{record.actionTaken.replace(/；?已人工引用武器/g, "")}</p>{record.actionTaken.includes("已人工引用武器") && record.usedWeapons.length ? <p>使用武器：{record.usedWeapons.map(weapon => weapon.title).join("、")}</p> : null}<p>下一步：{record.nextAction}</p><small>{record.operator} · {new Date(record.createdAt).toLocaleString("zh-CN")}</small></article>)}</section>}
     </>}
   </main>;
 }

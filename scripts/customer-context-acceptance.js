@@ -39,6 +39,7 @@ function sourceContracts() {
   const adminPage = read("app/admin/page.tsx");
   const adminRoute = read("app/api/admin/route.ts");
   const customerRoute = read("app/api/customers/route.ts");
+  const customerOperations = read("lib/customer-operations.ts");
   const wecomRoute = read("app/api/channel/wecom-context/route.ts");
   const loginPage = read("app/login/page.tsx");
   const wecomAdapter = read("components/wecom-channel-adapter.tsx");
@@ -72,7 +73,9 @@ function sourceContracts() {
   assert.match(read("app/page.tsx"), /contextFailure=\{renderedFailure\}/);
   assert.match(read("app/page.tsx"), /!safeContextUnavailable && context\.failure\) notFound\(\)/);
   assert.match(customerRoute, /requireApplicationIdentity/);
-  assert.match(customerRoute, /resolveOrCreateDefaultBusinessPackId/);
+  assert.match(customerRoute, /createCustomer/);
+  assert.match(customerOperations, /prisma\.\$transaction/);
+  assert.match(customerOperations, /resolveOrCreateDefaultBusinessPackId\(actor\.enterpriseId, tx\)/);
   assert.doesNotMatch(read("app/customers/new/page.tsx"), /businessPackId.*name=|customerId.*name=/);
   assert.match(wecomRoute, /enterpriseId: identity\.enterpriseId, wecomExternalUserId: externalUserId/);
   assert.doesNotMatch(wecomAdapter, />externalUserId/);

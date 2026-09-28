@@ -5,14 +5,16 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 const bindings = [{ enterpriseId: "tenant-a", corpId: "corp-a", wecomUserId: "member-a", authorization: { authorizationStatus: "active", cancelledAt: null } }];
 const rows = new Map(); let providerCalls = 0; let createCalls = 0;
 const prisma = {
+  $transaction: async callback => callback(prisma),
   wecomEmployeeBinding: { findMany: async ({ where }) => { assert.equal(where.enterpriseId, "tenant-a"); assert.equal(where.userId, "user-a"); assert.equal(where.suiteId, "suite-a"); return bindings; } },
+  stageOption: { findFirst: async ({ where }) => { assert.equal(where.enterpriseId, "tenant-a"); assert.equal(where.enabled, true); return { id: "stage-a", value: "recognize" }; } },
   customer: { findUnique: async ({ where }) => { assert.equal(where.enterpriseId_wecomExternalUserId.enterpriseId, "tenant-a"); return rows.get(where.enterpriseId_wecomExternalUserId.wecomExternalUserId) || null; },
-    upsert: async ({ where, create, update }) => { assert.deepEqual(update, {}); assert.equal(create.enterpriseId, "tenant-a"); assert.equal(create.businessPackId, "pack-a"); assert.equal(create.name, "官方客户名称"); assert.equal(create.source, "wecom"); assert.equal(create.createdByUserId, "user-a"); assert.ok(create.createdAt instanceof Date); createCalls++; const row = { ...create, id: "customer-a", businessPack: { enabled: true } }; rows.set(where.enterpriseId_wecomExternalUserId.wecomExternalUserId, row); return row; } }
+    upsert: async ({ where, create, update }) => { assert.deepEqual(update, {}); assert.equal(create.enterpriseId, "tenant-a"); assert.equal(create.businessPackId, "pack-a"); assert.equal(create.currentStageId, "stage-a"); assert.equal(create.stage, "recognize"); assert.equal(create.name, "官方客户名称"); assert.equal(create.source, "wecom"); assert.equal(create.createdByUserId, "user-a"); assert.ok(create.createdAt instanceof Date); createCalls++; const row = { ...create, id: "customer-a", businessPack: { enabled: true } }; rows.set(where.enterpriseId_wecomExternalUserId.wecomExternalUserId, row); return row; } }
 };
 const { externalCustomerContext } = loadTypescriptModule(path.join(__dirname, "../lib/sales/customer-context.ts"), {
   "@/lib/prisma": { prisma }, "@/lib/wecom/configuration": { configuredSuiteId: () => "suite-a" },
   "@/lib/wecom/provider-client": { getVerifiedExternalContact: async (corp, member, external) => { assert.equal(corp, "corp-a"); assert.equal(member, "member-a"); providerCalls++; if (external === "foreign") throw new Error("provider refuses foreign contact"); return { name: "官方客户名称" }; } },
-  "@/lib/battle-store": { resolveOrCreateDefaultBusinessPackId: async tenant => { assert.equal(tenant, "tenant-a"); return "pack-a"; } }
+  "@/lib/battle-store": { resolveOrCreateDefaultBusinessPackId: async (tenant, tx) => { assert.equal(tenant, "tenant-a"); assert.equal(tx, prisma); return "pack-a"; } }
 });
 const actor = { userId: "user-a", enterpriseId: "tenant-a" };
 test("new contact discovery is read-only; only explicit create persists verified name", async () => {

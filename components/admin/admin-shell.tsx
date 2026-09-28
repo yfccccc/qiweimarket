@@ -25,9 +25,14 @@ export function useAdmin() {
   return context;
 }
 export const adminLinks = [
-  ["/admin", "企业概览"], ["/admin/members", "企业成员"],
-  ["/admin/knowledge", "企业知识库"], ["/admin/materials", "企业经营配置"],
-  ["/admin/ai", "AI运营"], ["/admin/wecom-toolbar", "企微工具栏"]
+  ["/admin", "管理工作台"], ["/admin/materials", "企业经营配置"],
+  ["/admin/knowledge", "企业知识库"], ["/admin/members", "企业成员"],
+  ["/admin/ai", "AI 运营"], ["/admin/wecom-toolbar", "企微入口配置"]
+] as const;
+const adminNavigationGroups = [
+  { label: "工作台", links: [adminLinks[0]] },
+  { label: "企业经营", links: [adminLinks[1], adminLinks[2]] },
+  { label: "配置管理", links: [adminLinks[3], adminLinks[4], adminLinks[5]] }
 ] as const;
 export function packStatus(pack: AdminData["businessPack"]) {
   if (!pack) return "未配置";
@@ -64,8 +69,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return <div className="admin-console">
     <a className="admin-skip" href="#admin-main">跳至页面内容</a>
     <aside className="admin-sidebar">
-      <Link className="admin-brand" href="/admin">MarketClaw<span>管理后台</span></Link>
-      <nav aria-label="管理后台导航">{adminLinks.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</nav>
+      <Link className="admin-brand" href="/admin">MarketClaw<span>企业管理</span></Link>
+      <nav className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
+        <span id={`admin-nav-${group.label}`} className="admin-navigation-label">{group.label}</span>
+        <div>{group.links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</div>
+      </section>)}</nav>
       {impersonating
         ? <button className="admin-return admin-return-button" type="button" disabled={exiting} onClick={() => void exitImpersonation()}>{exiting ? "正在退出…" : "退出代管返回平台"}</button>
         : <Link className="admin-return" href="/">← 返回销售助手</Link>}
@@ -90,5 +98,5 @@ export function AdminShell({ children }: { children: ReactNode }) {
   </div>;
 }
 export function PageHeading({ title, description }: { title: string; description: string }) {
-  return <div className="admin-page-heading"><h1>{title}</h1><p>{description}</p></div>;
+  return <header className="admin-page-heading"><h1>{title}</h1><p>{description}</p></header>;
 }

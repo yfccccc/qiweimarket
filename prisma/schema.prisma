@@ -255,6 +255,7 @@ model Customer {
   id                String         @id @default(cuid())
   enterpriseId      String
   businessPackId    String
+  currentStageId    String?
   wecomExternalUserId String?
   source            String?
   createdAt         DateTime?
@@ -271,14 +272,20 @@ model Customer {
   opportunity       String
   nextAction        String
   nextFollowUpAt    DateTime?
+  lastFollowUpAt    DateTime?
   enterprise        Enterprise     @relation(fields: [enterpriseId], references: [id])
   records           BattleRecord[]
   followupDrafts    SalesFollowupDraft[]
+  currentStage      StageOption?   @relation("CustomerCurrentStage", fields: [currentStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  tagAssignments    CustomerTagAssignment[]
   businessPack      BusinessPack   @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([id, businessPackId])
+  @@unique([id, enterpriseId])
   @@unique([enterpriseId, wecomExternalUserId])
   @@index([businessPackId, enterpriseId])
+  @@index([enterpriseId, currentStageId])
+  @@index([enterpriseId, lastFollowUpAt])
 }
 
 model BattleRecord {
@@ -444,6 +451,7 @@ model StageOption {
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
   relatedArsenal ArsenalItem[] @relation("ArsenalRelatedStage")
+  customers    Customer[] @relation("CustomerCurrentStage")
 
   @@unique([enterpriseId, value])
   @@unique([id, enterpriseId])
@@ -474,9 +482,24 @@ model CustomerTag {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @default(now()) @updatedAt
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  customerAssignments CustomerTagAssignment[]
 
   @@unique([enterpriseId, name])
+  @@unique([id, enterpriseId])
   @@index([enterpriseId, enabled])
+}
+
+model CustomerTagAssignment {
+  enterpriseId String
+  customerId   String
+  tagId        String
+  createdAt    DateTime    @default(now())
+  customer     Customer    @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  tag          CustomerTag @relation(fields: [tagId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([enterpriseId, customerId, tagId])
+  @@index([enterpriseId, tagId])
+  @@index([enterpriseId, customerId])
 }
 
 model SalesRule {
