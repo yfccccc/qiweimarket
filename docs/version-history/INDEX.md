@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-28 | WEAPON_LIBRARY_SCENARIO_V127 | LOCAL_BUILD_TARGETED_ACCEPTANCE_PASS_PENDING_RELEASE | v1.2.7 武器库按 8 类销售场景组织；基于客户现有字段进行可解释的 3—5 条规则推荐；复用 20 个现有武器、无数据库与 AI 调用变化 | [原始记录](2026-09-28-weapon-library-scenario-v127.md) |
+| 2026-09-28 | WEAPON_LIBRARY_SCENARIO_V127 | PRODUCTION_RELEASED_ACCEPTED | v1.2.7 已切换生产并稳定运行；8 场景、3—5 条可解释推荐与正式 20 武器直接使用契约通过；无 migration、AI 调用 0、v1.2.6 N-1 健康 | [原始记录](2026-09-28-weapon-library-scenario-v127.md) |
 | 2026-09-28 | V126_PRODUCTION_RELEASE_ATTEMPT | FAILED_ROLLED_BACK_TO_V124 | v1.2.6 制品与单次 additive migration 完成，3244 候选健康；首次切流后公网 HTTP/2 健康检查 framing 失败，已立即回滚 3243/v1.2.4，其他站点正常、AI 调用 0 | [原始记录](2026-09-28-v126-production-release-attempt.md) |
 | 2026-09-28 | ADMIN_UI_PRODUCTIZATION_ROUND2_DENSITY_V126 | LOCAL_BUILD_BROWSER_REGRESSION_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 平台企业列表 1366/1440px 无横向滚动、状态筛选单行、关键文本单行省略、次要日期进入详情及统计区压缩；仅 UI，无功能/API/数据库/权限变化 | [原始记录](2026-09-28-admin-ui-productization-round2-density-v126.md) |
 | 2026-09-28 | ADMIN_UI_PRODUCTIZATION_ROUND2_V126 | LOCAL_BUILD_BROWSER_REGRESSION_PASS_PENDING_OWNER_ACCEPTANCE | v1.2.6-candidate 平台企业运营、企业管理工作台、企微入口配置及统一按钮/Badge/Dialog/空态/加载态；仅 UI，无功能/API/数据库/权限变化 | [原始记录](2026-09-28-admin-ui-productization-round2-v126.md) |
