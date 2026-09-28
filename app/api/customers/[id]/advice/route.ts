@@ -63,7 +63,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           lastCommunication: profile.customer.lastCommunication,
           risk: profile.customer.risk,
           opportunity: profile.customer.opportunity,
-          nextAction: profile.customer.nextAction
+          nextAction: profile.customer.nextAction,
+          latestExecution: profile.latestExecution
+            ? [profile.latestExecution.actionTaken, profile.latestExecution.summary, profile.latestExecution.nextAction].filter(Boolean).join("；")
+            : ""
         },
         recommendation: profile.recommendation
       });

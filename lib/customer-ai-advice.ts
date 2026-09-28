@@ -21,6 +21,7 @@ export type CustomerAdviceContext = {
   risk: string;
   opportunity: string;
   nextAction: string;
+  latestExecution?: string;
 };
 
 export type CustomerAdviceWeapon = {
@@ -223,6 +224,7 @@ function adviceFingerprint(context: CustomerAdviceContext, recommendation: Recom
     customerId: context.customerId,
     stageCode: clean(context.stageCode),
     facts,
+    latestExecution: clean(context.latestExecution),
     scene: recommendation.scene.id,
     weapons: recommendation.weapons.slice(0, 3).map(weapon => ({
       id: weapon.id,
@@ -317,7 +319,8 @@ export async function generateCustomerAiAdvice(input: {
           last_communication: clean(input.context.lastCommunication),
           risk: clean(input.context.risk),
           opportunity: clean(input.context.opportunity),
-          next_action: clean(input.context.nextAction)
+          next_action: clean(input.context.nextAction),
+          latest_execution: clean(input.context.latestExecution)
         },
         sales_scene: input.recommendation.scene.label,
         approved_options: {

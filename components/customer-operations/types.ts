@@ -76,6 +76,14 @@ export type CustomerProfileResponse = {
   };
   adviceFingerprint: string;
   ruleAdvice: CustomerActiveAdvice;
+  latestExecution: {
+    id: string;
+    summary: string;
+    actionTaken: string;
+    nextAction: string;
+    createdAt: string;
+  } | null;
+  adviceCycle: CustomerAdviceCycle | null;
 };
 
 export type CustomerActiveAdvice = {
@@ -91,6 +99,20 @@ export type CustomerActiveAdvice = {
   providerCallCount: 0 | 1;
   generatedAt: string;
   fallbackReason?: string;
+};
+
+export type CustomerAdviceCycle = {
+  id: string;
+  status: "adopted" | "completed";
+  advice: CustomerActiveAdvice & {
+    schemaVersion: "marketclaw.customer.advice_cycle.v1";
+    source: "customer_active_advice";
+    followUpAt: string;
+    adoptedAt: string;
+  };
+  recordId: string | null;
+  adoptedAt: string;
+  resolvedAt: string;
 };
 
 export type ManualFollowupResult = {

@@ -88,7 +88,17 @@ export function CustomerProfileCard({ customerId, onUpdated }: {
       <div><small>核心需求</small><p>{customer.coreNeed || "待确认"}</p></div>
       <div><small>客户标签</small><div className={styles.tags}>{customer.tags.length ? customer.tags.map(tag => <span className={styles.tag} key={tag.id}>{tag.name}{tag.enabled ? "" : " · 已停用"}</span>) : <span className={styles.muted}>暂无标签</span>}</div></div>
     </div>
-    <CustomerAiAdvice customerId={customer.id} fingerprint={data.adviceFingerprint} ruleAdvice={data.ruleAdvice} />
+    <CustomerAiAdvice
+      customerId={customer.id}
+      fingerprint={data.adviceFingerprint}
+      ruleAdvice={data.ruleAdvice}
+      cycle={data.adviceCycle}
+      defaultFollowUpAt={customer.nextFollowUpAt}
+      onChanged={async () => {
+        const updated = await reload();
+        if (updated?.customer) onUpdated?.(updated.customer);
+      }}
+    />
     <CustomerWeaponLibrary recommendation={data.recommendation} />
     {message ? <p role="status" className={styles.message}>{message}</p> : null}
   </section>;

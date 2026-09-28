@@ -157,7 +157,7 @@ async function main() {
   assert.match(client, /JSON\.stringify\(\{ refresh \}\)/);
   assert.match(client, /当前为规则建议/);
   assert.match(client, /复制建议说法/);
-  assert.match(client, /刷新建议/);
+  assert.match(client, /重新判断/);
   assert.match(profile, /CustomerAiAdvice/);
   assert.match(customerService, /buildCustomerRuleAdvice/);
   assert.doesNotMatch(schema, /model (?:CustomerAdvice|AiAdvice|AdviceCache)/, "v1.2.8 must not add a schema");

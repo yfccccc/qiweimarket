@@ -20,10 +20,11 @@ export function useCustomerProfile(customerId: string) {
     if (!response?.ok || !result?.customer) {
       setError(result?.error || "客户档案加载失败，请稍后重试。");
       setLoading(false);
-      return;
+      return null;
     }
     setData(result);
     setLoading(false);
+    return result as CustomerProfileResponse;
   }, [customerId]);
 
   useEffect(() => { void reload(); }, [reload]);

@@ -202,6 +202,13 @@
 }
 
 .adviceModeAi { background: color-mix(in srgb, var(--brand) 12%, var(--panel)); color: var(--brand-2); }
+.adviceModeAdopted { background: #e8f7ee; color: #176b3a; }
+
+.adoptionTime { max-width: 22rem; }
+
+.executionForm { display: grid; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.executionForm fieldset { display: grid; gap: 0.75rem; margin: 0; padding: 0; border: 0; }
+.executionForm legend { margin-bottom: 0.5rem; font-weight: 750; }
 
 .contextNotice {
   margin: 0;
