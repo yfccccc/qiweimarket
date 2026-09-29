@@ -1938,7 +1938,7 @@ function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: strin
   return CNAS_DOMAIN_TERMS.filter(term => rendered.includes(term) && !communication.includes(term));
 }
 
-export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string; confirmedHistory?: string; onKnowledgeUnavailable?: () => void }) {
+export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string; confirmedHistory?: string; onKnowledgeUnavailable?: () => void; providerMode?: "normal" | "rules_only" }) {
   const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
   const packDomain = advisorDomainForBusinessPack(businessPackId);
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
@@ -1985,6 +1985,11 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   };
   const localLeakage = unauthorizedDomainTerms(localAnalysis, input.communication, domain);
   if (localLeakage.length) throw new Error(`BusinessPack grounding violation: ${localLeakage.join(", ")}`);
+  if (input.providerMode === "rules_only") {
+    const groundedAnalysis = groundAnalysisWithKnowledge(sanitizeAdvisorVisibleOutput(localAnalysis), knowledgeCitations);
+    assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
+    return groundedAnalysis;
+  }
   const architectureMode = reasoningArchitectureMode();
   const candidateValidated = process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true";
   const useFastSales = architectureMode === "v3"

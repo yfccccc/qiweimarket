@@ -91,6 +91,28 @@
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .replyChoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
 .replyChoices article, .material, .draft { margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.smartReply { display: grid; gap: 16px; }
+.smartReply > .sectionHeading { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.smartReply > label { margin-bottom: -8px; }
+.chatReadStatus { display: grid; gap: 3px; padding: 12px 14px; border-left: 3px solid var(--brand); background: var(--soft); }
+.chatReadStatus strong { font-size: 14px; }
+.chatReadStatus span { color: var(--muted); font-size: 12px; }
+.smartReplyResult { display: grid; gap: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
+.replyJudgment { display: grid; gap: 5px; padding: 14px; background: var(--paper); }
+.replyJudgment small, .replyJudgment span { color: var(--muted); font-size: 12px; }
+.replyJudgment strong { font-size: 16px; line-height: 1.55; }
+.replyPrimary { padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.replyPrimary .sectionHeading { margin-bottom: 10px; }
+.replyPrimary textarea { min-height: 132px; background: #fff; }
+.replyPrimary > small { display: block; margin-top: 10px; }
+.replyAlternatives, .replyGrounding { border-top: 1px solid var(--line); }
+.replyAlternatives > summary, .replyGrounding > summary { padding: 12px 0; color: var(--brand-2); font-weight: 700; }
+.replyAlternatives > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.replyAlternatives article { padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.replyAlternatives article p { min-height: 72px; }
+.replyGrounding p, .replyGrounding ul { margin-block: 8px; }
+.smartReplyEmpty { margin: 0; padding: 14px; color: var(--muted); background: var(--paper); }
 .error { padding: 12px; border-left: 4px solid var(--danger); background: #fff0ec; }
 .notice { padding: 12px; border-radius: 8px; background: var(--soft); }
 .workspace dl > div { margin: 12px 0; }
@@ -170,6 +192,7 @@
   .context > small { grid-column: 1; }
   .card { padding: 18px; }
   .replyChoices { grid-template-columns: 1fr; }
+  .replyAlternatives > div { grid-template-columns: 1fr; }
   .stagePath { margin-inline: -4px; padding-inline: 4px; }
 }
 
@@ -188,6 +211,7 @@
   .weaponDetails { padding: 4px 12px 12px; }
   .weaponActions, .weaponActions button, .weaponActions a { width: 100%; }
   .weaponActions a { justify-content: center; }
+  .replyPrimary .actions, .replyPrimary .actions button { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

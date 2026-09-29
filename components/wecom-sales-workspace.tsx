@@ -6,6 +6,7 @@ import { readCurrentExternalContact } from "@/lib/sales/wecom-context-client";
 import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
 import { SALES_SCENES, type SalesSceneTag } from "@/lib/arsenal-recommendation";
+import { SmartReplyPanel, type SmartReplyMeta } from "@/components/smart-reply-panel";
 import styles from "./wecom-sales-workspace.module.css";
 
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string };
@@ -24,6 +25,7 @@ const messages: Record<string, string> = {
   AUTH_INVALID: "登录或企业授权失效，请重新登录或联系管理员。", MEMBER_FORBIDDEN: "当前成员没有访问此客户的权限。",
   LICENSE_INVALID: "接口许可不可用，请联系管理员核对。", CUSTOMER_CONTEXT_FAILED: "当前客户识别失败，可重试或手动选择。",
   AI_UNAVAILABLE: "AI建议暂时无法生成，已有档案和跟进记录仍可查看。", KNOWLEDGE_UNAVAILABLE: "企业知识库暂时不可用，本次建议未引用企业知识。",
+  AI_FALLBACK: "AI 暂时不可用，已切换为规则型安全回复。",
   NETWORK_ERROR: "网络异常，请稍后重试。", CONTEXT_CHANGED: "当前客户已切换，请核对客户后再操作。"
 };
 
@@ -105,6 +107,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const [stageFilter, setStageFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [reply, setReply] = useState("");
+  const [smartReply, setSmartReply] = useState<SmartReplyMeta | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [warning, setWarning] = useState("");
@@ -113,7 +116,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const updateContext = useCallback((next: Context) => {
     currentRevision.current = revisions.current.advance();
     activeContext.current = next; setContext(next);
-    setSource(""); setAnalysis(null); setMaterials([]); setReply(""); setHistory({ pending: [], confirmed: [] });
+    setSource(""); setAnalysis(null); setMaterials([]); setReply(""); setSmartReply(null); setHistory({ pending: [], confirmed: [] });
     setCustomerRecommendation(null);
     setCustomer(null); setError(""); setWarning(""); setNotice(""); setBusy(false); setDeferred(false);
     return currentRevision.current;
@@ -219,13 +222,13 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     finally { if (valid(revision)) setBusy(false); }
   }
   async function generate() {
-    const communication = source; setAnalysis(null); setMaterials([]); setReply(""); setWarning("");
+    const communication = source; setAnalysis(null); setMaterials([]); setReply(""); setSmartReply(null); setWarning("");
     await withCustomer(async (id, revision) => {
       // Staging and suggestions fail independently; neither creates an official followup.
       const results = await Promise.allSettled([
         api("/api/sales/followups", { action: "stage", customerId: id, sourceText: communication }).then(() => refreshHistory(id, revision)),
         api("/api/sales/analyze", { customerId: id, communication }).then(result => {
-          if (valid(revision)) { setAnalysis(result.analysis); setMaterials(result.materials); setReply(result.analysis.replies.standard); setWarning(result.warning || ""); }
+          if (valid(revision)) { setAnalysis(result.analysis); setMaterials(result.materials); setReply(result.analysis.replies.standard); setSmartReply(result.smartReply); setWarning(result.warning || ""); }
         })
       ]);
       if (valid(revision)) for (const result of results) if (result.status === "rejected") setError(result.reason instanceof Error ? result.reason.message : "NETWORK_ERROR");
@@ -235,7 +238,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     await withCustomer(async (id, revision) => {
       const result = await api("/api/sales/followups", { action, id: draft.id, customerId: id, fields: draft.fields });
       await refreshHistory(id, revision);
-      if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。下次生成建议将使用已确认信息。" : "已忽略，相同内容不会再次提醒。"); setAnalysis(null); setMaterials([]); setReply(""); }
+      if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。下次生成建议将使用已确认信息。" : "已忽略，相同内容不会再次提醒。"); setAnalysis(null); setMaterials([]); setReply(""); setSmartReply(null); }
     });
   }
   async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
@@ -264,7 +267,6 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       {manual && !context.externalUserId && <label>手动选择客户<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </section>
     <nav className={styles.tabs} aria-label="销售功能">{SALES_TABS.map(item => <button key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => { setTab(item.id); void probe(); }}>{item.label}{item.id === "followup" && history.pending.length > 0 ? ` · ${history.pending.length}` : ""}</button>)}</nav>
-    <p className={styles.muted}>尚未开通自动聊天内容分析。客户身份识别不代表已读取聊天正文；手工输入或粘贴仅作为临时补充。</p>
     {error && <p className={styles.error} role="alert" data-error-code={error}>{messages[error] || "操作未完成，请核对输入后重试。"}</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {warning && <p role="status" className={styles.notice}>{messages[warning]}</p>}
@@ -295,8 +297,18 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       </section>
     </div>}
     {matched && <>
-      {tab === "reply" && <section className={styles.card}><label htmlFor="communication">本次沟通</label><textarea id="communication" rows={5} maxLength={4000} value={source} onChange={event => setSource(event.target.value)} placeholder="粘贴需要分析的客户沟通内容" /><p className={styles.muted}>来源：销售粘贴。本应用当前没有自动读取聊天正文的权限；提交后会保存待确认草稿，确认后才正式入档。</p><button disabled={busy || !source.trim()} onClick={() => void generate()}>{busy ? "正在整理…" : analysis ? "重新生成建议" : "生成建议与待确认信息"}</button></section>}
-      {tab === "reply" && <section className={styles.card}><h2>智能回复</h2>{analysis ? <><div className={styles.replyChoices}>{(["short", "standard", "detailed"] as const).map((key, index) => <article key={key}><h3>{["简短回复", "专业回复", "详细回复"][index]}</h3><p>{analysis.replies[key]}</p><button className={styles.secondary} onClick={() => setReply(analysis.replies[key])}>使用{["简短", "专业", "详细"][index]}回复</button></article>)}</div><label htmlFor="reply-draft">编辑回复</label><textarea id="reply-draft" rows={5} value={reply} onChange={event => setReply(event.target.value)} /><button disabled={!reply} onClick={() => void withCustomer(async () => copy(reply))}>复制回复</button><small>不会自动发送客户消息。</small></> : <p className={styles.muted}>提供本次沟通后生成建议，已确认的历史跟进会作为上下文。</p>}</section>}
+      {tab === "reply" && <SmartReplyPanel
+        source={source}
+        reply={reply}
+        analysis={analysis}
+        meta={smartReply}
+        materials={materials}
+        busy={busy}
+        onSourceChange={setSource}
+        onReplyChange={setReply}
+        onGenerate={() => void generate()}
+        onCopy={() => void withCustomer(async () => copy(reply))}
+      />}
       {tab === "advisor" && <div className={styles.customerOperations}>
         <CustomerProfileCard key={`profile-${context.customerId}`} customerId={context.customerId} onUpdated={() => refreshHistory(context.customerId, currentRevision.current)} />
         <section className={`${styles.card} ${styles.recentFollowup}`}>

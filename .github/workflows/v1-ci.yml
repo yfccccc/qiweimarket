@@ -282,6 +282,8 @@ jobs:
         run: npm run test:customer-advice-cycle
       - name: Run today battle acceptance
         run: npm run test:today-battle
+      - name: Run smart reply v1.3.1 acceptance
+        run: npm run test:smart-reply-v131
       - name: Run RC5 fresh holdout acceptance
         run: npm run test:rc5-fresh-holdout
 
