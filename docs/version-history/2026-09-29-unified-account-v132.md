@@ -2,7 +2,7 @@
 
 - Date: 2026-09-29
 - Version: v1.3.2
-- Status: LOCAL_STATIC_BUILD_AND_CONTRACT_PASS_PENDING_GITHUB_AND_PRODUCTION
+- Status: PRODUCTION_RELEASED_ACCEPTED
 - Baseline: v1.3.1 / `4e38ad6ae62bd36123f757a26afa1011acf5b311`
 - Objective: one unified login identity with enterprise/role bindings, complete password lifecycle, session revocation, administrator account operations and metadata-only platform rescue.
 
@@ -62,3 +62,29 @@ GitHub push/PR, exact commit identity, production backup, migration-once evidenc
 ## Index Update
 
 - `docs/version-history/INDEX.md` updated: `true`.
+
+## GitHub and Release Identity
+
+- Pull request: `#69` from `codex/marketclaw-v132-unified-accounts`.
+- Production commit: `113e690d50cf7d34c7dad12a06d97a392ad50dc4`.
+- Production image: `sha256:c45a8ae03b8a586287fcbc7bf5a24fe7aa8def1637ab77fe419b41d6fe6acabd`.
+- GitHub Actions did not start any steps because the external runner/quota gate was unavailable. Per release authorization, no quota purchase was made; the established offline artifact path was used after local gates and exact artifact identity checks passed.
+
+## Production Deployment and Acceptance
+
+- A verified v1.3.1 PostgreSQL backup was created before migration and successfully restored into a temporary verification database.
+- Migration `20260929100000_unified_account_identity` was applied exactly once. Production now reports `24/24`, no failed migration, no unmapped enterprise user and no unmapped platform administrator.
+- Candidate and public health: PASS. Public HTTP/1.1 and HTTP/2 both returned `v1.3.2-113e690`. The first response immediately after Nginx reload reused the old v1.3.1 connection, while all fresh connections resolved to v1.3.2; this was a bounded switch-window transport observation, not a product failure.
+- Unified account lifecycle: PASS through the public production origin. Covered platform and enterprise account creation, expiring temporary credentials, forced first password change, old-password invalidation, admin reset, one-time reset credential, session invalidation on change/reset/disable, restore, last-admin protection, role correction, metadata-only platform rescue, explicit session invalidation, audit events and cross-tenant denial.
+- v1.3.1 business baseline: PASS through the public production origin. Login, Workspace, Customer, Arsenal, Today Battle, Smart Reply, manual fallback, advice visibility/adoption, execution record, next cycle, Followup, BattleRecord, role permission and tenant isolation all passed. The expected single Smart Reply AI call occurred; no batch scan or loop occurred.
+- Forgot-password mode: `ADMIN_TEMP_RESET`; the production login page accurately states the administrator temporary-reset process and does not claim email delivery.
+- Password/readability and logs: no password-read endpoint; password storage remains hashed; production log scan found no password, temporary credential, reset token, session token or secret assignment and no fatal/unhandled error.
+- Cleanup: PASS; test data remaining `0`. Both unrelated sites returned HTTP 200.
+- Current production: v1.3.2. Rollback: v1.3.1 remains healthy on the verified N-1 target.
+
+## Release Asset Lifecycle Inventory
+
+- Keep: v1.3.2 source commit, production image, release directory, acceptance record and pre-migration backup.
+- Keep as N-1: v1.3.1 image and live rollback instance.
+- Eligible for a later separately authorized retirement review: v1.3.0 and older running release assets, old candidate images, completed release packages and caches not required by recovery or audit.
+- No historical image, container, database, backup, tag or release asset was deleted in this release.
