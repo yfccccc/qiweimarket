@@ -2,7 +2,7 @@
 
 - Date: 2026-09-29
 - Version: v1.3.2
-- Status: PRODUCTION_RELEASED_ACCEPTED
+- Status: PRODUCTION_BASELINE_FROZEN
 - Baseline: v1.3.1 / `4e38ad6ae62bd36123f757a26afa1011acf5b311`
 - Objective: one unified login identity with enterprise/role bindings, complete password lifecycle, session revocation, administrator account operations and metadata-only platform rescue.
 
@@ -88,3 +88,14 @@ GitHub push/PR, exact commit identity, production backup, migration-once evidenc
 - Keep as N-1: v1.3.1 image and live rollback instance.
 - Eligible for a later separately authorized retirement review: v1.3.0 and older running release assets, old candidate images, completed release packages and caches not required by recovery or audit.
 - No historical image, container, database, backup, tag or release asset was deleted in this release.
+
+## Frozen Baseline Declaration
+
+- `BASELINE_STATUS=FROZEN`
+- `PRODUCTION_BASELINE=v1.3.2`
+- `BASELINE_COMMIT=113e690d50cf7d34c7dad12a06d97a392ad50dc4`
+- `MIGRATION_STATUS=PASS_24_OF_24_APPLIED_ONCE`
+- `DEVIATION_VALUE=0%`
+- `FINAL_STATUS=PASS`
+
+v1.3.2 is frozen as the current production baseline. No feature additions, optimizations, structural changes, repeated migration 24 execution or repeated acceptance belong to this version. Future requirements must use a new version based on v1.3.2; a failed future release should return traffic to v1.3.2 instead of patching business code in production.
