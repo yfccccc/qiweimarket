@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-29 | WECOM_DATAZONE_APPLICATION_ADAPTATION_V1 | UPLOAD_ARTIFACT_READY_PENDING_PROVIDER_CONSOLE | 独立的企微数据与智能专区最小程序及应用适配契约；当前单聊限定、最多 30 条、专区通用模型、结构化结果；不改 v1.3.2、数据库、授权、购买或生产流量 | [原始记录](2026-09-29-wecom-datazone-application-adaptation-v1.md) |
 | 2026-09-29 | UNIFIED_ACCOUNT_V132 | PRODUCTION_BASELINE_FROZEN | v1.3.2 已正式冻结为当前生产基线；统一账号及既有业务验收保持 PASS，migration 24/24 且仅执行一次；后续需求必须进入新版本并以 v1.3.2 为回滚基线 | [原始记录](2026-09-29-unified-account-v132.md) |
 | 2026-09-29 | SMART_REPLY_V131 | PRODUCTION_RELEASED_ACCEPTED | v1.3.1 已上线；当前客户手动聊天输入、八字段/知识/武器、单一可编辑回复、复制/重新生成、一次 AI 调用与规则降级通过；自动读取因 datazone 48002 明确降级；migration 23/23、v1.3.0 N-1 健康 | [原始记录](2026-09-29-smart-reply-v131.md) |
 | 2026-09-29 | TODAY_BATTLE_V130 | PRODUCTION_RELEASED_ACCEPTED | v1.3.0 已上线；经明确授权移除正式站点根路径旧 sandbox 302，Workspace/今日作战与既定生产回归全部通过；migration 23/23、AI 批扫 0、v1.2.9 N-1 健康 | [原始记录](2026-09-29-today-battle-v130.md) |
