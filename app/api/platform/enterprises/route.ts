@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { AuthenticationRequiredError, requirePlatformAdminIdentity } from "@/lib/auth-mode";
-import { MAXIMUM_USER_PASSWORD_LENGTH, MINIMUM_USER_PASSWORD_LENGTH } from "@/lib/auth/production-credentials";
 import { listPlatformEnterprises, provisionWebsiteEnterprise } from "@/lib/platform/enterprise-provisioning";
 import {
   isEnterpriseSourceType,
@@ -57,16 +56,12 @@ export async function POST(request: Request) {
   const enterpriseName = typeof body?.enterpriseName === "string" ? body.enterpriseName.trim() : "";
   const administratorName = typeof body?.administratorName === "string" ? body.administratorName.trim() : "";
   const administratorEmail = typeof body?.administratorEmail === "string" ? body.administratorEmail.trim().toLowerCase() : "";
-  const administratorPassword = typeof body?.administratorPassword === "string" ? body.administratorPassword : "";
   const enterpriseType = body?.enterpriseType;
   const sourceType = body?.sourceType;
   const serviceDurationDays = Number(body?.serviceDurationDays);
   if (!enterpriseName || enterpriseName.length > 120) return NextResponse.json({ error: "企业名称不能为空且不能超过 120 个字符" }, { status: 400 });
   if (!administratorName || administratorName.length > 80) return NextResponse.json({ error: "管理员姓名不能为空且不能超过 80 个字符" }, { status: 400 });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(administratorEmail) || administratorEmail.length > 320) return NextResponse.json({ error: "管理员邮箱格式无效" }, { status: 400 });
-  if (administratorPassword.length < MINIMUM_USER_PASSWORD_LENGTH || administratorPassword.length > MAXIMUM_USER_PASSWORD_LENGTH) {
-    return NextResponse.json({ error: `密码长度必须为 ${MINIMUM_USER_PASSWORD_LENGTH}-${MAXIMUM_USER_PASSWORD_LENGTH} 个字符` }, { status: 400 });
-  }
   if (!isEnterpriseType(enterpriseType)) return NextResponse.json({ error: "企业类型无效" }, { status: 400 });
   if (!isEnterpriseSourceType(sourceType)) return NextResponse.json({ error: "企业来源无效" }, { status: 400 });
   if (!isServiceDurationDays(serviceDurationDays)) return NextResponse.json({ error: "服务期限必须为 1-3650 天" }, { status: 400 });
@@ -76,7 +71,6 @@ export async function POST(request: Request) {
       enterpriseName,
       administratorName,
       administratorEmail,
-      administratorPassword,
       enterpriseType,
       sourceType,
       serviceDurationDays

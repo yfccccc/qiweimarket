@@ -40,7 +40,8 @@ export async function POST(request: Request) {
     email: identity.userEmail,
     impersonationId: impersonation.id,
     enterpriseId: impersonation.enterprise.id,
-    startedAt: impersonation.startedAt.getTime()
+    startedAt: impersonation.startedAt.getTime(),
+    authVersion: identity.authVersion
   }), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

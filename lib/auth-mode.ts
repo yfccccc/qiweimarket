@@ -55,14 +55,15 @@ async function testIdentityFromCookie(): Promise<TestIdentityId> {
 async function loadIdentityByEmail(email: string, mode: AuthenticationMode, authVersion = 0) {
   const user = await prisma.user.findUnique({
     where: { email },
-    include: { enterprise: true }
+    include: { enterprise: true, identity: true }
   });
   if (!user || !user.enabled || !enterpriseIsUsable(user.enterprise.enterpriseStatus)) throw new AuthenticationRequiredError();
-  if (mode === "required" && user.authVersion !== authVersion) throw new AuthenticationRequiredError();
+  if (mode === "required" && (!user.identity?.enabled || user.identity.mustChangePassword || user.identity.authVersion !== authVersion)) throw new AuthenticationRequiredError();
   if (user.role !== "sales" && user.role !== "admin") throw new AuthenticationRequiredError();
   return {
     mode,
     userId: user.id,
+    identityId: user.identity?.id ?? null,
     userName: user.name,
     userEmail: user.email,
     role: user.role as ApplicationRole,
@@ -99,12 +100,14 @@ export async function requirePlatformAdminIdentity() {
   if (!session || session.subject !== "platform") throw new AuthenticationRequiredError();
   const administrator = await prisma.platformAdmin.findUnique({
     where: { email: session.email },
-    select: { id: true, name: true, email: true, enabled: true }
+    select: { id: true, name: true, email: true, enabled: true, identity: { select: { id: true, enabled: true, authVersion: true, mustChangePassword: true } } }
   });
-  if (!administrator?.enabled) throw new AuthenticationRequiredError();
+  if (!administrator?.enabled || !administrator.identity?.enabled || administrator.identity.mustChangePassword || administrator.identity.authVersion !== (session.authVersion ?? 0)) throw new AuthenticationRequiredError();
   return {
     mode,
     platformAdminId: administrator.id,
+    identityId: administrator.identity.id,
+    authVersion: administrator.identity.authVersion,
     userName: administrator.name,
     userEmail: administrator.email,
     role: "platform_admin" as const,
@@ -120,9 +123,9 @@ export async function requirePlatformImpersonationIdentity() {
     || !session.impersonationStartedAt) throw new AuthenticationRequiredError();
   const administrator = await prisma.platformAdmin.findUnique({
     where: { email: session.email },
-    select: { id: true, name: true, email: true, enabled: true }
+    select: { id: true, name: true, email: true, enabled: true, identity: { select: { id: true, enabled: true, authVersion: true, mustChangePassword: true } } }
   });
-  if (!administrator?.enabled) throw new AuthenticationRequiredError();
+  if (!administrator?.enabled || !administrator.identity?.enabled || administrator.identity.mustChangePassword || administrator.identity.authVersion !== (session.authVersion ?? 0)) throw new AuthenticationRequiredError();
   const impersonation = await prisma.platformImpersonationSession.findFirst({
     where: {
       id: session.impersonationId,
@@ -140,6 +143,7 @@ export async function requirePlatformImpersonationIdentity() {
   return {
     mode,
     userId: null,
+    identityId: administrator.identity.id,
     userName: administrator.name,
     userEmail: administrator.email,
     role: "admin" as const,

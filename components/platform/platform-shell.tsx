@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const platformLinks = [
   ["/platform", "企业运营"],
+  ["/platform/accounts", "企业账号"],
   ["/platform/wecom-toolbar", "企微入口配置"]
 ] as const;
 

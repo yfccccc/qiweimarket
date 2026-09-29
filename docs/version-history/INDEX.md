@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-29 | UNIFIED_ACCOUNT_V132 | LOCAL_STATIC_BUILD_AND_CONTRACT_PASS_PENDING_GITHUB_AND_PRODUCTION | v1.3.2 统一登录身份、企业/角色绑定、临时凭据、首次改密、重置/启停/会话失效、末位管理员保护、账号审计及平台元数据救援；additive migration 待执行一次 | [原始记录](2026-09-29-unified-account-v132.md) |
 | 2026-09-29 | SMART_REPLY_V131 | PRODUCTION_RELEASED_ACCEPTED | v1.3.1 已上线；当前客户手动聊天输入、八字段/知识/武器、单一可编辑回复、复制/重新生成、一次 AI 调用与规则降级通过；自动读取因 datazone 48002 明确降级；migration 23/23、v1.3.0 N-1 健康 | [原始记录](2026-09-29-smart-reply-v131.md) |
 | 2026-09-29 | TODAY_BATTLE_V130 | PRODUCTION_RELEASED_ACCEPTED | v1.3.0 已上线；经明确授权移除正式站点根路径旧 sandbox 302，Workspace/今日作战与既定生产回归全部通过；migration 23/23、AI 批扫 0、v1.2.9 N-1 健康 | [原始记录](2026-09-29-today-battle-v130.md) |
 | 2026-09-28 | CUSTOMER_ADVICE_ACTION_CYCLE_V129 | PRODUCTION_RELEASED_ACCEPTED | v1.2.9 已上线；建议采用、下一步/计划时间/武器关联、执行结果、BattleRecord、最新上下文下一轮与过期建议退出当前态全部通过；无 migration，AI 调用 2 且无循环，v1.2.8 N-1 健康 | [原始记录](2026-09-28-customer-advice-action-cycle-v129.md) |

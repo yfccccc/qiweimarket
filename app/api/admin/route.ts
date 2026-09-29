@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { AuthenticationRequiredError, AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
-import { MAXIMUM_USER_PASSWORD_LENGTH, MINIMUM_USER_PASSWORD_LENGTH } from "@/lib/auth/production-credentials";
 import { v1RuntimeDiagnostic } from "@/lib/ai/v1-runtime-diagnostic";
 import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
-import { createEnterpriseMember, LastActiveEnterpriseAdministratorError, updateEnterpriseMember } from "@/lib/admin/member-management";
+import { createEnterpriseMember, LastActiveEnterpriseAdministratorError, resetEnterpriseMemberPassword, updateEnterpriseMember } from "@/lib/admin/member-management";
 import { PLATFORM_IMPERSONATION_ACTIONS, recordPlatformImpersonationOperation } from "@/lib/platform/impersonation";
 
 async function requireAdminOrForbidden() {
@@ -33,7 +32,7 @@ export async function GET() {
     prisma.user.findMany({
       where: { enterpriseId },
       orderBy: [{ role: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, email: true, role: true, enabled: true }
+      select: { id: true, name: true, email: true, role: true, enabled: true, identity: { select: { mustChangePassword: true, temporaryCredentialExpiresAt: true, lastLoginAt: true } } }
     }),
     prisma.businessPack.findFirst({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" }, select: { name: true, enabled: true, lifecycle: true } }),
     knowledgeMvpEnabled()
@@ -77,17 +76,13 @@ export async function POST(request: Request) {
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const role = body.role === "admin" ? "admin" : body.role === "sales" ? "sales" : null;
-    const password = typeof body.password === "string" ? body.password : "";
     if (!name || name.length > 80) return NextResponse.json({ error: "成员姓名不能为空且不能超过 80 个字符" }, { status: 400 });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) return NextResponse.json({ error: "成员邮箱格式无效" }, { status: 400 });
     if (!role) return NextResponse.json({ error: "成员角色只允许 ADMIN 或 SALES" }, { status: 400 });
-    if (password.length < MINIMUM_USER_PASSWORD_LENGTH || password.length > MAXIMUM_USER_PASSWORD_LENGTH) {
-      return NextResponse.json({ error: `密码长度必须为 ${MINIMUM_USER_PASSWORD_LENGTH}-${MAXIMUM_USER_PASSWORD_LENGTH} 个字符` }, { status: 400 });
-    }
     try {
-      const member = await createEnterpriseMember({ enterpriseId, name, email, role, password });
-      await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberCreate, { type: "User", id: member.id });
-      return NextResponse.json({ member }, { status: 201 });
+      const created = await createEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, name, email, role });
+      await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberCreate, { type: "User", id: created.member.id });
+      return NextResponse.json(created, { status: 201 });
     } catch (error) {
       if (error instanceof Error && error.message === "ACCOUNT_EMAIL_ALREADY_EXISTS") {
         return NextResponse.json({ error: "该邮箱已存在，不能重复创建" }, { status: 409 });
@@ -136,10 +131,15 @@ export async function PATCH(request: Request) {
   const enabled = Boolean(body.enabled);
   const id = String(body.id || "");
   if (body.kind === "member") {
+    if (body.action === "reset_password") {
+      const reset = await resetEnterpriseMemberPassword({ enterpriseId, actorIdentityId: identity.identityId, memberId: id });
+      if (!reset) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
+      return NextResponse.json(reset);
+    }
     const role = body.role === "admin" ? "admin" : body.role === "sales" ? "sales" : null;
     if (!role) return NextResponse.json({ error: "成员角色只允许 ADMIN 或 SALES" }, { status: 400 });
     try {
-      const member = await updateEnterpriseMember({ enterpriseId, memberId: id, role, enabled });
+      const member = await updateEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, memberId: id, role, enabled });
       if (!member) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberUpdate, { type: "User", id: member.id });
       return NextResponse.json({ member });

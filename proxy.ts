@@ -48,6 +48,14 @@ export async function proxy(request: NextRequest) {
   }
   const session = await verifyMarketClawSession(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value);
   if (session) {
+    const accountPath = pathname.startsWith("/account") || pathname === "/api/account";
+    if (session.mustChangePassword && !accountPath && pathname !== "/api/auth/logout") {
+      if (pathname.startsWith("/api/")) return noStore(NextResponse.json({ error: "Password change required", code: "PASSWORD_CHANGE_REQUIRED" }, { status: 428 }));
+      const account = request.nextUrl.clone();
+      account.pathname = "/account/password";
+      account.search = "";
+      return noStore(NextResponse.redirect(account, 307));
+    }
     if (pathname === "/wecom-sidebar/reply" && request.nextUrl.searchParams.get("wecomOauth") === "1") {
       logWecomOAuth("SESSION_COOKIE_RETURNED", { subjectEnterprise: session.subject === "enterprise" });
       logWecomOAuth("SMART_REPLY_SESSION_ACCEPTED", { subjectEnterprise: session.subject === "enterprise" });

@@ -16,6 +16,7 @@ export type MarketClawSessionClaims = {
   issuedAt: number;
   expiresAt: number;
   authVersion?: number;
+  mustChangePassword?: boolean;
   impersonationId?: string;
   enterpriseId?: string;
   impersonationStartedAt?: number;
@@ -72,6 +73,7 @@ function validClaims(value: unknown, now: number): value is MarketClawSessionCla
     && claims.email.length > 2
     && claims.email.length <= 320
     && (claims.authVersion === undefined || (Number.isSafeInteger(claims.authVersion) && claims.authVersion! >= 0))
+    && (claims.mustChangePassword === undefined || typeof claims.mustChangePassword === "boolean")
     && typeof claims.issuedAt === "number"
     && Number.isSafeInteger(claims.issuedAt)
     && typeof claims.expiresAt === "number"
@@ -89,7 +91,8 @@ export async function createMarketClawSession(
   email: string,
   subjectOrNow: Exclude<MarketClawSessionSubject, "platform_impersonation"> | number = "enterprise",
   requestedNow = Date.now(),
-  authVersion = 0
+  authVersion = 0,
+  mustChangePassword = false
 ) {
   const subject = typeof subjectOrNow === "number" ? "enterprise" : subjectOrNow;
   const now = typeof subjectOrNow === "number" ? subjectOrNow : requestedNow;
@@ -100,6 +103,7 @@ export async function createMarketClawSession(
     email: email.trim().toLowerCase(),
     subject,
     authVersion,
+    mustChangePassword,
     issuedAt: now,
     expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
   };
@@ -113,6 +117,7 @@ export async function createPlatformImpersonationSession(input: {
   impersonationId: string;
   enterpriseId: string;
   startedAt: number;
+  authVersion: number;
   now?: number;
 }) {
   const now = input.now ?? Date.now();
@@ -125,6 +130,7 @@ export async function createPlatformImpersonationSession(input: {
     impersonationId: input.impersonationId,
     enterpriseId: input.enterpriseId,
     impersonationStartedAt: input.startedAt,
+    authVersion: input.authVersion,
     issuedAt: now,
     expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
   };

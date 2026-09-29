@@ -23,6 +23,7 @@ export default function PlatformPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pendingId, setPendingId] = useState("");
+  const [temporaryCredential, setTemporaryCredential] = useState("");
   const createButtonRef = useRef<HTMLButtonElement>(null);
 
   async function reload() {
@@ -51,6 +52,7 @@ export default function PlatformPage() {
     if (!response?.ok) setError(result?.error || "企业开通失败，请重试。");
     else {
       setMessage("企业、生命周期信息和首位企业管理员已安全开通。企微授权仍需单独完成。");
+      setTemporaryCredential(result.temporaryCredential || "");
       await reload();
       setCreateOpen(false);
       window.setTimeout(() => createButtonRef.current?.focus(), 0);
@@ -113,6 +115,7 @@ export default function PlatformPage() {
     </header>
     {error ? <p className="state-message error" role="alert">{error}</p> : null}
     {message ? <p className="state-message success" role="status">{message}</p> : null}
+    {temporaryCredential ? <output className="temporary-credential" aria-label="首位企业管理员一次性临时凭据">{temporaryCredential}</output> : null}
     <section className="platform-operations-summary" aria-label="企业运营摘要">
       <div><span>企业总数</span><strong>{enterprises.length}</strong><small>含保留的停用与归档企业</small></div>
       <div><span>正常运营</span><strong>{counts.active}</strong><small>当前允许企业成员使用</small></div>

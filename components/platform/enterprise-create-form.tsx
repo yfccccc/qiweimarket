@@ -42,8 +42,7 @@ export function EnterpriseCreateForm({
       sourceType: String(form.get("sourceType")) as EnterpriseSourceType,
       serviceDurationDays: Number(form.get("serviceDurationDays")),
       administratorName: String(form.get("administratorName") || ""),
-      administratorEmail: String(form.get("administratorEmail") || ""),
-      administratorPassword: String(form.get("administratorPassword") || "")
+      administratorEmail: String(form.get("administratorEmail") || "")
     });
     if (created) formRef.current?.reset();
   }
@@ -60,8 +59,7 @@ export function EnterpriseCreateForm({
       <label>服务期限<select name="serviceDurationDays" defaultValue="365"><option value="30">30 天</option><option value="90">90 天</option><option value="365">365 天</option></select></label>
       <label>首位管理员姓名<input name="administratorName" required maxLength={80} autoComplete="name" /></label>
       <label>首位管理员邮箱<input name="administratorEmail" type="email" required maxLength={320} autoComplete="off" /></label>
-      <label className="platform-create-password">初始化密码<input name="administratorPassword" type="password" required minLength={12} maxLength={512} autoComplete="new-password" /></label>
-      <div className="admin-form-footer"><small>仅开通网站账号；不会创建或激活企业微信授权。</small><div className="admin-dialog-actions"><button type="button" disabled={busy} onClick={onCancel}>取消</button><button className="primary" disabled={busy}>{busy ? "正在开通…" : "确认创建"}</button></div></div>
+      <div className="admin-form-footer"><small>系统生成 24 小时有效的一次性临时凭据；仅开通网站账号，不会创建或激活企业微信授权。</small><div className="admin-dialog-actions"><button type="button" disabled={busy} onClick={onCancel}>取消</button><button className="primary" disabled={busy}>{busy ? "正在开通…" : "确认创建"}</button></div></div>
     </form>
   </section>;
 }

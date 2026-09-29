@@ -8,68 +8,67 @@ datasource db {
 }
 
 model Enterprise {
-  id            String         @id @default(cuid())
-  name          String
-  enterpriseType String        @default("formal") @map("enterprise_type")
-  enterpriseStatus String      @default("active") @map("enterprise_status")
-  activatedAt   DateTime       @default(now()) @map("activated_at")
-  serviceDurationDays Int      @default(365) @map("service_duration_days")
-  expireAt      DateTime       @default(dbgenerated("(CURRENT_TIMESTAMP + INTERVAL '365 days')")) @map("expire_at")
-  sourceType    String         @default("platform_created") @map("source_type")
-  deletionRequestedAt DateTime? @map("deletion_requested_at")
-  users         User[]
-  customers     Customer[]
-  arsenal       ArsenalItem[]
-  prompts       SystemPrompt[]
-  phrases       ReplyPhrase[]
-  stages        StageOption[]
-  actions       ActionOption[]
-  customerCategories CustomerCategory[]
-  customerTags CustomerTag[]
-  salesRules SalesRule[]
-  businessPacks BusinessPack[]
-  projects      Project[]
-  contentDeliveries ContentSupplyDelivery[]
-  contentNonces ContentSupplyNonce[]
-  contentAudits ContentSupplyAudit[]
-  wecomAuthorizations WecomAuthorization[]
-  wecomEmployeeBindings WecomEmployeeBinding[]
-  websiteProvisioning EnterpriseWebsiteProvisioning?
+  id                            String                         @id @default(cuid())
+  name                          String
+  enterpriseType                String                         @default("formal") @map("enterprise_type")
+  enterpriseStatus              String                         @default("active") @map("enterprise_status")
+  activatedAt                   DateTime                       @default(now()) @map("activated_at")
+  serviceDurationDays           Int                            @default(365) @map("service_duration_days")
+  expireAt                      DateTime                       @default(dbgenerated("(CURRENT_TIMESTAMP + INTERVAL '365 days')")) @map("expire_at")
+  sourceType                    String                         @default("platform_created") @map("source_type")
+  deletionRequestedAt           DateTime?                      @map("deletion_requested_at")
+  users                         User[]
+  customers                     Customer[]
+  arsenal                       ArsenalItem[]
+  prompts                       SystemPrompt[]
+  phrases                       ReplyPhrase[]
+  stages                        StageOption[]
+  actions                       ActionOption[]
+  customerCategories            CustomerCategory[]
+  customerTags                  CustomerTag[]
+  salesRules                    SalesRule[]
+  businessPacks                 BusinessPack[]
+  projects                      Project[]
+  contentDeliveries             ContentSupplyDelivery[]
+  contentNonces                 ContentSupplyNonce[]
+  contentAudits                 ContentSupplyAudit[]
+  wecomAuthorizations           WecomAuthorization[]
+  wecomEmployeeBindings         WecomEmployeeBinding[]
+  websiteProvisioning           EnterpriseWebsiteProvisioning?
   platformImpersonationSessions PlatformImpersonationSession[]
-  platformImpersonationAudits PlatformImpersonationAudit[]
-  aiUsageEvents AiUsageEvent[]
-  createdAt     DateTime       @default(now())
+  platformImpersonationAudits   PlatformImpersonationAudit[]
+  aiUsageEvents                 AiUsageEvent[]
+  createdAt                     DateTime                       @default(now())
 
   @@index([enterpriseStatus, enterpriseType], map: "Enterprise_enterprise_status_enterprise_type_idx")
 }
 
-
 model AiUsageEvent {
-  id                    String     @id @default(cuid())
-  enterpriseId          String
-  memberId               String?
-  memberName             String?
-  memberRole             String?
-  feature                String
-  provider               String
-  model                  String
-  inputTokens            Int?
-  outputTokens           Int?
-  totalTokens            Int?
-  tokenStatus            String
-  estimatedCost          Decimal?  @db.Decimal(18, 8)
-  currency               String?
-  inputUnitPricePer1M    Decimal?  @db.Decimal(18, 6)
-  outputUnitPricePer1M   Decimal?  @db.Decimal(18, 6)
-  pricingEffectiveFrom  DateTime?
-  latencyMs              Int
-  status                 String
-  knowledgeUsed          Boolean    @default(false)
-  knowledgeCount         Int        @default(0)
-  operationSource        String
-  actualOperator         String?
-  createdAt              DateTime   @default(now())
-  enterprise             Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  id                   String     @id @default(cuid())
+  enterpriseId         String
+  memberId             String?
+  memberName           String?
+  memberRole           String?
+  feature              String
+  provider             String
+  model                String
+  inputTokens          Int?
+  outputTokens         Int?
+  totalTokens          Int?
+  tokenStatus          String
+  estimatedCost        Decimal?   @db.Decimal(18, 8)
+  currency             String?
+  inputUnitPricePer1M  Decimal?   @db.Decimal(18, 6)
+  outputUnitPricePer1M Decimal?   @db.Decimal(18, 6)
+  pricingEffectiveFrom DateTime?
+  latencyMs            Int
+  status               String
+  knowledgeUsed        Boolean    @default(false)
+  knowledgeCount       Int        @default(0)
+  operationSource      String
+  actualOperator       String?
+  createdAt            DateTime   @default(now())
+  enterprise           Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
 
   @@index([enterpriseId, createdAt])
   @@index([enterpriseId, memberId, createdAt])
@@ -77,16 +76,18 @@ model AiUsageEvent {
 }
 
 model PlatformAdmin {
-  id           String   @id @default(cuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  enabled      Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  id                      String                          @id @default(cuid())
+  identityId              String?                         @unique
+  name                    String
+  email                   String                          @unique
+  passwordHash            String
+  enabled                 Boolean                         @default(true)
+  createdAt               DateTime                        @default(now())
+  updatedAt               DateTime                        @default(now()) @updatedAt
+  identity                UnifiedUser?                    @relation(fields: [identityId], references: [id], onDelete: Restrict)
   enterpriseProvisionings EnterpriseWebsiteProvisioning[]
-  impersonationSessions PlatformImpersonationSession[]
-  impersonationAudits PlatformImpersonationAudit[]
+  impersonationSessions   PlatformImpersonationSession[]
+  impersonationAudits     PlatformImpersonationAudit[]
 }
 
 model EnterpriseWebsiteProvisioning {
@@ -100,13 +101,13 @@ model EnterpriseWebsiteProvisioning {
 }
 
 model PlatformImpersonationSession {
-  id              String        @id @default(cuid())
+  id              String                       @id @default(cuid())
   platformAdminId String
   enterpriseId    String
-  startedAt       DateTime      @default(now())
+  startedAt       DateTime                     @default(now())
   endedAt         DateTime?
-  platformAdmin   PlatformAdmin @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
-  enterprise      Enterprise    @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  platformAdmin   PlatformAdmin                @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
+  enterprise      Enterprise                   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
   audits          PlatformImpersonationAudit[]
 
   @@index([platformAdminId, startedAt])
@@ -133,24 +134,24 @@ model PlatformImpersonationAudit {
 }
 
 model BusinessPack {
-  id               String                @id
-  enterpriseId     String
-  projectId        String?
-  name             String
-  enabled          Boolean               @default(true)
-  revision         Int?
-  lifecycle        String?
-  configJson       Json?
-  contentHash      String?
-  enterprise       Enterprise            @relation(fields: [enterpriseId], references: [id])
-  project          Project?              @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  customers        Customer[]
-  arsenal          ArsenalItem[]
-  phrases          ReplyPhrase[]
-  records          BattleRecord[]
-  knowledgeSources KnowledgeSource[]
-  arenaRuns        ArenaRun[]
-  releases         BusinessPackRelease[] @relation("ReleaseSourceBusinessPack")
+  id                String                  @id
+  enterpriseId      String
+  projectId         String?
+  name              String
+  enabled           Boolean                 @default(true)
+  revision          Int?
+  lifecycle         String?
+  configJson        Json?
+  contentHash       String?
+  enterprise        Enterprise              @relation(fields: [enterpriseId], references: [id])
+  project           Project?                @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  customers         Customer[]
+  arsenal           ArsenalItem[]
+  phrases           ReplyPhrase[]
+  records           BattleRecord[]
+  knowledgeSources  KnowledgeSource[]
+  arenaRuns         ArenaRun[]
+  releases          BusinessPackRelease[]   @relation("ReleaseSourceBusinessPack")
   contentDeliveries ContentSupplyDelivery[]
   followupDrafts    SalesFollowupDraft[]
 
@@ -162,72 +163,114 @@ model BusinessPack {
 }
 
 model User {
-  id           String     @id @default(cuid())
-  enterpriseId String
-  name         String
-  email        String     @unique
-  role         String
-  passwordHash String?
-  authVersion  Int        @default(0)
-  enabled      Boolean    @default(true)
-  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
-  contentSupplyAudits ContentSupplyAudit[]
-  reviewedSourceAssets ArsenalItem[] @relation("SourceAssetReviewer")
-  wecomBindings WecomEmployeeBinding[]
-  followupDrafts SalesFollowupDraft[]
-  createdCustomers Customer[] @relation("CustomerCreator")
+  id                   String                 @id @default(cuid())
+  identityId           String?
+  enterpriseId         String
+  name                 String
+  email                String                 @unique
+  role                 String
+  passwordHash         String?
+  authVersion          Int                    @default(0)
+  enabled              Boolean                @default(true)
+  enterprise           Enterprise             @relation(fields: [enterpriseId], references: [id])
+  identity             UnifiedUser?           @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  contentSupplyAudits  ContentSupplyAudit[]
+  reviewedSourceAssets ArsenalItem[]          @relation("SourceAssetReviewer")
+  wecomBindings        WecomEmployeeBinding[]
+  followupDrafts       SalesFollowupDraft[]
+  createdCustomers     Customer[]             @relation("CustomerCreator")
 
   @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
+  @@index([identityId])
+}
+
+model UnifiedUser {
+  id                           String              @id @default(cuid())
+  email                        String              @unique
+  name                         String
+  passwordHash                 String
+  enabled                      Boolean             @default(true)
+  authVersion                  Int                 @default(0)
+  mustChangePassword           Boolean             @default(false)
+  temporaryCredentialExpiresAt DateTime?
+  lastLoginAt                  DateTime?
+  accountPurpose               String              @default("formal")
+  createdAt                    DateTime            @default(now())
+  updatedAt                    DateTime            @default(now()) @updatedAt
+  enterpriseMemberships        User[]
+  platformAdministrators       PlatformAdmin[]
+  actorAuditEvents             AccountAuditEvent[] @relation("AccountAuditActor")
+  targetAuditEvents            AccountAuditEvent[] @relation("AccountAuditTarget")
+
+  @@index([enabled, createdAt])
+}
+
+model AccountAuditEvent {
+  id               String       @id @default(cuid())
+  actorIdentityId  String?
+  targetIdentityId String?
+  enterpriseId     String?
+  action           String
+  outcome          String
+  metadata         Json?
+  createdAt        DateTime     @default(now())
+  actor            UnifiedUser? @relation("AccountAuditActor", fields: [actorIdentityId], references: [id], onDelete: Restrict)
+  target           UnifiedUser? @relation("AccountAuditTarget", fields: [targetIdentityId], references: [id], onDelete: Restrict)
+
+  @@index([targetIdentityId, createdAt])
+  @@index([actorIdentityId, createdAt])
+  @@index([enterpriseId, createdAt])
+  @@index([action, createdAt])
 }
 
 model WecomSuiteCredential {
-  suiteId               String               @id
+  suiteId               String                      @id
   suiteTicketCiphertext String
   ticketUpdatedAt       DateTime
-  createdAt             DateTime             @default(now())
-  updatedAt             DateTime             @default(now()) @updatedAt
+  createdAt             DateTime                    @default(now())
+  updatedAt             DateTime                    @default(now()) @updatedAt
   authorizations        WecomAuthorization[]
   authorizationAttempts WecomAuthorizationAttempt[]
 }
 
 model WecomAuthorizationAttempt {
-  authCodeHash               String               @id
-  suiteId                    String
-  authCodeCiphertext         String?
-  permanentCodeCiphertext    String?
-  corpId                     String?
-  corpName                   String?
-  agentId                    String?
-  authUserId                 String?
-  status                     String
-  claimToken                 String?
-  claimExpiresAt             DateTime?
-  expiresAt                  DateTime
-  lastErrorCode              String?
-  completedAt                DateTime?
-  createdAt                  DateTime             @default(now())
-  updatedAt                  DateTime             @default(now()) @updatedAt
-  suiteCredential            WecomSuiteCredential @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
+  authCodeHash            String               @id
+  suiteId                 String
+  authCodeCiphertext      String?
+  permanentCodeCiphertext String?
+  corpId                  String?
+  corpName                String?
+  agentId                 String?
+  authUserId              String?
+  status                  String
+  claimToken              String?
+  claimExpiresAt          DateTime?
+  expiresAt               DateTime
+  lastErrorCode           String?
+  completedAt             DateTime?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @default(now()) @updatedAt
+  suiteCredential         WecomSuiteCredential @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
 
   @@index([status, claimExpiresAt])
   @@index([suiteId, corpId])
 }
 
 model WecomAuthorization {
-  suiteId                    String
-  corpId                     String
-  enterpriseId               String
-  permanentCodeCiphertext    String
-  lastAuthCodeHash           String?              @unique
-  agentId                    String?
-  authorizationStatus        String
-  authorizedAt               DateTime
-  updatedAt                  DateTime             @default(now()) @updatedAt
-  cancelledAt                DateTime?
-  suiteCredential            WecomSuiteCredential @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
-  enterprise                 Enterprise           @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
-  employeeBindings           WecomEmployeeBinding[]
+  suiteId                 String
+  corpId                  String
+  enterpriseId            String
+  permanentCodeCiphertext String
+  lastAuthCodeHash        String?                @unique
+  agentId                 String?
+  authorizationStatus     String
+  authorizedAt            DateTime
+  updatedAt               DateTime               @default(now()) @updatedAt
+  cancelledAt             DateTime?
+  suiteCredential         WecomSuiteCredential   @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
+  enterprise              Enterprise             @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  employeeBindings        WecomEmployeeBinding[]
 
   @@id([suiteId, corpId])
   @@unique([suiteId, corpId, enterpriseId])
@@ -252,33 +295,33 @@ model WecomEmployeeBinding {
 }
 
 model Customer {
-  id                String         @id @default(cuid())
-  enterpriseId      String
-  businessPackId    String
-  currentStageId    String?
+  id                  String                  @id @default(cuid())
+  enterpriseId        String
+  businessPackId      String
+  currentStageId      String?
   wecomExternalUserId String?
-  source            String?
-  createdAt         DateTime?
-  createdByUserId   String?
-  createdBy         User? @relation("CustomerCreator", fields: [createdByUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  name              String
-  contact           String
-  stage             String
-  coreNeed          String
-  obstacle          String
-  stakeholderRead   String
-  lastCommunication String
-  risk              String
-  opportunity       String
-  nextAction        String
-  nextFollowUpAt    DateTime?
-  lastFollowUpAt    DateTime?
-  enterprise        Enterprise     @relation(fields: [enterpriseId], references: [id])
-  records           BattleRecord[]
-  followupDrafts    SalesFollowupDraft[]
-  currentStage      StageOption?   @relation("CustomerCurrentStage", fields: [currentStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  tagAssignments    CustomerTagAssignment[]
-  businessPack      BusinessPack   @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  source              String?
+  createdAt           DateTime?
+  createdByUserId     String?
+  createdBy           User?                   @relation("CustomerCreator", fields: [createdByUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  name                String
+  contact             String
+  stage               String
+  coreNeed            String
+  obstacle            String
+  stakeholderRead     String
+  lastCommunication   String
+  risk                String
+  opportunity         String
+  nextAction          String
+  nextFollowUpAt      DateTime?
+  lastFollowUpAt      DateTime?
+  enterprise          Enterprise              @relation(fields: [enterpriseId], references: [id])
+  records             BattleRecord[]
+  followupDrafts      SalesFollowupDraft[]
+  currentStage        StageOption?            @relation("CustomerCurrentStage", fields: [currentStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  tagAssignments      CustomerTagAssignment[]
+  businessPack        BusinessPack            @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([id, businessPackId])
   @@unique([id, enterpriseId])
@@ -289,7 +332,7 @@ model Customer {
 }
 
 model BattleRecord {
-  id                    String       @id @default(cuid())
+  id                    String              @id @default(cuid())
   customerId            String
   businessPackId        String
   operator              String
@@ -300,17 +343,17 @@ model BattleRecord {
   actionTaken           String
   nextAction            String
   followUpAt            DateTime?
-  createdAt             DateTime     @default(now())
+  createdAt             DateTime            @default(now())
   followupDraft         SalesFollowupDraft?
-  customer              Customer     @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
-  businessPack          BusinessPack @relation(fields: [businessPackId], references: [id])
+  customer              Customer            @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
+  businessPack          BusinessPack        @relation(fields: [businessPackId], references: [id])
 
   @@index([customerId, businessPackId])
 }
 
 // Suggestions are separate from official records. Only an explicit confirmation creates a BattleRecord.
 model SalesFollowupDraft {
-  id             String       @id @default(cuid())
+  id             String        @id @default(cuid())
   enterpriseId   String
   businessPackId String
   customerId     String
@@ -318,13 +361,13 @@ model SalesFollowupDraft {
   sourceHash     String
   sourceText     String
   fieldsJson     String
-  status         String       @default("pending")
-  recordId       String?      @unique
-  createdAt      DateTime     @default(now())
+  status         String        @default("pending")
+  recordId       String?       @unique
+  createdAt      DateTime      @default(now())
   resolvedAt     DateTime?
-  customer       Customer     @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
-  businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  user           User         @relation(fields: [userId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  customer       Customer      @relation(fields: [customerId, businessPackId], references: [id, businessPackId], onDelete: Restrict, onUpdate: Restrict)
+  businessPack   BusinessPack  @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  user           User          @relation(fields: [userId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   record         BattleRecord? @relation(fields: [recordId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([userId, customerId, sourceHash])
@@ -332,60 +375,61 @@ model SalesFollowupDraft {
 }
 
 model ArsenalItem {
-  id             String       @id @default(cuid())
-  enterpriseId   String
-  businessPackId String
-  title          String
-  category       String
-  description    String
-  script         String
-  contentJson    String       @default("{}")
-  status         String       @default("published")
-  sourceTenantId String?
-  sourceAssetId  String?
-  sourceVersion  Int?
-  sourceChecksum String?
-  sourceIdentity String?
-  sourceEnvelope Json?
-  sourceValidFrom DateTime?
-  sourceExpiresAt DateTime?
-  sourceState String?
-  reviewedBy String?
-  reviewedAt DateTime?
-  relatedStageId String?
+  id                String                  @id @default(cuid())
+  enterpriseId      String
+  businessPackId    String
+  title             String
+  category          String
+  description       String
+  script            String
+  contentJson       String                  @default("{}")
+  status            String                  @default("published")
+  sourceTenantId    String?
+  sourceAssetId     String?
+  sourceVersion     Int?
+  sourceChecksum    String?
+  sourceIdentity    String?
+  sourceEnvelope    Json?
+  sourceValidFrom   DateTime?
+  sourceExpiresAt   DateTime?
+  sourceState       String?
+  reviewedBy        String?
+  reviewedAt        DateTime?
+  relatedStageId    String?
   contentDeliveries ContentSupplyDelivery[]
-  contentAudits ContentSupplyAudit[]
-  sourceReviewer User? @relation("SourceAssetReviewer", fields: [reviewedBy, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
-  businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  relatedStage   StageOption?  @relation("ArsenalRelatedStage", fields: [relatedStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  contentAudits     ContentSupplyAudit[]
+  sourceReviewer    User?                   @relation("SourceAssetReviewer", fields: [reviewedBy, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  enterprise        Enterprise              @relation(fields: [enterpriseId], references: [id])
+  businessPack      BusinessPack            @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  relatedStage      StageOption?            @relation("ArsenalRelatedStage", fields: [relatedStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
-  @@index([businessPackId, enterpriseId])
   @@unique([id, enterpriseId, businessPackId])
   @@unique([id, enterpriseId])
   @@unique([enterpriseId, sourceTenantId, sourceAssetId, sourceVersion])
+  @@index([businessPackId, enterpriseId])
   @@index([enterpriseId, relatedStageId])
 }
 
 // Transport history for existing Arsenal items, never a parallel content library.
 model ContentSupplyDelivery {
-  id String @id @default(cuid())
-  enterpriseId String
-  businessPackId String
-  sourceTenantId String
-  sourceAssetId String
-  sourceVersion Int
-  deliveryId String
-  idempotencyKey String
-  eventType String
-  checksum String
+  id              String       @id @default(cuid())
+  enterpriseId    String
+  businessPackId  String
+  sourceTenantId  String
+  sourceAssetId   String
+  sourceVersion   Int
+  deliveryId      String
+  idempotencyKey  String
+  eventType       String
+  checksum        String
   contentIdentity String
-  arsenalId String?
-  status String
-  receivedAt DateTime @default(now())
-  enterprise Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
-  businessPack BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  arsenal ArsenalItem? @relation(fields: [arsenalId, enterpriseId, businessPackId], references: [id, enterpriseId, businessPackId], onDelete: Restrict, onUpdate: Restrict)
+  arsenalId       String?
+  status          String
+  receivedAt      DateTime     @default(now())
+  enterprise      Enterprise   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  businessPack    BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  arsenal         ArsenalItem? @relation(fields: [arsenalId, enterpriseId, businessPackId], references: [id, enterpriseId, businessPackId], onDelete: Restrict, onUpdate: Restrict)
+
   @@unique([sourceTenantId, deliveryId])
   @@unique([sourceTenantId, idempotencyKey])
   @@unique([sourceTenantId, sourceAssetId, sourceVersion, eventType])
@@ -393,27 +437,29 @@ model ContentSupplyDelivery {
 }
 
 model ContentSupplyNonce {
-  id String @id @default(cuid())
-  enterpriseId String
+  id             String     @id @default(cuid())
+  enterpriseId   String
   sourceTenantId String
-  nonceHash String
-  expiresAt DateTime
-  enterprise Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  nonceHash      String
+  expiresAt      DateTime
+  enterprise     Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+
   @@unique([sourceTenantId, nonceHash])
   @@index([expiresAt])
 }
 
 model ContentSupplyAudit {
-  id String @id @default(cuid())
+  id           String       @id @default(cuid())
   enterpriseId String?
-  actorId String?
-  arsenalId String?
-  action String
-  operationId String? @unique
-  createdAt DateTime @default(now())
-  enterprise Enterprise? @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
-  arsenal ArsenalItem? @relation(fields: [arsenalId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  actor User? @relation(fields: [actorId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  actorId      String?
+  arsenalId    String?
+  action       String
+  operationId  String?      @unique
+  createdAt    DateTime     @default(now())
+  enterprise   Enterprise?  @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  arsenal      ArsenalItem? @relation(fields: [arsenalId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  actor        User?        @relation(fields: [actorId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
   @@index([enterpriseId, arsenalId, createdAt])
 }
 
@@ -439,19 +485,19 @@ model ReplyPhrase {
 }
 
 model StageOption {
-  id           String     @id @default(cuid())
-  enterpriseId String
-  value        String
-  label        String
-  description  String     @default("")
-  goal         String     @default("")
-  recommendedActions String @default("")
-  aiRules      String     @default("")
-  sortOrder    Int        @default(0)
-  enabled      Boolean    @default(true)
-  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
-  relatedArsenal ArsenalItem[] @relation("ArsenalRelatedStage")
-  customers    Customer[] @relation("CustomerCurrentStage")
+  id                 String        @id @default(cuid())
+  enterpriseId       String
+  value              String
+  label              String
+  description        String        @default("")
+  goal               String        @default("")
+  recommendedActions String        @default("")
+  aiRules            String        @default("")
+  sortOrder          Int           @default(0)
+  enabled            Boolean       @default(true)
+  enterprise         Enterprise    @relation(fields: [enterpriseId], references: [id])
+  relatedArsenal     ArsenalItem[] @relation("ArsenalRelatedStage")
+  customers          Customer[]    @relation("CustomerCurrentStage")
 
   @@unique([enterpriseId, value])
   @@unique([id, enterpriseId])
@@ -474,14 +520,14 @@ model CustomerCategory {
 }
 
 model CustomerTag {
-  id           String     @id @default(cuid())
-  enterpriseId String
-  name         String
-  description  String     @default("")
-  enabled      Boolean    @default(true)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @default(now()) @updatedAt
-  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  id                  String                  @id @default(cuid())
+  enterpriseId        String
+  name                String
+  description         String                  @default("")
+  enabled             Boolean                 @default(true)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @default(now()) @updatedAt
+  enterprise          Enterprise              @relation(fields: [enterpriseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   customerAssignments CustomerTagAssignment[]
 
   @@unique([enterpriseId, name])
@@ -529,23 +575,23 @@ model ActionOption {
 }
 
 model Project {
-  id                String                @id @default(cuid())
-  enterpriseId      String
-  name              String
-  key               String
-  activeReleaseId   String?               @unique
-  arenaEnabled      Boolean               @default(false)
-  releasePointerRevision Int              @default(0)
-  releaseEventsJson Json                  @default("[]")
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @default(now()) @updatedAt
-  enterprise        Enterprise            @relation(fields: [enterpriseId], references: [id])
-  activeRelease     BusinessPackRelease?  @relation("ActiveProjectRelease", fields: [activeReleaseId, id, enterpriseId], references: [id, projectId, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  businessPacks     BusinessPack[]
-  knowledgeSources  KnowledgeSource[]
-  arenaSuites       ArenaSuite[]
-  arenaRuns         ArenaRun[]
-  releases          BusinessPackRelease[] @relation("ProjectReleases")
+  id                     String                @id @default(cuid())
+  enterpriseId           String
+  name                   String
+  key                    String
+  activeReleaseId        String?               @unique
+  arenaEnabled           Boolean               @default(false)
+  releasePointerRevision Int                   @default(0)
+  releaseEventsJson      Json                  @default("[]")
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @default(now()) @updatedAt
+  enterprise             Enterprise            @relation(fields: [enterpriseId], references: [id])
+  activeRelease          BusinessPackRelease?  @relation("ActiveProjectRelease", fields: [activeReleaseId, id, enterpriseId], references: [id, projectId, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  businessPacks          BusinessPack[]
+  knowledgeSources       KnowledgeSource[]
+  arenaSuites            ArenaSuite[]
+  arenaRuns              ArenaRun[]
+  releases               BusinessPackRelease[] @relation("ProjectReleases")
 
   @@unique([enterpriseId, key])
   @@unique([id, enterpriseId])
@@ -578,16 +624,16 @@ model KnowledgeSource {
 }
 
 model ArenaSuite {
-  id          String      @id @default(cuid())
+  id           String      @id @default(cuid())
   enterpriseId String
-  projectId   String
-  name        String
-  revision    Int         @default(1)
-  contentHash String
-  createdAt   DateTime    @default(now())
-  project     Project     @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
-  cases       ArenaCase[]
-  runs        ArenaRun[]
+  projectId    String
+  name         String
+  revision     Int         @default(1)
+  contentHash  String
+  createdAt    DateTime    @default(now())
+  project      Project     @relation(fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  cases        ArenaCase[]
+  runs         ArenaRun[]
 
   @@unique([projectId, revision])
   @@unique([id, projectId, enterpriseId])
@@ -612,9 +658,9 @@ model ArenaCase {
   suite            ArenaSuite    @relation(fields: [suiteId, projectId, enterpriseId], references: [id, projectId, enterpriseId], onUpdate: Restrict)
   results          ArenaResult[]
 
-  @@index([projectId, suiteId, enabled])
   @@unique([id, projectId, enterpriseId])
   @@unique([id, projectId, enterpriseId, suiteId])
+  @@index([projectId, suiteId, enabled])
 }
 
 model ArenaRun {
@@ -649,11 +695,11 @@ model ArenaRun {
   results              ArenaResult[]
   release              BusinessPackRelease?
 
-  @@index([projectId, runStatus])
-  @@index([businessPackId, businessPackRevision])
   @@unique([id, projectId, enterpriseId])
   @@unique([id, projectId, enterpriseId, suiteId])
   @@unique([id, projectId, enterpriseId, businessPackId, businessPackRevision, businessPackHash])
+  @@index([projectId, runStatus])
+  @@index([businessPackId, businessPackRevision])
 }
 
 model ArenaResult {
@@ -682,29 +728,29 @@ model ArenaResult {
 }
 
 model BusinessPackRelease {
-  id                      String       @id @default(cuid())
-  enterpriseId            String
-  projectId               String
-  sourceBusinessPackId    String
+  id                             String       @id @default(cuid())
+  enterpriseId                   String
+  projectId                      String
+  sourceBusinessPackId           String
   sourceBusinessPackEnterpriseId String
-  sourceBusinessPackHash  String
-  arenaRunId              String?      @unique
-  candidateBusinessPackId String?
-  candidateBusinessPackRevision Int?
-  candidateBusinessPackHash String?
-  releaseNumber           Int
-  displayName             String
-  releaseKind             String       @default("arena")
-  snapshotJson            Json
-  snapshotHash            String
-  modelRuntimeSnapshot    Json         @default("{}")
-  humanAcceptanceSnapshot Json
-  publishedAt             DateTime     @default(now())
-  publishedBy             String
-  project                 Project      @relation("ProjectReleases", fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
-  sourceBusinessPack      BusinessPack @relation("ReleaseSourceBusinessPack", fields: [sourceBusinessPackId, sourceBusinessPackEnterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
-  arenaRun                ArenaRun?    @relation(fields: [arenaRunId, projectId, enterpriseId, candidateBusinessPackId, candidateBusinessPackRevision, candidateBusinessPackHash], references: [id, projectId, enterpriseId, businessPackId, businessPackRevision, businessPackHash], onDelete: Restrict, onUpdate: Restrict)
-  activeForProject        Project?     @relation("ActiveProjectRelease")
+  sourceBusinessPackHash         String
+  arenaRunId                     String?      @unique
+  candidateBusinessPackId        String?
+  candidateBusinessPackRevision  Int?
+  candidateBusinessPackHash      String?
+  releaseNumber                  Int
+  displayName                    String
+  releaseKind                    String       @default("arena")
+  snapshotJson                   Json
+  snapshotHash                   String
+  modelRuntimeSnapshot           Json         @default("{}")
+  humanAcceptanceSnapshot        Json
+  publishedAt                    DateTime     @default(now())
+  publishedBy                    String
+  project                        Project      @relation("ProjectReleases", fields: [projectId, enterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  sourceBusinessPack             BusinessPack @relation("ReleaseSourceBusinessPack", fields: [sourceBusinessPackId, sourceBusinessPackEnterpriseId], references: [id, enterpriseId], onUpdate: Restrict)
+  arenaRun                       ArenaRun?    @relation(fields: [arenaRunId, projectId, enterpriseId, candidateBusinessPackId, candidateBusinessPackRevision, candidateBusinessPackHash], references: [id, projectId, enterpriseId, businessPackId, businessPackRevision, businessPackHash], onDelete: Restrict, onUpdate: Restrict)
+  activeForProject               Project?     @relation("ActiveProjectRelease")
 
   @@unique([projectId, releaseNumber])
   @@unique([id, projectId, enterpriseId])

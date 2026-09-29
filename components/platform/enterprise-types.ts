@@ -27,7 +27,6 @@ export type EnterpriseCreateInput = {
   serviceDurationDays: number;
   administratorName: string;
   administratorEmail: string;
-  administratorPassword: string;
 };
 
 export type EnterpriseLifecycleRequest = {

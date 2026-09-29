@@ -980,3 +980,25 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   .operations-focus-heading { align-items: flex-start; padding: 18px 16px 14px; }
   .operations-activity li { grid-template-columns: minmax(0,1fr); gap: 5px; }
 }
+.temporary-credential {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line, #d9dde5);
+  border-radius: 10px;
+  background: #f6f8fb;
+  color: #182033;
+  font: 600 14px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.member-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.account-card { width: min(100%, 560px); }
+.account-summary { display: grid; gap: 8px; margin: 18px 0; }
+.account-summary div { display: grid; grid-template-columns: 70px 1fr; gap: 12px; }
+.account-summary dt { color: #667085; }
+.account-summary dd { margin: 0; overflow-wrap: anywhere; }
+.forgot-password { margin-top: 16px; color: #667085; }
+.forgot-password summary { cursor: pointer; color: #344054; font-weight: 600; }

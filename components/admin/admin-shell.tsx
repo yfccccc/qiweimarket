@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Item = { id: string; title?: string; label?: string; status?: string; enabled?: boolean };
-export type Member = { id: string; name: string; email: string; role: "admin" | "sales"; enabled: boolean };
+export type Member = { id: string; name: string; email: string; role: "admin" | "sales"; enabled: boolean; identity: { mustChangePassword: boolean; temporaryCredentialExpiresAt: string | null; lastLoginAt: string | null } | null };
 export type AdminData = {
   enterprise: { name: string };
   accessContext: { source: "enterprise" } | {

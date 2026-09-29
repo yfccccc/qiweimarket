@@ -86,3 +86,9 @@ export async function verifyProductionCredentials(emailInput: string, password: 
   if (normalizedEmail !== configuredEmail()) return null;
   return await verifyUserPassword(password, configuredHash()) ? normalizedEmail : null;
 }
+
+export function legacyProductionCredentialHash(emailInput: string) {
+  const normalizedEmail = emailInput.trim().toLowerCase();
+  const hash = configuredHash();
+  return normalizedEmail === configuredEmail() && parsePasswordHash(hash) ? hash : null;
+}

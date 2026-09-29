@@ -146,7 +146,7 @@ function assertSourceGuards() {
   const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
   assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
   assert.match(productionLogin, /const role = validPlatformAdministrator \? "platform_admin" : user!\.role === "admin" \? "admin" : "sales"/, "production login must return one of the three bounded roles for entry routing");
-  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject, Date\.now\(\), validPlatformAdministrator \? 0 : user!\.authVersion\)/, "the signed session must retain subject isolation and current enterprise authentication version");
+  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject, Date\.now\(\), identity\.authVersion, identity\.mustChangePassword\)/, "the signed session must retain subject isolation, unified authentication version and forced-change state");
 
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
@@ -155,8 +155,8 @@ function assertSourceGuards() {
   const materialPage = fs.readFileSync(path.join(root, "app/admin/materials/page.tsx"), "utf8");
   const adminShell = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
   assert.match(memberPage, /新增成员/, "administrator member page must support member creation");
-  assert.match(adminPage, /<h2>企业成员<\/h2>/);
-  assert.match(adminPage, /<h2>AI 服务<\/h2>/);
+  assert.match(adminPage, /<strong>企业成员<\/strong>/);
+  assert.match(adminPage, /<dt>AI 服务<\/dt>/);
   assert.match(materialPage, /title="企业经营配置"/);
   assert.match(adminShell, /response.status === 403/);
   assert.match(adminShell, /请使用企业管理员账号访问管理后台/);

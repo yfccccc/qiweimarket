@@ -50,6 +50,10 @@ export default function LoginPage() {
       return;
     }
     const result = await response.json().catch(() => null);
+    if (result?.mustChangePassword) {
+      window.location.href = "/account/password";
+      return;
+    }
     window.location.href = redirectTarget(result?.role || "sales");
   }
 
@@ -64,6 +68,7 @@ export default function LoginPage() {
         {error ? <p role="alert">{error}</p> : null}
         <button className="primary-action" type="submit" disabled={submitting}>{submitting ? "正在登录…" : "登录"}</button>
       </form>
+      <details className="forgot-password"><summary>忘记密码</summary><p>当前采用管理员临时重置凭据。请联系平台管理员或本企业管理员发起重置；系统不会显示原密码，也不会假装发送邮件。</p></details>
       {testAuthAvailable ? <div className="auth-actions">
         <small>以下入口仅在本地测试模式可用。</small>
         <button className="secondary-action" type="button" onClick={() => void choose("test-sales")}>进入销售测试</button>
