@@ -27,6 +27,23 @@ export async function POST(request: Request) {
   const identity = await identityOrResponse();
   if (identity instanceof NextResponse) return identity;
   const body = await request.json().catch(() => null);
+  const enterpriseId = typeof body?.enterpriseId === "string" ? body.enterpriseId : "";
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!enterpriseId || !name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "企业、姓名或邮箱无效" }, { status: 400 });
+  if (!await prisma.enterprise.findUnique({ where: { id: enterpriseId }, select: { id: true } })) return NextResponse.json({ error: "企业不存在" }, { status: 404 });
+  try {
+    return NextResponse.json(await createEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, name, email, role: "admin" }), { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "ACCOUNT_EMAIL_ALREADY_EXISTS") return NextResponse.json({ error: "该邮箱已存在，不能重复创建" }, { status: 409 });
+    throw error;
+  }
+}
+
+export async function PATCH(request: Request) {
+  const identity = await identityOrResponse();
+  if (identity instanceof NextResponse) return identity;
+  const body = await request.json().catch(() => null);
   if (body?.action === "update_profile") {
     const targetIdentityId = typeof body.targetIdentityId === "string" ? body.targetIdentityId : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -72,23 +89,6 @@ export async function POST(request: Request) {
       throw error;
     }
   }
-  const enterpriseId = typeof body?.enterpriseId === "string" ? body.enterpriseId : "";
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-  if (!enterpriseId || !name || name.length > 80 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "企业、姓名或邮箱无效" }, { status: 400 });
-  if (!await prisma.enterprise.findUnique({ where: { id: enterpriseId }, select: { id: true } })) return NextResponse.json({ error: "企业不存在" }, { status: 404 });
-  try {
-    return NextResponse.json(await createEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, name, email, role: "admin" }), { status: 201 });
-  } catch (error) {
-    if (error instanceof Error && error.message === "ACCOUNT_EMAIL_ALREADY_EXISTS") return NextResponse.json({ error: "该邮箱已存在，不能重复创建" }, { status: 409 });
-    throw error;
-  }
-}
-
-export async function PATCH(request: Request) {
-  const identity = await identityOrResponse();
-  if (identity instanceof NextResponse) return identity;
-  const body = await request.json().catch(() => null);
   const enterpriseId = typeof body?.enterpriseId === "string" ? body.enterpriseId : "";
   const memberId = typeof body?.memberId === "string" ? body.memberId : "";
   if (!enterpriseId || !memberId) return NextResponse.json({ error: "账号标识无效" }, { status: 400 });

@@ -49,6 +49,7 @@ async function main() {
   assert.match(platform, /wecomBindings: true[\s\S]*followupDrafts: true[\s\S]*createdCustomers: true/);
   assert.doesNotMatch(platformApi, /(customer|followup|battleRecord)\.(find|findMany|findFirst)/i, "platform account rescue must not read tenant-private business data");
   assert.match(platformApi, /requirePlatformAdminIdentity/);
+  assert.ok(platformApi.indexOf('body?.action === "correct_membership"') > platformApi.indexOf("export async function PATCH"), "platform rescue mutations must use PATCH");
   assert.match(adminApi, /requireAdminIdentity/);
   assert.match(loginPage, /忘记密码/);
   assert.match(loginPage, /管理员临时重置凭据/);
