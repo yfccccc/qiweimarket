@@ -141,10 +141,11 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
         request = {"token": event["token"], "limit": MAX_SYNC_BATCH, "mode": 0}
         response = json.loads(self.sdk(decoder).sync_msg(json.dumps(request, separators=(",", ":"))))
         result = prepare_current_messages(response, member_userid, external_userid)
-        try:
-            os.remove(event_path)
-        except OSError:
-            pass
+        if result["message_count"]:
+            try:
+                os.remove(event_path)
+            except OSError:
+                pass
         spec_log_info("marketclaw prepare_current_conversation result_count=%s" % result["message_count"])
         return result
 

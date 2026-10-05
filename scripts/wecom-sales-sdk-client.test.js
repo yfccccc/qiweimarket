@@ -21,7 +21,7 @@ test('PC/mobile client adapter uses official userId only; ordinary browsers and 
       setUA(ua);
       for (const id of ['synthetic-a', 'synthetic-b', 'synthetic-a']) { external = id; assert.equal(await readCurrentExternalContact(), id); }
     }
-    assert.deepEqual(registration.jsApiList, ['getContext', 'getCurExternalContact']);
+    assert.deepEqual(registration.jsApiList, ['getContext', 'getCurExternalContact', 'sendChatMessage']);
     assert.equal(registration.corpId, 'synthetic-corp'); assert.equal(registration.suiteId, 'synthetic-suite');
     const before = calls; entry = 'group_chat_tools'; assert.equal(await readCurrentExternalContact(), null); assert.equal(calls, before);
     entry = 'single_chat_tools'; external = ''; await assert.rejects(readCurrentExternalContact(), /CUSTOMER_CONTEXT_FAILED/);

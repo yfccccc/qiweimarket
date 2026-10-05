@@ -34,6 +34,9 @@ model Enterprise {
   contentAudits                 ContentSupplyAudit[]
   wecomAuthorizations           WecomAuthorization[]
   wecomEmployeeBindings         WecomEmployeeBinding[]
+  wecomDataZoneNotifications    WecomDataZoneNotification[]
+  wecomSmartReplyResults        WecomSmartReplyResult[]
+  wecomSmartReplySendAttempts   WecomSmartReplySendAttempt[]
   websiteProvisioning           EnterpriseWebsiteProvisioning?
   platformImpersonationSessions PlatformImpersonationSession[]
   platformImpersonationAudits   PlatformImpersonationAudit[]
@@ -295,33 +298,35 @@ model WecomEmployeeBinding {
 }
 
 model Customer {
-  id                  String                  @id @default(cuid())
-  enterpriseId        String
-  businessPackId      String
-  currentStageId      String?
-  wecomExternalUserId String?
-  source              String?
-  createdAt           DateTime?
-  createdByUserId     String?
-  createdBy           User?                   @relation("CustomerCreator", fields: [createdByUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  name                String
-  contact             String
-  stage               String
-  coreNeed            String
-  obstacle            String
-  stakeholderRead     String
-  lastCommunication   String
-  risk                String
-  opportunity         String
-  nextAction          String
-  nextFollowUpAt      DateTime?
-  lastFollowUpAt      DateTime?
-  enterprise          Enterprise              @relation(fields: [enterpriseId], references: [id])
-  records             BattleRecord[]
-  followupDrafts      SalesFollowupDraft[]
-  currentStage        StageOption?            @relation("CustomerCurrentStage", fields: [currentStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
-  tagAssignments      CustomerTagAssignment[]
-  businessPack        BusinessPack            @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  id                          String                       @id @default(cuid())
+  enterpriseId                String
+  businessPackId              String
+  currentStageId              String?
+  wecomExternalUserId         String?
+  source                      String?
+  createdAt                   DateTime?
+  createdByUserId             String?
+  createdBy                   User?                        @relation("CustomerCreator", fields: [createdByUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  name                        String
+  contact                     String
+  stage                       String
+  coreNeed                    String
+  obstacle                    String
+  stakeholderRead             String
+  lastCommunication           String
+  risk                        String
+  opportunity                 String
+  nextAction                  String
+  nextFollowUpAt              DateTime?
+  lastFollowUpAt              DateTime?
+  enterprise                  Enterprise                   @relation(fields: [enterpriseId], references: [id])
+  records                     BattleRecord[]
+  followupDrafts              SalesFollowupDraft[]
+  currentStage                StageOption?                 @relation("CustomerCurrentStage", fields: [currentStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  tagAssignments              CustomerTagAssignment[]
+  businessPack                BusinessPack                 @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  wecomSmartReplyResults      WecomSmartReplyResult[]
+  wecomSmartReplySendAttempts WecomSmartReplySendAttempt[]
 
   @@unique([id, businessPackId])
   @@unique([id, enterpriseId])
@@ -329,6 +334,62 @@ model Customer {
   @@index([businessPackId, enterpriseId])
   @@index([enterpriseId, currentStageId])
   @@index([enterpriseId, lastFollowUpAt])
+}
+
+model WecomDataZoneNotification {
+  id                 String     @id @default(cuid())
+  enterpriseId       String
+  suiteId            String
+  corpId             String
+  notifyIdHash       String     @unique
+  notifyIdCiphertext String
+  status             String     @default("pending")
+  receivedAt         DateTime   @default(now())
+  claimedAt          DateTime?
+  consumedAt         DateTime?
+  errorCode          String?
+  enterprise         Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+
+  @@index([enterpriseId, corpId, status, receivedAt])
+}
+
+model WecomSmartReplyResult {
+  id            String                       @id @default(cuid())
+  enterpriseId  String
+  customerId    String
+  messageId     String
+  messageSentAt DateTime?
+  status        String                       @default("pending")
+  jobId         String?
+  analysisJson  String
+  createdAt     DateTime                     @default(now())
+  updatedAt     DateTime                     @default(now()) @updatedAt
+  enterprise    Enterprise                   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  customer      Customer                     @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  sendAttempts  WecomSmartReplySendAttempt[]
+
+  @@unique([enterpriseId, customerId, messageId])
+  @@unique([id, enterpriseId, customerId])
+  @@index([enterpriseId, customerId, createdAt])
+}
+
+model WecomSmartReplySendAttempt {
+  id             String                @id @default(cuid())
+  enterpriseId   String
+  customerId     String
+  smartReplyId   String
+  idempotencyKey String                @unique
+  replyHash      String
+  status         String                @default("pending")
+  errorCode      String?
+  createdAt      DateTime              @default(now())
+  completedAt    DateTime?
+  enterprise     Enterprise            @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  customer       Customer              @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  smartReply     WecomSmartReplyResult @relation(fields: [smartReplyId, enterpriseId, customerId], references: [id, enterpriseId, customerId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([enterpriseId, customerId, createdAt])
+  @@index([status, createdAt])
 }
 
 model BattleRecord {

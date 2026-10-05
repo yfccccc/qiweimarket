@@ -1,10 +1,11 @@
 import type { AdvisorAnalysis, SalesIntent } from "@/lib/types";
 
 export const SMART_REPLY_CAPABILITY = {
-  autoChatReadStatus: "BLOCKED_PERMISSION",
-  wecomChatReadBlocker: "当前应用未获得 datazone 聊天正文读取权限（官方接口返回 48002）。",
-  manualFallbackStatus: "PASS",
-  sendMode: "COPY_ONLY",
+  autoChatReadStatus: "READY_WITH_DATAZONE",
+  wecomChatReadBlocker: "若企业尚未开通 DataZone 权限，官方接口会返回 48002 并停止读取。",
+  manualPasteRequired: false,
+  sendMode: "CONFIRM_SEND",
+  confirmRequired: true,
   autoSend: false
 } as const;
 

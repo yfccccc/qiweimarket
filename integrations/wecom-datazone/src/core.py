@@ -8,7 +8,7 @@ SUPPORTED_MESSAGE_TYPES = {1, 6, 21}
 ANALYSIS_LIMITS = {
     "intent_label": 40,
     "judgment": 160,
-    "recommended_reply": 1000,
+    "recommended_reply": 150,
     "next_action": 160,
     "risk": 160,
 }
@@ -52,7 +52,7 @@ def is_exact_single_conversation(message, member_userid, external_userid):
     parties.extend((item.get("type"), item.get("id")) for item in receivers if isinstance(item, dict))
     employee_ids = {item_id for item_type, item_id in parties if item_type == 1 and isinstance(item_id, str)}
     external_ids = {item_id for item_type, item_id in parties if item_type == 2 and isinstance(item_id, str)}
-    return employee_ids == {member_userid} and external_ids == {external_userid}
+    return sender.get("type") == 2 and sender.get("id") == external_userid and employee_ids == {member_userid} and external_ids == {external_userid}
 
 
 def prepare_current_messages(sync_response, member_userid, external_userid):
@@ -115,6 +115,19 @@ def build_model_request(value):
         "msg_list": normalized,
         "need_think_result": False,
     }
+    retrieved = value.get("retrieved_knowledge_list", [])
+    if not isinstance(retrieved, list) or len(retrieved) > 30:
+        raise ContractError("INVALID_RETRIEVED_KNOWLEDGE")
+    normalized_knowledge = []
+    for item in retrieved:
+        if not isinstance(item, dict):
+            raise ContractError("INVALID_RETRIEVED_KNOWLEDGE")
+        normalized_knowledge.append({
+            "fragment": require_text(item.get("fragment"), "INVALID_RETRIEVED_KNOWLEDGE", 16000),
+            "ref_id": require_text(item.get("ref_id"), "INVALID_RETRIEVED_KNOWLEDGE", 256),
+        })
+    if normalized_knowledge:
+        request["retrieved_knowledge_list"] = normalized_knowledge
     model_id = value.get("model_id")
     if model_id is not None:
         request["model_id"] = require_text(model_id, "INVALID_MODEL_ID", 128)
@@ -143,6 +156,8 @@ def validate_analysis_result(model_response):
     for key, maximum in ANALYSIS_LIMITS.items():
         safe[key] = require_text(analysis.get(key), "INVALID_MODEL_OUTPUT", maximum * 4)
         if len(safe[key]) > maximum:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        if key == "recommended_reply" and len(safe[key]) < 30:
             raise ContractError("INVALID_MODEL_OUTPUT")
     return {"status": "ANALYSIS_READY", "analysis": safe}
 

@@ -55,6 +55,19 @@
                   },
                   "additionalProperties": false
                 }
+              },
+              "retrieved_knowledge_list": {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "object",
+                  "required": ["fragment", "ref_id"],
+                  "properties": {
+                    "fragment": { "type": "string", "maxLength": 4000 },
+                    "ref_id": { "type": "string", "maxLength": 256 }
+                  },
+                  "additionalProperties": false
+                }
               }
             },
             "additionalProperties": false

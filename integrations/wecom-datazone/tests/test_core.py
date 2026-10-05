@@ -14,8 +14,8 @@ class DataZoneCoreTests(unittest.TestCase):
     def message(self, msgid, employee, external, send_time=1, msgtype=1, chatid=None):
         value = {
             "msgid": msgid,
-            "sender": {"type": 1, "id": employee},
-            "receiver_list": [{"type": 2, "id": external}],
+            "sender": {"type": 2, "id": external},
+            "receiver_list": [{"type": 1, "id": employee}],
             "send_time": send_time,
             "msgtype": msgtype,
             "service_encrypt_info": {"encrypted_secret_key": "encrypted-" + msgid, "public_key_ver": 1},
@@ -43,20 +43,31 @@ class DataZoneCoreTests(unittest.TestCase):
         self.assertNotIn("content", json.dumps(result))
         self.assertTrue(result["has_more"])
 
+    def test_prepare_rejects_employee_outbound_and_keeps_consecutive_customer_messages(self):
+        inbound_one = self.message("inbound-1", "member-a", "external-a", 1)
+        inbound_two = self.message("inbound-2", "member-a", "external-a", 2)
+        outbound = self.message("outbound", "member-a", "external-a", 3)
+        outbound["sender"] = {"type": 1, "id": "member-a"}
+        outbound["receiver_list"] = [{"type": 2, "id": "external-a"}]
+        result = prepare_current_messages({"errcode": 0, "msg_list": [inbound_one, outbound, inbound_two]}, "member-a", "external-a")
+        self.assertEqual([item["msgid"] for item in result["messages"]], ["inbound-1", "inbound-2"])
+
     def test_model_request_is_bounded_and_disables_thinking_output(self):
         request = build_model_request({
             "model_ability_id": "ability-a",
             "messages": [{"msgid": "message-a", "secret_key": "secret-a"}],
+            "retrieved_knowledge_list": [{"fragment": "approved tenant context", "ref_id": "context-a"}],
         })
         self.assertEqual(request["ability_id"], "ability-a")
         self.assertFalse(request["need_think_result"])
         self.assertEqual(len(request["msg_list"]), 1)
+        self.assertEqual(request["retrieved_knowledge_list"][0]["ref_id"], "context-a")
 
     def test_analysis_contract_rejects_raw_or_extra_fields(self):
         valid = {
             "intent_label": "需求确认",
             "judgment": "客户希望明确方案范围。",
-            "recommended_reply": "我们先确认范围，再安排下一步。",
+            "recommended_reply": "理解您的关注，我们先把需求范围和判断标准逐项确认清楚，再一起约定最合适的下一步安排。",
             "next_action": "约定方案核对时间。",
             "risk": "需求边界仍需确认。",
         }
