@@ -31,6 +31,8 @@
     "test:today-battle": "node scripts/today-battle-acceptance.js",
     "test:smart-reply-v131": "node scripts/smart-reply-v131-acceptance.js",
     "test:current-conversation-p0": "node --test scripts/current-conversation-p0.test.js",
+    "test:conversation-center-v01": "node --test scripts/conversation-center-v01-unit.test.js",
+    "test:conversation-center-v01:contract": "node --test scripts/conversation-center-v01-contract.test.js",
     "test:unified-account-v132": "node scripts/unified-account-v132-acceptance.js",
     "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",
     "lint": "node scripts/scope-guard.js",

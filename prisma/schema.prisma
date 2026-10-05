@@ -41,6 +41,9 @@ model Enterprise {
   platformImpersonationSessions PlatformImpersonationSession[]
   platformImpersonationAudits   PlatformImpersonationAudit[]
   aiUsageEvents                 AiUsageEvent[]
+  conversations                 Conversation[]
+  customerMemories              CustomerMemory[]
+  knowledgeCandidates           KnowledgeCandidate[]
   createdAt                     DateTime                       @default(now())
 
   @@index([enterpriseStatus, enterpriseType], map: "Enterprise_enterprise_status_enterprise_type_idx")
@@ -166,22 +169,24 @@ model BusinessPack {
 }
 
 model User {
-  id                   String                 @id @default(cuid())
-  identityId           String?
-  enterpriseId         String
-  name                 String
-  email                String                 @unique
-  role                 String
-  passwordHash         String?
-  authVersion          Int                    @default(0)
-  enabled              Boolean                @default(true)
-  enterprise           Enterprise             @relation(fields: [enterpriseId], references: [id])
-  identity             UnifiedUser?           @relation(fields: [identityId], references: [id], onDelete: Restrict)
-  contentSupplyAudits  ContentSupplyAudit[]
-  reviewedSourceAssets ArsenalItem[]          @relation("SourceAssetReviewer")
-  wecomBindings        WecomEmployeeBinding[]
-  followupDrafts       SalesFollowupDraft[]
-  createdCustomers     Customer[]             @relation("CustomerCreator")
+  id                          String                 @id @default(cuid())
+  identityId                  String?
+  enterpriseId                String
+  name                        String
+  email                       String                 @unique
+  role                        String
+  passwordHash                String?
+  authVersion                 Int                    @default(0)
+  enabled                     Boolean                @default(true)
+  enterprise                  Enterprise             @relation(fields: [enterpriseId], references: [id])
+  identity                    UnifiedUser?           @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  contentSupplyAudits         ContentSupplyAudit[]
+  reviewedSourceAssets        ArsenalItem[]          @relation("SourceAssetReviewer")
+  wecomBindings               WecomEmployeeBinding[]
+  followupDrafts              SalesFollowupDraft[]
+  createdCustomers            Customer[]             @relation("CustomerCreator")
+  ownedConversations          Conversation[]         @relation("ConversationOwner")
+  reviewedKnowledgeCandidates KnowledgeCandidate[]   @relation("KnowledgeCandidateReviewer")
 
   @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
@@ -327,6 +332,8 @@ model Customer {
   businessPack                BusinessPack                 @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   wecomSmartReplyResults      WecomSmartReplyResult[]
   wecomSmartReplySendAttempts WecomSmartReplySendAttempt[]
+  conversations               Conversation[]
+  memories                    CustomerMemory[]
 
   @@unique([id, businessPackId])
   @@unique([id, enterpriseId])
@@ -334,6 +341,107 @@ model Customer {
   @@index([businessPackId, enterpriseId])
   @@index([enterpriseId, currentStageId])
   @@index([enterpriseId, lastFollowUpAt])
+}
+
+// Stores only operating state and structured analysis. Raw chat transcripts are not persisted.
+model Conversation {
+  id                      String                      @id @default(cuid())
+  enterpriseId            String
+  conversationType        String
+  conversationExternalId  String
+  customerId              String?
+  groupId                 String?
+  groupName               String?
+  ownerUserId             String?
+  latestMessageAt         DateTime?
+  latestCustomerMessageAt DateTime?
+  latestStaffReplyAt      DateTime?
+  replyStatus             String                      @default("NO_REPLY_REQUIRED")
+  replyDueAt              DateTime?
+  summaryJson             Json?
+  analysisFingerprint     String?
+  summaryUpdatedAt        DateTime?
+  createdAt               DateTime                    @default(now())
+  updatedAt               DateTime                    @default(now()) @updatedAt
+  enterprise              Enterprise                  @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  customer                Customer?                   @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  owner                   User?                       @relation("ConversationOwner", fields: [ownerUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  messageSignals          ConversationMessageSignal[]
+  memories                CustomerMemory[]
+
+  @@unique([enterpriseId, conversationExternalId])
+  @@unique([id, enterpriseId])
+  @@index([enterpriseId, ownerUserId, replyStatus, replyDueAt])
+  @@index([enterpriseId, conversationType, latestMessageAt])
+  @@index([enterpriseId, customerId])
+}
+
+model ConversationMessageSignal {
+  id             String       @id @default(cuid())
+  enterpriseId   String
+  conversationId String
+  messageRef     String
+  senderType     String
+  senderId       String?
+  sentAt         DateTime
+  messageType    String       @default("text")
+  direction      String
+  contentDigest  String
+  contentRef     String?
+  processedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([enterpriseId, conversationId, messageRef])
+  @@index([enterpriseId, conversationId, sentAt])
+}
+
+model CustomerMemory {
+  id             String        @id @default(cuid())
+  enterpriseId   String
+  customerId     String
+  conversationId String?
+  memoryType     String
+  content        String
+  source         String
+  confidence     Float
+  duplicateKey   String
+  status         String        @default("ACTIVE")
+  firstSeenAt    DateTime      @default(now())
+  lastSeenAt     DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @default(now()) @updatedAt
+  enterprise     Enterprise    @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  customer       Customer      @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  conversation   Conversation? @relation(fields: [conversationId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([enterpriseId, customerId, duplicateKey])
+  @@index([enterpriseId, customerId, status, lastSeenAt])
+}
+
+model KnowledgeCandidate {
+  id             String     @id @default(cuid())
+  enterpriseId   String
+  candidateType  String
+  title          String
+  content        String
+  sourceType     String
+  sourceRef      String
+  suggestedTags  Json
+  duplicateKey   String
+  confidence     Float
+  privacyChecked Boolean    @default(false)
+  status         String     @default("PENDING")
+  reviewedAt     DateTime?
+  reviewedBy     String?
+  mergedIntoId   String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @default(now()) @updatedAt
+  enterprise     Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  reviewer       User?      @relation("KnowledgeCandidateReviewer", fields: [reviewedBy, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([enterpriseId, duplicateKey])
+  @@index([enterpriseId, status, createdAt])
 }
 
 model WecomDataZoneNotification {
