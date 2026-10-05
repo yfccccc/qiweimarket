@@ -41,7 +41,7 @@ type Candidate = {
   createdAt: Date | null;
   currentStage: { value: string; label: string } | null;
   records: Array<{ nextAction: string; actionTaken: string; createdAt: Date }>;
-  followupDrafts: Array<{ status: string; fieldsJson: string; createdAt: Date; resolvedAt: Date | null }>;
+  followupDrafts: Array<{ sourceHash?: string; status: string; fieldsJson: string; createdAt: Date; resolvedAt: Date | null }>;
 };
 
 type Ranked = TodayBattleCustomer & { tier: number; signal: number; dueAt: number };
@@ -75,7 +75,8 @@ function activeAdvice(candidate: Candidate) {
   if (!draft) return { state: "none" as const, action: "" };
   try {
     const fields = JSON.parse(draft.fieldsJson) as { schemaVersion?: string; source?: string; priorityAction?: string; nextAction?: string };
-    if (fields.schemaVersion !== "marketclaw.customer.advice_cycle.v1" || fields.source !== "customer_active_advice") {
+    const conversationAction = draft.sourceHash?.startsWith("conversation:");
+    if (!conversationAction && (fields.schemaVersion !== "marketclaw.customer.advice_cycle.v1" || fields.source !== "customer_active_advice")) {
       return { state: "none" as const, action: "" };
     }
     return {
@@ -176,9 +177,9 @@ export async function readTodayBattle(enterpriseId: string, now = new Date()) {
       currentStage: { select: { value: true, label: true } },
       records: { orderBy: { createdAt: "desc" }, take: 1, select: { nextAction: true, actionTaken: true, createdAt: true } },
       followupDrafts: {
-        where: { sourceHash: { startsWith: "customer-advice:" }, status: { in: ["pending", "confirmed"] } },
+        where: { OR: [{ sourceHash: { startsWith: "customer-advice:" } }, { sourceHash: { startsWith: "conversation:" } }], status: { in: ["pending", "confirmed"] } },
         orderBy: { createdAt: "desc" }, take: 1,
-        select: { status: true, fieldsJson: true, createdAt: true, resolvedAt: true }
+        select: { sourceHash: true, status: true, fieldsJson: true, createdAt: true, resolvedAt: true }
       }
     }
   });

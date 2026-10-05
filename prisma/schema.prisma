@@ -370,6 +370,7 @@ model Conversation {
   memories                CustomerMemory[]
 
   @@unique([enterpriseId, conversationExternalId])
+  @@unique([enterpriseId, groupId])
   @@unique([id, enterpriseId])
   @@index([enterpriseId, ownerUserId, replyStatus, replyDueAt])
   @@index([enterpriseId, conversationType, latestMessageAt])
@@ -382,7 +383,7 @@ model ConversationMessageSignal {
   conversationId String
   messageRef     String
   senderType     String
-  senderId       String?
+  senderId       String
   sentAt         DateTime
   messageType    String       @default("text")
   direction      String

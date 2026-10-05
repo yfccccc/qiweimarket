@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadConversationAnalysis } = require("./conversation-center-test-loader");
-const { ConversationAnalysisService, deriveReplyStatus, privacyFilter, stableKey } = loadConversationAnalysis();
+const { ConversationAnalysisService, deriveReplyStatus, privacyFilter, isPublicKnowledgeSafe, stableKey } = loadConversationAnalysis();
 
 const service = new ConversationAnalysisService();
 const at = "2026-10-05T02:00:00.000Z";
@@ -30,3 +30,23 @@ test("19 group analysis never creates customer memory", () => assert.equal(analy
 test("20 outbound-only message does not require reply", () => assert.equal(analyze("我明天给您报价", "CUSTOMER_SINGLE", "OUTBOUND").replyRequired, false));
 test("21 analysis output is bounded", () => { const result = service.analyze({ conversationType: "CUSTOMER_SINGLE", messages: Array.from({ length: 20 }, (_, i) => message(`我们需要样品 ${i}`, "INBOUND", `m${i}`)) }); assert.ok(result.needs.length <= 10); });
 test("22 analysis fingerprint changes with effective content", () => assert.notEqual(analyze("需要样品").fingerprint, analyze("需要报价").fingerprint));
+test("23 outbound latest is REPLIED even when analyzer says no reply required", () => assert.equal(deriveReplyStatus({ latestCustomerMessageAt: new Date(at), latestStaffReplyAt: new Date("2026-10-05T02:05:00Z"), replyRequired: false }).status, "REPLIED"));
+test("24 several inbound messages remain waiting", () => assert.equal(deriveReplyStatus({ latestCustomerMessageAt: new Date("2026-10-05T02:10:00Z"), latestStaffReplyAt: new Date("2026-10-05T01:00:00Z"), replyRequired: true, now: new Date("2026-10-05T02:20:00Z") }).status, "WAITING_REPLY"));
+test("25 cross-day customer message becomes overdue", () => assert.equal(deriveReplyStatus({ latestCustomerMessageAt: new Date(at), replyRequired: true, now: new Date("2026-10-06T03:00:00Z") }).status, "OVERDUE"));
+test("26 new inbound after a staff reply waits again", () => assert.equal(deriveReplyStatus({ latestCustomerMessageAt: new Date("2026-10-05T03:00:00Z"), latestStaffReplyAt: new Date("2026-10-05T02:05:00Z"), replyRequired: true, now: new Date("2026-10-05T03:10:00Z") }).status, "WAITING_REPLY"));
+test("27 no customer message requires no reply", () => assert.equal(deriveReplyStatus({ latestStaffReplyAt: new Date(at), replyRequired: false }).status, "NO_REPLY_REQUIRED"));
+test("28 adversarial privacy corpus is redacted or blocked", () => {
+  const corpus = [
+    "邮箱 sales.private@example.com", "地址：杭州市西湖区文三路88号", "身份证 330106199001011234",
+    "银行卡号 6222020202020202020", "合同编号：HT-2026-009并约定保密", "个人背景：已婚有两个孩子",
+    "token: very-private-token", "客户今年利润下滑且现金流紧张", "张先生微信 wx:private001，报价 8888元"
+  ];
+  for (const text of corpus) {
+    const filtered = privacyFilter(text, ["张先生"]);
+    assert.equal(filtered.content.includes("example.com"), false);
+    assert.equal(filtered.content.includes("6222020202020202020"), false);
+    assert.equal(isPublicKnowledgeSafe(text, ["张先生"]), false);
+  }
+});
+test("29 customer memory never becomes public knowledge candidate", () => assert.equal(analyze("客户需要樱桃木产品规格，预算已内部确认").knowledgeCandidates.length, 0));
+test("30 generic internal SOP remains eligible after privacy gate", () => assert.equal(analyze("标准流程是先复核图纸再安排生产", "INTERNAL_GROUP", "INTERNAL").knowledgeCandidates[0].privacyChecked, true));

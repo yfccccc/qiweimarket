@@ -19,6 +19,11 @@ CREATE TABLE "Conversation" (
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "Conversation_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "Conversation_type_check" CHECK ("conversationType" IN ('CUSTOMER_SINGLE', 'CUSTOMER_GROUP', 'INTERNAL_GROUP')),
+    CONSTRAINT "Conversation_identity_check" CHECK (
+      ("conversationType" = 'CUSTOMER_SINGLE' AND "customerId" IS NOT NULL AND "groupId" IS NULL) OR
+      ("conversationType" = 'CUSTOMER_GROUP' AND "customerId" IS NOT NULL AND "groupId" IS NOT NULL AND "conversationExternalId" = "groupId") OR
+      ("conversationType" = 'INTERNAL_GROUP' AND "customerId" IS NULL AND "groupId" IS NOT NULL AND "conversationExternalId" = "groupId")
+    ),
     CONSTRAINT "Conversation_reply_status_check" CHECK ("replyStatus" IN ('WAITING_REPLY', 'REPLIED', 'OVERDUE', 'NO_REPLY_REQUIRED'))
 );
 
@@ -28,7 +33,7 @@ CREATE TABLE "ConversationMessageSignal" (
     "conversationId" TEXT NOT NULL,
     "messageRef" TEXT NOT NULL,
     "senderType" TEXT NOT NULL,
-    "senderId" TEXT,
+    "senderId" TEXT NOT NULL,
     "sentAt" TIMESTAMP(3) NOT NULL,
     "messageType" TEXT NOT NULL DEFAULT 'text',
     "direction" TEXT NOT NULL,
@@ -37,7 +42,13 @@ CREATE TABLE "ConversationMessageSignal" (
     "processedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "ConversationMessageSignal_pkey" PRIMARY KEY ("id"),
-    CONSTRAINT "ConversationMessageSignal_direction_check" CHECK ("direction" IN ('INBOUND', 'OUTBOUND', 'INTERNAL'))
+    CONSTRAINT "ConversationMessageSignal_direction_check" CHECK ("direction" IN ('INBOUND', 'OUTBOUND', 'INTERNAL')),
+    CONSTRAINT "ConversationMessageSignal_sender_type_check" CHECK ("senderType" IN ('CUSTOMER', 'STAFF', 'INTERNAL_MEMBER', 'SYSTEM')),
+    CONSTRAINT "ConversationMessageSignal_sender_direction_check" CHECK (
+      ("direction" = 'INBOUND' AND "senderType" = 'CUSTOMER') OR
+      ("direction" = 'OUTBOUND' AND "senderType" IN ('STAFF', 'SYSTEM')) OR
+      ("direction" = 'INTERNAL' AND "senderType" IN ('STAFF', 'INTERNAL_MEMBER', 'SYSTEM'))
+    )
 );
 
 CREATE TABLE "CustomerMemory" (
@@ -84,6 +95,7 @@ CREATE TABLE "KnowledgeCandidate" (
 );
 
 CREATE UNIQUE INDEX "Conversation_enterpriseId_conversationExternalId_key" ON "Conversation"("enterpriseId", "conversationExternalId");
+CREATE UNIQUE INDEX "Conversation_enterpriseId_groupId_key" ON "Conversation"("enterpriseId", "groupId");
 CREATE UNIQUE INDEX "Conversation_id_enterpriseId_key" ON "Conversation"("id", "enterpriseId");
 CREATE INDEX "Conversation_enterpriseId_ownerUserId_replyStatus_replyDueAt_idx" ON "Conversation"("enterpriseId", "ownerUserId", "replyStatus", "replyDueAt");
 CREATE INDEX "Conversation_enterpriseId_conversationType_latestMessageAt_idx" ON "Conversation"("enterpriseId", "conversationType", "latestMessageAt");
