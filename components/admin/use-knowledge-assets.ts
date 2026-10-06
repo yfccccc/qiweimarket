@@ -11,7 +11,12 @@ export type KnowledgeAsset = {
   createdByName: string | null;
   createdAt: string;
   updatedAt: string;
+  content: string;
   preview: string;
+  source: string;
+  confirmedBy: string;
+  confirmedAt: string;
+  status: "ACTIVE" | "PENDING_CONFIRMATION" | "DISABLED" | string;
 };
 
 export type KnowledgeAssetData = {

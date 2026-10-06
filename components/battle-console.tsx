@@ -523,7 +523,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [manualReply, setManualReply] = useState("");
   const [replyDirty, setReplyDirty] = useState(false);
   const [regenerateConfirmed, setRegenerateConfirmed] = useState(false);
-  const [activeRecordId, setActiveRecordId] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -547,7 +546,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const packRequestSequenceRef = useRef(0);
   const sandboxSaveInFlightRef = useRef(false);
   const analysisSessionIdRef = useRef("");
-  const recordUpdateQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveRecordInFlightRef = useRef(false);
 
   const customer = explicitInvalidCustomer || missingCustomerContext
@@ -665,7 +663,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setReplyDrafts({});
     setActiveReplyContextBase("");
     setManualReply("");
-    setActiveRecordId("");
     analysisSessionIdRef.current = "";
     setReplyDirty(false);
     setRegenerateConfirmed(false);
@@ -721,7 +718,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setReplyDrafts({});
       setActiveReplyContextBase("");
       setManualReply("");
-      setActiveRecordId("");
       analysisSessionIdRef.current = "";
       setSandboxEditing(false);
       setSandboxSaveState("saved");
@@ -748,7 +744,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setManualReply("");
       setReplyDirty(false);
       setRegenerateConfirmed(false);
-      setActiveRecordId("");
       analysisSessionIdRef.current = "";
       setNotice("");
       setError("");
@@ -834,11 +829,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       if (!response.ok) throw new Error(payload.error || "参谋分析失败");
       if (payload.analysisSessionId !== analysisSessionId) throw new Error("分析会话上下文不一致");
       const nextAnalysis: AdvisorAnalysis = payload.analysis;
-      const automaticRecord: BattleRecord = payload.record;
       if (nextAnalysis.grounding?.businessPackId !== requestBusinessPackId || nextAnalysis.grounding?.customerId !== requestCustomerId || normalizeReplyMessage(nextAnalysis.summary) !== normalizeReplyMessage(requestCommunication)) {
         throw new Error("分析与回复客户上下文不一致");
       }
-      if (!automaticRecord || automaticRecord.customerId !== requestCustomerId || !automaticRecord.actionTaken.includes(`|analysis-session:${analysisSessionId}`)) throw new Error("本次分析未能绑定同一事项记录");
       const nextReplyContextBase = createReplyContextBase(requestBusinessPackId, requestCustomerId, requestMessageFingerprint, requestSequence);
       activeReplyContextBaseRef.current = nextReplyContextBase;
       setAnalysis(nextAnalysis);
@@ -846,22 +839,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setActiveReplyContextBase(nextReplyContextBase);
       setReplyMode("standard");
       setManualReply(nextAnalysis.replies.standard);
-      setActiveRecordId(automaticRecord.id);
       setReplyDirty(false);
       setRegenerateConfirmed(false);
       setModule("reply");
       setAdvisorGenerationState("success");
-      setState(previous => ({
-        ...previous,
-        records: [automaticRecord, ...previous.records.filter(item => item.id !== automaticRecord.id)],
-        customers: previous.customers.map(item => item.id === requestCustomerId ? {
-          ...item,
-          lastCommunication: requestCommunication,
-          nextAction: automaticRecord.nextAction,
-          nextFollowUpAt: automaticRecord.followUpAt
-        } : item)
-      }));
-      setNotice("本次分析已自动记录。");
+      setNotice("推荐回复已生成，尚未形成真实跟进记录。");
     } catch (reason) {
       if (requestIsCurrent()) {
         activeReplyContextBaseRef.current = "";
@@ -869,7 +851,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         setReplyDrafts({});
         setActiveReplyContextBase("");
         setManualReply("");
-        setActiveRecordId("");
         setReplyDirty(false);
         setError(advisorFocus ? "" : reason instanceof Error ? reason.message : "参谋分析失败");
         setAdvisorGenerationState("error");
@@ -890,7 +871,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setReplyDrafts(previous => ({ ...previous, [createReplyContextKey(contextBase, replyMode)]: manualReply }));
     setReplyMode(mode);
     setManualReply(nextDraft);
-    if (nextDraft) void updateActiveRecord(nextDraft, "已生成建议");
   }
 
   function updateManualReply(value: string) {
@@ -903,51 +883,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setRegenerateConfirmed(false);
   }
 
-  async function updateActiveRecord(finalReply: string, status: "已生成建议" | "已复制回复" | "已复制资料", arsenalId = "") {
-    if (!customer || !activeRecordId || !finalReply.trim()) return false;
-    const requestCustomerId = customer.id;
-    const requestRecordId = activeRecordId;
-    const requestContextVersion = customerContextVersionRef.current;
-    let succeeded = false;
-    const queuedUpdate = recordUpdateQueueRef.current.catch(() => undefined).then(async () => {
-      try {
-        const response = await fetch("/api/battle/record", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            enterpriseId: state.enterprise.id,
-            businessPackId: packId,
-            customerId: requestCustomerId,
-            recordId: requestRecordId,
-            finalReply,
-            status,
-            arsenalId
-          })
-        });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "本次跟进更新失败");
-        if (customerContextVersionRef.current !== requestContextVersion || activeCustomerIdRef.current !== requestCustomerId) return;
-        if (payload.record?.id !== requestRecordId || payload.record?.customerId !== requestCustomerId) throw new Error("跟进记录客户上下文不一致");
-        setState(previous => ({
-          ...previous,
-          records: previous.records.map(item => item.id === requestRecordId ? payload.record : item)
-        }));
-        succeeded = true;
-      } catch (reason) {
-        setError(reason instanceof Error ? reason.message : "本次跟进更新失败");
-      }
-    });
-    recordUpdateQueueRef.current = queuedUpdate;
-    await queuedUpdate;
-    return succeeded;
-  }
-
   async function copyReply() {
     try {
       await navigator.clipboard.writeText(manualReply);
-      if (await updateActiveRecord(manualReply, "已复制回复")) {
-        setNotice("回复已复制，本次跟进已更新为“已复制回复”。系统不会自动发送消息。");
-      }
+      setNotice("回复已复制，复制后由销售在客户会话中确认发送。");
     } catch {
       setError("剪贴板不可用，请手动选中文本复制。");
     }
@@ -958,10 +897,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       const copy = materialCustomerCopy(item, communication);
       if (!copy) throw new Error("资料话术不可用");
       await navigator.clipboard.writeText(copy);
-      const updated = await updateActiveRecord(manualReply, "已复制资料", item.id);
-      setNotice(updated
-        ? `已复制“${cleanWeaponTitle(item.title)}”给客户的话术，本次跟进事项已更新。系统不会自动发送消息。`
-        : `已复制“${cleanWeaponTitle(item.title)}”给客户的话术。系统不会自动发送消息。`);
+      setNotice(`已复制“${cleanWeaponTitle(item.title)}”给客户的话术。系统不会自动发送消息。`);
     } catch {
       setError("剪贴板不可用，请手动选择资料话术复制。");
     }
@@ -1273,9 +1209,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <p className="sales-judgment-next"><span>下一步</span>{analysis.recommendedAction}</p>
           </section>
           <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-            <div className="section-heading"><h2>推荐回复</h2><small>人工确认后发送</small></div>
+            <div className="section-heading"><h2>推荐回复</h2><small>复制后由销售在客户会话中确认发送</small></div>
             <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}</button>)}</div>
-            <label className="advisor-reply-label"><span>编辑回复</span><textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} onBlur={() => void updateActiveRecord(manualReply, "已生成建议")} placeholder="选择一档回复后可直接编辑" aria-label="编辑回复" /></label>
+            <label className="advisor-reply-label"><span>编辑回复</span><textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="选择一档回复后可直接编辑" aria-label="编辑回复" /></label>
             <div className="action-row advisor-reply-actions">
               <button className="primary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
             </div>

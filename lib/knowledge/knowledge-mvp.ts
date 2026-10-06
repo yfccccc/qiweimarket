@@ -255,7 +255,13 @@ export async function retrieveKnowledgeSources(store: KnowledgeStore, enterprise
 export function groundAnalysisWithKnowledge(analysis: AdvisorAnalysis, citations: KnowledgeCitation[]): AdvisorAnalysis {
   if (!citations.length) return analysis;
   const primary = citations[0];
-  const sourceLead = `根据《${primary.name}》：${primary.excerpt}`;
+  const sourceLead = primary.excerpt
+    .replace(/^风险边界[:：]\s*/u, "")
+    .replace(/如无正式工艺文件[，,]?不得由\s*AI\s*自行回答[。.]?/giu, "需要以正式工艺文件为准，请由生产或品质负责人确认。")
+    .replace(/不得由\s*AI\s*自行(?:回答|确定|承诺)[。.]?/giu, "请由负责人确认。")
+    .replace(/^(?:YF|YAI)-\d+\s*/giu, "")
+    .replace(/\b(?:system|prompt|context)\b/giu, "")
+    .trim();
   const addSource = (reply: string) => reply.startsWith(sourceLead) ? reply : `${sourceLead}\n\n${reply}`;
   return {
     ...analysis,

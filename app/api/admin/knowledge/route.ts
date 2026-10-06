@@ -61,7 +61,21 @@ export async function GET() {
     ]);
     const counts = Object.fromEntries(KNOWLEDGE_CATEGORIES.map(category => [category.value, 0]));
     for (const row of categoryCounts) counts[normalizeKnowledgeCategory(row.category)] = row._count._all;
-    const items = rows.map(({ normalizedText, ...row }) => ({ ...row, preview: normalizedText.slice(0, 600) }));
+    const items = rows.map(({ normalizedText, ...row }) => ({
+      ...row,
+      content: normalizedText,
+      preview: normalizedText.slice(0, 600),
+      source: row.createdByName || "企业知识库录入",
+      confirmedBy: row.createdByName || "企业管理员",
+      confirmedAt: row.createdAt,
+      status: row.lifecycle === "imported"
+        ? "ACTIVE"
+        : row.lifecycle === "disabled"
+          ? "DISABLED"
+          : row.lifecycle === "pending_confirmation"
+            ? "PENDING_CONFIRMATION"
+            : row.lifecycle.toUpperCase()
+    }));
     return NextResponse.json({
       items,
       summary: { knowledgeCount: active, sourceCount: total, updatedAt: updated._max.updatedAt },
@@ -119,15 +133,31 @@ export async function PATCH(request: Request) {
     if (!id) throw new KnowledgeInputError("资料标识不能为空");
     const owned = await prisma.knowledgeSource.findFirst({
       where: { id, enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
-      select: { id: true }
+      select: { id: true, name: true }
     });
     if (!owned) return NextResponse.json({ error: "资料不存在或不可访问" }, { status: 404 });
     const lifecycle = body.lifecycle === "disabled" ? "disabled" : body.lifecycle === "imported" ? "imported" : undefined;
+    const prepared = body.content !== undefined
+      ? prepareKnowledgeSource({ name: owned.name, text: String(body.content) })
+      : null;
+    if (prepared) {
+      const duplicate = await prisma.knowledgeSource.findFirst({
+        where: { enterpriseId: identity.enterpriseId, contentHash: prepared.contentHash, id: { not: owned.id } },
+        select: { id: true }
+      });
+      if (duplicate) throw new DuplicateKnowledgeSourceError("同一企业已存在内容相同的资料");
+    }
     const item = await prisma.knowledgeSource.update({
       where: { id: owned.id },
       data: {
         ...(body.category !== undefined ? { category: normalizeKnowledgeCategory(body.category) } : {}),
-        ...(lifecycle ? { lifecycle } : {})
+        ...(lifecycle ? { lifecycle } : {}),
+        ...(prepared ? {
+          normalizedText: prepared.normalizedText,
+          contentHash: prepared.contentHash,
+          fileSizeBytes: prepared.fileSizeBytes,
+          storageRef: prepared.storageRef
+        } : {})
       },
       select: { id: true, category: true, lifecycle: true, updatedAt: true }
     });
@@ -135,6 +165,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ item });
   } catch (error) {
     if (accessError(error)) return NextResponse.json({ error: "当前账号无访问权限" }, { status: 403 });
+    if (error instanceof DuplicateKnowledgeSourceError) return NextResponse.json({ error: error.message }, { status: 409 });
     if (error instanceof KnowledgeInputError) return NextResponse.json({ error: error.message }, { status: 400 });
     return NextResponse.json({ error: "企业知识库资料更新失败" }, { status: 500 });
   }
