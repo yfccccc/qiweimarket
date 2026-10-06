@@ -299,7 +299,9 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const durationConcept = hasAny(text, [/周期|工期|排期|多长时间|几个月|多少天|多久|什么时候|何时|年底|年内|月底|节点|阶段|进度/]);
   const completionConcept = hasAny(text, [/下来|拿到|完成|做完|推进完|结束|来得及|怎么排|耗时|赶上|交付/]);
   const speedConcept = hasAny(text, [/最快|加快|赶|速度|快一点|提速/]);
-  const timelineIntent = (durationConcept && (completionConcept || /几|多少|怎么|哪|吗|？/.test(text) || /(?:想|要)?(?:确认|了解|咨询).{0,8}(?:周期|工期|排期|时间|进度)/.test(text))) || speedConcept || /(?:时间|排期|进度).{0,8}(?:安排|计划|怎么走|如何走|怎么排|如何排)/.test(text);
+  const processParameterQuestion = hasAny(text, [/温度|压力|含水率|工艺参数|设备参数|胶黏参数|养生环境|检测频次|抽检比例|测量部位/])
+    && hasAny(text, [/多久|时长|时间|多少|参数|条件/]);
+  const timelineIntent = !processParameterQuestion && ((durationConcept && (completionConcept || /几|多少|怎么|哪|吗|？/.test(text) || /(?:想|要)?(?:确认|了解|咨询).{0,8}(?:周期|工期|排期|时间|进度)/.test(text))) || speedConcept || /(?:时间|排期|进度).{0,8}(?:安排|计划|怎么走|如何走|怎么排|如何排)/.test(text));
   const timelineQuestionType = !timelineIntent ? undefined
     : /来得及|赶上|年底|年内|月底/.test(text) ? "deadline_feasibility" as const
     : speedConcept ? "speed" as const

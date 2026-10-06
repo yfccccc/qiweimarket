@@ -63,17 +63,38 @@ export const FAST_SALES_JSON_SCHEMA: Record<string, unknown> = {
     facts: { type: "array", minItems: 1, maxItems: 8, items: string },
     intent: string,
     next_action: string,
-    reply_assertions: { type: "array", minItems: 3, maxItems: 3, items: string }
+    reply_assertions: { type: "array", minItems: 2, maxItems: 3, items: string }
   }
 };
 
 const FAST_SALES_SYSTEM_CONTRACT = [
   "Return only the compact Fast Sales JSON object requested by the schema.",
   "Copy facts, intent, and next_action exactly from the supplied approved contract; do not rewrite or add values.",
-  "Choose exactly three distinct reply_assertions in this order: one exact respond option, one exact value option, and one exact next_step option.",
-  "Every reply assertion must be copied exactly from its matching approved option list.",
   "Do not add reasoning, explanations, metadata, internal field names, promises, or facts."
 ];
+
+function responseShape(prepared: FastSalesPreparedContract) {
+  const hasValueOption = prepared.replyOptions.value.length > 0;
+  const assertionCount = hasValueOption ? 3 : 2;
+  return {
+    assertionCount,
+    systemContract: [
+      ...FAST_SALES_SYSTEM_CONTRACT.slice(0, 2),
+      hasValueOption
+        ? "Choose exactly three distinct reply_assertions in this order: one exact respond option, one exact value option, and one exact next_step option."
+        : "Choose exactly two distinct reply_assertions in this order: one exact respond option and one exact next_step option.",
+      "Every reply assertion must be copied exactly from its matching approved option list.",
+      FAST_SALES_SYSTEM_CONTRACT[2]
+    ],
+    jsonSchema: {
+      ...FAST_SALES_JSON_SCHEMA,
+      properties: {
+        ...(FAST_SALES_JSON_SCHEMA.properties as Record<string, unknown>),
+        reply_assertions: { type: "array", minItems: assertionCount, maxItems: assertionCount, items: string }
+      }
+    }
+  };
+}
 
 function unique(values: string[]) {
   return Array.from(new Set(values.map(value => value.trim()).filter(Boolean)));
@@ -126,12 +147,13 @@ function exactStringArray(value: unknown, expected: string[]) {
 function guardFastSalesOutput(output: FastSalesProviderOutput, prepared: FastSalesPreparedContract, context: { businessPackId: string; customerId: string }) {
   if (!exactStringArray(output.facts, prepared.facts)) return null;
   if (output.intent !== prepared.intent || output.next_action !== prepared.nextAction) return null;
-  if (!Array.isArray(output.reply_assertions) || output.reply_assertions.length !== 3 || output.reply_assertions.some(item => typeof item !== "string")) return null;
+  const { assertionCount } = responseShape(prepared);
+  if (!Array.isArray(output.reply_assertions) || output.reply_assertions.length !== assertionCount || output.reply_assertions.some(item => typeof item !== "string")) return null;
   const assertions = output.reply_assertions as string[];
   if (new Set(assertions).size !== assertions.length) return null;
   if (!prepared.replyOptions.respond.includes(assertions[0])) return null;
-  if (!prepared.replyOptions.value.includes(assertions[1])) return null;
-  if (!prepared.replyOptions.nextStep.includes(assertions[2])) return null;
+  if (assertionCount === 3 && !prepared.replyOptions.value.includes(assertions[1])) return null;
+  if (!prepared.replyOptions.nextStep.includes(assertions[assertionCount - 1])) return null;
   const draft = assertions.join("");
   const leakage = internalMetadataLeaks(draft, context);
   if (leakage.length) return null;
@@ -163,12 +185,13 @@ export async function runFastSalesRuntime(input: {
   const timer = setTimeout(() => controller.abort(), FAST_SALES_HARD_LIMIT_MS);
   const startedAt = Date.now();
   try {
+    const shape = responseShape(input.prepared);
     const result = await provider.invokeStructured<FastSalesProviderOutput>({
       operation: "FAST_SALES_RESPONSE",
       schemaName: "marketclaw_fast_sales_response",
       schemaVersion: FAST_SALES_SCHEMA_VERSION,
-      jsonSchema: FAST_SALES_JSON_SCHEMA,
-      systemContract: FAST_SALES_SYSTEM_CONTRACT,
+      jsonSchema: shape.jsonSchema,
+      systemContract: shape.systemContract,
       input: {
         facts: input.prepared.facts,
         intent: input.prepared.intent,

@@ -195,6 +195,15 @@ function queryFragments(query: string) {
       if (!COMMON_QUERY_FRAGMENTS.has(fragment)) fragments.add(fragment);
     }
   }
+  if (normalized.includes("多久")) {
+    fragments.add("时间");
+    fragments.add("时长");
+  }
+  if (normalized.includes("几度") || normalized.includes("几小时")) {
+    fragments.add("温度");
+    fragments.add("时长");
+    fragments.add("参数");
+  }
   return [...fragments];
 }
 
@@ -206,20 +215,28 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
   const fragments = queryFragments(query);
   if (!fragments.length) return [];
   return rows.map(row => {
+    const loweredName = row.name.toLowerCase();
+    const titleScore = fragments
+      .filter(fragment => loweredName.includes(fragment))
+      .reduce((sum, fragment) => sum + fragment.length * 3, 0);
     const parts = paragraphs(row.normalizedText);
     const ranked = parts.map((paragraph, index) => {
       const lowered = paragraph.toLowerCase();
       const matches = fragments.filter(fragment => lowered.includes(fragment));
-      return { paragraph, paragraphNumber: index + 1, score: matches.reduce((sum, fragment) => sum + fragment.length, 0) };
+      const rawScore = matches.reduce((sum, fragment) => sum + fragment.length, 0);
+      const headingOnly = index === 0 && paragraph.length <= 80 && !/[。！？；]/.test(paragraph);
+      const score = /^适用问法[:：]/.test(paragraph) || headingOnly ? 0 : rawScore;
+      return { paragraph, paragraphNumber: index + 1, score };
     }).sort((left, right) => right.score - left.score || left.paragraphNumber - right.paragraphNumber)[0];
-    return ranked && ranked.score > 0 ? {
+    const score = (ranked?.score ?? 0) + titleScore;
+    return ranked && score > 0 ? {
       sourceId: row.id,
       name: row.name,
       type: row.type,
       contentHash: row.contentHash,
       location: `第${ranked.paragraphNumber}段`,
       excerpt: ranked.paragraph.slice(0, 280),
-      score: ranked.score
+      score
     } : null;
   }).filter((item): item is KnowledgeCitation => Boolean(item)).sort((left, right) => right.score - left.score || left.name.localeCompare(right.name)).slice(0, KNOWLEDGE_MVP_MAXIMUM_CITATIONS);
 }

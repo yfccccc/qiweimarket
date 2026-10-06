@@ -68,11 +68,14 @@ class FakeFastProvider {
   async invokeStructured(request) {
     this.calls.push(request);
     const input = request.input;
+    const value = input.approved_reply_options.value[0];
     const output = {
       facts: input.facts,
       intent: input.intent,
       next_action: input.next_action,
-      reply_assertions: [input.approved_reply_options.respond[0], input.approved_reply_options.value[0], input.approved_reply_options.next_step[0]]
+      reply_assertions: value
+        ? [input.approved_reply_options.respond[0], value, input.approved_reply_options.next_step[0]]
+        : [input.approved_reply_options.respond[0], input.approved_reply_options.next_step[0]]
     };
     return { status: "success", output: this.transform(output), usage: { latencyMs: 7, inputTokens: 100, outputTokens: 80, totalTokens: 180 } };
   }
@@ -128,6 +131,28 @@ async function main() {
     assert.ok(totalLatencyMs < 20_000);
     results.push({ id: testCase.id, latencyMs: result.usage.latencyMs, totalLatencyMs, facts: "PASS", intent: "PASS", action: "PASS", reply: "PASS", metadata: "PASS" });
   }
+
+  const sparseCase = { id: "sparse-quality", input: "分色分级能做到完全没有色差吗？" };
+  const sparseSignals = store.analyzeSalesSignals(sparseCase.input);
+  const sparseAnalysis = store.analyzeCommunication(customer, sparseCase.input, [], [], sparseSignals, "sales");
+  const sparsePrepared = fast.prepareFastSalesContract({
+    facts: sparseSignals.meaning.understanding.evidenceSpans.map(item => item.textSpan),
+    communication: sparseCase.input,
+    intent: sparseSignals.signals.commercialIntent ?? sparseAnalysis.primaryIntent ?? "general",
+    nextAction: sparseAnalysis.recommendedAction,
+    replies: sparseAnalysis.replies,
+    materials: []
+  });
+  assert.equal(sparsePrepared.replyOptions.value.length, 0, "sparse scenario must exercise the two-assertion contract");
+  const sparseProvider = new FakeFastProvider();
+  const sparseResult = await fast.runFastSalesRuntime({ prepared: sparsePrepared, businessPackId: "bp-sales-sample", customerId: customer.id, provider: sparseProvider });
+  assert.equal(sparseResult.status, "success", "two-assertion contract must pass when no distinct value option exists");
+  assert.equal(sparseResult.replyAssertions.length, 2);
+  assert.equal(sparseProvider.calls[0].jsonSchema.properties.reply_assertions.minItems, 2);
+  assert.equal(sparseProvider.calls[0].jsonSchema.properties.reply_assertions.maxItems, 2);
+
+  const parameterSignals = store.analyzeSalesSignals("碳化具体用多少温度、做多久？");
+  assert.equal(parameterSignals.signals.timelineIntent, false, "process duration must not be misclassified as delivery timing");
 
   const { prepared } = preparedFor(cases[0]);
   const injected = new FakeFastProvider(output => ({ ...output, reply_assertions: [...output.reply_assertions.slice(0, 2), "actor=客户 Need=NONE"] }));
