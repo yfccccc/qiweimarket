@@ -46,7 +46,7 @@ export function WorkbenchOperationsOverview({
   records: BattleRecord[];
   todayBattle: TodayBattleResult;
 }) {
-  const priorities = priorityCustomers(customers);
+  const priorities = priorityCustomers(customers.filter(customer => !customer.source?.startsWith("internal_acceptance")));
   const activity = recentRecords(records);
   const customerById = new Map(customers.map(customer => [customer.id, customer]));
   const primary = priorities[0];
@@ -59,7 +59,7 @@ export function WorkbenchOperationsOverview({
         <h1 id="operations-overview-title">今天先干哪个客户</h1>
         <p>{enterpriseName} · 先看今日作战，再进入已有客户闭环执行。</p>
       </div>
-      <a className="primary-action" href="/customers/new">新增客户</a>
+      <a className="secondary-action manual-customer-entry" href="/customers/new">手工录入客户</a>
     </header>
 
     <TodayBattleBoard initial={todayBattle} />
@@ -85,7 +85,7 @@ export function WorkbenchOperationsOverview({
             <a href={customerHref("/wecom-sidebar/action-log", primary)}><strong>记录跟进</strong><span>{primary.name}</span></a>
             <a href={customerHref("/wecom-sidebar/arsenal", primary)}><strong>查找武器</strong><span>结合当前阶段使用</span></a>
           </> : null}
-          <a href="/customers/new"><strong>新增客户</strong><span>建立新的客户档案</span></a>
+          <a href="/customers/new"><strong>手工录入客户</strong><span>展会、电话、转介绍等线索补录</span></a>
         </div>
       </aside>
     </div>

@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-10-06 | YUANPEI_MANUAL_ACCEPTANCE_ROUND2_V1 | LOCAL_REAL_BROWSER_ACCEPTANCE_PASS_CANDIDATE | 原配精材第二轮人工验收收敛：知识单页与大编辑器、手工录入客户、无企微手工智能回复、11条本地伪跟进清理、验收客户排除今日作战；29 ACTIVE保持，生产/企微/其他租户不变 | [原始记录](2026-10-06-yuanpei-manual-acceptance-round2-v1.md) |
 | 2026-10-05 | CONVERSATION_OPERATIONS_CENTER_INTERNAL_P0_V140 | READY_BLOCKED_EXTERNAL | 内部 P0 清零：会话摄取、完整回复状态、既有人工确认行动闭环、隐私隔离、群身份/发送者约束；真实隔离迁移与 DB E2E 通过，生产不变 | [原始记录](2026-10-05-conversation-operations-center-internal-p0-v140.md) |
 | 2026-10-05 | CONVERSATION_OPERATIONS_CENTER_V01 | READY_BLOCKED_EXTERNAL | 统一会话、回复队列、结构化整理、既有 Followup 接入、客户私有记忆、人工审批知识候选、群经营卡；22/22 单元、20/20 契约及 Webpack 构建通过；不改生产/DataZone/自动发送 | [原始记录](2026-10-05-conversation-operations-center-v01.md) |
 | 2026-09-29 | WECOM_DATAZONE_APPLICATION_ADAPTATION_V1 | UPLOAD_ARTIFACT_READY_PENDING_PROVIDER_CONSOLE | 独立的企微数据与智能专区最小程序及应用适配契约；当前单聊限定、最多 30 条、专区通用模型、结构化结果；不改 v1.3.2、数据库、授权、购买或生产流量 | [原始记录](2026-09-29-wecom-datazone-application-adaptation-v1.md) |

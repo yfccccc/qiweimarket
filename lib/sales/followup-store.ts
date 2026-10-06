@@ -51,7 +51,8 @@ export async function followupHistory(actor: Actor, customerId: string) {
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, userId: actor.userId, status: "pending" }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed" }, orderBy: { resolvedAt: "desc" }, take: 30,
       include: { user: { select: { name: true } } } }),
-    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null },
+    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null,
+      NOT: { actionTaken: { startsWith: "已生成建议" } } },
       orderBy: { createdAt: "desc" }, take: 30, select: { id: true, operator: true, originalCommunication: true, arsenalIdsJson: true, actionTaken: true, nextAction: true, createdAt: true } })
   ]);
   const arsenalIds = Array.from(new Set(previousRecords.flatMap(record => {

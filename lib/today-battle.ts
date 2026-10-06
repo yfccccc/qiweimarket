@@ -167,7 +167,11 @@ export function buildTodayBattle(candidates: Candidate[], now = new Date()): Tod
 
 export async function readTodayBattle(enterpriseId: string, now = new Date()) {
   const candidates = await prisma.customer.findMany({
-    where: { enterpriseId, businessPack: { enabled: true } },
+    where: {
+      enterpriseId,
+      NOT: { source: { startsWith: "internal_acceptance" } },
+      businessPack: { enabled: true },
+    },
     orderBy: [{ nextFollowUpAt: "asc" }, { lastFollowUpAt: "asc" }, { name: "asc" }],
     take: 100,
     select: {

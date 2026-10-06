@@ -133,12 +133,19 @@ export async function PATCH(request: Request) {
     if (!id) throw new KnowledgeInputError("资料标识不能为空");
     const owned = await prisma.knowledgeSource.findFirst({
       where: { id, enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
-      select: { id: true, name: true }
+      select: { id: true, name: true, normalizedText: true }
     });
     if (!owned) return NextResponse.json({ error: "资料不存在或不可访问" }, { status: 404 });
-    const lifecycle = body.lifecycle === "disabled" ? "disabled" : body.lifecycle === "imported" ? "imported" : undefined;
-    const prepared = body.content !== undefined
-      ? prepareKnowledgeSource({ name: owned.name, text: String(body.content) })
+    const lifecycle = body.lifecycle === "disabled"
+      ? "disabled"
+      : body.lifecycle === "imported"
+        ? "imported"
+        : body.lifecycle === "pending_confirmation"
+          ? "pending_confirmation"
+          : undefined;
+    const name = body.name !== undefined ? String(body.name).trim() : owned.name;
+    const prepared = body.content !== undefined || body.name !== undefined
+      ? prepareKnowledgeSource({ name, text: body.content !== undefined ? String(body.content) : owned.normalizedText })
       : null;
     if (prepared) {
       const duplicate = await prisma.knowledgeSource.findFirst({
@@ -153,6 +160,7 @@ export async function PATCH(request: Request) {
         ...(body.category !== undefined ? { category: normalizeKnowledgeCategory(body.category) } : {}),
         ...(lifecycle ? { lifecycle } : {}),
         ...(prepared ? {
+          name: prepared.name,
           normalizedText: prepared.normalizedText,
           contentHash: prepared.contentHash,
           fileSizeBytes: prepared.fileSizeBytes,

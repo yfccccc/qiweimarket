@@ -98,6 +98,11 @@
 .chatReadStatus { display: grid; gap: 3px; padding: 12px 14px; border-left: 3px solid var(--brand); background: var(--soft); }
 .chatReadStatus strong { font-size: 14px; }
 .chatReadStatus span { color: var(--muted); font-size: 12px; }
+.manualReplyInput { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.manualReplyInput label { margin: 0; font-size: 15px; }
+.manualReplyInput textarea { min-height: 148px; margin: 0; background: #fff; }
+.manualReplyInput button { justify-self: start; min-width: 180px; }
+.manualReplyInput small { color: var(--muted); }
 .smartReplyResult { display: grid; gap: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
 .replyJudgment { display: grid; gap: 5px; padding: 14px; background: var(--paper); }
 .replyJudgment small, .replyJudgment span { color: var(--muted); font-size: 12px; }
@@ -212,6 +217,7 @@
   .weaponActions, .weaponActions button, .weaponActions a { width: 100%; }
   .weaponActions a { justify-content: center; }
   .replyPrimary .actions, .replyPrimary .actions button { width: 100%; }
+  .manualReplyInput button { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

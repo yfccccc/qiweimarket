@@ -37,7 +37,7 @@ export function useKnowledgeAssets() {
   const [error, setError] = useState("");
 
   const reload = useCallback(async () => {
-    setLoading(true);
+    setLoading(current => current && data.items.length === 0);
     setError("");
     try {
       const response = await fetch("/api/admin/knowledge", { cache: "no-store" });
@@ -49,7 +49,7 @@ export function useKnowledgeAssets() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [data.items.length]);
 
   useEffect(() => { void reload(); }, [reload]);
   return { data, loading, error, reload };

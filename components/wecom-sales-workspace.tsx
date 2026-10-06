@@ -112,6 +112,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const [stageFilter, setStageFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [reply, setReply] = useState("");
+  const [manualMessage, setManualMessage] = useState("");
   const [currentReply, setCurrentReply] = useState<CurrentReply | null>(null);
   const [replyStatus, setReplyStatus] = useState<"loading" | "waiting" | "ready" | "blocked" | "error">("loading");
   const [replyError, setReplyError] = useState("");
@@ -123,7 +124,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const updateContext = useCallback((next: Context) => {
     currentRevision.current = revisions.current.advance();
     activeContext.current = next; setContext(next);
-    setAnalysis(null); setMaterials([]); setReply(""); setCurrentReply(null); setReplyStatus("loading"); setReplyError(""); setHistory({ pending: [], confirmed: [] });
+    setAnalysis(null); setMaterials([]); setReply(""); setManualMessage(""); setCurrentReply(null); setReplyStatus("loading"); setReplyError(""); setHistory({ pending: [], confirmed: [] });
     setCustomerRecommendation(null);
     setCustomer(null); setError(""); setWarning(""); setNotice(""); setBusy(false); setDeferred(false);
     return currentRevision.current;
@@ -201,6 +202,46 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       setReplyStatus(code === "BLOCKED_DATAZONE_PERMISSION" || code === "WECOM_CHAT_CONTEXT_REQUIRED" ? "blocked" : "error");
     }
   }, [valid]);
+  const loadManualReply = useCallback(async () => {
+    const snapshot = activeContext.current;
+    const revision = currentRevision.current;
+    const communication = manualMessage.trim();
+    if (snapshot.status !== "MATCHED" || !snapshot.customerId || snapshot.externalUserId || !communication) return;
+    setBusy(true); setReplyStatus("loading"); setReplyError(""); setNotice("");
+    try {
+      const result = await api("/api/sales/analyze", {
+        customerId: snapshot.customerId,
+        communication,
+        localAcceptance: true
+      });
+      if (!valid(revision)) return;
+      setAnalysis(result.analysis);
+      setMaterials(result.materials || []);
+      setReply(result.analysis.recommendedReply);
+      setCurrentReply({
+        smartReplyId: "",
+        messageId: `manual-${revision}`,
+        reused: false,
+        analysis: {
+          intentLabel: result.smartReply?.intentLabel || "客户咨询",
+          judgment: result.smartReply?.judgment || result.analysis.customerState || "已形成回复建议",
+          recommendedReply: result.analysis.recommendedReply,
+          nextAction: result.analysis.recommendedAction,
+          risk: (result.analysis.risks || []).join("；") || "发送前请结合当前客户情况核对",
+          knowledgeCitations: result.analysis.knowledgeCitations || []
+        }
+      });
+      setReplyStatus("ready");
+      setWarning(result.warning || "");
+      setNotice("推荐回复已生成，尚未形成真实跟进记录。");
+    } catch (caught) {
+      if (!valid(revision)) return;
+      const code = caught instanceof Error ? caught.message : "AI_UNAVAILABLE";
+      setReplyError(code); setReplyStatus("error");
+    } finally {
+      if (valid(revision)) setBusy(false);
+    }
+  }, [manualMessage, valid]);
   useEffect(() => {
     mounted.current = true; void probe();
     const foreground = () => { if (document.visibilityState === "visible") void probe(); };
@@ -292,6 +333,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   }
   async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
   const matched = context.status === "MATCHED";
+  const manualReplyMode = matched && !context.externalUserId;
   const recommendedMaterials = customerRecommendation?.weapons ?? (materials.length ? materials : []);
   const weaponTypes = Array.from(new Set(arsenal.map(item => item.category))).sort((left, right) => weaponCategoryLabel(left).localeCompare(weaponCategoryLabel(right), "zh-CN"));
   const filteredArsenal = arsenal.filter(item => (
@@ -356,6 +398,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         onRegenerate={() => void loadCurrentReply(true)}
         onDiscard={() => { setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); }}
         onConfirmSend={() => void confirmCurrentReply()}
+        mode={manualReplyMode ? "manual" : "wecom"}
+        manualMessage={manualMessage}
+        onManualMessageChange={setManualMessage}
+        onGenerateManual={() => void loadManualReply()}
+        onCopy={() => void copy(reply)}
       />}
       {tab === "advisor" && <div className={styles.customerOperations}>
         <CustomerProfileCard key={`profile-${context.customerId}`} customerId={context.customerId} onUpdated={() => refreshHistory(context.customerId, currentRevision.current)} />

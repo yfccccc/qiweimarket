@@ -104,6 +104,7 @@ function toCustomer(item: CustomerRow): Customer {
   return {
     id: item.id,
     businessPackId: item.businessPackId,
+    source: item.source ?? "",
     name: productionDisplayName(item.name, "未命名客户"),
     contact: productionDisplayName(item.contact, "联系人待补充"),
     enterprise: "",
@@ -205,7 +206,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
       orderBy: { name: "asc" }
     }),
     prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { actionTaken: { startsWith: "已生成建议" } } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
   ]);
   return {
     enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },

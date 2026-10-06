@@ -373,6 +373,7 @@ export async function adoptCustomerAdvice(actor: CustomerActor, customerId: stri
 export async function createCustomer(actor: CustomerActor, input: {
   name: string;
   contact: string;
+  customerSource?: string;
   currentConcern: string;
   wecomExternalUserId?: string;
 }) {
@@ -389,19 +390,19 @@ export async function createCustomer(actor: CustomerActor, input: {
         businessPackId,
         currentStageId: firstStage?.id ?? null,
         wecomExternalUserId: input.wecomExternalUserId || null,
-        source: input.wecomExternalUserId ? "wecom" : "manual",
+        source: input.wecomExternalUserId ? "wecom" : input.customerSource ? `manual:${input.customerSource}` : "manual",
         createdAt: new Date(),
         createdByUserId: actor.userId,
         name: input.name,
-        contact: input.contact || "联系人待补充",
+        contact: input.contact,
         stage: firstStage?.value ?? "new",
-        coreNeed: input.currentConcern || "核心需求待确认",
-        obstacle: "主要障碍待确认",
-        stakeholderRead: "关键人物待确认",
+        coreNeed: input.currentConcern,
+        obstacle: "",
+        stakeholderRead: "",
         lastCommunication: input.currentConcern,
-        risk: "风险待确认",
-        opportunity: "机会待确认",
-        nextAction: "完成第一次客户沟通判断"
+        risk: "",
+        opportunity: "",
+        nextAction: ""
       },
       select: { id: true, businessPackId: true }
     });

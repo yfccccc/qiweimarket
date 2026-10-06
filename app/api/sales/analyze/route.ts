@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     const body = await salesRequest(request);
     if (typeof body?.customerId !== "string" || typeof body?.communication !== "string" || !body.communication.trim() || body.communication.length > 4000) throw new SalesFlowError("INVALID_INPUT", 400, "请输入最多4000字的沟通内容");
     const customer = await salesCustomer(actor, body.customerId);
+    const localAcceptance = body.localAcceptance === true && !customer.wecomExternalUserId;
     const history = await followupHistory(actor, customer.id);
     let knowledgeUnavailable = false;
     const confirmedHistory = [
@@ -34,7 +35,10 @@ export async function POST(request: Request) {
         const input = { enterpriseId: actor.enterpriseId, customerId: customer.id, businessPackId: customer.businessPackId,
           communication: body.communication, confirmedHistory, onKnowledgeUnavailable: () => { knowledgeUnavailable = true; } };
         try {
-          return { analysis: await analyzeCustomer(input), generationMode: "STANDARD" as const };
+          return {
+            analysis: await analyzeCustomer(localAcceptance ? { ...input, providerMode: "rules_only" } : input),
+            generationMode: localAcceptance ? "RULE_FALLBACK" as const : "STANDARD" as const
+          };
         } catch (error) {
           if (!isSmartReplyProviderFailure(error)) throw error;
           return { analysis: await analyzeCustomer({ ...input, providerMode: "rules_only" }), generationMode: "RULE_FALLBACK" as const };
