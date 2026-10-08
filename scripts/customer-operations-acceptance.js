@@ -47,8 +47,15 @@ assert.match(followupStore, /prisma\.\$transaction[\s\S]*tx\.battleRecord\.creat
 assert.match(adminRoute, /requireAdminIdentity/);
 assert.match(profile, /客户推进阶段/);
 assert.match(profile, /客户标签/);
-assert.match(manualFollowup, /唯一正式 BattleRecord/);
-assert.match(manualFollowup, /不调用 AI/);
+assert.match(manualFollowup, /"AI整理"/);
+assert.match(manualFollowup, /AI整理只生成可编辑草稿，不会新增正式跟进/);
+assert.match(manualFollowup, /保存跟进记录/);
+assert.match(manualFollowup, /conversationContext/);
+assert.match(manualFollowup, /sessionStorage\.setItem/);
+assert.match(manualFollowup, /AI已根据本次沟通整理，请确认后保存/);
+assert.match(manualFollowup, /重新整理/);
+assert.match(service, /tx\.salesFollowupDraft\.create/);
+assert.match(service, /status: "confirmed"/);
 
 console.log(JSON.stringify({
   status: "CUSTOMER_OPERATIONS_CONTRACT_PASS",

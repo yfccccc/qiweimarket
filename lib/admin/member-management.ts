@@ -49,6 +49,8 @@ export async function updateEnterpriseMember(input: {
   enterpriseId: string;
   actorIdentityId: string | null;
   memberId: string;
+  name?: string;
+  email?: string;
   role: "admin" | "sales";
   enabled: boolean;
 }) {
@@ -58,7 +60,7 @@ export async function updateEnterpriseMember(input: {
         await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended(${input.enterpriseId}, 0))`;
         const member = await tx.user.findFirst({
           where: { id: input.memberId, enterpriseId: input.enterpriseId },
-          select: { id: true, identityId: true, role: true, enabled: true }
+          select: { id: true, identityId: true, name: true, email: true, role: true, enabled: true }
         });
         if (!member) return null;
         const removesActiveAdministrator = member.role === "admin" && member.enabled && (input.role !== "admin" || !input.enabled);
@@ -68,20 +70,32 @@ export async function updateEnterpriseMember(input: {
           });
           if (activeAdministratorCount <= 1) throw new LastActiveEnterpriseAdministratorError();
         }
+        const name = input.name?.trim() || member.name;
+        const email = normalizeAccountEmail(input.email ?? member.email);
+        if (email !== member.email) {
+          await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended(${`marketclaw:account-email:${email}`}, 0))`;
+          const [existingMember, existingIdentity] = await Promise.all([
+            tx.user.findUnique({ where: { email }, select: { id: true } }),
+            tx.unifiedUser.findUnique({ where: { email }, select: { id: true } })
+          ]);
+          if ((existingMember && existingMember.id !== member.id) || (existingIdentity && existingIdentity.id !== member.identityId)) {
+            throw new Error("ACCOUNT_EMAIL_ALREADY_EXISTS");
+          }
+        }
         const updated = await tx.user.update({
           where: { id: member.id },
-          data: { role: input.role, enabled: input.enabled },
+          data: { name, email, role: input.role, enabled: input.enabled, ...(email !== member.email ? { authVersion: { increment: 1 } } : {}) },
           select: { id: true, name: true, email: true, role: true, enabled: true }
         });
         if (member.identityId) {
-          await tx.unifiedUser.update({ where: { id: member.identityId }, data: { enabled: input.enabled, authVersion: { increment: 1 } } });
+          await tx.unifiedUser.update({ where: { id: member.identityId }, data: { name, email, enabled: input.enabled, authVersion: { increment: 1 } } });
           await tx.accountAuditEvent.create({ data: {
             actorIdentityId: input.actorIdentityId,
             targetIdentityId: member.identityId,
             enterpriseId: input.enterpriseId,
-            action: member.enabled !== input.enabled ? (input.enabled ? "ACCOUNT_RESTORED" : "ACCOUNT_DISABLED") : "ROLE_CHANGED",
+            action: member.enabled !== input.enabled ? (input.enabled ? "ACCOUNT_RESTORED" : "ACCOUNT_DISABLED") : member.role !== input.role ? "ROLE_CHANGED" : "PROFILE_CHANGED",
             outcome: "SUCCESS",
-            metadata: { previousRole: member.role, role: input.role }
+            metadata: { previousRole: member.role, role: input.role, emailChanged: member.email !== email, nameChanged: member.name !== name }
           } });
         }
         return updated;
@@ -92,6 +106,92 @@ export async function updateEnterpriseMember(input: {
     }
   }
   throw new Error("MEMBER_UPDATE_RETRY_EXHAUSTED");
+}
+
+export async function deleteUnusedEnterpriseMember(input: {
+  enterpriseId: string;
+  actorIdentityId: string | null;
+  memberId: string;
+}) {
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended(${input.enterpriseId}, 0))`;
+    const member = await tx.user.findFirst({
+      where: { id: input.memberId, enterpriseId: input.enterpriseId },
+      select: { id: true, identityId: true, role: true, enabled: true }
+    });
+    if (!member) return null;
+    if (member.role === "admin" && member.enabled) {
+      const activeAdministratorCount = await tx.user.count({ where: { enterpriseId: input.enterpriseId, role: "admin", enabled: true } });
+      if (activeAdministratorCount <= 1) throw new LastActiveEnterpriseAdministratorError();
+    }
+    const counts = await memberHistoryCounts(tx, input.enterpriseId, member.id);
+    if (!counts || hasBusinessHistory(counts)) throw new EnterpriseMemberHasBusinessHistoryError();
+    await tx.user.delete({ where: { id: member.id } });
+    if (member.identityId) {
+      await tx.unifiedUser.update({ where: { id: member.identityId }, data: {
+        enabled: false,
+        authVersion: { increment: 1 },
+        accountPurpose: "deleted_enterprise_member"
+      } });
+      await tx.accountAuditEvent.create({ data: {
+        actorIdentityId: input.actorIdentityId,
+        targetIdentityId: member.identityId,
+        enterpriseId: input.enterpriseId,
+        action: "ENTERPRISE_MEMBERSHIP_DELETED",
+        outcome: "SUCCESS",
+        metadata: { role: member.role }
+      } });
+    }
+    return { id: member.id };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+}
+
+export class EnterpriseMemberHasBusinessHistoryError extends Error {
+  constructor() {
+    super("该成员已有业务历史，只能停用，不能删除");
+    this.name = "EnterpriseMemberHasBusinessHistoryError";
+  }
+}
+
+type MemberHistoryCounts = {
+  wecomBindings: number;
+  followupDrafts: number;
+  createdCustomers: number;
+  ownedConversations: number;
+  reviewedKnowledgeCandidates: number;
+  contentSupplyAudits: number;
+  reviewedSourceAssets: number;
+  aiUsageEvents: number;
+};
+
+function hasBusinessHistory(counts: MemberHistoryCounts) {
+  return Object.values(counts).some(count => count > 0);
+}
+
+async function memberHistoryCounts(tx: Prisma.TransactionClient | typeof prisma, enterpriseId: string, memberId: string) {
+  const [member, aiUsageEvents] = await Promise.all([
+    tx.user.findFirst({
+      where: { id: memberId, enterpriseId },
+      select: { id: true, _count: { select: {
+        wecomBindings: true,
+        followupDrafts: true,
+        createdCustomers: true,
+        ownedConversations: true,
+        reviewedKnowledgeCandidates: true,
+        contentSupplyAudits: true,
+        reviewedSourceAssets: true
+      } } }
+    }),
+    tx.aiUsageEvent.count({ where: { enterpriseId, memberId } })
+  ]);
+  if (!member) return null;
+  return { ...member._count, aiUsageEvents } satisfies MemberHistoryCounts;
+}
+
+export async function enterpriseMemberDeletionEligibility(enterpriseId: string, memberId: string) {
+  const counts = await memberHistoryCounts(prisma, enterpriseId, memberId);
+  if (!counts) return null;
+  return { allowed: !hasBusinessHistory(counts), hasBusinessHistory: hasBusinessHistory(counts) };
 }
 
 export async function resetEnterpriseMemberPassword(input: {

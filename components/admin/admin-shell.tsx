@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Item = { id: string; title?: string; label?: string; status?: string; enabled?: boolean };
-export type Member = { id: string; name: string; email: string; role: "admin" | "sales"; enabled: boolean; identity: { mustChangePassword: boolean; temporaryCredentialExpiresAt: string | null; lastLoginAt: string | null } | null };
+export type Member = { id: string; name: string; email: string; role: "admin" | "sales"; enabled: boolean; identity: { mustChangePassword: boolean; temporaryCredentialExpiresAt: string | null; lastLoginAt: string | null } | null; deletion: { allowed: boolean; hasBusinessHistory: boolean } | null };
 export type AdminData = {
   enterprise: { name: string };
   accessContext: { source: "enterprise" } | {
@@ -27,7 +27,7 @@ export function useAdmin() {
 export const adminLinks = [
   ["/admin", "管理工作台"], ["/admin/materials", "企业经营配置"],
   ["/admin/knowledge", "企业知识库"], ["/admin/members", "企业成员"],
-  ["/admin/ai", "AI 运营"], ["/admin/wecom-toolbar", "企微入口配置"]
+  ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"]
 ] as const;
 const adminNavigationGroups = [
   { label: "工作台", links: [adminLinks[0]] },
@@ -45,11 +45,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState("");
+  const [accessDenied, setAccessDenied] = useState(false);
   const [exiting, setExiting] = useState(false);
   async function reload() {
     const response = await fetch("/api/admin", { cache: "no-store" });
-    if (!response.ok) throw new Error(response.status === 403 || response.status === 401 ? "请使用企业管理员账号访问管理后台。" : "管理后台暂时无法加载，请重试。");
-    setData(await response.json()); setError("");
+    if (response.status === 403) {
+      setAccessDenied(true);
+      throw new Error("销售账号可以继续使用销售工作台和智能回复；企业管理后台仅限企业管理员。");
+    }
+    if (!response.ok) throw new Error(response.status === 401 ? "请重新登录后再访问管理后台。" : "管理后台暂时无法加载，请重试。");
+    setData(await response.json()); setError(""); setAccessDenied(false);
   }
   useEffect(() => { void reload().catch(reason => setError(reason instanceof Error ? reason.message : "加载失败，请重试。")); }, [pathname]);
   const impersonationContext = data?.accessContext.source === "platform_impersonation" ? data.accessContext : null;
@@ -85,12 +90,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <button type="button" disabled={exiting} onClick={() => void exitImpersonation()}>{exiting ? "正在退出…" : "退出代管"}</button>
         </section> : null}
         <header className="admin-identity" aria-label="当前企业身份">
-          <div><span>当前企业</span><strong>{data?.enterprise.name || "正在确认企业身份…"}</strong></div>
+          <div><span>当前企业</span><strong>{data?.enterprise.name || (accessDenied ? "当前账号无企业管理权限" : "正在确认企业身份…")}</strong></div>
           {data ? <div className="admin-pack"><span>BusinessPack：{data.businessPack?.name || "未配置"}</span><span className="admin-badge">状态：{packStatus(data.businessPack)}</span></div> : null}
         </header>
       </div>
       <main id="admin-main" className="admin-main">
-        {error ? <section className="admin-card" role="alert"><h1>暂时无法打开管理后台</h1><p>{error}</p><button className="primary" onClick={() => void reload().catch(reason => setError(reason.message))}>重新加载</button></section>
+        {error ? <section className="admin-card" role="alert"><h1>{accessDenied ? "当前账号无企业管理权限" : "暂时无法打开管理后台"}</h1><p>{error}</p>{accessDenied ? null : <button className="primary" onClick={() => void reload().catch(reason => setError(reason.message))}>重新加载</button>}</section>
           : data ? <AdminContext.Provider value={{ data, reload }}>{children}</AdminContext.Provider>
           : <p role="status">正在加载管理后台…</p>}
       </main>

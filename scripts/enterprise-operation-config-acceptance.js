@@ -61,7 +61,7 @@ for (const label of ["客户推进阶段", "企业销售武器库", "适用推�
 
 const schema = read("prisma/schema.prisma");
 for (const model of ["CustomerCategory", "CustomerTag", "SalesRule"]) assert.match(schema, new RegExp(`model ${model}`));
-assert.match(schema, /relatedStageId String\?/);
+assert.match(schema, /relatedStageId\s+String\?/);
 assert.match(schema, /@@unique\(\[id, enterpriseId\]\)/);
 
 const migration = read("prisma/migrations/20260927190000_enterprise_operation_config/migration.sql");

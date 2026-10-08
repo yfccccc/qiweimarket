@@ -104,19 +104,47 @@
 .manualReplyInput button { justify-self: start; min-width: 180px; }
 .manualReplyInput small { color: var(--muted); }
 .smartReplyResult { display: grid; gap: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
-.replyJudgment { display: grid; gap: 5px; padding: 14px; background: var(--paper); }
-.replyJudgment small, .replyJudgment span { color: var(--muted); font-size: 12px; }
-.replyJudgment strong { font-size: 16px; line-height: 1.55; }
-.replyPrimary { padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.customerMessage { display: grid; gap: 10px; }
+.replyPrimary { padding: 20px; border: 2px solid var(--brand); border-radius: 10px; background: var(--panel); }
 .replyPrimary .sectionHeading { margin-bottom: 10px; }
 .replyPrimary textarea { min-height: 132px; background: #fff; }
 .replyPrimary > small { display: block; margin-top: 10px; }
+.replyModeTabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.replyModeTabs button { display: grid; min-height: 58px; gap: 2px; padding: 8px 10px; }
+.replyModeTabs button small { color: inherit; opacity: .78; }
+.activeReplyMode { border-color: var(--brand-2) !important; color: #fff; background: var(--brand-2) !important; }
+.replySection { padding: 18px 0 2px; border-top: 1px solid var(--line); }
+.replyMaterials { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.replyMaterials article { padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.replyMaterials p { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.replyJudgmentGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 18px; margin: 0; }
+.replyJudgmentGrid div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.replyJudgmentGrid div:last-child { grid-column: 1 / -1; }
+.replyJudgmentGrid dt { color: var(--muted); font-size: 12px; }
+.replyJudgmentGrid dd { color: var(--ink); line-height: 1.5; }
+.nextAction p, .advisorPriority p { margin: 8px 0 0; padding: 14px; border-left: 3px solid var(--brand); background: var(--soft); font-size: 16px; font-weight: 650; }
 .replyAlternatives, .replyGrounding { border-top: 1px solid var(--line); }
 .replyAlternatives > summary, .replyGrounding > summary { padding: 12px 0; color: var(--brand-2); font-weight: 700; }
 .replyAlternatives > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .replyAlternatives article { padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
 .replyAlternatives article p { min-height: 72px; }
 .replyGrounding p, .replyGrounding ul { margin-block: 8px; }
+.citationList { display: grid; gap: 8px; padding: 0; list-style: none; }
+.workspace .citationLink { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; gap: 14px; padding: 10px 12px; border-color: var(--line); color: var(--ink); background: var(--panel); text-align: left; }
+.citationLink span { overflow-wrap: anywhere; }
+.citationLink small { flex: 0 0 auto; color: var(--brand-2); font-weight: 700; }
+.citationBackdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: #15151580; }
+.citationReader { display: grid; grid-template-rows: auto minmax(0,1fr); width: min(920px,100%); max-height: min(820px,calc(100dvh - 48px)); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 24px 80px #0003; }
+.citationReader > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.citationReader > header h2 { margin: 3px 0 0; font-size: 22px; }
+.citationReader > header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.citationReaderStatus, .citationReaderError { min-height: 260px; padding: 28px 22px; }
+.citationReaderError { color: var(--danger); }
+.citationReaderBody { min-height: 0; overflow-y: auto; padding: 0 22px 22px; }
+.citationReaderNotice { position: sticky; top: 0; z-index: 1; margin: 0 -2px 16px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: var(--muted); background: var(--panel); font-size: 13px; }
+.citationDocument { margin: 0; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); line-height: 1.85; overflow-wrap: anywhere; white-space: pre-wrap; }
+.citationDocument mark { margin-inline: -2px; padding: 2px; color: inherit; background: #ffe58f; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.citationReaderBody footer { display: flex; justify-content: space-between; gap: 16px; padding-top: 14px; color: var(--muted); font-size: 12px; }
 .smartReplyEmpty { margin: 0; padding: 14px; color: var(--muted); background: var(--paper); }
 .error { padding: 12px; border-left: 4px solid var(--danger); background: #fff0ec; }
 .notice { padding: 12px; border-radius: 8px; background: var(--soft); }
@@ -135,6 +163,15 @@
 .recentFollowupBody p strong { color: var(--muted); font-size: 12px; }
 .recentFollowupBody > small { margin-top: 12px; }
 .advisorSuggestion { border-style: dashed; }
+.advisorCompactGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 0; }
+.advisorCompactGrid div { margin: 0 !important; padding: 12px; background: var(--paper); }
+.advisorReasons { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+.advisorHow { display: grid; gap: 0; margin: 0; }
+.advisorHow div { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 14px; margin: 0 !important; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.advisorDetails { padding: 0; overflow: hidden; }
+.advisorDetails > summary { padding: 18px 20px; color: var(--brand-2); font-weight: 700; }
+.advisorDetailsBody { display: grid; gap: 16px; padding: 0 20px 20px; }
+.advisorDetailsBody :global(section) { margin-bottom: 0; }
 
 .weaponPage { min-width: 0; display: grid; gap: 18px; }
 .weaponHero { min-width: 0; margin-bottom: 0; padding: 24px 22px 20px; border-top: 2px solid var(--ink); background: var(--panel); }
@@ -198,6 +235,9 @@
   .card { padding: 18px; }
   .replyChoices { grid-template-columns: 1fr; }
   .replyAlternatives > div { grid-template-columns: 1fr; }
+  .replyMaterials, .advisorCompactGrid { grid-template-columns: 1fr; }
+  .replyJudgmentGrid { grid-template-columns: 1fr; }
+  .replyJudgmentGrid div:last-child { grid-column: auto; }
   .stagePath { margin-inline: -4px; padding-inline: 4px; }
 }
 
@@ -217,7 +257,14 @@
   .weaponActions, .weaponActions button, .weaponActions a { width: 100%; }
   .weaponActions a { justify-content: center; }
   .replyPrimary .actions, .replyPrimary .actions button { width: 100%; }
+  .replyModeTabs { grid-template-columns: 1fr; }
+  .advisorHow div { grid-template-columns: minmax(0,1fr); gap: 4px; }
   .manualReplyInput button { width: 100%; }
+  .citationBackdrop { align-items: end; padding: 0; }
+  .citationReader { width: 100vw; max-height: 94dvh; border-radius: 14px 14px 0 0; }
+  .citationReader > header { padding: 16px; }
+  .citationReaderBody { padding: 0 16px 18px; }
+  .citationReaderBody footer { flex-direction: column; gap: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

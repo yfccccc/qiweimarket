@@ -31,10 +31,15 @@ export type CustomerProfileInput = {
 
 export type ManualFollowupInput = {
   content: string;
+  summary: string;
+  customerConcern: string;
+  result: string;
   actionTaken: string;
   nextAction: string;
   followUpAt: string;
   currentStageId: string;
+  pendingFacts: string;
+  organizedDraftMode: string;
   arsenalIds?: string[];
   adviceDraftId?: string;
   customerResponse?: string;
@@ -126,10 +131,15 @@ export function parseManualFollowupInput(value: unknown): ManualFollowupInput {
   const input = value as Record<string, unknown>;
   return {
     content: bounded(input.content, 4_000, "本次跟进", true),
+    summary: bounded(input.summary ?? input.content, 1_500, "沟通摘要", true),
+    customerConcern: bounded(input.customerConcern ?? "", 1_500, "客户当前关注点"),
+    result: bounded(input.result ?? "", 1_500, "本次结果"),
     actionTaken: bounded(input.actionTaken, 1_500, "实际动作"),
     nextAction: bounded(input.nextAction, 2_000, "下一步动作", true),
     followUpAt: bounded(input.followUpAt, 80, "下次跟进时间"),
     currentStageId: bounded(input.currentStageId, 128, "客户推进阶段"),
+    pendingFacts: bounded(input.pendingFacts ?? "", 1_500, "待确认事实"),
+    organizedDraftMode: bounded(input.organizedDraftMode ?? "manual", 40, "整理方式"),
     arsenalIds: uniqueIds(input.arsenalIds ?? [], "销售武器"),
     adviceDraftId: bounded(input.adviceDraftId ?? "", 128, "建议记录"),
     customerResponse: bounded(input.customerResponse ?? "", 2_000, "客户回应"),
@@ -552,6 +562,13 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       analysisJson: JSON.stringify({
         ...analysis,
         manualFollowup: true,
+        organizedFollowup: {
+          mode: input.organizedDraftMode,
+          summary: input.summary,
+          customerConcern: input.customerConcern,
+          result: input.result,
+          pendingFacts: input.pendingFacts
+        },
         ...(adviceDraft ? {
           adviceCycle: { draftId: adviceDraft.id, contextFingerprint: adviceFields?.contextFingerprint, source: "customer_active_advice" },
           customerResponse: input.customerResponse,
@@ -565,6 +582,21 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       followUpAt,
       createdAt: now
     } });
+    if (!adviceDraft) {
+      await tx.salesFollowupDraft.create({ data: {
+        enterpriseId: actor.enterpriseId,
+        businessPackId: customer.businessPackId,
+        customerId: customer.id,
+        userId: actor.userId,
+        sourceHash: `formal-followup:${record.id}`,
+        sourceText: content,
+        fieldsJson: JSON.stringify(manualFollowupFields(input.summary, input.nextAction)),
+        status: "confirmed",
+        recordId: record.id,
+        createdAt: now,
+        resolvedAt: now
+      } });
+    }
     await tx.customer.update({ where: { id: customer.id }, data: {
       lastCommunication: content,
       lastFollowUpAt: now,

@@ -22,8 +22,9 @@ const prisma = {
   stageOption: { findMany: scoped("stages", () => []) },
   actionOption: { findMany: scoped("actions", () => []) },
   user: { findMany: scoped("members", args => {
-    assert.deepEqual(args.select, { id: true, name: true, email: true, role: true, enabled: true });
-    return [{ id: tenant + "-admin", name: "管理员", email: "admin@company.cn", role: "admin", enabled: true }];
+    assert.deepEqual(args.select, { id: true, name: true, email: true, role: true, enabled: true, identity: { select: { mustChangePassword: true, temporaryCredentialExpiresAt: true, lastLoginAt: true } } });
+    return [{ id: tenant + "-admin", name: "管理员", email: "admin@company.cn", role: "admin", enabled: true,
+      identity: { mustChangePassword: false, temporaryCredentialExpiresAt: null, lastLoginAt: new Date("2026-10-07T00:00:00Z") } }];
   }) },
   businessPack: { findFirst: scoped("pack", args => {
     assert.equal(args.where.enabled, true);
@@ -42,7 +43,8 @@ const route = loadTypescriptModule(path.join(root, "app/api/admin/route.ts"), {
     return { enterpriseId: tenant, enterpriseName: tenants[tenant].name, userId: tenant + "-admin" };
   } },
   "@/lib/knowledge/knowledge-mvp": { knowledgeMvpEnabled: () => process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED === "true" },
-  "@/lib/ai/v1-runtime-diagnostic": { v1RuntimeDiagnostic: () => ({ ready: true, model: "synthetic-only" }) }
+  "@/lib/ai/v1-runtime-diagnostic": { v1RuntimeDiagnostic: () => ({ ready: true, model: "synthetic-only" }) },
+  "@/lib/admin/member-management": { enterpriseMemberDeletionEligibility: async () => ({ allowed: false, reason: "MEMBER_HAS_HISTORY" }) }
 });
 (async () => {
   process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = "true";

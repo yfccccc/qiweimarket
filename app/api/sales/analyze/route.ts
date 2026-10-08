@@ -10,15 +10,18 @@ import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { prisma } from "@/lib/prisma";
 import { runWithAiUsageContext } from "@/lib/ai/usage-ledger";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
-import { SMART_REPLY_CAPABILITY, applySmartReplyStageContext, isSmartReplyProviderFailure, smartReplyCustomerContext, smartReplyIntentLabel, smartReplyJudgment } from "@/lib/smart-reply";
+import { SMART_REPLY_CAPABILITY, applySmartReplyStageContext, isSmartReplyProviderFailure, smartReplyCustomerContext, smartReplyIntentLabel, smartReplyJudgment, smartReplyProviderFailureReason } from "@/lib/smart-reply";
+import { randomUUID } from "node:crypto";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     const actor = await requireApplicationIdentity();
     const body = await salesRequest(request);
     if (typeof body?.customerId !== "string" || typeof body?.communication !== "string" || !body.communication.trim() || body.communication.length > 4000) throw new SalesFlowError("INVALID_INPUT", 400, "请输入最多4000字的沟通内容");
+    const requestedSessionId = typeof body?.analysisSessionId === "string" ? body.analysisSessionId.trim() : "";
+    if (requestedSessionId && !/^[a-zA-Z0-9-]{8,80}$/.test(requestedSessionId)) throw new SalesFlowError("INVALID_INPUT", 400, "分析会话标识无效");
+    const analysisSessionId = requestedSessionId || randomUUID();
     const customer = await salesCustomer(actor, body.customerId);
-    const localAcceptance = body.localAcceptance === true && !customer.wecomExternalUserId;
     const history = await followupHistory(actor, customer.id);
     let knowledgeUnavailable = false;
     const confirmedHistory = [
@@ -36,12 +39,13 @@ export async function POST(request: Request) {
           communication: body.communication, confirmedHistory, onKnowledgeUnavailable: () => { knowledgeUnavailable = true; } };
         try {
           return {
-            analysis: await analyzeCustomer(localAcceptance ? { ...input, providerMode: "rules_only" } : input),
-            generationMode: localAcceptance ? "RULE_FALLBACK" as const : "STANDARD" as const
+            analysis: await analyzeCustomer(input),
+            generationMode: "STANDARD" as const,
+            fallbackReason: null
           };
         } catch (error) {
           if (!isSmartReplyProviderFailure(error)) throw error;
-          return { analysis: await analyzeCustomer({ ...input, providerMode: "rules_only" }), generationMode: "RULE_FALLBACK" as const };
+          return { analysis: await analyzeCustomer({ ...input, providerMode: "rules_only" }), generationMode: "RULE_FALLBACK" as const, fallbackReason: smartReplyProviderFailureReason(error) };
         }
       });
     } catch { throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用"); }
@@ -51,13 +55,40 @@ export async function POST(request: Request) {
       enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, ...availableArsenalWhere() },
       select: { id: true, title: true, category: true, description: true, script: true, sourceAssetId: true, contentJson: true,
         relatedStage: { select: { value: true, label: true } } } });
-    return NextResponse.json({ analysis, materials: materials.map(({ contentJson, script, relatedStage, ...item }) => ({ ...item,
+    return NextResponse.json({ analysisSessionId, analysis, materials: materials.map(({ contentJson, script, relatedStage, ...item }) => ({ ...item, analysisSessionId,
       ...parseArsenalSolutionContent(contentJson), applicableStage: relatedStage?.label ?? "", applicableStageCode: relatedStage?.value ?? "",
       // Imported assets retain their existing live authorization + human-copy workflow.
       script: !item.sourceAssetId && isCustomerSendableScript(script) ? script : "", url: item.sourceAssetId ? "" : arsenalResourceUrl(contentJson)
     })), smartReply: {
       ...SMART_REPLY_CAPABILITY,
+      analysisSessionId,
+      sessionBindings: {
+        primaryQuestion: analysisSessionId,
+        shortReply: analysisSessionId,
+        standardReply: analysisSessionId,
+        detailedReply: analysisSessionId,
+        customerJudgment: analysisSessionId,
+        intent: analysisSessionId,
+        mainIssue: analysisSessionId,
+        nextAction: analysisSessionId,
+        citations: analysisSessionId,
+        recommendedAssets: analysisSessionId,
+        advisor: analysisSessionId
+      },
       generationMode,
+      fallbackReason: generated.fallbackReason,
+      primaryQuestion: body.communication.trim(),
+      customerReply: analysis.replies,
+      customerJudgment: {
+        intent: smartReplyIntentLabel(analysis),
+        stage: customer.currentStage?.label || customer.stage,
+        mainIssue: analysis.realNeed,
+        opportunity: analysis.possibility,
+        risk: analysis.risks[0] ?? ""
+      },
+      nextAction: { action: analysis.recommendedAction, reason: analysis.strategy, suggestedTime: "" },
+      internalSummary: analysis.summary,
+      citations: analysis.knowledgeCitations ?? [],
       intentLabel: smartReplyIntentLabel(analysis),
       judgment: smartReplyJudgment(analysis),
       customerContext: smartReplyCustomerContext(customer),

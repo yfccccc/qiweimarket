@@ -111,7 +111,8 @@ assert.doesNotMatch(schema, /model (?:SalesScene|WeaponRecommendation|Recommenda
 assert.match(customerLibrary, /当前主要问题/);
 assert.match(customerLibrary, /推荐仅用于辅助判断，不会自动发送/);
 assert.match(salesWorkspace, /全部场景/);
-assert.match(salesWorkspace, /当前筛选没有匹配武器/);
+assert.match(salesWorkspace, /当前筛选没有匹配资料/);
+assert.match(salesWorkspace, /当前暂无可用销售资料/);
 assert.doesNotMatch(read("lib/arsenal-recommendation.ts"), /openai|anthropic|dify|fetch\s*\(/i);
 
 console.log(JSON.stringify({

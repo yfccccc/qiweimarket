@@ -56,10 +56,11 @@ class MemoryStore {
   const migration = read("prisma/migrations/20260927090000_knowledge_asset_categories/migration.sql");
 
   for (const label of ["知识总量", "资料来源数量", "最近更新时间", "新增知识", "资料管理"]) assert.match(overview, new RegExp(label));
-  for (const label of ["资料名称", "类型", "所属分类", "状态", "上传人", "更新时间", "查看", "删除"]) assert.match(documents, new RegExp(label));
+  for (const label of ["名称", "分类", "状态", "更新时间", "操作", "查看", "编辑", "停用", "删除"]) assert.match(documents, new RegExp(label));
+  for (const label of ["来源", "确认人", "确认时间", "保存并查看"]) assert.match(documents, new RegExp(label));
   assert.match(upload, /accept="\.txt,\.md,text\/plain,text\/markdown"/);
   assert.match(upload, /256KB/);
-  assert.match(home, /KnowledgeOverview/);
+  assert.match(home, /KnowledgeDocuments/);
   assert.doesNotMatch(adminShell, /\["\/admin\/materials",\s*"销售资料"\]/);
   assert.match(adminShell, /\["\/admin\/materials",\s*"企业经营配置"\]/);
   assert.match(route, /requireAdminIdentity\(\)/);

@@ -65,15 +65,20 @@ assert.notEqual(early.replies.standard, stalled.replies.standard, "same message 
 assert.match(early.replies.standard, /使用场景|重点/);
 assert.match(stalled.replies.standard, /顾虑|未决条件/);
 
+const tenantA = smart.applySmartReplyStageContext(analyze("我再考虑一下吧。", { ...baseCustomer, id: "tenant-a-customer", businessPackId: "tenant-a-pack", enterprise: "企业A" }), "认识客户");
+const tenantB = smart.applySmartReplyStageContext(analyze("我再考虑一下吧。", { ...baseCustomer, id: "tenant-b-customer", businessPackId: "tenant-b-pack", enterprise: "企业B" }), "认识客户");
+assert.equal(tenantA.replies.standard, tenantB.replies.standard, "shared stage context must not branch on tenant identity");
+
 const context = smart.smartReplyCustomerContext({ ...baseCustomer, currentStage: { label: "深入跟进" } });
 assert.deepEqual(Object.keys(context), ["stage", "coreNeed", "obstacle", "stakeholderRead", "lastCommunication", "risk", "opportunity", "nextAction"]);
 assert.equal(Object.values(context).filter(Boolean).length, 8, "all eight customer context fields must be available");
 
-assert.equal(smart.SMART_REPLY_CAPABILITY.autoChatReadStatus, "BLOCKED_PERMISSION");
-assert.equal(smart.SMART_REPLY_CAPABILITY.manualFallbackStatus, "PASS");
-assert.equal(smart.SMART_REPLY_CAPABILITY.sendMode, "COPY_ONLY");
+assert.equal(smart.SMART_REPLY_CAPABILITY.autoChatReadStatus, "READY_WITH_DATAZONE");
+assert.equal(smart.SMART_REPLY_CAPABILITY.manualPasteRequired, false);
+assert.equal(smart.SMART_REPLY_CAPABILITY.sendMode, "CONFIRM_SEND");
+assert.equal(smart.SMART_REPLY_CAPABILITY.confirmRequired, true);
 assert.equal(smart.SMART_REPLY_CAPABILITY.autoSend, false);
-assert.match(smart.SMART_REPLY_CAPABILITY.wecomChatReadBlocker, /48002|datazone/);
+assert.match(smart.SMART_REPLY_CAPABILITY.wecomChatReadBlocker, /48002|datazone/i);
 
 const route = read("app/api/sales/analyze/route.ts");
 const storeSource = read("lib/battle-store.ts");
@@ -92,24 +97,27 @@ assert.match(route, /providerMode: "rules_only"/, "AI failure must use determini
 assert.match(storeSource, /input\.providerMode === "rules_only"/);
 assert.doesNotMatch(route, /while\s*\(|setInterval|Promise\.all\([^)]*analyzeCustomer/, "generation route must not retry or loop provider calls");
 
-for (const marker of ["客户最新消息", "AI 判断", "推荐回复", "复制回复", "修改回复", "重新生成", "聊天自动读取暂不可用", "AUTO_SEND=NO"]) {
+for (const marker of ["客户消息", "推荐回复", "复制回复", "修改", "重新生成", "确认发送到当前会话", "生成建议不会写入真实跟进记录", "只有销售确认后才会发送"]) {
   assert.match(panel, new RegExp(marker), `smart reply UI missing ${marker}`);
 }
 assert.match(panel, /onClick=\{onCopy\}/);
-assert.match(panel, /onClick=\{onGenerate\}/);
-assert.doesNotMatch(panel, /确认并发送|sendChatMessage|自动发送微信/, "v1.3.1 must not expose an automatic send control");
-assert.match(workspace, /setSmartReply\(result\.smartReply\)/);
-assert.match(workspace, /setReply\(result\.analysis\.replies\.standard\)/);
+assert.match(panel, /onClick=\{onGenerateManual\}/);
+assert.match(panel, /onClick=\{onConfirmSend\}/);
+assert.doesNotMatch(panel, /自动发送微信/, "smart reply must not expose an automatic send control");
+assert.match(workspace, /setCurrentReply\(nextReply\)/);
+assert.match(workspace, /setReply\(result\.smartReply\.customerReply\.standard\)/);
 assert.doesNotMatch(schema, /model (?:ChatHistory|ChatMessage|SmartReply|ConversationArchive)/, "v1.3.1 must not add chat archive tables");
 
 console.log(JSON.stringify({
   status: "SMART_REPLY_V131_PASS",
   scenarios: [...scenarios.map(item => item[0]), "I_AI_FAILURE_RULE_FALLBACK", "J_CROSS_TENANT_DENIED"],
-  autoChatReadStatus: "BLOCKED_PERMISSION",
-  manualFallback: "PASS",
+  autoChatReadStatus: "READY_WITH_DATAZONE",
+  manualPasteRequired: false,
   customerContextFields: 8,
   knowledgeAndWeaponScope: "SERVER_DERIVED_TENANT",
-  sendMode: "COPY_ONLY",
+  sendMode: "CONFIRM_SEND",
+  confirmRequired: true,
+  crossTenantStageCompatibility: "PASS_IN_MEMORY_NO_DATABASE_WRITE",
   autoSend: false,
   providerCallsPerExplicitGeneration: "MAX_1",
   aiCallLoop: false,

@@ -68,7 +68,7 @@ function stageReplySuffix(stage: string) {
   const normalized = stage.toLowerCase();
   if (/new|connect|discovery|first|初次|认识|了解/.test(normalized)) return "如果方便，我们先把本次重点和使用场景对齐。";
   if (/risk|stalled|hesitation|objection|犹豫|风险|停滞|异议/.test(normalized)) return "这次先把当前顾虑和未决条件核清，再决定下一步。";
-  return "我会结合前面已确认的需求，把本次条件核清后再推进下一步。";
+  return "为了回答得更准确，建议再确认具体使用场景和本次重点。";
 }
 
 export function applySmartReplyStageContext(analysis: AdvisorAnalysis, stage: string) {
@@ -109,4 +109,12 @@ export function smartReplyCustomerContext(customer: {
 
 export function isSmartReplyProviderFailure(error: unknown) {
   return error instanceof Error && error.message === "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。";
+}
+
+const safeFallbackReasons = new Set(["PROVIDER_NOT_CONFIGURED", "PROVIDER_TIMEOUT", "PROVIDER_UNAVAILABLE", "FAST_RESPONSE_GUARD_BLOCKED", "FAST_RESPONSE_UNAVAILABLE"]);
+
+export function smartReplyProviderFailureReason(error: unknown) {
+  if (!isSmartReplyProviderFailure(error)) return "";
+  const cause = error instanceof Error ? error.cause : undefined;
+  return typeof cause === "string" && (safeFallbackReasons.has(cause) || /^FAST_RESPONSE_GUARD_[A-Z_]+$/.test(cause)) ? cause : "PROVIDER_UNAVAILABLE";
 }

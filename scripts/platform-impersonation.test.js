@@ -50,12 +50,18 @@ test("keeps platform, enterprise and impersonation identities server-derived and
   let impersonationEnded = false;
   let enterpriseStatus = "active";
   const users = {
-    "admin-a@example.invalid": { id: "admin-a", name: "A管理员", email: "admin-a@example.invalid", enabled: true, authVersion: 0, role: "admin", enterpriseId: "tenant-a", enterprise: { name: "企业A", enterpriseStatus: "active" } },
-    "sales-a@example.invalid": { id: "sales-a", name: "A销售", email: "sales-a@example.invalid", enabled: true, authVersion: 0, role: "sales", enterpriseId: "tenant-a", enterprise: { name: "企业A", enterpriseStatus: "active" } }
+    "admin-a@example.invalid": { id: "admin-a", name: "A管理员", email: "admin-a@example.invalid", enabled: true, role: "admin", enterpriseId: "tenant-a", enterprise: { name: "企业A", enterpriseStatus: "active" }, identity: { id: "identity-admin-a", enabled: true, authVersion: 0, mustChangePassword: false } },
+    "sales-a@example.invalid": { id: "sales-a", name: "A销售", email: "sales-a@example.invalid", enabled: true, role: "sales", enterpriseId: "tenant-a", enterprise: { name: "企业A", enterpriseStatus: "active" }, identity: { id: "identity-sales-a", enabled: true, authVersion: 0, mustChangePassword: false } }
   };
   const prisma = {
     user: { findUnique: async ({ where }) => users[where.email] || null },
-    platformAdmin: { findUnique: async ({ where }) => where.email === "owner@example.invalid" ? { id: "platform-1", name: "平台管理员", email: where.email, enabled: true } : null },
+    platformAdmin: { findUnique: async ({ where }) => where.email === "owner@example.invalid" ? {
+      id: "platform-1",
+      name: "平台管理员",
+      email: where.email,
+      enabled: true,
+      identity: { id: "identity-platform-1", enabled: true, authVersion: 0, mustChangePassword: false }
+    } : null },
     platformImpersonationSession: { findFirst: async ({ where }) => {
       if (impersonationEnded || where.id !== "imp-1" || where.platformAdminId !== "platform-1" || where.enterpriseId !== "tenant-a" || where.endedAt !== null) return null;
       return { id: "imp-1", startedAt: new Date(1_700_000_000_000), enterprise: { id: "tenant-a", name: "企业A", enterpriseStatus } };

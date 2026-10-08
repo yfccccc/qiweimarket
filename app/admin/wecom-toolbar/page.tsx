@@ -1,23 +1,30 @@
 import { PageHeading } from "@/components/admin/admin-shell";
-import { WecomToolbarConfiguration } from "@/components/admin/wecom-toolbar-configuration";
-import { buildWecomToolbarConfiguration, currentAppOrigin } from "@/lib/wecom-toolbar-configuration";
+import { WecomConnectionOverview } from "@/components/admin/wecom-toolbar-configuration";
+import { requireAdminIdentity } from "@/lib/auth-mode";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-export default function WecomToolbarConfigurationPage() {
-  try {
-    const items = buildWecomToolbarConfiguration(currentAppOrigin());
-    return <>
-      <PageHeading title="企微入口配置" description="查看配置状态、入口用途和操作步骤，再将四个页面添加到企业微信聊天工具栏。" />
-      <WecomToolbarConfiguration items={items} />
-    </>;
-  } catch {
-    return <>
-      <PageHeading title="企微入口配置" description="查看配置状态、入口用途和操作步骤，再将四个页面添加到企业微信聊天工具栏。" />
-      <section className="admin-card" role="alert">
-        <h2>暂时无法生成配置</h2>
-        <p>当前运行环境未提供有效的 APP_ORIGIN，请联系部署管理员检查应用地址配置。</p>
-      </section>
-    </>;
-  }
+export default async function WecomConnectionPage() {
+  const identity = await requireAdminIdentity();
+  const localAcceptance = process.env.NODE_ENV !== "production";
+  const authorization = localAcceptance ? null : await prisma.wecomAuthorization.findFirst({
+    where: { enterpriseId: identity.enterpriseId },
+    orderBy: { updatedAt: "desc" },
+    select: { suiteId: true, corpId: true, authorizationStatus: true, updatedAt: true, _count: { select: { employeeBindings: true } } }
+  });
+  const active = authorization?.authorizationStatus === "active";
+  const connection = localAcceptance
+    ? "local_not_connected" as const
+    : active ? "connected" as const
+      : authorization ? "permission_incomplete" as const : "authorization_required" as const;
+  return <>
+    <PageHeading title="企业微信连接" description="查看企业授权、成员范围、功能入口和会话权限状态。技术配置由平台统一管理。" />
+    <WecomConnectionOverview status={{
+      enterpriseName: identity.enterpriseName,
+      connection,
+      memberCount: authorization ? authorization._count.employeeBindings : null,
+      lastSyncAt: authorization?.updatedAt.toISOString() ?? null
+    }} />
+  </>;
 }

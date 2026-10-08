@@ -34,15 +34,17 @@ test("routes the smart reply toolbar entry through WeCom OAuth without an email 
   assert.doesNotMatch(wecomEntry + oauthStart + oauthCallback, /redirect\([^\n]*\/login/);
 });
 
-test("keeps the helper manual and exposes every required copy action", () => {
+test("keeps platform helper while enterprise administrators see connection state", () => {
   const component = fs.readFileSync(path.join(root, "components/admin/wecom-toolbar-configuration.tsx"), "utf8");
   const page = fs.readFileSync(path.join(root, "app/admin/wecom-toolbar/page.tsx"), "utf8");
   assert.match(component, /复制全部配置/);
   assert.match(component, /复制名称/);
   assert.match(component, /复制 URL/);
   assert.match(component, /MarketClaw 固有入口会保留/);
-  assert.match(component, /客户联系.*聊天工具栏管理.*配置应用页面/s);
-  assert.match(page, /currentAppOrigin\(\)/);
+  assert.match(component, /当前为内部验收环境，未连接真实企业微信/);
+  assert.match(component, /企业授权后自动同步/);
+  assert.match(page, /wecomAuthorization\.findFirst/);
+  assert.doesNotMatch(page, /currentAppOrigin|buildWecomToolbarConfiguration|APP_ORIGIN/);
   assert.doesNotMatch(component + page, /qyapi|access_token|agent\/set|fetch\(/i);
 });
 

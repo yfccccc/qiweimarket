@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AuthenticationRequiredError, AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
 import { v1RuntimeDiagnostic } from "@/lib/ai/v1-runtime-diagnostic";
 import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
-import { createEnterpriseMember, LastActiveEnterpriseAdministratorError, resetEnterpriseMemberPassword, updateEnterpriseMember } from "@/lib/admin/member-management";
+import { createEnterpriseMember, deleteUnusedEnterpriseMember, EnterpriseMemberHasBusinessHistoryError, enterpriseMemberDeletionEligibility, LastActiveEnterpriseAdministratorError, resetEnterpriseMemberPassword, updateEnterpriseMember } from "@/lib/admin/member-management";
 import { PLATFORM_IMPERSONATION_ACTIONS, recordPlatformImpersonationOperation } from "@/lib/platform/impersonation";
 
 async function requireAdminOrForbidden() {
@@ -24,7 +24,7 @@ export async function GET() {
   const identity = await requireAdminOrForbidden();
   if (identity instanceof NextResponse) return identity;
   const enterpriseId = identity.enterpriseId;
-  const [arsenal, phrases, stages, actions, members, businessPack, knowledgeSummary] = await Promise.all([
+  const [arsenal, phrases, stages, actions, rawMembers, businessPack, knowledgeSummary] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId }, orderBy: { title: "asc" } }),
     prisma.stageOption.findMany({ where: { enterpriseId }, orderBy: { label: "asc" } }),
@@ -39,6 +39,10 @@ export async function GET() {
       ? prisma.knowledgeSource.aggregate({ where: { enterpriseId, lifecycle: "imported" }, _count: { id: true }, _max: { updatedAt: true } })
       : Promise.resolve(null)
   ]);
+  const members = await Promise.all(rawMembers.map(async member => ({
+    ...member,
+    deletion: await enterpriseMemberDeletionEligibility(enterpriseId, member.id)
+  })));
   const runtime = v1RuntimeDiagnostic();
   const placeholder = /TEST_ONLY|Bootstrap|Acceptance|example\.invalid/i;
   return NextResponse.json({
@@ -131,15 +135,19 @@ export async function PATCH(request: Request) {
   const enabled = Boolean(body.enabled);
   const id = String(body.id || "");
   if (body.kind === "member") {
+    const name = String(body.name || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
     if (body.action === "reset_password") {
       const reset = await resetEnterpriseMemberPassword({ enterpriseId, actorIdentityId: identity.identityId, memberId: id });
       if (!reset) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
       return NextResponse.json(reset);
     }
+    if (!name || name.length > 80) return NextResponse.json({ error: "成员姓名不能为空且不能超过 80 个字符" }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) return NextResponse.json({ error: "成员账号格式无效" }, { status: 400 });
     const role = body.role === "admin" ? "admin" : body.role === "sales" ? "sales" : null;
     if (!role) return NextResponse.json({ error: "成员角色只允许 ADMIN 或 SALES" }, { status: 400 });
     try {
-      const member = await updateEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, memberId: id, role, enabled });
+      const member = await updateEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, memberId: id, name, email, role, enabled });
       if (!member) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberUpdate, { type: "User", id: member.id });
       return NextResponse.json({ member });
@@ -147,6 +155,7 @@ export async function PATCH(request: Request) {
       if (error instanceof LastActiveEnterpriseAdministratorError) {
         return NextResponse.json({ error: error.message }, { status: 409 });
       }
+      if (error instanceof Error && error.message === "ACCOUNT_EMAIL_ALREADY_EXISTS") return NextResponse.json({ error: "该账号已存在，不能重复使用" }, { status: 409 });
       throw error;
     }
   }
@@ -183,4 +192,22 @@ export async function PATCH(request: Request) {
     return NextResponse.json(action);
   }
   return NextResponse.json({ error: "不支持的维护类型" }, { status: 400 });
+}
+
+export async function DELETE(request: Request) {
+  const identity = await requireAdminOrForbidden();
+  if (identity instanceof NextResponse) return identity;
+  const body = await request.json().catch(() => null);
+  if (!body || body.kind !== "member" || typeof body.id !== "string") return NextResponse.json({ error: "删除请求无效" }, { status: 400 });
+  try {
+    const deleted = await deleteUnusedEnterpriseMember({ enterpriseId: identity.enterpriseId, actorIdentityId: identity.identityId, memberId: body.id });
+    if (!deleted) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
+    await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberUpdate, { type: "User", id: deleted.id });
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    if (error instanceof LastActiveEnterpriseAdministratorError || error instanceof EnterpriseMemberHasBusinessHistoryError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+    throw error;
+  }
 }

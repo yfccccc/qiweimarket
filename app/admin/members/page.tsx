@@ -3,6 +3,8 @@ import { useState, type FormEvent } from "react";
 import { PageHeading, useAdmin, type Member } from "@/components/admin/admin-shell";
 
 function MemberRow({ member, onSaved }: { member: Member; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState(member.name);
+  const [email, setEmail] = useState(member.email);
   const [role, setRole] = useState(member.role);
   const [enabled, setEnabled] = useState(member.enabled);
   const [busy, setBusy] = useState(false);
@@ -12,7 +14,7 @@ function MemberRow({ member, onSaved }: { member: Member; onSaved: () => Promise
     setBusy(true); setMessage("");
     const response = await fetch("/api/admin", {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "member", id: member.id, role, enabled })
+      body: JSON.stringify({ kind: "member", id: member.id, name, email, role, enabled })
     }).catch(() => null);
     const result = await response?.json().catch(() => ({}));
     if (!response?.ok) setMessage(result?.error || "成员更新失败，请重试。");
@@ -28,10 +30,20 @@ function MemberRow({ member, onSaved }: { member: Member; onSaved: () => Promise
     else { setTemporaryCredential(result.temporaryCredential); setMessage("一次性临时凭据已生成，请立即安全交付。关闭后无法再次查看。"); await onSaved(); }
     setBusy(false);
   }
-  return <tr><td><strong>{member.name}</strong><small className="admin-user-id">{member.id}</small></td><td>{member.email}</td>
+  async function remove() {
+    if (!member.deletion?.allowed || !window.confirm(`确认删除从未产生业务数据的成员 ${member.name}？`)) return;
+    setBusy(true); setMessage("");
+    const response = await fetch("/api/admin", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "member", id: member.id }) }).catch(() => null);
+    const result = await response?.json().catch(() => ({}));
+    if (!response?.ok) setMessage(result?.error || "成员删除失败，请重试。");
+    else await onSaved();
+    setBusy(false);
+  }
+  const unchanged = name === member.name && email === member.email && role === member.role && enabled === member.enabled;
+  return <tr><td><input aria-label={`${member.name}的姓名`} value={name} maxLength={80} onChange={event => setName(event.target.value)} /><small className="admin-user-id">{member.id}</small></td><td><input type="email" aria-label={`${member.name}的账号`} value={email} maxLength={320} onChange={event => setEmail(event.target.value)} /></td>
     <td><select aria-label={`${member.name}的角色`} value={role} onChange={event => setRole(event.target.value as "admin" | "sales")}><option value="admin">管理员</option><option value="sales">销售</option></select></td>
     <td><select aria-label={`${member.name}的状态`} value={enabled ? "enabled" : "disabled"} onChange={event => setEnabled(event.target.value === "enabled")}><option value="enabled">已启用</option><option value="disabled">已停用</option></select></td>
-    <td><div className="member-actions"><button type="button" disabled={busy || (role === member.role && enabled === member.enabled)} onClick={() => void save()}>{busy ? "处理中…" : "保存"}</button><button type="button" disabled={busy} onClick={() => void resetPassword()}>重置密码</button></div>{message ? <small className={message === "已保存" ? "member-save-ok" : "member-save-error"} role="status">{message}</small> : null}{temporaryCredential ? <output className="temporary-credential" aria-label={`${member.name}的一次性临时凭据`}>{temporaryCredential}</output> : null}</td>
+    <td><div className="member-actions"><button type="button" disabled={busy || unchanged || !name.trim() || !email.trim()} onClick={() => void save()}>{busy ? "处理中…" : "保存"}</button><button type="button" disabled={busy} onClick={() => void resetPassword()}>重置密码</button><button type="button" disabled={busy || !member.deletion?.allowed} title={member.deletion?.allowed ? "删除未产生业务数据的成员" : "已有业务历史，只能停用"} onClick={() => void remove()}>删除</button></div>{message ? <small className={message === "已保存" ? "member-save-ok" : "member-save-error"} role="status">{message}</small> : null}{temporaryCredential ? <output className="temporary-credential" aria-label={`${member.name}的一次性临时凭据`}>{temporaryCredential}</output> : null}</td>
   </tr>;
 }
 export default function MembersPage() {
@@ -58,7 +70,8 @@ export default function MembersPage() {
     finally { setBusy(false); }
   }
   return <>
-    <PageHeading title="企业成员" description="管理企业内的管理员和销售账号，每人使用独立账号。" />
+    <PageHeading title="成员与角色" description="成员可以新增、修改、停用、恢复和调整系统角色。" />
+    <section className="admin-card"><h2>系统角色</h2><p>当前提供“管理员”和“销售”两种系统角色。系统角色不可删除，本版本不支持自定义角色。</p></section>
     <section className="admin-card"><h2 id="new-member">新增成员</h2>
       <form onSubmit={addMember} className="admin-member-form">
         <label>姓名<input value={name} onChange={event => setName(event.target.value)} required maxLength={80} autoComplete="off" /></label>
@@ -71,7 +84,7 @@ export default function MembersPage() {
     </section>
     <section className="admin-card"><h2>已有成员 <small>{data.members.length} 人</small></h2>
       <div className="admin-table-wrap"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>{data.members.map(member => <MemberRow key={`${member.id}-${member.role}-${member.enabled}`} member={member} onSaved={reload} />)}</tbody></table></div>
-      <p className="admin-muted">不能停用或降权最后一名已启用的企业管理员。企业管理员不能授予平台管理员权限；密码只能重置，不能查看。</p>
+      <p className="admin-muted">只有从未产生客户、跟进、作战或其他业务历史的成员才能删除；其余成员只能停用。不能停用、降权或删除最后一名已启用的企业管理员。密码只能重置，不能查看。</p>
       {!data.members.length ? <p className="empty-hint">暂无成员，请在上方添加。</p> : null}
     </section>
   </>;

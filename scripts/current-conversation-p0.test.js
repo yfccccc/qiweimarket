@@ -60,7 +60,8 @@ test("reply is editable and regeneration is explicit", () => {
 test("confirmation is mandatory and auto send is disabled", () => {
   assert.match(panel, /确认发送到当前会话/);
   assert.match(panel, /AUTO_SEND=NO/);
-  assert.doesNotMatch(panel, /useEffect/);
+  assert.match(panel, /onClick=\{onConfirmSend\}/);
+  assert.doesNotMatch(panel, /useEffect\([^)]*onConfirmSend\(\)/s);
 });
 
 test("official send API is called only after exact context revalidation", () => {

@@ -371,7 +371,8 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
       handleWecomInstruction: async () => { throw new Error("WECOM_AUTH_CODE_EXCHANGE_FAILED"); },
       wecomInstructionType: () => "create_auth",
       logWecomAuthorizationFailure: value => instructionLogs.push(value)
-    }
+    },
+    "@/lib/wecom/datazone-notification": { captureDataZoneNotification: async () => false }
   });
   const failedInstruction = await eventRoute.POST(new Request("https://market.zhengmu.cn/api/wecom/events", { method: "POST" }));
   assert.equal(failedInstruction.status, 503);

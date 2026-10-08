@@ -47,11 +47,26 @@ function grouped(rows: UsageRow[], key: (row: UsageRow) => string, label: (row: 
 export async function GET(request: Request) {
   try {
     const identity = await requireAdminIdentity();
-    const requested = new URL(request.url).searchParams.get("period");
+    const searchParams = new URL(request.url).searchParams;
+    const requested = searchParams.get("period");
+    const requestedMemberId = searchParams.get("memberId")?.trim() || "";
     const period: Period = requested === "today" || requested === "7d" ? requested : "month";
     const start = periodStart(period);
+    const visibleMembers = await prisma.user.findMany({
+      where: { enterpriseId: identity.enterpriseId },
+      orderBy: [{ enabled: "desc" }, { name: "asc" }],
+      select: { id: true, name: true, role: true, enabled: true }
+    });
+    const selectedMember = requestedMemberId ? visibleMembers.find(member => member.id === requestedMemberId) : null;
+    if (requestedMemberId && !selectedMember) {
+      return NextResponse.json({ error: "成员不存在或不在当前企业权限范围内" }, { status: 403 });
+    }
     const rows = await prisma.aiUsageEvent.findMany({
-      where: { enterpriseId: identity.enterpriseId, createdAt: { gte: start } },
+      where: {
+        enterpriseId: identity.enterpriseId,
+        createdAt: { gte: start },
+        ...(selectedMember ? { memberId: selectedMember.id } : {})
+      },
       orderBy: { createdAt: "desc" },
       select: {
         id: true, memberId: true, memberName: true, memberRole: true, feature: true, provider: true, model: true,
@@ -62,10 +77,18 @@ export async function GET(request: Request) {
     });
     return NextResponse.json({
       period,
+      memberId: selectedMember?.id ?? null,
       start,
       notice: "AI用量自本版本上线后开始统计。",
-      summary: aggregate(rows),
-      members: grouped(rows, row => row.memberId ?? `source:${row.memberName ?? "unknown"}`, row => row.memberName ?? "未知成员"),
+      summary: {
+        ...aggregate(rows),
+        lastSuccessAt: rows.find(row => row.status === "success")?.createdAt ?? null
+      },
+      memberOptions: visibleMembers.map(member => ({ id: member.id, label: member.name, role: member.role, enabled: member.enabled })),
+      members: grouped(rows, row => row.memberId ?? `source:${row.memberName ?? "unknown"}`, row => row.memberName ?? "未知成员").map(row => ({
+        ...row,
+        enabled: visibleMembers.find(member => member.id === row.id)?.enabled ?? null
+      })),
       features: grouped(rows, row => row.feature, row => row.feature),
       recent: rows.slice(0, 20).map(row => ({
         ...row,

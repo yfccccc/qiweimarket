@@ -163,6 +163,10 @@
 .admin-knowledge-editor-grid { display: grid; grid-template-columns: minmax(260px,1.5fr) minmax(160px,.75fr) minmax(190px,.75fr); gap: 14px; }
 .admin-knowledge-editor-content { display: grid; gap: 7px; margin-top: 18px !important; }
 .admin-main .admin-knowledge-editor-content textarea { min-height: 45vh; resize: vertical; line-height: 1.7; }
+.admin-knowledge-reading { min-height: 45vh; }
+.admin-knowledge-reading-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.admin-knowledge-reading-meta span { padding: 4px 9px; border-radius: 999px; background: var(--soft); color: var(--brand-2); font-size: 12px; font-weight: 650; }
+.admin-knowledge-reading-content { max-width: 76ch; color: var(--ink); font-size: 16px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
 .admin-knowledge-editor-metadata { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .admin-knowledge-editor-metadata div { min-width: 0; }
 .admin-knowledge-editor-metadata dt { color: var(--muted); font-size: 10px; font-weight: 700; }
@@ -181,6 +185,10 @@
 .admin-ai-summary { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; }
 .admin-ai-summary .admin-card { display: grid; gap: 8px; padding: 18px; }
 .admin-ai-summary strong { font-size: 22px; overflow-wrap: anywhere; }
+.admin-ai-timestamp { white-space: nowrap; overflow-wrap: normal !important; }
+.admin-ai-filters { display: flex; align-items: end; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.admin-ai-filters label { display: grid; gap: 5px; margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.admin-ai-filters select { min-width: 180px; min-height: 42px; margin: 0; }
 .admin-row-actions { display: flex; gap: 6px; }
 .admin-row-actions button { min-height: 34px; padding: 6px 9px; white-space: nowrap; }
 .admin-main .admin-danger-action { color: #a82d2d; }
@@ -361,6 +369,8 @@
   .admin-sidebar .admin-return { margin-top: 0; padding: 8px 12px; }
   .admin-brand span { display: inline; }
   .admin-main { padding: 20px 16px; }
+  .admin-ai-filters { align-items: stretch; flex-direction: column; width: 100%; }
+  .admin-ai-filters select { width: 100%; }
   .admin-identity { padding: 16px; }
   .admin-impersonation-banner { align-items: stretch; flex-direction: column; padding: 12px 16px; }
   .admin-impersonation-banner > div { align-items: flex-start; flex-direction: column; gap: 4px; }
