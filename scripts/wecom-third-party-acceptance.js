@@ -338,7 +338,8 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
     "@/lib/wecom/authorization-service": {
       installAuthorization: async () => { callbackInstalls += 1; if (callbackError) throw callbackError; },
       logWecomAuthorizationFailure: value => callbackLogs.push(value),
-      wecomAuthorizationRequiresReauthorization: error => error?.message === "WECOM_REAUTHORIZATION_REQUIRED"
+      wecomAuthorizationRequiresReauthorization: error => error?.message === "WECOM_REAUTHORIZATION_REQUIRED",
+      wecomTenantBindingFailureCode: () => null
     }
   });
   const installRequest = (state, cookie = state) => ({
@@ -490,7 +491,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.match(installStart, /redirect_uri/);
   assert.match(installComplete, /state !== cookieState/);
   assert.match(installComplete, /verifyWecomBrowserState\(state, "install"\)/);
-  assert.match(installComplete, /await installAuthorization\(authCode\)/);
+  assert.match(installComplete, /await installAuthorization\(authCode,/);
   assert.match(installComplete, /code=\$\{status\}/);
   assert.match(source("app/wecom/status/page.tsx"), /REAUTHORIZE_REQUIRED/);
   assert.doesNotMatch(source("lib/wecom/authorization-service.ts"), /pendingInstalls|exchangeCache/);

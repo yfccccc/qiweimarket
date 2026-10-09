@@ -33,6 +33,7 @@ model Enterprise {
   contentNonces                 ContentSupplyNonce[]
   contentAudits                 ContentSupplyAudit[]
   wecomAuthorizations           WecomAuthorization[]
+  wecomTenantBindingIntents     WecomTenantBindingIntent[]
   wecomEmployeeBindings         WecomEmployeeBinding[]
   wecomDataZoneNotifications    WecomDataZoneNotification[]
   wecomSmartReplyResults        WecomSmartReplyResult[]
@@ -82,18 +83,19 @@ model AiUsageEvent {
 }
 
 model PlatformAdmin {
-  id                      String                          @id @default(cuid())
-  identityId              String?                         @unique
-  name                    String
-  email                   String                          @unique
-  passwordHash            String
-  enabled                 Boolean                         @default(true)
-  createdAt               DateTime                        @default(now())
-  updatedAt               DateTime                        @default(now()) @updatedAt
-  identity                UnifiedUser?                    @relation(fields: [identityId], references: [id], onDelete: Restrict)
-  enterpriseProvisionings EnterpriseWebsiteProvisioning[]
-  impersonationSessions   PlatformImpersonationSession[]
-  impersonationAudits     PlatformImpersonationAudit[]
+  id                        String                          @id @default(cuid())
+  identityId                String?                         @unique
+  name                      String
+  email                     String                          @unique
+  passwordHash              String
+  enabled                   Boolean                         @default(true)
+  createdAt                 DateTime                        @default(now())
+  updatedAt                 DateTime                        @default(now()) @updatedAt
+  identity                  UnifiedUser?                    @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  enterpriseProvisionings   EnterpriseWebsiteProvisioning[]
+  impersonationSessions     PlatformImpersonationSession[]
+  impersonationAudits       PlatformImpersonationAudit[]
+  wecomTenantBindingIntents WecomTenantBindingIntent[]
 }
 
 model EnterpriseWebsiteProvisioning {
@@ -107,14 +109,15 @@ model EnterpriseWebsiteProvisioning {
 }
 
 model PlatformImpersonationSession {
-  id              String                       @id @default(cuid())
-  platformAdminId String
-  enterpriseId    String
-  startedAt       DateTime                     @default(now())
-  endedAt         DateTime?
-  platformAdmin   PlatformAdmin                @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
-  enterprise      Enterprise                   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
-  audits          PlatformImpersonationAudit[]
+  id                        String                       @id @default(cuid())
+  platformAdminId           String
+  enterpriseId              String
+  startedAt                 DateTime                     @default(now())
+  endedAt                   DateTime?
+  platformAdmin             PlatformAdmin                @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
+  enterprise                Enterprise                   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  audits                    PlatformImpersonationAudit[]
+  wecomTenantBindingIntents WecomTenantBindingIntent[]
 
   @@index([platformAdminId, startedAt])
   @@index([enterpriseId, startedAt])
@@ -240,6 +243,30 @@ model WecomSuiteCredential {
   updatedAt             DateTime                    @default(now()) @updatedAt
   authorizations        WecomAuthorization[]
   authorizationAttempts WecomAuthorizationAttempt[]
+  tenantBindingIntents  WecomTenantBindingIntent[]
+}
+
+model WecomTenantBindingIntent {
+  stateHash           String                       @id
+  suiteId             String
+  enterpriseId        String
+  platformAdminId     String
+  impersonationId     String
+  claimedAuthCodeHash String?                      @unique
+  expiresAt           DateTime
+  claimedAt           DateTime?
+  consumedAt          DateTime?
+  outcome             String?
+  createdAt           DateTime                     @default(now())
+  updatedAt           DateTime                     @default(now()) @updatedAt
+  suiteCredential     WecomSuiteCredential         @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
+  enterprise          Enterprise                   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  platformAdmin       PlatformAdmin                @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
+  impersonation       PlatformImpersonationSession @relation(fields: [impersonationId], references: [id], onDelete: Restrict)
+
+  @@index([enterpriseId, createdAt])
+  @@index([expiresAt, consumedAt])
+  @@index([impersonationId, createdAt])
 }
 
 model WecomAuthorizationAttempt {

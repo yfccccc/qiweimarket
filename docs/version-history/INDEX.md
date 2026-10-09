@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-10-09 | WECOM_EXISTING_TENANT_BINDING_V1 | LOCAL_ISOLATED_DATABASE_BROWSER_PASS_RELEASE_AUTHORIZED | 平台代管指定已有 tenant 发起企微授权、一次性服务端绑定意图、CorpID 冲突保护、零重复企业、管理员绑定展示及隔离数据库/浏览器验收；专项补丁发布已获授权，真实企微扫码仍待负责人执行 | [原始记录](2026-10-09-wecom-existing-tenant-binding-v1.md) |
 | 2026-10-08 | MARKETCLAW_V140_CANDIDATE_FREEZE_V1 | BLOCKED_TRUSTED_PRODUCTION_BACKUP_MISSING | 独立候选精确组合、四项测试漂移校准、真实 Ark Q1–Q8、三级回复、核心契约与 Secret 扫描通过；缺少 migration 24 后可信生产备份，24→26 与数据库/浏览器最终回归未执行 | [原始记录](2026-10-08-marketclaw-v140-candidate-freeze-v1.md) |
 | 2026-10-07 | YUANPEI_ARK_RUNTIME_THREE_LEVEL_DENSITY_V1 | PASS_ARK_AND_THREE_LEVEL_DENSITY_PENDING_OWNER_SIGNOFF | 原配精材 Ark 运行状态与三阶回复密度收口：管理员/销售权限边界准确、8题真实 Ark、默认标准档及三档密度通过；泄漏/编造/越权承诺0，生产/企微/其他租户不变 | [原始记录](2026-10-07-yuanpei-ark-runtime-three-level-density-v1.md) |
 | 2026-10-07 | YUANPEI_ARK_SECURITY_RECOVERY_V1 | PASS_SECURITY_RECOVERY_AND_REAL_BROWSER_PENDING_OWNER_SIGNOFF | Ark 凭证轮换后安全恢复：仓库/日志/夹具/产物零凭证残留；复用同一 3224 与隔离库；12题真实 Ark、8题规则降级、成员用量、权限与知识引用浏览器验收通过；生产/企微/其他租户不变 | [原始记录](2026-10-07-yuanpei-ark-security-recovery-v1.md) |

@@ -9,13 +9,15 @@ function secret() {
   return value;
 }
 
-export function createWecomBrowserState(purpose: "install" | "oauth", now = Date.now()) {
+export type WecomBrowserStatePurpose = "install" | "tenant_install" | "oauth";
+
+export function createWecomBrowserState(purpose: WecomBrowserStatePurpose, now = Date.now()) {
   const payload = `${purpose}.${Math.floor(now / 1_000)}.${randomBytes(18).toString("base64url")}`;
   const signature = createHmac("sha256", secret()).update(payload).digest("base64url");
   return `${payload}.${signature}`;
 }
 
-export function verifyWecomBrowserState(value: string, purpose: "install" | "oauth", now = Date.now()) {
+export function verifyWecomBrowserState(value: string, purpose: WecomBrowserStatePurpose, now = Date.now()) {
   const [actualPurpose, timestampValue, nonce, signature, extra] = value.split(".");
   if (extra || actualPurpose !== purpose || !/^\d{10}$/.test(timestampValue || "") || !/^[A-Za-z0-9_-]{20,}$/.test(nonce || "") || !signature) return false;
   const timestamp = Number(timestampValue) * 1_000;

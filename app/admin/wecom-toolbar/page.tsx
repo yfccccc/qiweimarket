@@ -8,13 +8,13 @@ export const dynamic = "force-dynamic";
 export default async function WecomConnectionPage() {
   const identity = await requireAdminIdentity();
   const localAcceptance = process.env.NODE_ENV !== "production";
-  const authorization = localAcceptance ? null : await prisma.wecomAuthorization.findFirst({
+  const authorization = await prisma.wecomAuthorization.findFirst({
     where: { enterpriseId: identity.enterpriseId },
     orderBy: { updatedAt: "desc" },
-    select: { suiteId: true, corpId: true, authorizationStatus: true, updatedAt: true, _count: { select: { employeeBindings: true } } }
+    select: { corpId: true, agentId: true, authorizationStatus: true, authorizedAt: true, updatedAt: true, _count: { select: { employeeBindings: true } } }
   });
   const active = authorization?.authorizationStatus === "active";
-  const connection = localAcceptance
+  const connection = localAcceptance && !authorization
     ? "local_not_connected" as const
     : active ? "connected" as const
       : authorization ? "permission_incomplete" as const : "authorization_required" as const;
@@ -23,8 +23,11 @@ export default async function WecomConnectionPage() {
     <WecomConnectionOverview status={{
       enterpriseName: identity.enterpriseName,
       connection,
+      corpId: authorization?.corpId ?? null,
       memberCount: authorization ? authorization._count.employeeBindings : null,
-      lastSyncAt: authorization?.updatedAt.toISOString() ?? null
+      permissionStatus: active && authorization?.agentId ? "应用权限已取得" : active ? "授权有效，应用权限待确认" : "尚未取得",
+      lastSyncAt: authorization?.updatedAt.toISOString() ?? authorization?.authorizedAt.toISOString() ?? null,
+      canConnect: identity.identitySource === "platform_impersonation"
     }} />
   </>;
 }

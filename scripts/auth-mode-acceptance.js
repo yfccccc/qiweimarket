@@ -159,7 +159,7 @@ function assertSourceGuards() {
   assert.match(adminPage, /<dt>AI 服务<\/dt>/);
   assert.match(materialPage, /title="企业经营配置"/);
   assert.match(adminShell, /response.status === 403/);
-  assert.match(adminShell, /请使用企业管理员账号访问管理后台/);
+  assert.match(adminShell, /销售账号可以继续使用销售工作台和智能回复；企业管理后台仅限企业管理员/);
 }
 
 function delay(ms) {
@@ -169,7 +169,7 @@ function delay(ms) {
 function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
   diagnostic(`starting isolated auth server on ${baseUrl}`);
-  const child = spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", port], {
+  const child = spawn(process.execPath, [next, "dev", "--webpack", "-H", "127.0.0.1", "-p", port], {
     cwd: root,
     env: { ...process.env, AUTH_MODE: "test", MARKETCLAW_NEXT_DIST_DIR: ".next-auth-mode-acceptance" },
     stdio: ["ignore", "pipe", "pipe"]

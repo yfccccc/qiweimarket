@@ -6,8 +6,11 @@ import type { WecomToolbarConfigurationItem } from "@/lib/wecom-toolbar-configur
 type WecomConnectionStatus = {
   enterpriseName: string;
   connection: "local_not_connected" | "connected" | "authorization_required" | "permission_incomplete";
+  corpId: string | null;
   memberCount: number | null;
+  permissionStatus: string;
   lastSyncAt: string | null;
+  canConnect: boolean;
 };
 
 const featureNames = ["智能回复", "参谋部", "武器库", "跟进记录"];
@@ -27,14 +30,16 @@ export function WecomConnectionOverview({ status }: { status: WecomConnectionSta
     <section className="admin-toolbar-status" aria-label="企业微信连接状态">
       <div><span>连接状态</span><strong>{connectionLabel(status.connection)}</strong><small>{local ? "本地验收不要求真实企微" : "状态来自平台授权记录"}</small></div>
       <div><span>当前企业</span><strong>{status.enterpriseName}</strong><small>企业身份由当前登录会话确认</small></div>
-      <div><span>授权成员</span><strong>{status.memberCount === null ? "当前环境不可验证" : `${status.memberCount} 人`}</strong><small>正式授权后自动同步可用成员</small></div>
-      <div><span>会话上下文权限</span><strong>{connected ? "已开通" : local ? "当前环境不可验证" : "待开通"}</strong><small>权限状态由平台自动同步</small></div>
+      <div><span>CorpID</span><strong>{status.corpId || "尚未绑定"}</strong><small>仅当前企业授权管理员可见</small></div>
+      <div><span>已绑定成员</span><strong>{status.memberCount === null ? "暂无绑定记录" : `${status.memberCount} 人`}</strong><small>成员沿用现有 OAuth 接入</small></div>
+      <div><span>权限状态</span><strong>{status.permissionStatus}</strong><small>不展示 Secret、Token 或永久授权码</small></div>
+      <div><span>最近授权或同步</span><strong>{status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString("zh-CN") : "暂无记录"}</strong><small>来自正式授权记录</small></div>
     </section>
     <section className="admin-card" aria-labelledby="wecom-feature-title"><span className="admin-eyebrow">功能入口</span><h2 id="wecom-feature-title">客户经营功能</h2>
       <div className="admin-toolbar-list" role="list">{featureNames.map(name => <div className="admin-toolbar-item" role="listitem" key={name}><strong>{name}</strong><span className="admin-badge">{connected ? "已启用" : "待授权"}</span></div>)}</div>
     </section>
-    <section className="admin-card"><span className="admin-eyebrow">同步状态</span><h2>企业授权后自动同步</h2><p>平台会自动同步企业身份、可用成员、应用权限和功能入口状态。企业管理员只需确认哪些成员可以使用，无需填写技术参数。</p><p className="admin-muted">最近同步时间：{status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString("zh-CN") : "暂无真实同步记录"}</p></section>
-    <section className="admin-card"><h2>正式连接流程</h2><ol><li>企业管理员发起企业微信授权。</li><li>平台校验企业身份、应用权限和成员范围。</li><li>连接状态与四个功能入口自动更新。</li></ol><p className="admin-muted">如状态异常，请联系平台支持处理；企业管理员无需配置密钥、回调或服务地址。</p></section>
+    <section className="admin-card"><span className="admin-eyebrow">成员接入</span><h2>继续使用现有 OAuth 员工接入</h2><p>本轮只绑定企业身份，不按姓名或邮箱猜测员工，不修改已有管理员角色；全量通讯录和自定义角色同步不在本轮范围。</p></section>
+    <section className="admin-card"><h2>连接已有企业</h2><ol><li>平台管理员先从平台总后台进入目标企业。</li><li>点击“连接企业微信”，由服务端锁定当前 tenant。</li><li>扫码授权后，系统只接受企微正式返回的 CorpID。</li></ol>{status.canConnect ? <a className="admin-button-link primary" href="/api/admin/wecom/connect">连接企业微信</a> : <p className="admin-muted">请由平台管理员进入本企业后发起连接；企业管理员可在本页查看结果。</p>}</section>
   </>;
 }
 
