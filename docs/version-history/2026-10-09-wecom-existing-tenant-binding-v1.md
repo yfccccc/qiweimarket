@@ -1,7 +1,7 @@
 # WECOM_EXISTING_TENANT_BINDING_V1
 
 - Date: 2026-10-09
-- Status: `LOCAL_ISOLATED_DATABASE_BROWSER_PASS_RELEASE_AUTHORIZED`
+- Status: `PRODUCTION_V143_PROGRAM_READY_PENDING_EXTERNAL_REVIEW_AND_REAL_SCAN`
 - Baseline: MarketClaw v1.4.0 / `f24ff5f87ce22eb64919ce864b0356b836bf8db2`
 - Modules: WeCom website authorization, existing-tenant binding intent, CorpID conflict protection, enterprise-admin connection display, isolated acceptance
 - Production deploy permission: `APPROVED_THIS_PATCH_ONLY`
@@ -102,7 +102,25 @@ v1.4.0 已能从企微官方换码响应取得真实 CorpID，并以 `(suiteId, 
 
 ## Final state
 
-`PRODUCTION_CHANGED=NO`
+### Production deployment and closeout update (2026-10-10)
+
+- Production version: `v1.4.3`; commit: `aa03ed4d750ab190fb6c0d591056df0acd98c5aa`.
+- Identity chain: local release snapshot `aa03ed4…` -> GitHub release tag `v1.4.3` / workflow run `37944549115` -> release manifest immutable image `ghcr.io/yinuocheng123-cloud/marketclaw@sha256:5e62242e697c62db10bc22a26d9d0ea2428748c2c6a3c7231d2bba43314d9fbe` -> server running image ID `sha256:fa74146aba2f3013aaf808f72858b77f94a20d32bba4179fb664d023e9afc7fc`. OCI labels report the same version and commit.
+- Production artifact: `/opt/marketclaw/release-artifacts/v143-aa03ed4/artifact/marketclaw-v1.4.3-aa03ed4d750ab190fb6c0d591056df0acd98c5aa.tar`; uncompressed OCI archive `793,273,856` bytes, SHA-256 `06383c83f0e5c260f265f5e2362eca6bd94094315993002391b24f4849c6cee3`. Deterministic gzip measurement is `273,180,803` bytes (`260.53 MiB`), which is the agreed compressed-image acceptance basis.
+- Rollback: `v1.4.0 / f24ff5f87ce22eb64919ce864b0356b836bf8db2`, retained under `/opt/marketclaw/release-artifacts/v140-f24ff5f/`; its runtime archive and deployment files remain present and its rollback instance is healthy.
+- Backup: `/opt/marketclaw/backups/v143-wecom-binding-predeploy/20261009T144753Z/database.dump`, `217,042` bytes, retained independently from release artifacts.
+- Entry points: platform operations `https://market.zhengmu.cn/platform`; target enterprise connection page `https://market.zhengmu.cn/admin/wecom-toolbar`. Target tenant remains `cmuhz51bl0000ox0rj6jluaqv` (原配精材).
+- Production observations: public health returns `200/ok`; v1.4.3 app and proxy are healthy; database has `29` imported knowledge sources, `0` duplicate active content hashes and `5` open connections at closeout observation. The unrelated `digital-store-trial` app and database containers remain healthy; no shared or other-project resource was changed.
+- WeCom configuration identity: runtime `WECOM_SUITE_ID=wwae11000262742fc3`, `WECOM_APP_ORIGIN=https://market.zhengmu.cn`, callback `/api/wecom/install/callback`. The callback rejects a missing/invalid state with `INVALID_INSTALL`, and the tenant-connect route rejects unauthenticated access with `401`. The production database contains one target-tenant binding intent created from the approved entry, but no consumed intent and no `WecomAuthorization` for the target tenant; this is not claimed as real authorization success.
+- Program-side binding behavior continues to use the already verified server-side intent, official CorpID result, idempotent same-tenant binding, cross-tenant conflict denial and legacy new-enterprise path. The release commit is unchanged since the isolated database/browser evidence in `docs/acceptance/20261009-wecom-existing-tenant-binding-results.json`.
+- WeCom external status: provider review remains rejected for screenshot material. Remaining external steps are exactly: provide 2–5 real mobile feature screenshots; provide 2–5 desktop screenshots containing the full WeCom window; resubmit review; after approval and official launch, perform a real scan and verify the callback plus target-tenant binding. `REAL_WECOM_E2E=NOT_RUN` until then.
+- Storage closeout: local project directory `17,118,253` bytes (`16.33 MiB`); server `/opt/marketclaw` `1,871,472,497` bytes (`1.74 GiB`, approximately `1.75 GiB`). Directory and image cleanup are closed; `.next/cache` is reconstructible but is not a release reason.
+- Retention rule: after releases, remove only this project's reconstructible temporary outputs; retain the current production artifact, one usable rollback artifact, and the independent backup. Continue existing project-level log/cache retention. Do not create a cleanup service or change shared-service configuration.
+- This closeout made documentation-only changes. Application code, package contents, schema, production configuration, data, traffic and release version were not changed.
+
+The remaining production business closeout requires one normal enterprise-user browser session to create or use a clearly marked acceptance customer, save one follow-up/next-step action, refresh and verify the linked Today Battle/execution record. Platform impersonation is intentionally not permitted to read tenant-private customer data. Until that real operation is completed, it must not be reported as passed.
+
+`PRODUCTION_CHANGED=YES_V143_ALREADY_DEPLOYED`
 
 `WECOM_REAL_CONFIGURATION_CHANGED=NO`
 
@@ -110,4 +128,4 @@ v1.4.0 已能从企微官方换码响应取得真实 CorpID，并以 `(suiteId, 
 
 `OWNER_RELEASE_APPROVAL=APPROVED_THIS_PATCH_ONLY`
 
-`FINAL_STATUS=LOCAL_DEVELOPMENT_AND_ISOLATED_ACCEPTANCE_PASS_RELEASE_AUTHORIZED`
+`FINAL_STATUS=PRODUCTION_V143_PROGRAM_READY_PENDING_BUSINESS_BROWSER_CLOSEOUT_AND_EXTERNAL_WECOM_REVIEW`

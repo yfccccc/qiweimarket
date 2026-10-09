@@ -84,8 +84,9 @@ export async function setPlatformAdministratorEnabled(input: { actorIdentityId: 
   }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 }
 
-export async function resetPlatformAdministratorPassword(input: { actorIdentityId: string; platformAdminId: string }) {
-  const temporaryCredential = generateTemporaryCredential();
+export async function resetPlatformAdministratorPassword(input: { actorIdentityId: string; platformAdminId: string; temporaryCredential?: string }) {
+  const generatedCredential = input.temporaryCredential === undefined;
+  const temporaryCredential = input.temporaryCredential ?? generateTemporaryCredential();
   const passwordHash = await hashUserPassword(temporaryCredential);
   const temporaryCredentialExpiresAt = temporaryCredentialExpiry();
   const result = await prisma.$transaction(async tx => {
@@ -96,5 +97,5 @@ export async function resetPlatformAdministratorPassword(input: { actorIdentityI
     await tx.accountAuditEvent.create({ data: { actorIdentityId: input.actorIdentityId, targetIdentityId: administrator.identityId, action: "PASSWORD_RESET_BY_ADMIN", outcome: "SUCCESS", metadata: { scope: "platform" } } });
     return true;
   });
-  return result ? { temporaryCredential, temporaryCredentialExpiresAt } : null;
+  return result ? { temporaryCredential: generatedCredential ? temporaryCredential : null, temporaryCredentialExpiresAt } : null;
 }

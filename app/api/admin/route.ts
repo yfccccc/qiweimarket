@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { AuthenticationRequiredError, AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
 import { v1RuntimeDiagnostic } from "@/lib/ai/v1-runtime-diagnostic";
 import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
-import { createEnterpriseMember, deleteUnusedEnterpriseMember, EnterpriseMemberHasBusinessHistoryError, enterpriseMemberDeletionEligibility, LastActiveEnterpriseAdministratorError, resetEnterpriseMemberPassword, updateEnterpriseMember } from "@/lib/admin/member-management";
+import { createEnterpriseMember, deleteUnusedEnterpriseMember, EnterpriseMemberHasBusinessHistoryError, enterpriseMemberDeletionEligibility, GlobalAccountProfileRequiredError, LastActiveEnterpriseAdministratorError, resetEnterpriseMemberPassword, updateEnterpriseMember } from "@/lib/admin/member-management";
+import { parseAdministratorTemporaryCredential } from "@/lib/auth/production-credentials";
 import { PLATFORM_IMPERSONATION_ACTIONS, recordPlatformImpersonationOperation } from "@/lib/platform/impersonation";
 
 async function requireAdminOrForbidden() {
@@ -83,8 +84,10 @@ export async function POST(request: Request) {
     if (!name || name.length > 80) return NextResponse.json({ error: "成员姓名不能为空且不能超过 80 个字符" }, { status: 400 });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) return NextResponse.json({ error: "成员邮箱格式无效" }, { status: 400 });
     if (!role) return NextResponse.json({ error: "成员角色只允许 ADMIN 或 SALES" }, { status: 400 });
+    const credential = parseAdministratorTemporaryCredential(body.temporaryCredential, body.confirmTemporaryCredential);
+    if (credential.error) return NextResponse.json({ error: credential.error }, { status: 400 });
     try {
-      const created = await createEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, name, email, role });
+      const created = await createEnterpriseMember({ enterpriseId, actorIdentityId: identity.identityId, name, email, role, temporaryCredential: credential.temporaryCredential });
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberCreate, { type: "User", id: created.member.id });
       return NextResponse.json(created, { status: 201 });
     } catch (error) {
@@ -138,7 +141,9 @@ export async function PATCH(request: Request) {
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     if (body.action === "reset_password") {
-      const reset = await resetEnterpriseMemberPassword({ enterpriseId, actorIdentityId: identity.identityId, memberId: id });
+      const credential = parseAdministratorTemporaryCredential(body.temporaryCredential, body.confirmTemporaryCredential);
+      if (credential.error) return NextResponse.json({ error: credential.error }, { status: 400 });
+      const reset = await resetEnterpriseMemberPassword({ enterpriseId, actorIdentityId: identity.identityId, memberId: id, temporaryCredential: credential.temporaryCredential });
       if (!reset) return NextResponse.json({ error: "成员不存在或不可访问" }, { status: 404 });
       return NextResponse.json(reset);
     }
@@ -152,7 +157,7 @@ export async function PATCH(request: Request) {
       await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.memberUpdate, { type: "User", id: member.id });
       return NextResponse.json({ member });
     } catch (error) {
-      if (error instanceof LastActiveEnterpriseAdministratorError) {
+      if (error instanceof LastActiveEnterpriseAdministratorError || error instanceof GlobalAccountProfileRequiredError) {
         return NextResponse.json({ error: error.message }, { status: 409 });
       }
       if (error instanceof Error && error.message === "ACCOUNT_EMAIL_ALREADY_EXISTS") return NextResponse.json({ error: "该账号已存在，不能重复使用" }, { status: 409 });

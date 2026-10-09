@@ -10,15 +10,24 @@ export class LastActiveEnterpriseAdministratorError extends Error {
   }
 }
 
+export class GlobalAccountProfileRequiredError extends Error {
+  constructor() {
+    super("该登录身份属于多个企业或同时具有平台身份，请由平台管理员在企业账号管理中修改全局登录邮箱");
+    this.name = "GlobalAccountProfileRequiredError";
+  }
+}
+
 export async function createEnterpriseMember(input: {
   enterpriseId: string;
   actorIdentityId: string | null;
   name: string;
   email: string;
   role: "admin" | "sales";
+  temporaryCredential?: string;
 }) {
   const email = normalizeAccountEmail(input.email);
-  const temporaryCredential = generateTemporaryCredential();
+  const generatedCredential = input.temporaryCredential === undefined;
+  const temporaryCredential = input.temporaryCredential ?? generateTemporaryCredential();
   const passwordHash = await hashUserPassword(temporaryCredential);
   const expiresAt = temporaryCredentialExpiry();
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -35,7 +44,7 @@ export async function createEnterpriseMember(input: {
           select: { id: true, name: true, email: true, role: true, enabled: true }
         });
         await tx.accountAuditEvent.create({ data: { actorIdentityId: input.actorIdentityId, targetIdentityId: identity.id, enterpriseId: input.enterpriseId, action: "ACCOUNT_CREATED", outcome: "SUCCESS", metadata: { role: input.role } } });
-        return { member, temporaryCredential, temporaryCredentialExpiresAt: expiresAt };
+        return { member, temporaryCredential: generatedCredential ? temporaryCredential : null, temporaryCredentialExpiresAt: expiresAt };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034" && attempt < 2) continue;
@@ -73,6 +82,15 @@ export async function updateEnterpriseMember(input: {
         const name = input.name?.trim() || member.name;
         const email = normalizeAccountEmail(input.email ?? member.email);
         if (email !== member.email) {
+          if (member.identityId) {
+            const identityScope = await tx.unifiedUser.findUnique({
+              where: { id: member.identityId },
+              select: { _count: { select: { enterpriseMemberships: true, platformAdministrators: true } } }
+            });
+            if (!identityScope || identityScope._count.enterpriseMemberships !== 1 || identityScope._count.platformAdministrators !== 0) {
+              throw new GlobalAccountProfileRequiredError();
+            }
+          }
           await tx.$queryRaw`SELECT 1 AS "locked" FROM pg_advisory_xact_lock(hashtextextended(${`marketclaw:account-email:${email}`}, 0))`;
           const [existingMember, existingIdentity] = await Promise.all([
             tx.user.findUnique({ where: { email }, select: { id: true } }),
@@ -198,8 +216,10 @@ export async function resetEnterpriseMemberPassword(input: {
   enterpriseId: string;
   actorIdentityId: string | null;
   memberId: string;
+  temporaryCredential?: string;
 }) {
-  const temporaryCredential = generateTemporaryCredential();
+  const generatedCredential = input.temporaryCredential === undefined;
+  const temporaryCredential = input.temporaryCredential ?? generateTemporaryCredential();
   const passwordHash = await hashUserPassword(temporaryCredential);
   const expiresAt = temporaryCredentialExpiry();
   const result = await prisma.$transaction(async tx => {
@@ -224,5 +244,5 @@ export async function resetEnterpriseMemberPassword(input: {
     } });
     return { temporaryCredentialExpiresAt: expiresAt };
   });
-  return result ? { ...result, temporaryCredential } : null;
+  return result ? { ...result, temporaryCredential: generatedCredential ? temporaryCredential : null } : null;
 }
