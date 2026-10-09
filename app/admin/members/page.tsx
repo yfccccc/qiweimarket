@@ -12,7 +12,7 @@ function MemberRow({ member, onSaved }: { member: Member; onSaved: () => Promise
   const [message, setMessage] = useState("");
   const [temporaryCredential, setTemporaryCredential] = useState("");
   const [resetOpen, setResetOpen] = useState(false);
-  const [credentialMode, setCredentialMode] = useState<TemporaryCredentialMode>("generated");
+  const [credentialMode, setCredentialMode] = useState<TemporaryCredentialMode>("manual");
   const [manualCredential, setManualCredential] = useState("");
   const [confirmCredential, setConfirmCredential] = useState("");
   async function save() {
@@ -38,7 +38,7 @@ function MemberRow({ member, onSaved }: { member: Member; onSaved: () => Promise
     else {
       setTemporaryCredential(result.temporaryCredential || "");
       setMessage(result.temporaryCredential ? "一次性临时凭据已生成，请立即安全交付。关闭后无法再次查看。" : "临时密码已设置；系统未保存或返回明文。请按既定安全渠道交付。");
-      setManualCredential(""); setConfirmCredential(""); setCredentialMode("generated"); setResetOpen(false);
+      setManualCredential(""); setConfirmCredential(""); setCredentialMode("manual"); setResetOpen(false);
       await onSaved();
     }
     setBusy(false);
@@ -69,7 +69,7 @@ export default function MembersPage() {
   const [temporaryCredential, setTemporaryCredential] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [credentialMode, setCredentialMode] = useState<TemporaryCredentialMode>("generated");
+  const [credentialMode, setCredentialMode] = useState<TemporaryCredentialMode>("manual");
   const [manualCredential, setManualCredential] = useState("");
   const [confirmCredential, setConfirmCredential] = useState("");
   async function addMember(event: FormEvent) {
@@ -82,7 +82,7 @@ export default function MembersPage() {
       const response = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "member", name, email, role, ...credentialBody }) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "成员创建失败，请重试。");
-      setName(""); setEmail(""); setManualCredential(""); setConfirmCredential(""); setCredentialMode("generated");
+      setName(""); setEmail(""); setManualCredential(""); setConfirmCredential(""); setCredentialMode("manual");
       setTemporaryCredential(result.temporaryCredential || "");
       setMessage(result.temporaryCredential ? "成员已创建。请立即安全交付下方一次性临时凭据，首次登录后必须设置个人密码。" : "成员已创建，手工临时密码已生效；系统未保存或返回明文。首次登录后必须设置个人密码。");
       await reload();

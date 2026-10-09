@@ -182,6 +182,9 @@ async function main() {
   assert.match(adminPage, /TemporaryCredentialFields/);
   assert.match(platformPage, /TemporaryCredentialFields/);
   assert.match(credentialFields, /管理员手工设置/);
+  assert.ok((adminPage.match(/useState<TemporaryCredentialMode>\("manual"\)/g) || []).length >= 2, "enterprise create/reset must default to manual password");
+  assert.ok((platformPage.match(/useState<TemporaryCredentialMode>\("manual"\)/g) || []).length >= 2, "platform create/reset must default to manual password");
+  assert.ok(credentialFields.indexOf('value="manual"') < credentialFields.indexOf('value="generated"'), "manual password must be the first option");
 
   console.log(JSON.stringify({
     status: "ACCOUNT_PASSWORD_MANAGEMENT_PASS",

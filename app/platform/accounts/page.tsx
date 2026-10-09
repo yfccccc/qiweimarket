@@ -16,11 +16,11 @@ export default function PlatformAccountsPage() {
   const [error, setError] = useState("");
   const [credential, setCredential] = useState("");
   const [busy, setBusy] = useState(false);
-  const [createCredentialMode, setCreateCredentialMode] = useState<TemporaryCredentialMode>("generated");
+  const [createCredentialMode, setCreateCredentialMode] = useState<TemporaryCredentialMode>("manual");
   const [createCredential, setCreateCredential] = useState("");
   const [createCredentialConfirmation, setCreateCredentialConfirmation] = useState("");
   const [resetTarget, setResetTarget] = useState<ResetTarget | null>(null);
-  const [resetCredentialMode, setResetCredentialMode] = useState<TemporaryCredentialMode>("generated");
+  const [resetCredentialMode, setResetCredentialMode] = useState<TemporaryCredentialMode>("manual");
   const [resetCredential, setResetCredential] = useState("");
   const [resetCredentialConfirmation, setResetCredentialConfirmation] = useState("");
   async function reload() {
@@ -36,7 +36,7 @@ export default function PlatformAccountsPage() {
     const credentialBody = createCredentialMode === "manual" ? { temporaryCredential: createCredential, confirmTemporaryCredential: createCredentialConfirmation } : {};
     const response = await fetch("/api/platform/accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enterpriseId: form.get("enterpriseId"), name: form.get("name"), email: form.get("email"), ...credentialBody }) }).catch(() => null);
     const result = await response?.json().catch(() => ({}));
-    if (!response?.ok) setError(result.error || "账号创建失败"); else { setCredential(result.temporaryCredential || ""); setMessage(result.temporaryCredential ? "企业管理员已创建，请立即安全交付一次性临时凭据。" : "企业管理员已创建，手工临时密码已生效；系统未保存或返回明文。"); (event.currentTarget as HTMLFormElement).reset(); setCreateCredentialMode("generated"); setCreateCredential(""); setCreateCredentialConfirmation(""); await reload(); }
+    if (!response?.ok) setError(result.error || "账号创建失败"); else { setCredential(result.temporaryCredential || ""); setMessage(result.temporaryCredential ? "企业管理员已创建，请立即安全交付一次性临时凭据。" : "企业管理员已创建，手工临时密码已生效；系统未保存或返回明文。"); (event.currentTarget as HTMLFormElement).reset(); setCreateCredentialMode("manual"); setCreateCredential(""); setCreateCredentialConfirmation(""); await reload(); }
     setBusy(false);
   }
   async function act(enterpriseId: string, member: Member) {
@@ -58,7 +58,7 @@ export default function PlatformAccountsPage() {
     setBusy(false);
   }
   function beginReset(target: ResetTarget) {
-    setResetTarget(target); setResetCredentialMode("generated"); setResetCredential(""); setResetCredentialConfirmation(""); setCredential(""); setError(""); setMessage("");
+    setResetTarget(target); setResetCredentialMode("manual"); setResetCredential(""); setResetCredentialConfirmation(""); setCredential(""); setError(""); setMessage("");
   }
   async function submitReset(event: FormEvent) {
     event.preventDefault();

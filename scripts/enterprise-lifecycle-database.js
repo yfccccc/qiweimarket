@@ -52,14 +52,17 @@ async function main() {
     const updated = await lifecycle.updateEnterpriseLifecycle({
       enterpriseId: ids.enterprise,
       action: "update_profile",
+      enterpriseName: "生命周期验收企业（已改名）",
       enterpriseType: "trial",
       sourceType: "sales_entered",
       serviceDurationDays: 90
     });
     assert.equal(updated.enterpriseType, "trial");
+    assert.equal(updated.name, "生命周期验收企业（已改名）");
     assert.equal(updated.serviceDurationDays, 90);
     const afterProfile = await prisma.enterprise.findUniqueOrThrow({ where: { id: ids.enterprise } });
     assert.equal(afterProfile.expireAt.getTime() - afterProfile.activatedAt.getTime(), 90 * 86_400_000);
+    assert.equal(afterProfile.name, "生命周期验收企业（已改名）");
 
     await lifecycle.updateEnterpriseLifecycle({ enterpriseId: ids.enterprise, action: "disable" });
     assert.equal((await prisma.enterprise.findUniqueOrThrow({ where: { id: ids.enterprise } })).enterpriseStatus, "disabled");

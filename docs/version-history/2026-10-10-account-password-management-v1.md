@@ -1,7 +1,7 @@
 # ACCOUNT_PASSWORD_MANAGEMENT_V1
 
 - Date: 2026-10-10
-- Status: `PRODUCTION_V144_TECHNICAL_PASS_BLOCKED_BROWSER_ACCEPTANCE_TOOL`
+- Status: `PRODUCTION_V144_RUNNING_LOCAL_V145_PATCH_READY_PENDING_EXPLICIT_RELEASE_APPROVAL`
 - Baseline: MarketClaw v1.4.3 / `aa03ed4d750ab190fb6c0d591056df0acd98c5aa`
 - Target release: `v1.4.4`
 - Objective: minimally complete administrator-assigned temporary passwords and safe login-email correction while preserving the existing first-login and self-service password flows.
@@ -59,11 +59,92 @@
 - `REGRESSION_STATUS=PASS_LOCAL_CONTRACT_TYPE_BUILD_ADMIN_BOUNDARY_AND_PRODUCTION_TECHNICAL`; the isolated in-memory transactional account suite passed, but it does not replace a real authenticated browser test.
 - `BLOCKER=AUTHENTICATED_BROWSER_ACCEPTANCE_TOOL_UNAVAILABLE`: the attached in-app browser and a new same-profile tab each timed out during binding after the required recovery attempts. No Cookie, token or password was extracted; UI automation was stopped. Therefore the five live isolated-account browser operations and the four Yuanpei production business actions are not claimed as passed.
 
+## Proposed v1.4.5 same-name and manual-password-default patch
+
+Production remains v1.4.4 until an owner explicitly approves the exact proposed version or commit. The following local patch is prepared without a migration or production data change:
+
+- Read-only production evidence found two independent tenants named 原配精材. `TENANT_001` contains only `TEST_ONLY` bootstrap/admin and sales acceptance members, one acceptance customer and zero imported knowledge. Formal tenant `cmuhz51bl0000ox0rj6jluaqv` contains 潘爱根 (`5216372@qq.com`) as enabled administrator, the retained v1.4.0 acceptance sales member, one customer and 29 imported knowledge sources. They are not duplicate cards for one tenant and must not be merged.
+- The platform enterprise “编辑运营信息” flow now accepts an enterprise name and updates only the selected immutable tenant ID. The UI states that it does not merge enterprises, members or business data. This enables the authorized future rename of `TENANT_001` to `原配精材（隔离验收）` while the formal tenant keeps `原配精材`.
+- Enterprise-member create/reset and platform-account create/reset now default to “管理员手工设置”, immediately displaying password and confirmation fields. “系统安全生成（可选）” remains available. Existing 12–512 character validation, 24-hour temporary expiry, first-login password change, old-password/session invalidation and non-echo/non-audit handling are unchanged.
+- `CHANGE_SCOPE`: `app/admin/members/page.tsx`, `app/platform/accounts/page.tsx`, `components/admin/temporary-credential-fields.tsx`, `components/platform/enterprise-lifecycle-table.tsx`, `components/platform/enterprise-types.ts`, `app/api/platform/enterprises/route.ts`, `lib/platform/enterprise-lifecycle.ts`, `scripts/account-password-management-acceptance.js`, `scripts/enterprise-lifecycle-acceptance.js`, `scripts/enterprise-lifecycle-database.js`, and this existing delivery record/index. No unrelated runtime refactor is included.
+- `DATABASE_CHANGE=NONE`; no schema, migration, member move, enterprise merge, business-row rewrite, knowledge change or deletion.
+- Verification: `npx tsc --noEmit` PASS; `npm run test:account-password-management` PASS; `npm run test:enterprise-lifecycle` PASS including tenant-ID-scoped rename and unrelated formal enterprise unchanged; `node scripts/admin-console-acceptance.js` PASS for session identity, forged-tenant rejection and cross-tenant isolation; `APP_ORIGIN=https://market.zhengmu.cn npx next build --webpack` PASS.
+- Browser evidence remains honest: the browser helper timed out when binding the current `/admin/members` tab. Production rename, two-input UI submission, forced first-change and subsequent new-password login are `NOT_RUN` and are not replaced by the passing contract tests.
+- `PRODUCTION_CHANGED=NO` for this proposed patch. Release requires explicit `APPROVED_VERSION=v1.4.5` or approval of its final commit before tag/build/deployment. After deployment, the rename must be performed through the authenticated platform enterprise editor, not SQL or a server-side authentication bypass.
+
+## Final browser acceptance attempt (2026-10-10)
+
+- Recovery evidence: the browser-control kernel was reset once and its current documentation was reloaded before any binding attempt. Browser inventory then succeeded and showed the attached MarketClaw member-management tabs without reading or exporting cookies, tokens or passwords.
+- Primary binding evidence: the one permitted bind/read attempt against the current `/admin/members` tab timed out after 30 seconds and reset the control kernel. The same bind was not retried.
+- Alternate-entry evidence: an independent Edge acceptance session was unavailable in the current tool inventory; the supported in-app-browser fallback then also timed out while creating a new login tab. No existing tab was closed, no browser data was cleared, and no server action was used to work around the local browser failure.
+- Repository fallback review: existing Playwright flows do not provide an authorized substitute for this run. `scripts/yuanpei-enterprise-admin-sales-loop-acceptance.js` is intentionally restricted to a loopback database named `marketclaw_yuanpei_manual` and fixed local acceptance accounts; `scripts/account-password-management-acceptance.js` is an in-memory transactional contract test. Neither can reuse or prove the attached production sessions. No production-capable browser script with approved credentials or stored session state exists in the project.
+
+| Required browser item | Result | Evidence / reason |
+| --- | --- | --- |
+| 1. Administrator sets a temporary password; test user performs first change and logs in with the new password | `NOT_RUN` | Browser binding failed before the platform session could be read; no dedicated production test account was modified. Contract-only evidence remains in `scripts/account-password-management-acceptance.js` and is not promoted to browser PASS. |
+| 2. Business page/API bypass is denied before first password change | `NOT_RUN` | The authenticated isolated-user browser session could not be established. Existing 307/428 contract verification is retained as technical evidence only. |
+| 3. Self-service password change invalidates old password/session without affecting another account | `NOT_RUN` | No independent isolated-user browser session was available; no password submit was attempted. |
+| 4. Login-email change preserves identity, membership and test data; duplicate email is rejected | `NOT_RUN` | Platform-admin browser session could not be read, so no production test identity/email was changed. Existing atomic contract result is not a live browser result. |
+| 5. Unauthorized operation is rejected and UI/records do not leak passwords | `NOT_RUN` | Separate unauthorized-user browser session could not be established. Existing pre-query 403 and plaintext-leak contract checks remain technical evidence only. |
+| 6. Yuanpei acceptance-customer follow-up is saved | `NOT_RUN` | No normal Yuanpei enterprise-member session could be read; platform impersonation was not used for private customer work. No customer record was created or changed. |
+| 7. Follow-up remains after refresh | `NOT_RUN` | Depends on item 6, which was not executed. |
+| 8. Next action and execution record remain correctly linked | `NOT_RUN` | Depends on item 6, which was not executed. |
+| 9. Yuanpei knowledge citation opens the correct original source | `NOT_RUN` | Normal Yuanpei enterprise-member session was unavailable to the browser-control tool; the prior 29-item database and contract checks are not substituted for this UI action. |
+
+- Acceptance evidence location: this section in `docs/version-history/2026-10-10-account-password-management-v1.md`.
+- Test-record disposition: no acceptance customer, follow-up, execution record, password reset or email change was created in this attempt; therefore there is no new test record to retain or archive.
+- Result: `0 PASS / 0 FAIL / 9 NOT_RUN`. This is a browser-control tooling blocker, not evidence of a reproducible MarketClaw defect. It does not trigger code changes, rebuild, tag movement or deployment.
+
+## Runtime independence from Codex
+
+Read-only production observation at `2026-10-09T23:03:14Z` confirms that normal MarketClaw operation does not require a running Codex task, a personal computer, a temporary development server or a local/remote SSH tunnel:
+
+- Public `https://market.zhengmu.cn/api/health` returned `{"status":"ok"}` and `/login` returned HTTP 200. The active MarketClaw-only upstream points to server loopback `127.0.0.1:3253`; the same server-loopback health endpoint returned `ok`.
+- `marketclaw-v144-ac65402-app-1` and `marketclaw-v144-ac65402-caddy-1` are running and healthy with restart policy `unless-stopped`. Their Docker health checks use only container-local `127.0.0.1:3000` and `127.0.0.1/internal/health`.
+- `marketclaw-shared-host-internal-pilot-postgres-1` is running and healthy with restart policy `unless-stopped`; the application resolves the database as server-side Docker host `postgres` and a live TCP reachability check from the v1.4.4 application container passed.
+- Persistent application storage is the server Docker volume mounted at `/opt/marketclaw/storage`. PostgreSQL data is the server bind mount `/opt/marketclaw-shared-host/postgres/data`. No user workstation path is mounted into the production containers.
+- Runtime configuration selects the official Ark provider at `ark.cn-beijing.volces.com` and the official WeCom origin `https://market.zhengmu.cn`. Required session, Ark, WeCom suite and AES credentials are present in protected server configuration; no value was printed or copied.
+- No SSH local or reverse forwarding process involving production port 3253 was present. The sanitized runtime scan found no `localhost`, `host.docker.internal`, Codex, ngrok or cloudflared dependency variable after excluding the release-health helper and non-endpoint login identity field.
+- The container still carries `MARKETCLAW_HEALTH_URL` for deployment verification and its old value refers to server loopback port 3252. Application runtime code does not read that variable, and the Docker health check independently targets the v1.4.4 application at container port 3000. This is not a runtime dependency and does not justify a code or configuration release.
+- The v1.4.4 offline artifact and pre-deployment database backup remain on the server at the paths recorded in the production-deployment section. Development, release and future maintenance may use Codex or a developer workstation, but serving users does not.
+
+Conclusion: `CODEX_RUNTIME_DEPENDENCY=NONE_OBSERVED`; `LOCAL_PC_RUNTIME_DEPENDENCY=NONE_OBSERVED`; `TEMPORARY_FORWARD_RUNTIME_DEPENDENCY=NONE_OBSERVED`. No repair or restart is required.
+
+## Daily use without Codex
+
+- User login: `https://market.zhengmu.cn/login`. An enabled enterprise member signs in with their own email and password; no Codex installation, attached tab, command or database operation is required.
+- Enterprise account management: `https://market.zhengmu.cn/admin/members` for an authenticated enterprise administrator. Platform-wide account recovery/profile correction: `https://market.zhengmu.cn/platform/accounts` for an authenticated platform administrator.
+- Self-service password change: `https://market.zhengmu.cn/account/password`. A temporary credential forces this page and blocks business pages/APIs until the user sets a private password.
+- Forgotten password: use “忘记密码” on the login page and contact the enterprise administrator or platform administrator. The authorized administrator selects the exact account, uses “重置密码”, and either generates a one-time temporary credential or manually enters and confirms a temporary password. It must be delivered through an approved private channel; the system cannot display the user's later private password. The old password and old sessions become invalid, and the user must change the temporary password at first login.
+- Runtime and recovery: server-side Docker containers use `unless-stopped`, server-local health checks and server-side PostgreSQL/persistent storage. The current v1.4.4 artifact, v1.4.3 application rollback and the recorded database backup are retained. Routine users do not interact with these mechanisms.
+
+## Manual browser acceptance checklist
+
+The browser-control helper is not a product dependency. Until ordinary-browser evidence is returned, all nine items remain `NOT_RUN`. Execute the following in three separate ordinary-browser profiles or private windows and record the visible account email, role, enterprise and result screenshots without showing any password, Cookie or token.
+
+### A. Platform administrator and isolated test accounts (items 1–5)
+
+1. In profile A, log in at `/login` as an authorized platform administrator and open `/platform/accounts`. Confirm the visible identity is platform administration. Select only the dedicated isolated acceptance enterprise and its dedicated test member; do not use 程道敖、潘爱根 or a real customer enterprise member.
+2. For the test member, choose “重置密码”, select administrator manual setting, enter the same new temporary password twice, and submit. Record only the success state and account identifier; never capture or paste the password into evidence.
+3. In profile B, log in as that test member. Confirm redirect to `/account/password`. Before changing it, directly open one business page and one protected API URL such as `/api/customers`: the page must return to the password-change flow and the API must deny access. Then set a private password, sign in again with it, and confirm the temporary password no longer works.
+4. From “我的账号” → password change, change the private password once more. Confirm the previous password and an already-open old session no longer work, while a separate control test account in profile C remains signed in and unaffected.
+5. Back in profile A, record the test member's displayed internal ID, enterprise and one harmless test-data marker. Change only its login email to a unique acceptance address. Confirm the new email can sign in, the old email cannot, and the displayed ID, enterprise membership and marker are unchanged. Attempt a known duplicate email and confirm the UI rejects it without changing the saved email. Finally, from a sales-only control account, open `/admin/members` and `/platform/accounts` and confirm access is denied; verify the success/error UI and any visible audit description contain no plaintext password.
+
+### B. Yuanpei ordinary enterprise member (items 6–9)
+
+1. In a separate profile, log in at `/login` using a normal enabled member of tenant `cmuhz51bl0000ox0rj6jluaqv` (原配精材). Confirm the page shows that enterprise and an enterprise role; do not use a platform impersonation session.
+2. Create or select one customer named with prefix `验收专用-v144-` and today's date. Add one follow-up whose text also starts with `验收专用-v144-`; save it and capture the visible success state.
+3. Refresh the page and reopen that customer. Confirm the exact follow-up remains. Set one harmless next action such as `验收专用-v144-复核资料` and confirm the action/execution record shows the same customer and links to the saved follow-up without sending any message or external action.
+4. Ask a knowledge-backed question such as “二次烘干有什么用？”. Open one displayed citation. Confirm the source page opens, identifies 原配精材, and its original text/location matches the answer. Do not edit knowledge.
+5. Leave the clearly labelled acceptance customer/records retained for traceability unless an authorized owner separately requests deletion. Record the customer name and final retained/archived status, but no real customer information.
+
+Evidence update rule: each item changes from `NOT_RUN` to `PASS_MANUAL` only after the corresponding ordinary-browser operation and visible result are supplied. A contract test, database count or Codex helper result cannot replace that evidence. Nine actual passes are still required before the software-side closeout sentence may be used.
+
 ## Rollback and stopping condition
 
 - Application rollback target remains v1.4.3 until v1.4.4 production acceptance completes; v1.4.0 remains the previously retained recovery asset and is not modified.
 - No automatic database restore is required because this patch has no migration.
-- v1.4.4 deployment and technical verification are complete. Final stopping condition remains the authenticated browser acceptance for the isolated account plus the four Yuanpei business actions; owner/session handoff is required because the browser-control helper could not bind the existing session.
+- v1.4.4 deployment, technical verification and Codex-independent runtime verification are complete. Final stopping condition remains the five isolated-account and four Yuanpei ordinary-browser actions. The browser-control helper is not required for product operation; the nine items remain explicitly `NOT_RUN` until the manual checklist has real evidence.
 
 ## Related Versions
 

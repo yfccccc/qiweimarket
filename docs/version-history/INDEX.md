@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | PRODUCTION_V144_TECHNICAL_PASS_BLOCKED_BROWSER_ACCEPTANCE_TOOL | v1.4.4 已精确发布并完成制品、备份、切流、健康、29条知识、连接与其他项目不受影响核验；管理员手工临时密码及邮箱权限边界已完成隔离契约验证，浏览器控制助手无法绑定既有会话，真实隔离账号及原配精材业务浏览器验收未标通过 | [原始记录](2026-10-10-account-password-management-v1.md) |
+| 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | PRODUCTION_V144_RUNNING_LOCAL_V145_PATCH_READY_PENDING_EXPLICIT_RELEASE_APPROVAL | v1.4.4 独立运行；只读确认两个原配精材为独立 tenant，拟议 v1.4.5 仅增加按 tenantId 改企业显示名并将管理员手工设密设为默认，类型/账号/隔离/构建通过，无 migration；生产改名与浏览器首次改密仍 NOT_RUN，待明确版本或提交发布批准 | [原始记录](2026-10-10-account-password-management-v1.md) |
 | 2026-10-09 | WECOM_EXISTING_TENANT_BINDING_V1 | PRODUCTION_V143_PROGRAM_READY_PENDING_EXTERNAL_REVIEW_AND_REAL_SCAN | v1.4.3 已运行并完成制品、回滚、备份、29条知识、连接和企微程序路径核对；已有 tenant 绑定专项隔离验收通过，真实企微审核/扫码及正常企业账号业务浏览器收尾仍待完成 | [原始记录](2026-10-09-wecom-existing-tenant-binding-v1.md) |
 | 2026-10-08 | MARKETCLAW_V140_CANDIDATE_FREEZE_V1 | BLOCKED_TRUSTED_PRODUCTION_BACKUP_MISSING | 独立候选精确组合、四项测试漂移校准、真实 Ark Q1–Q8、三级回复、核心契约与 Secret 扫描通过；缺少 migration 24 后可信生产备份，24→26 与数据库/浏览器最终回归未执行 | [原始记录](2026-10-08-marketclaw-v140-candidate-freeze-v1.md) |
 | 2026-10-07 | YUANPEI_ARK_RUNTIME_THREE_LEVEL_DENSITY_V1 | PASS_ARK_AND_THREE_LEVEL_DENSITY_PENDING_OWNER_SIGNOFF | 原配精材 Ark 运行状态与三阶回复密度收口：管理员/销售权限边界准确、8题真实 Ark、默认标准档及三档密度通过；泄漏/编造/越权承诺0，生产/企微/其他租户不变 | [原始记录](2026-10-07-yuanpei-ark-runtime-three-level-density-v1.md) |

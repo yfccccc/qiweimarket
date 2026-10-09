@@ -19,6 +19,7 @@ export class EnterpriseLifecycleError extends Error {
 export async function updateEnterpriseLifecycle(input: {
   enterpriseId: string;
   action: EnterpriseLifecycleAction;
+  enterpriseName?: string;
   enterpriseType?: EnterpriseType;
   sourceType?: EnterpriseSourceType;
   serviceDurationDays?: number;
@@ -37,18 +38,20 @@ export async function updateEnterpriseLifecycle(input: {
     if (!enterprise) throw new EnterpriseLifecycleError("ENTERPRISE_NOT_FOUND");
 
     if (input.action === "update_profile") {
-      if (!input.enterpriseType || !input.sourceType || !input.serviceDurationDays) {
+      const enterpriseName = input.enterpriseName?.trim() ?? "";
+      if (!enterpriseName || enterpriseName.length > 120 || !input.enterpriseType || !input.sourceType || !input.serviceDurationDays) {
         throw new EnterpriseLifecycleError("INVALID_TRANSITION");
       }
       return tx.enterprise.update({
         where: { id: enterprise.id },
         data: {
+          name: enterpriseName,
           enterpriseType: input.enterpriseType,
           sourceType: input.sourceType,
           serviceDurationDays: input.serviceDurationDays,
           expireAt: calculateEnterpriseExpireAt(enterprise.activatedAt, input.serviceDurationDays)
         },
-        select: { id: true, enterpriseStatus: true, enterpriseType: true, serviceDurationDays: true, expireAt: true, sourceType: true, deletionRequestedAt: true }
+        select: { id: true, name: true, enterpriseStatus: true, enterpriseType: true, serviceDurationDays: true, expireAt: true, sourceType: true, deletionRequestedAt: true }
       });
     }
 

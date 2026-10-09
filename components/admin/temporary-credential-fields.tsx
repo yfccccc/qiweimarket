@@ -22,8 +22,8 @@ export function TemporaryCredentialFields({
   return <>
     <label>{labelPrefix}临时密码方式
       <select value={mode} onChange={event => onModeChange(event.target.value as TemporaryCredentialMode)}>
-        <option value="generated">系统安全生成</option>
         <option value="manual">管理员手工设置</option>
+        <option value="generated">系统安全生成（可选）</option>
       </select>
     </label>
     {mode === "manual" ? <>

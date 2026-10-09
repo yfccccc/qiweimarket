@@ -32,6 +32,7 @@ export type EnterpriseCreateInput = {
 export type EnterpriseLifecycleRequest = {
   enterpriseId: string;
   action: "update_profile" | "disable" | "restore" | "archive" | "request_delete";
+  enterpriseName?: string;
   enterpriseType?: EnterpriseType;
   sourceType?: EnterpriseSourceType;
   serviceDurationDays?: number;

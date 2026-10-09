@@ -99,18 +99,22 @@ export async function PATCH(request: Request) {
   }
 
   const serviceDurationDays = Number(body?.serviceDurationDays);
+  const enterpriseName = typeof body?.enterpriseName === "string" ? body.enterpriseName.trim() : "";
   if (action === "update_profile" && (
-    !isEnterpriseType(body?.enterpriseType)
+    !enterpriseName
+    || enterpriseName.length > 120
+    || !isEnterpriseType(body?.enterpriseType)
     || !isEnterpriseSourceType(body?.sourceType)
     || !isServiceDurationDays(serviceDurationDays)
   )) {
-    return NextResponse.json({ error: "企业类型、来源或服务期限无效" }, { status: 400 });
+    return NextResponse.json({ error: "企业名称、类型、来源或服务期限无效" }, { status: 400 });
   }
 
   try {
     const enterprise = await updateEnterpriseLifecycle({
       enterpriseId,
       action,
+      enterpriseName: action === "update_profile" ? enterpriseName : undefined,
       enterpriseType: action === "update_profile" ? body.enterpriseType : undefined,
       sourceType: action === "update_profile" ? body.sourceType : undefined,
       serviceDurationDays: action === "update_profile" ? serviceDurationDays : undefined

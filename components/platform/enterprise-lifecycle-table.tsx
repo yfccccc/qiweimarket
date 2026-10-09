@@ -67,6 +67,7 @@ export function EnterpriseLifecycleTable({
     const saved = await onAction({
       enterpriseId: enterprise.id,
       action: "update_profile",
+      enterpriseName: String(values.get("enterpriseName") || "").trim(),
       enterpriseType: String(values.get("enterpriseType")) as EnterpriseType,
       sourceType: String(values.get("sourceType")) as EnterpriseSourceType,
       serviceDurationDays: Number(values.get("serviceDurationDays"))
@@ -108,10 +109,11 @@ export function EnterpriseLifecycleTable({
               <div><button type="button" onClick={() => setConfirmation(null)}>取消</button><button type="button" className={confirmation.action === "restore" ? "primary" : "admin-danger-action"} disabled={pendingId === enterprise.id} onClick={() => void confirmLifecycleAction()}>{pendingId === enterprise.id ? "处理中…" : confirmationCopy(confirmation.action).button}</button></div>
             </div> : null}
             {editId === enterprise.id ? <form className="platform-lifecycle-editor" onSubmit={event => { event.preventDefault(); void saveProfile(enterprise, event.currentTarget); }}>
+              <label>企业名称<input name="enterpriseName" defaultValue={enterprise.name} required maxLength={120} /></label>
               <label>企业类型<select name="enterpriseType" defaultValue={enterprise.enterpriseType}>{ENTERPRISE_TYPES.map(value => <option key={value} value={value}>{ENTERPRISE_TYPE_LABELS[value]}</option>)}</select></label>
               <label>企业来源<select name="sourceType" defaultValue={enterprise.sourceType}>{ENTERPRISE_SOURCE_TYPES.map(value => <option key={value} value={value}>{ENTERPRISE_SOURCE_LABELS[value]}</option>)}</select></label>
               <label>服务期限（天）<input name="serviceDurationDays" type="number" min="1" max="3650" defaultValue={enterprise.serviceDurationDays} required /></label>
-              <div><small>到期日期始终按“开通日期 + 服务期限”重新计算。</small><button className="primary" disabled={pendingId === enterprise.id}>{pendingId === enterprise.id ? "保存中…" : "保存运营信息"}</button></div>
+              <div><small>企业名称只修改当前 tenant 的展示，不合并企业、成员或业务数据；到期日期按“开通日期 + 服务期限”重新计算。</small><button className="primary" disabled={pendingId === enterprise.id}>{pendingId === enterprise.id ? "保存中…" : "保存运营信息"}</button></div>
             </form> : null}
             {deleteId === enterprise.id ? <div className="platform-delete-confirm" role="alertdialog" aria-labelledby={`delete-title-${enterprise.id}`}>
               <strong id={`delete-title-${enterprise.id}`}>二次确认：仅进入删除待确认状态</strong>
