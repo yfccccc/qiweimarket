@@ -32,6 +32,7 @@ assert.match(route, /export async function PATCH/);
 assert.match(route, /updateEnterpriseLifecycle/);
 assert.match(route, /enterpriseName\.length > 120/);
 assert.match(table, /name="enterpriseName"/);
+assert.match(table, /<dt>tenant ID<\/dt><dd><code>\{enterprise\.id\}<\/code><\/dd>/);
 assert.match(table, /不合并企业、成员或业务数据/);
 assert.match(lifecycle, /name: enterpriseName/);
 assert.match(provisioning, /enterpriseType: input\.enterpriseType \?\? DEFAULT_ENTERPRISE_TYPE/);

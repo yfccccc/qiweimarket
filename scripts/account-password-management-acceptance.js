@@ -185,6 +185,7 @@ async function main() {
   assert.ok((adminPage.match(/useState<TemporaryCredentialMode>\("manual"\)/g) || []).length >= 2, "enterprise create/reset must default to manual password");
   assert.ok((platformPage.match(/useState<TemporaryCredentialMode>\("manual"\)/g) || []).length >= 2, "platform create/reset must default to manual password");
   assert.ok(credentialFields.indexOf('value="manual"') < credentialFields.indexOf('value="generated"'), "manual password must be the first option");
+  assert.match(platformPage, /tenantId：<code>\{enterprise\.id\}<\/code>/, "platform account groups must expose immutable tenant IDs so same-name enterprises are distinguishable");
 
   console.log(JSON.stringify({
     status: "ACCOUNT_PASSWORD_MANAGEMENT_PASS",
