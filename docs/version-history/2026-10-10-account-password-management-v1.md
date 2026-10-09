@@ -1,7 +1,7 @@
 # ACCOUNT_PASSWORD_MANAGEMENT_V1
 
 - Date: 2026-10-10
-- Status: `LOCAL_VERIFIED_RELEASE_AUTHORIZED_PENDING_V144_DEPLOYMENT`
+- Status: `PRODUCTION_V144_TECHNICAL_PASS_BLOCKED_BROWSER_ACCEPTANCE_TOOL`
 - Baseline: MarketClaw v1.4.3 / `aa03ed4d750ab190fb6c0d591056df0acd98c5aa`
 - Target release: `v1.4.4`
 - Objective: minimally complete administrator-assigned temporary passwords and safe login-email correction while preserving the existing first-login and self-service password flows.
@@ -42,13 +42,28 @@
 - `npx next build --webpack`: PASS. The default Turbopack command still rejects the pre-existing cross-directory `node_modules` junction; the same verified Webpack path used by v1.4.3 was reused without copying dependencies.
 - Production preflight read-only observation: v1.4.3 health is `ok`; current database count of one UnifiedUser spanning more than one enterprise is `0`, and count of UnifiedUser identities simultaneously linked to enterprise membership and platform administration is `0`.
 - `npm run lint`: the implementation did not reach a code-scope failure; the repository-wide guard continues to flag pre-existing indexed historical documents containing `nginx`. No guard or historical record was weakened to manufacture a pass.
-- Real production browser acceptance and deployment evidence will be appended after the authorized release.
+- The release and production evidence is recorded below. Real authenticated browser acceptance remains blocked by the browser-control helper, not by an observed application error.
+
+## Production deployment (2026-10-10)
+
+- `DEPLOY_STATUS=DEPLOYED`; `VERSION=v1.4.4`; `COMMIT=ac654022dd589bca72babee1b7aa302c9307d308`.
+- GitHub release branch `codex/account-password-management-v144` and annotated tag `v1.4.4` both peel to the exact commit. GitHub Actions run `37966128814` completed successfully.
+- Registry manifest: `ghcr.io/yinuocheng123-cloud/marketclaw@sha256:868a48e5ea2f393309a516e7331998416646553caaa3b81a99674ac7b98a13ae`. Offline archive: `/opt/marketclaw/release-artifacts/v144-ac65402/artifact/marketclaw-v1.4.4-ac654022dd589bca72babee1b7aa302c9307d308.tar`, `793,355,264` bytes, SHA-256 `be7feb7bc1b768aed34878408dd3420af6620ec4fe42e4e4e303059340052214`.
+- Server-loaded image ID: `sha256:62ddefac4a3239bd6581a4dc0b4db82175fa564723d267d4dedd0871f9ac38b1`; OCI version/revision labels match v1.4.4 and the full commit.
+- Backup: `/opt/marketclaw/backups/v144-account-password-predeploy/20261009T174343Z/database.dump`, `223,086` bytes, SHA-256 `c3c0e051af8c6fcef22cc0b88fc69e871c43345101401ed666f065515a60933f`.
+- `MIGRATION_STATUS=NOT_REQUIRED`; this patch has no schema or data migration.
+- Candidate app/Caddy were healthy on project-only port `3253`; login returned 200 and unauthenticated admin/platform account APIs returned 401. The MarketClaw-only upstream include was atomically changed from 3252 to 3253 after `nginx -t`; public health returned `ok` immediately. The previous include is retained at `deployment/marketclaw-active-upstream.pre-v144.inc`.
+- `HEALTH_STATUS=PASS`; v1.4.4 app/Caddy and immediate rollback v1.4.3 app/Caddy are healthy. Yuanpei imported knowledge count is `29`, duplicate active content-hash groups are `0`, and observed database connections are `5`. The unrelated `digital-store-trial` app/database remained healthy.
+- `ROLLBACK_READY=YES_V143`; v1.4.3 remains running on 3252. The previously retained v1.4.0 recovery assets were not changed or deleted.
+- `SCOPE_AUDIT=PASS_MARKETCLAW_ONLY`; no other site, container, database, shared storage, global Nginx file, credential, role or tenant mapping was changed. Only the dedicated `marketclaw-active-upstream.inc` was switched.
+- `REGRESSION_STATUS=PASS_LOCAL_CONTRACT_TYPE_BUILD_ADMIN_BOUNDARY_AND_PRODUCTION_TECHNICAL`; the isolated in-memory transactional account suite passed, but it does not replace a real authenticated browser test.
+- `BLOCKER=AUTHENTICATED_BROWSER_ACCEPTANCE_TOOL_UNAVAILABLE`: the attached in-app browser and a new same-profile tab each timed out during binding after the required recovery attempts. No Cookie, token or password was extracted; UI automation was stopped. Therefore the five live isolated-account browser operations and the four Yuanpei production business actions are not claimed as passed.
 
 ## Rollback and stopping condition
 
 - Application rollback target remains v1.4.3 until v1.4.4 production acceptance completes; v1.4.0 remains the previously retained recovery asset and is not modified.
 - No automatic database restore is required because this patch has no migration.
-- Stop once v1.4.4 is deployed, the five account flows pass with an isolated test account, normal Yuanpei business acceptance is completed with an authorized enterprise session, and the delivery record is updated.
+- v1.4.4 deployment and technical verification are complete. Final stopping condition remains the authenticated browser acceptance for the isolated account plus the four Yuanpei business actions; owner/session handoff is required because the browser-control helper could not bind the existing session.
 
 ## Related Versions
 
