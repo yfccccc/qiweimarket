@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-10 | WECOM_ENTRY_RECOVERY_V149 | LOCAL_REAL_BROWSER_PASS_PENDING_GITHUB_AND_EXACT_APPROVAL | 四入口旧会话认证失败回到合法OAuth，缺失UA也发起OAuth；应用内脱敏诊断；不改授权、员工、数据或共享配置 | [原始记录](2026-10-10-wecom-entry-recovery-v149.md) |
+| 2026-10-10 | WECOM_ENTRY_RECOVERY_V149 | LOCAL_BROWSER_AND_GITHUB_GATE_PASS_PENDING_EXACT_RELEASE_APPROVAL | e4c576ff：四入口认证恢复和脱敏诊断；本地真实浏览器及GitHub完整门禁通过；尚未部署，不改绑定或数据 | [原始记录](2026-10-10-wecom-entry-recovery-v149.md) |
 | 2026-10-10 | WECOM_TOOLBAR_OAUTH_V148 | PRODUCTION_V148_MOBILE_ACCEPTANCE_FAILED | v1.4.8 / d53fe841已上线；用户手机点击智能回复仍进邮箱密码登录页；本地复现旧会话绕过OAuth缺口，尚未与此次真实请求关联；已确认的CorpID及员工绑定保持不变 | [原始记录](2026-10-10-wecom-toolbar-oauth-v148.md) |
 | 2026-10-10 | WECOM_TOOLBAR_LINKS_V147 | LOCAL_REAL_BROWSER_AND_BUILD_PASS_PENDING_GITHUB_AND_EXACT_RELEASE_APPROVAL | 企业管理员企微连接页固定四链接、逐项真实复制反馈及开通SOP；保持授权、CorpID、OAuth、租户隔离和权限不变 | [原始记录](2026-10-10-wecom-toolbar-links-v147.md) |
 | 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | V146_DEPLOYED_PENDING_OWNER_PRODUCTION_RESET_CLICK | v1.4.6 / 58db28a6已上线；三项安全补丁零漏洞、真实本地重置、完整GitHub门禁及生产健康/数据回读通过；保留v1.4.5回滚，待负责人反馈正式页面点击输入保存结果 | [原始记录](2026-10-10-account-password-management-v1.md) |

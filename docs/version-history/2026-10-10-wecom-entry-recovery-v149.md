@@ -2,7 +2,7 @@
 
 - Date: 2026-10-10
 - Author: Codex, requested by the MarketClaw owner
-- Status: LOCAL_REAL_BROWSER_PASS_PENDING_GITHUB_AND_EXACT_APPROVAL
+- Status: LOCAL_REAL_BROWSER_AND_GITHUB_GATE_PASS_PENDING_EXACT_RELEASE_APPROVAL
 - Production baseline: v1.4.8 / d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31
 - Repository baseline: 3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e (v1.4.8 plus already completed maintenance/evidence; application sources unchanged)
 - Candidate: v1.4.9
@@ -36,11 +36,19 @@ NONE. No schema, migration, production data write, binding mutation or extra adm
 
 - Targeted executable tests: 14/14 PASS, including stale authVersion, disabled/missing identities, disabled tenants, invalid role, forced password change, OAuth-return failure, unrelated-page routing and unexpected database error propagation.
 - Existing third-party OAuth/state/member/cancellation/tenant-isolation acceptance: PASS. No production authorization/member recheck performed.
-- TypeScript: PASS before browser startup; final generated-reference cleanup check remains required.
+- TypeScript: PASS before browser startup and after task-generated reference cleanup.
 - Local Edge browser on the actual Next application with required authentication and synthetic PostgreSQL: PASS for all four targets, each with missing/stale Cookie and present/missing wxwork UA; fresh synthetic session enters its own tenant; stale/invalid return stops at explicit status; sales admin API remains 403. Stops after observing the real official OAuth redirect response; it does not fabricate a provider callback or prove real phone OAuth.
 - Browser harness correction: initial sandbox network restriction and an incorrect assumption that Playwright intercepts all HTTP redirect URLs prevented its boundary assertion. The final runner observes the application's real OAuth-start 302 then closes the context; no application workaround or assertion removal was used. Temporary Next/loopback database were stopped after passing, with only task-generated resources eligible for cleanup.
 - Browser-accepted application commit: a1d4a16c716b66103abf653f1379e34722af1b5d. Subsequent exact release-profile metadata does not alter runtime code.
 - Production mobile result: NOT_YET_RETESTED_AFTER_PATCH. No new release is claimed by this preparation record.
+
+## GitHub result and current release boundary
+
+- Fixed release candidate: `e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`; branch `codex/wecom-entry-recovery-v149`; Draft PR https://github.com/yinuocheng123-cloud/qiweimarket/pull/74.
+- Complete existing Release Gate https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/38046665569: SUCCESS on that exact commit, including exact scope, tenant/authentication/WeCom checks, dependency security audit, application build and container integration. No failed assertion, gate or test was disabled.
+- Only the task-generated `.tmp-v149-entry-pg` and `.tmp-v149-next` directories were removed after their processes stopped and exact paths were validated. Synthetic fixture rows had already been removed by the runner. Existing dirty knowledge scripts, maintenance files and generated Next file remain excluded from commits.
+- Exact v1.4.9 approval was requested once with candidate commit and zero database/shared-configuration scope. No approval response has yet been received. The old v1.4.8 approval is not reused for v1.4.9. No official tag/image publication, production configuration, application restart or database operation has occurred for this patch.
+- `DEPLOY_STATUS=NOT_DEPLOYED_APPROVAL_PENDING`; `VERSION=v1.4.8_CURRENT_PRODUCTION`; `COMMIT=d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31`; `HEALTH_STATUS=HEALTHY_AT_SCOPED_READ_ONLY_OBSERVATION`; `ROLLBACK_READY=V148_RETAINED_FOR_CANDIDATE`; `SCOPE_AUDIT=PASS_16_EXACT_PATHS_FOUR_RUNTIME_FILES_NO_DATA_OR_SHARED_CHANGES`; `REGRESSION_STATUS=PASS_LOCAL_REAL_BROWSER_AND_FULL_GITHUB_GATE`; `BLOCKER=EXACT_V149_RELEASE_APPROVAL_MISSING`. Real mobile success remains unverified until deployment and the single owner click.
 
 ## Deployment and rollback conditions
 
