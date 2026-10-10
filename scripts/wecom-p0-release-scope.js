@@ -82,6 +82,8 @@ const RESET_BASELINE = '7dd942af7a26a8b92b8139750a0e0767169daa46';
 const RESET_APPLICATION = '245864d36c2b643355a12994ac4eeb9b7061d299';
 const RESET_FILES = [
   '.github/workflows/v1-release-gate.yml',
+  'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+  'deployment/shared-host/tools/runtime-dependency-lock.js',
   'app/admin/admin.css', 'app/platform/accounts/page.tsx',
   'components/admin/temporary-credential-fields.tsx',
   'docs/acceptance/20261010-platform-reset-dialog-browser.json',
@@ -89,6 +91,8 @@ const RESET_FILES = [
   'docs/version-history/2026-10-10-account-password-management-v1.md',
   'docs/version-history/INDEX.md',
   'scripts/pilot-multi-user-acceptance.js',
+  'scripts/identity-entry.test.js',
+  'scripts/rc11-api-state-tenant-contract-acceptance.js',
   'scripts/platform-reset-dialog-browser.js', 'scripts/platform-reset-dialog-test.js',
   'scripts/scope-guard.js', 'scripts/scope-guard-regression.js',
   'scripts/security-patch-contract.test.js',
