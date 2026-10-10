@@ -63,6 +63,18 @@ Make the four existing enterprise-WeCom toolbar entries complete the existing em
 
 ## Related Versions
 
+## Authorized deployment and binding repair preparation
+
+- Owner explicitly approved v1.4.8 / `d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31` and the exact CorpID/two-member repair. Release Gate `38043429612` and official immutable image run `38043970429` passed. No application source changed after the approved commit.
+- Fresh official `get_auth_info` identifies CorpID `wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w` as verified 原配精材. Both existing opaque employee IDs are explicitly in the MarketClaw application and customer-contact scopes; official member lookup returns active status for each. The literal `ChengDaoAo@ZhengMuZhiKu` lookup returns provider error 60111, so a human-to-opaque-ID mapping is not claimed before mobile OAuth acceptance.
+- The wrong source tenant has only one empty default BusinessPack, two users, one authorization and two bindings; every other tenant-scoped model count is zero. Formal Yuanpei has 29 knowledge sources and its existing accounts/business configuration remain protected.
+- Additional confirmed login cause: both provider-created User rows have null `identityId`. The existing required-mode identity loader rejects them even after OAuth creates a session. The authorized one-time repair preserves each provider UserID and local User ID/email, moves only those two memberships to the formal tenant, creates their missing UnifiedUser associations, invalidates prior sessions and gives both only `sales` role. No known password is installed or disclosed; a cryptographic random password hash is generated and the random input discarded. Existing formal accounts are unchanged.
+- `CHANGE_SCOPE` for maintenance only: `scripts/repair-v148-wecom-bindings.cjs`, its isolated database test, `docs/acceptance/v148-binding-readonly.cjs`, and this existing version record/SOP. This script is separate from the immutable v1.4.8 application and does not change its image or approved commit.
+- `DATABASE_CHANGE`: update one authorization tenant; delete/recreate exactly two employee-binding rows; update exactly their two User memberships; add exactly two UnifiedUser associations and one repair audit. No existing formal account, customer, knowledge, business record, other tenant or schema changes. Wrong empty tenant/default pack are retained.
+- Local synthetic PostgreSQL transaction acceptance: PASS for dry-run, full rollback rehearsal, injected failure rollback, source-asset denial, official-proof requirement, both real authentication-loader checks, sales/admin denial, protected-data digest and executable post-commit rollback. Rollback restores the source relation and original roles while retaining an incremented authVersion to revoke repair-period sessions. Temporary local database is stopped/removed after use.
+
+## Related Versions (context)
+
 - `WECOM_TOOLBAR_LINKS_V147`: provides the four-card copy UI; direct business URLs are replaced by OAuth entry URLs because real use exposed the login detour.
 - `WECOM_SMART_REPLY_OAUTH_V1`: provides the existing OAuth/session mechanism and fail-closed member checks reused for all four targets.
 - `WECOM_EXISTING_TENANT_BINDING_V1`: defines platform-admin tenant selection, CorpID conflict rejection and the formal Yuanpei tenant boundary that the production correction must preserve.
