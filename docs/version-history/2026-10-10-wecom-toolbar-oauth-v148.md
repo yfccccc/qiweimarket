@@ -5,6 +5,7 @@
 - Production baseline: MarketClaw v1.4.6 / `58db28a6e1b8c4d8345df1473106d8a3c312f536`
 - Superseded candidate: v1.4.7 / `35282bf3f6c2c4a91e4f3e833a8a54680b387e87` was tagged and built but was not deployed.
 - Candidate version: `v1.4.8`
+- Frozen browser-accepted application commit: `835d1b37d3624542b418bf64556988e9ee1d719f`; release-profile-only changes after it may not alter runtime/build inputs.
 
 ## Objective and boundary
 
