@@ -2,7 +2,7 @@
 
 - Date: 2026-10-10
 - Author: Codex, requested by the MarketClaw owner
-- Status: LOCAL_REAL_BROWSER_AND_GITHUB_GATE_PASS_PENDING_EXACT_RELEASE_APPROVAL
+- Status: PRODUCTION_V149_DEPLOYED_PENDING_REAL_MOBILE_ACCEPTANCE
 - Production baseline: v1.4.8 / d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31
 - Repository baseline: 3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e (v1.4.8 plus already completed maintenance/evidence; application sources unchanged)
 - Candidate: v1.4.9
@@ -62,7 +62,24 @@ NONE. No schema, migration, production data write, binding mutation or extra adm
 
 Use the established local → GitHub PR/Release Gate → immutable image → existing MarketClaw app/internal proxy deployment. No shared edge edits, service restarts, binding repairs or data restores. v1.4.8 image and active environment remain the direct application rollback; existing verified backups remain untouched. Exact release approval is required before official tagging or production deployment.
 
-## Related Versions and history actually read
+## Production result — 2026-10-10 19:22 Asia/Shanghai
+
+- `DEPLOY_STATUS=DEPLOYED_PENDING_REAL_MOBILE_ACCEPTANCE`; `VERSION=v1.4.9`; `COMMIT=e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`; `HEALTH_STATUS=PASS_PUBLIC_200_APP_AND_INTERNAL_PROXY_HEALTHY_ZERO_RESTARTS`; `ROLLBACK_READY=YES_V148_AND_VERIFIED_FULL_BACKUP`; `SCOPE_AUDIT=PASS_APPROVED_COMMIT_NO_DATA_OR_SHARED_CONFIG_CHANGE`; `REGRESSION_STATUS=PASS_LOCAL_BROWSER_GITHUB_GATE_CANDIDATE_AND_PUBLIC_ROUTE_PROBES`; `BLOCKER=OWNER_SINGLE_REAL_MOBILE_CLICK_RESULT_PENDING`.
+- Official image run `38047318191` succeeded. Tag object `bba61e678e567a11937f7122497a95a94d6d1aa4`; manifest digest `sha256:6f8854493630f998dc17da18e541f900f14443da110b1a35cd9e045f4a9cfb0a`; running image `sha256:07d8c309f882efa4b6702572ce43b923a25b7e79852e3ad2cdf6f7059ef396ce`. OCI labels, embedded build ID `e4c576ff2441`, public release header and exact approved commit agree.
+- GitHub official raw archive is 796845056 bytes, SHA-256 `d065436749b24a6ac12ae409d5eb859e5cf467f1aff97d637afa3e82e4cd0d0f`, independently checked locally and on server after transfer. Both raw archives and metadata are retained. Only the task's two 278385293-byte transfer gzip files were removed after success; each is reconstructible from the retained raw archive.
+- Reused existing candidate on loopback 3255, verified its exact build and four routes, then updated only the existing formal app/internal proxy on 3254. App container `c9d7f7b59fa2`, proxy `f85d43ac9406`; both healthy with zero restarts. Public HTTP/2 200 and `status=ok`. The candidate was stopped after completion. No shared edge configuration or port mapping changed; all six recorded configuration hashes match the predeploy backup.
+- All other pre-existing running containers retain their exact IDs and healthy status, including digital-store app/database and MarketClaw PostgreSQL. No migration, binding/license maintenance, account operation, customer/knowledge/business mutation or restore into the live database occurred.
+- Candidate and public probes passed all four independent entries with and without wxwork UA, correct OAuth target/start/callback URL, explicit missing-cookie rejection and unchanged unauthenticated admin denial. Probes never submitted an employee OAuth code or fabricated a production session. These results are NOT real phone login acceptance.
+- Application rollback uses preserved `/opt/marketclaw/release-artifacts/v148-d53fe84/deployment/.active.env` with unchanged v145 Compose/network files and image `sha256:854df49650453c88273e4cd40ee9816ec9cf8b84599796d13a6cb09d78fb4d06`. The version-pinned operation record `docs/acceptance/v149-deploy.sh` implements rollback on failed activation/health/probes. No business database restore is part of application rollback.
+- Machine-readable result: `docs/acceptance/20261010-v149-production-results.json`. Canonical SOP remains the existing `marketclaw_master.md`. Notify the owner only now to close the old login page, return to the real customer chat, and click 智能回复 once; no password, URL extraction or screenshot is required. Keep phone result pending until the owner outcome and corresponding legitimate OAuth/page events are observed.
+
+## Read-only release asset inventory
+
+- N is v1.4.9; immediate application rollback N-1 is v1.4.8. Their raw archives are approximately 760/761 MiB and both images are retained. Current verified full backup is 284 KiB; the previous binding-repair backup/snapshot is retained at 324 KiB.
+- v1.4.6 archive is approximately 761 MiB and its image remains a prior stable recovery asset until real v1.4.9 phone acceptance. v1.4.5 and earlier images remain subject to earlier retention/dependency decisions; historical v145 deployment files are actively used and cannot be retired with its old image. Displayed image sizes share layers and are not additive reclaimable bytes.
+- No historical version, database, volume or backup was deleted. Retirement of older assets remains pending real acceptance and separate cleanup authorization; only the new temporary transfer files and isolated restore container were removed under task cleanup scope.
+
+## Related Versions and history actually read (unchanged)
 
 - `WECOM_TOOLBAR_OAUTH_V148`: current four signed OAuth destinations, exact binding repair already complete, failed phone acceptance. Preserve all four targets and do not repeat data maintenance.
 - `WECOM_TOOLBAR_LINKS_V147`: existing four configuration cards and copy controls. No UI redesign or new business pages.
