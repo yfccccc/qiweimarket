@@ -52,6 +52,14 @@ NONE. No schema, migration, production data write, binding mutation or extra adm
 
 ## Deployment and rollback conditions
 
+### Exact owner approval and predeployment backup
+
+- Owner explicitly approved `APPROVED_VERSION=v1.4.9` and `APPROVED_COMMIT=e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`, including the existing backup/deployment/health procedure. The approval is accepted; it will not be requested again for this target.
+- The immutable v1.4.9 tag points to that exact gated commit, not the later documentation-only branch head. Official image workflow run `38047318191` is in progress. Operational probes and records added after approval are not substituted into the approved application artifact.
+- Fresh full backup `/opt/marketclaw/backups/v149-entry-recovery-e4c576f/`: database SHA-256 `5377aa71de1da4b2becc582dfedb1a232d422685ab041d0adb7ec6dea71c0afa`; storage SHA-256 `7d8712c6a14700ef31328f8452c0e399144f809e3314dab07dc5d1bdc6cc7d6f`; deployment SHA-256 `a94425b09c01eea22a17f0a719424a3a769b5042c3df3f4109f21b36920baf5d`.
+- Complete database restoration passed in a networkless, 0.5 CPU/512 MiB temporary PostgreSQL with exit-on-error; restored formal knowledge count is 29. Only that temporary container was removed. Existing databases, volumes and backups were untouched.
+- Fresh running rollback observation: v1.4.8 image `sha256:854df49650453c88273e4cd40ee9816ec9cf8b84599796d13a6cb09d78fb4d06`, healthy, restart count 0; retained `.active.env` exists. Public upstream remains the existing loopback 3254; no edge switch or shared configuration change is planned.
+
 Use the established local → GitHub PR/Release Gate → immutable image → existing MarketClaw app/internal proxy deployment. No shared edge edits, service restarts, binding repairs or data restores. v1.4.8 image and active environment remain the direct application rollback; existing verified backups remain untouched. Exact release approval is required before official tagging or production deployment.
 
 ## Related Versions and history actually read
