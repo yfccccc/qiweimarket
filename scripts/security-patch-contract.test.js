@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
 const scopeArgs = process.argv.slice(2);
@@ -54,8 +55,27 @@ for (const name of Object.keys(previousLock.packages)) {
 
 function verify(pkg, lock) {
   if (productionFreeze) {
-    assert.deepEqual(pkg, previousPackage, "UI patch must not change the production package manifest");
-    assert.deepEqual(lock, previousLock, "UI patch must not change any production lockfile record");
+    const expected = clone(previousPackage);
+    expected.dependencies.next = "16.3.8";
+    expected.overrides = { ...expected.overrides, sharp: "0.35.5", "source-map-js": "1.2.2" };
+    assert.deepEqual(pkg, expected, "only the three owner-approved security pins may change");
+    assert.deepEqual(Object.keys(lock.packages).sort(), Object.keys(previousLock.packages).sort(), "security patch must not add or remove packages");
+    for (const [location, before] of Object.entries(previousLock.packages)) {
+      const name = location.replace(/^node_modules\//, "");
+      const version = name === "next" || name.startsWith("@next/") ? "16.3.8"
+        : name === "sharp" || name.startsWith("@img/sharp-") ? (name.startsWith("@img/sharp-libvips-") ? "1.3.4" : "0.35.5")
+        : name === "source-map-js" ? "1.2.2" : null;
+      if (!location) { assert.deepEqual(lock.packages[location], { ...before, dependencies: expected.dependencies }); continue; }
+      if (!version) { assert.deepEqual(lock.packages[location], before, `unrelated dependency drift: ${location}`); continue; }
+      const actual = lock.packages[location];
+      assert.equal(actual.version, version);
+      assert.equal(actual.resolved, `https://registry.npmjs.org/${name}/-/${name.split("/").pop()}-${version}.tgz`);
+      assert.match(actual.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+    }
+    // Reviewed registry metadata and every integrity are sealed, not accepted from
+    // the candidate itself. Keep negative coverage for metadata and transitive drift.
+    assert.equal(createHash("sha256").update(JSON.stringify(lock)).digest("hex"),
+      "b22ac9535fde3c423834fe019731a5c06f9d6d67090a0e7bfd3d1ac432d6f5da", "unreviewed security lockfile metadata");
     return;
   }
   const expectedPackage = clone(previousPackage);
@@ -123,6 +143,11 @@ async function main() {
     (_, lock) => {lock.packages["node_modules/unapproved"] = {version: "1.0.0"};},
     (_, lock) => {lock.packages["node_modules/sharp"].resolved = "https://example.invalid/sharp.tgz";},
     (_, lock) => {lock.packages["node_modules/next"].integrity = "unverified";},
+    ...(productionFreeze ? [
+      pkg => { pkg.overrides["source-map-js"] = "1.2.1"; },
+      (_, lock) => { lock.packages["node_modules/source-map-js"].version = "1.2.1"; },
+      (_, lock) => { lock.packages["node_modules/next"].dependencies.postcss = "*"; },
+    ] : []),
   ];
   for (const mutate of mutations) {
     const pkg = clone(currentPackage), lock = clone(currentLock); mutate(pkg, lock);
@@ -130,7 +155,8 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, "16.3.3"); assert.equal(sharpVersion, "0.35.4");
+  assert.equal(nextVersion, productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
+  if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();
   const avif = await sharp(png).avif().toBuffer();

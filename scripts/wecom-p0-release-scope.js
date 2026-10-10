@@ -79,8 +79,9 @@ const FINAL_FILES = [...FILES, ...FINAL_IDENTITY_FILES].sort();
 // Runtime is frozen at the commit that passed independent real-browser acceptance.
 const RESET_VERSION = 'v1.4.6';
 const RESET_BASELINE = '7dd942af7a26a8b92b8139750a0e0767169daa46';
-const RESET_APPLICATION = '245864d36c2b643355a12994ac4eeb9b7061d299';
+const RESET_APPLICATION = '18688303d4278ae5fa225ded2eb39794ef50f584';
 const RESET_FILES = [
+  'package.json', 'package-lock.json',
   '.github/workflows/v1-release-gate.yml',
   'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
   'deployment/shared-host/tools/runtime-dependency-lock.js',
@@ -124,7 +125,7 @@ function verifyCommittedCandidate(run, version) {
   assertScope(names, version, baseline);
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
-    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'proxy.ts', 'tsconfig.json']).trim(), '',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json']).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
