@@ -14,7 +14,9 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0:browser': 'node scripts/wecom-sales-p0-browser.js',
   'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
 }) : {};
-const baseline = "ec578a8e9c6d1a21254806e12e01525a4e806ef1";
+const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
+const productionFreeze = selectedScope?.baseline;
+const baseline = productionFreeze || "ec578a8e9c6d1a21254806e12e01525a4e806ef1";
 const readBaseline = name => JSON.parse(execFileSync("git", ["show", `${baseline}:${name}`], {cwd: root, encoding: "utf8"}));
 const previousPackage = readBaseline("package.json");
 const previousLock = readBaseline("package-lock.json");
@@ -51,6 +53,11 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (productionFreeze) {
+    assert.deepEqual(pkg, previousPackage, "UI patch must not change the production package manifest");
+    assert.deepEqual(lock, previousLock, "UI patch must not change any production lockfile record");
+    return;
+  }
   const expectedPackage = clone(previousPackage);
   expectedPackage.dependencies.next = "16.3.3";
   expectedPackage.dependencies[wecomSdk.name] = wecomSdk.version;
