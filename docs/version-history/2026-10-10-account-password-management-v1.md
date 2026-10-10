@@ -319,6 +319,8 @@ Evidence update rule: each item changes from `NOT_RUN` to `PASS_MANUAL` only aft
 
 ## Related Versions
 
+- Gate run `38025523841` reached the archive cleanup-failure injection but inherited the new job-wide runtime release variable into an intentionally historical sealed fixture. Its identity verifier correctly rejected the mismatch before the expected cleanup stage. The workflow now uses a CI-only `GATE_RELEASE_TAG` selector and injects `MARKETCLAW_RELEASE_TAG` only into the actual application build. Historical identity, package failure-injection and cleanup assertions are unchanged; no failure is accepted or skipped.
+
 - [WECOM_EXISTING_TENANT_BINDING_V1](2026-10-09-wecom-existing-tenant-binding-v1.md): establishes the v1.4.3 production baseline, retained artifacts, Yuanpei tenant facts and pending normal-enterprise browser closeout.
 - [UNIFIED_ACCOUNT_V132](2026-09-29-unified-account-v132.md): defines UnifiedUser, `authVersion`, forced first-password change, temporary credential expiry and platform/enterprise account boundaries reused here.
 - [PLATFORM_ENTERPRISE_IMPERSONATION_V1](2026-09-26-platform-enterprise-impersonation-v1.md): keeps platform delegation bounded and prevents permanent enterprise-role expansion.
