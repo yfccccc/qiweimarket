@@ -1,7 +1,7 @@
 # ACCOUNT_PASSWORD_MANAGEMENT_V1
 
 - Date: 2026-10-10
-- Status: `PRODUCTION_V144_RUNNING_LOCAL_V145_PATCH_READY_PENDING_EXPLICIT_RELEASE_APPROVAL`
+- Status: `PRODUCTION_V145_RUNNING_PENDING_MANUAL_ACCOUNT_AND_BUSINESS_ACCEPTANCE_AND_MAIL_CONFIGURATION`
 - Baseline: MarketClaw v1.4.3 / `aa03ed4d750ab190fb6c0d591056df0acd98c5aa`
 - Target release: `v1.4.4`
 - Objective: minimally complete administrator-assigned temporary passwords and safe login-email correction while preserving the existing first-login and self-service password flows.
@@ -109,6 +109,19 @@ The existing v1.4.4 source already supports authenticated self-service password 
 - No-mail startup verification found and fixed one candidate-only proxy-origin defect: the public reset routes now compare browser origin with the preserved Host and forwarded protocol instead of Next's internal request origin. Same-host requests pass behind the MarketClaw proxy; a foreign origin remains denied. With both mail variables empty, candidate health, login and reset pages return 200, protected account API returns 401 without a session, and reset request returns the explicit 503 “邮件找回尚未配置，请联系管理员” response without affecting other login/password/business routes.
 - Browser automation is `UNAVAILABLE`: both the attached production tab and one same-profile recovery tab timed out at 30 seconds. No further attach loop was attempted.
 - Production remains v1.4.4. No migration, mail configuration, tenant rename, knowledge write, password operation, customer action, tag, image or cutover has occurred for this candidate.
+
+## v1.4.5 production delivery (2026-10-10)
+
+- `DEPLOY_STATUS=DEPLOYED`; `VERSION=v1.4.5`; `COMMIT=7dd942af7a26a8b92b8139750a0e0767169daa46`. The annotated `v1.4.5` tag and release branch peel to that commit. GitHub release-image run `38010171569` completed successfully.
+- Registry manifest: `ghcr.io/yinuocheng123-cloud/marketclaw@sha256:cfb6cba85983cb9bf3c7d38262b8541da3027343bab227ca901a3c0eee2fb1c1`. Offline archive: `/opt/marketclaw/release-artifacts/v145-7dd942a/artifact/marketclaw-v1.4.5-7dd942af7a26a8b92b8139750a0e0767169daa46.tar`, `794,497,024` bytes, SHA-256 `5acb750b6c673701aa80577beab19f6ce52e54c613be54e32816df131b139632`. Server-loaded image ID is `sha256:adc2e9ca12b536c5c149e35ec4b5731021ac2c674622ca35852732e95bb85348`; OCI version/revision labels match v1.4.5 and the full commit.
+- Backup: `/opt/marketclaw/backups/v145-password-email-predeploy/database.dump`, `223,442` bytes, SHA-256 `de8cbfe09ad045fd21d79c0cdc4b2af0ffb488e4bb0dc1f5b5de99c3a872f3be`.
+- `DATABASE_CHANGE=ADD_ONLY`: migration `20261010170000_email_password_reset` applied successfully and created only `PasswordResetRequest` plus its indexes/restrictive foreign key. Existing rows were not rewritten. The pre-deployment backup is the verified restoration asset; normal application rollback may leave the unused additive table in place.
+- The first candidate start attempt made no container because the copied v1.4.4 edge subnet overlapped the still-running rollback network. The v1.4.5-only network was changed to the observed-free `10.233.145.0/24`; no shared or other-project network was modified. Candidate app/Caddy then became healthy on loopback port `3254`, with database connections remaining `12` before and after startup.
+- The MarketClaw-only upstream include was atomically changed from `127.0.0.1:3253` to `127.0.0.1:3254` after the shared Nginx configuration test passed. The exact prior include is retained as `deployment/marketclaw-active-upstream.pre-v145.inc`. Public `/api/health` returns `ok`, `/login` and `/account/reset-password` return 200, and the unauthenticated account API returns 401. The public release header is `v1.4.5`; recent application logs contain no matching fatal/unhandled error.
+- MarketClaw email variables remain absent. The application starts normally and the no-mail public reset request returns 503 with `邮件找回尚未配置，请联系管理员`; no email was sent. Real email recovery remains `NOT_RUN` until a MarketClaw-only Resend key, verified sender and explicitly authorized receiving mailbox are supplied.
+- Formal tenant `cmuhz51bl0000ox0rj6jluaqv` still has 潘爱根 (`5216372@qq.com`) enabled as administrator and has `29` imported knowledge rows, `29` distinct content hashes, `29` distinct normalized bodies and zero duplicate hash groups. `TENANT_001` still has display name `原配精材`; the authorized rename is `NOT_RUN` because no authenticated platform browser/API session was available and direct SQL/service bypass was not used.
+- v1.4.4 app/Caddy remain running and healthy as the immediate rollback. The observed `digital-store-trial` app/database remained healthy before and after cutover. No other site, project container, database, shared storage or global Nginx configuration was changed; only the dedicated MarketClaw upstream include was updated and the shared Nginx process was reloaded after a successful configuration test.
+- Final visible acceptance remains honest: administrator manual password setting plus user self-change, and the Yuanpei follow-up/save-refresh/execution-link/citation-source actions are `NOT_RUN`. Browser automation was already exhausted and was not retried; no password, customer record or tenant name was changed to manufacture acceptance.
 
 ### Knowledge comparison carried into this closeout
 
