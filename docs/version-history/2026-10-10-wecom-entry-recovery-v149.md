@@ -2,7 +2,7 @@
 
 - Date: 2026-10-10
 - Author: Codex, requested by the MarketClaw owner
-- Status: LOCAL_VALIDATION_IN_PROGRESS
+- Status: LOCAL_REAL_BROWSER_PASS_PENDING_GITHUB_AND_EXACT_APPROVAL
 - Production baseline: v1.4.8 / d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31
 - Repository baseline: 3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e (v1.4.8 plus already completed maintenance/evidence; application sources unchanged)
 - Candidate: v1.4.9
@@ -37,7 +37,9 @@ NONE. No schema, migration, production data write, binding mutation or extra adm
 - Targeted executable tests: 14/14 PASS, including stale authVersion, disabled/missing identities, disabled tenants, invalid role, forced password change, OAuth-return failure, unrelated-page routing and unexpected database error propagation.
 - Existing third-party OAuth/state/member/cancellation/tenant-isolation acceptance: PASS. No production authorization/member recheck performed.
 - TypeScript: PASS before browser startup; final generated-reference cleanup check remains required.
-- Local Edge browser on the actual Next application with required authentication and synthetic PostgreSQL: in progress. Stops at the official OAuth redirect boundary; it does not fabricate a provider callback or prove real phone OAuth.
+- Local Edge browser on the actual Next application with required authentication and synthetic PostgreSQL: PASS for all four targets, each with missing/stale Cookie and present/missing wxwork UA; fresh synthetic session enters its own tenant; stale/invalid return stops at explicit status; sales admin API remains 403. Stops after observing the real official OAuth redirect response; it does not fabricate a provider callback or prove real phone OAuth.
+- Browser harness correction: initial sandbox network restriction and an incorrect assumption that Playwright intercepts all HTTP redirect URLs prevented its boundary assertion. The final runner observes the application's real OAuth-start 302 then closes the context; no application workaround or assertion removal was used. Temporary Next/loopback database were stopped after passing, with only task-generated resources eligible for cleanup.
+- Browser-accepted application commit: a1d4a16c716b66103abf653f1379e34722af1b5d. Subsequent exact release-profile metadata does not alter runtime code.
 - Production mobile result: NOT_YET_RETESTED_AFTER_PATCH. No new release is claimed by this preparation record.
 
 ## Deployment and rollback conditions

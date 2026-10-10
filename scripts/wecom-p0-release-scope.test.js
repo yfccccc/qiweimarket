@@ -60,7 +60,7 @@ test('reset patch requires exact production baseline, scoped paths and browser-a
   assert.equal(verifyCommittedCandidate(runner(), RESET_VERSION).baseline, RESET_BASELINE);
   assert.throws(() => verifyCommittedCandidate(runner('app/platform/accounts/page.tsx'), RESET_VERSION), /commit tracked/);
   assert.throws(() => verifyCommittedCandidate(runner('', 'app/platform/accounts/page.tsx'), RESET_VERSION), /fixed application changed/);
-  assert.throws(() => profileForVersion('v1.4.9'), /unsupported/);
+  assert.throws(() => profileForVersion('v1.4.9-unreviewed'), /unsupported/);
 });
 test('exact version and complete reviewed scope; additional or missing paths fail', () => {
   assertScope(FILES, VERSION, BASELINE);
@@ -102,4 +102,27 @@ test('committed artifact scope rejects dirty tracked files and changed runtime e
   assert.equal(verifyCommittedCandidate(runner('', ''), VERSION).scope, 'COMMITTED_GIT_ARCHIVE');
   assert.throws(() => verifyCommittedCandidate(runner('lib/auth-mode.ts', ''), VERSION), /commit tracked/);
   assert.throws(() => verifyCommittedCandidate(runner('', 'lib/wecom/provider-client.ts'), VERSION), /fixed application changed/);
+});
+
+test('entry recovery freezes the browser-accepted runtime and excludes database, provider and shared configuration changes', () => {
+  const selected = profileForVersion('v1.4.9');
+  assert.equal(selected.baseline, '3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e');
+  assert.equal(selected.application, 'a1d4a16c716b66103abf653f1379e34722af1b5d');
+  assert.equal(selected.files.length, 16);
+  assertScope(selected.files, selected.version, selected.baseline);
+  assert.throws(() => assertScope(selected.files.slice(1), selected.version, selected.baseline), /exact reviewed/);
+  assert.throws(() => assertScope(selected.files, selected.version, OAUTH_TOOLBAR_BASELINE), /incorrect reviewed/);
+  for (const extra of ['lib/auth/session.ts', 'lib/auth-mode.ts', 'prisma/schema.prisma',
+    'lib/wecom/provider-client.ts', 'lib/wecom/employee-onboarding.ts', 'deployment/shared-host/compose.yml']) {
+    assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  }
+  const runner = (dirty = '', runtime = '') => (_cmd, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') { assert.ok(args.includes(selected.baseline) || args.includes(selected.application)); return ''; }
+    if (args.includes('--')) { assert.ok(args.includes(selected.application)); return runtime; }
+    assert.ok(args.includes(selected.baseline)); return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.throws(() => verifyCommittedCandidate(runner('proxy.ts'), selected.version), /commit tracked/);
+  assert.throws(() => verifyCommittedCandidate(runner('', 'proxy.ts'), selected.version), /fixed application changed/);
 });

@@ -144,7 +144,23 @@ const OAUTH_TOOLBAR_FILES = [
   'scripts/wecom-toolbar-configuration.browser.js',
   'scripts/wecom-toolbar-configuration.test.js'
 ].sort();
+const ENTRY_RECOVERY_VERSION = 'v1.4.9';
+const ENTRY_RECOVERY_BASELINE = '3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e';
+const ENTRY_RECOVERY_APPLICATION = 'a1d4a16c716b66103abf653f1379e34722af1b5d';
+const ENTRY_RECOVERY_FILES = [
+  '.github/workflows/v1-release-gate.yml',
+  'app/wecom/status/page.tsx', 'components/wecom-sales-page.tsx',
+  'docs/acceptance/20261010-v148-production-results.json',
+  'docs/version-history/2026-10-10-wecom-toolbar-oauth-v148.md',
+  'docs/version-history/2026-10-10-wecom-entry-recovery-v149.md',
+  'docs/version-history/INDEX.md', 'marketclaw_master.md',
+  'lib/auth/workspace-page-identity.ts', 'proxy.ts',
+  'scripts/identity-entry.test.js', 'scripts/wecom-real-entry-routing.test.js',
+  'scripts/wecom-entry-recovery.test.js', 'scripts/wecom-entry-recovery.browser.js',
+  'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+].sort();
 function profileForVersion(version) {
+  if (version === ENTRY_RECOVERY_VERSION) return { version, baseline: ENTRY_RECOVERY_BASELINE, application: ENTRY_RECOVERY_APPLICATION, files: ENTRY_RECOVERY_FILES };
   if (version === OAUTH_TOOLBAR_VERSION) return { version, baseline: OAUTH_TOOLBAR_BASELINE, application: OAUTH_TOOLBAR_APPLICATION, files: OAUTH_TOOLBAR_FILES };
   if (version === TOOLBAR_VERSION) return { version, baseline: TOOLBAR_BASELINE, application: TOOLBAR_APPLICATION, files: TOOLBAR_FILES };
   if (version === RESET_VERSION) return { version, baseline: RESET_BASELINE, application: RESET_APPLICATION, files: RESET_FILES };
