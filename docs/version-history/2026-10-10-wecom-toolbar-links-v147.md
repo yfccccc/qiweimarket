@@ -18,6 +18,7 @@ The v1.4.6 enterprise connection page displayed only four feature names and auth
 
 - Runtime/UI: `app/admin/wecom-toolbar/page.tsx`, `components/admin/wecom-toolbar-configuration.tsx`, `lib/wecom-toolbar-configuration.ts`.
 - Verification: `scripts/wecom-toolbar-configuration.test.js`, `scripts/wecom-toolbar-configuration.browser.js`.
+- Release gate: `.github/workflows/v1-release-gate.yml`, `scripts/wecom-p0-release-scope.js`, `scripts/wecom-p0-release-scope.test.js`; adds one exact v1.4.7 profile against the v1.4.6 repository baseline and keeps every historical profile unchanged.
 - SOP: `marketclaw_master.md`. No prior file with that exact name exists in repository history, the local user directory, or `/opt/marketclaw`; the requested canonical file is therefore added at repository root rather than silently substituting another document.
 - Version record: this file and `docs/version-history/INDEX.md`.
 - Incidental refactoring or unrelated development: none.
@@ -37,6 +38,7 @@ The v1.4.6 enterprise connection page displayed only four feature names and auth
 - Real local Edge/Playwright acceptance with an isolated loopback PostgreSQL and normal test-admin session: PASS at 1440px and 320px. Exactly four cards and four copy buttons were visible; each button wrote its exact production URL to the browser clipboard and displayed `复制成功`; no horizontal overflow was present.
 - The task-only PostgreSQL cluster and local application server were stopped and the task-only database directory was removed after acceptance.
 - Read-only production preflight: public health HTTP 200 with v1.4.6; current MarketClaw app/internal proxy healthy; retained v1.4.5 image verified. No server write occurred.
+- Frozen browser-accepted application commit: `0a01922548323064f42223d622df15d08f81bf5f`; subsequent release-profile changes do not alter runtime/application inputs.
 
 ## Risks, rollback and release condition
 
