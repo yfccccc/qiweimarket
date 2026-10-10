@@ -139,11 +139,14 @@ async function main() {
     const adminRoute = fs.readFileSync(path.join(root, "app/api/admin/route.ts"), "utf8");
     const memberManagement = fs.readFileSync(path.join(root, "lib/admin/member-management.ts"), "utf8");
     const adminPage = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
-    assert.match(adminRoute, /createEnterpriseMember\(\{ enterpriseId, name, email, role, password \}\)/);
-    assert.match(memberManagement, /data: \{ enterpriseId: input\.enterpriseId, name: input\.name, email: input\.email, role: input\.role, passwordHash, enabled: true \}/);
+    assert.match(adminRoute, /createEnterpriseMember\(\{ enterpriseId, actorIdentityId: identity\.identityId, name, email, role, temporaryCredential: credential\.temporaryCredential \}\)/);
+    assert.match(adminRoute, /parseAdministratorTemporaryCredential\(body\.temporaryCredential, body\.confirmTemporaryCredential\)/);
+    assert.match(memberManagement, /const passwordHash = await hashUserPassword\(temporaryCredential\)/);
+    assert.match(memberManagement, /const email = normalizeAccountEmail\(input\.email\)/);
+    assert.match(memberManagement, /data: \{ identityId: identity\.id, enterpriseId: input\.enterpriseId, name: input\.name, email, role: input\.role, passwordHash, enabled: true \}/);
     assert.match(adminRoute, /where: \{ enterpriseId \}/);
     assert.match(adminPage, /response.status === 403/);
-    assert.match(adminPage, /请使用企业管理员账号访问管理后台/);
+    assert.match(adminPage, /企业管理后台仅限企业管理员/);
 
     console.log(JSON.stringify({
       status: "PILOT_MULTI_USER_PASS",
