@@ -197,24 +197,38 @@ model User {
 }
 
 model UnifiedUser {
-  id                           String              @id @default(cuid())
-  email                        String              @unique
+  id                           String                 @id @default(cuid())
+  email                        String                 @unique
   name                         String
   passwordHash                 String
-  enabled                      Boolean             @default(true)
-  authVersion                  Int                 @default(0)
-  mustChangePassword           Boolean             @default(false)
+  enabled                      Boolean                @default(true)
+  authVersion                  Int                    @default(0)
+  mustChangePassword           Boolean                @default(false)
   temporaryCredentialExpiresAt DateTime?
   lastLoginAt                  DateTime?
-  accountPurpose               String              @default("formal")
-  createdAt                    DateTime            @default(now())
-  updatedAt                    DateTime            @default(now()) @updatedAt
+  accountPurpose               String                 @default("formal")
+  createdAt                    DateTime               @default(now())
+  updatedAt                    DateTime               @default(now()) @updatedAt
   enterpriseMemberships        User[]
   platformAdministrators       PlatformAdmin[]
-  actorAuditEvents             AccountAuditEvent[] @relation("AccountAuditActor")
-  targetAuditEvents            AccountAuditEvent[] @relation("AccountAuditTarget")
+  actorAuditEvents             AccountAuditEvent[]    @relation("AccountAuditActor")
+  targetAuditEvents            AccountAuditEvent[]    @relation("AccountAuditTarget")
+  passwordResetRequests        PasswordResetRequest[]
 
   @@index([enabled, createdAt])
+}
+
+model PasswordResetRequest {
+  id         String      @id @default(cuid())
+  identityId String
+  tokenHash  String      @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime    @default(now())
+  identity   UnifiedUser @relation(fields: [identityId], references: [id], onDelete: Restrict)
+
+  @@index([identityId, createdAt])
+  @@index([expiresAt, usedAt])
 }
 
 model AccountAuditEvent {

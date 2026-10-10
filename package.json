@@ -40,6 +40,7 @@
     "test:conversation-center-v01:database": "node scripts/conversation-center-p0-database.js",
     "test:unified-account-v132": "node scripts/unified-account-v132-acceptance.js",
     "test:account-password-management": "node scripts/account-password-management-acceptance.js",
+    "test:email-password-reset": "node scripts/email-password-reset-acceptance.js",
     "test:content-supply": "node --test --test-concurrency=1 scripts/content-supply-regression.test.js",
     "lint": "node scripts/scope-guard.js",
     "test:scope-guard": "node scripts/scope-guard-regression.js",

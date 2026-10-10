@@ -74,6 +74,48 @@ Production remains v1.4.4 until an owner explicitly approves the exact proposed 
 - Browser evidence remains honest: the browser helper timed out when binding the current `/admin/members` tab. Production rename, two-input UI submission, forced first-change and subsequent new-password login are `NOT_RUN` and are not replaced by the passing contract tests.
 - `PRODUCTION_CHANGED=NO` for this proposed patch. Release requires explicit `APPROVED_VERSION=v1.4.5` or approval of its final commit before tag/build/deployment. After deployment, the rename must be performed through the authenticated platform enterprise editor, not SQL or a server-side authentication bypass.
 
+## v1.4.5 final scope: registered-email password recovery
+
+The existing v1.4.4 source already supports authenticated self-service password change and administrator reset. Registered-email recovery did not exist: the login page explicitly directed users to an administrator and no reset-token table, public request/confirmation route, email provider, or reset page was present. The v1.4.5 candidate therefore adds only that missing path to the existing UnifiedUser/password/session system.
+
+- The login page accepts a registered email and returns the same generic `202` message whether or not the account exists. Request rate limits are scoped by client address and normalized email.
+- A reset request stores only a SHA-256 token hash. The 256-bit raw token is sent through the configured MarketClaw Resend account and is placed in the URL fragment rather than the query string, so it is not sent in the initial HTTP request or normal access log. The reset page reads the fragment once and immediately removes it from browser history.
+- A link is valid for 30 minutes and once only. Successful reset updates the existing UnifiedUser password, mirrors the hash to its existing memberships/platform record, clears forced-change state, increments `authVersion`, consumes all other reset requests and clears the current session cookie. The password and raw token are absent from audit metadata.
+- Mail configuration is MarketClaw-only: `MARKETCLAW_PASSWORD_RESET_RESEND_API_KEY` and `MARKETCLAW_PASSWORD_RESET_FROM`, with the already existing `APP_ORIGIN`/`WECOM_APP_ORIGIN` used for the public link. No shared mail service or other project configuration is changed.
+
+### CHANGE_SCOPE
+
+- Password recovery UI/API: `app/login/page.tsx`, `app/account/reset-password/page.tsx`, `app/api/auth/password-reset/request/route.ts`, `app/api/auth/password-reset/confirm/route.ts`, `proxy.ts`.
+- Password recovery service: `lib/auth/password-reset.ts`, `lib/auth/password-reset-email.ts`, `lib/auth/password-reset-limiter.ts`.
+- Additive persistence: `prisma/schema.prisma`, `prisma/migrations/20261010170000_email_password_reset/migration.sql`.
+- Project-only configuration names: `deployment/shared-host/.env.example`.
+- Verification and record: `scripts/email-password-reset-acceptance.js`, `package.json`, this record and the existing version index.
+- Same-name tenant and manual-password files remain those already listed in the preceding proposed-v1.4.5 scope. The two pre-existing dirty Yuanpei import scripts are excluded from the commit and image.
+- Permissions, roles, memberships, tenant mappings, business data, knowledge runtime and WeCom behavior: unchanged.
+
+### DATABASE_CHANGE
+
+- `ADD ONLY`: one `PasswordResetRequest` table, one unique hashed-token index, two lookup/expiry indexes and one restrictive foreign key to `UnifiedUser`.
+- Existing tables and rows are not rewritten by the migration. No `DROP`, `DELETE`, data backfill, tenant move or knowledge change occurs.
+- Rollback path: application rollback leaves the additive unused table in place; the pre-deployment database backup is the restoration path if full schema rollback is explicitly required. No automatic destructive rollback is authorized.
+
+### Verification and remaining evidence
+
+- `npm run test:email-password-reset`: PASS in an isolated in-memory transaction. It covers hash-only storage, URL-fragment transport, 30-minute expiry contract, single use, new-password login hash, `authVersion` invalidation, generic request response and audit redaction.
+- `npm run test:account-password-management`: PASS; authenticated self-change and administrator manual reset remain unchanged.
+- `npm run test:enterprise-lifecycle`: PASS; tenant-ID-scoped rename keeps the formal tenant unchanged.
+- `npx prisma validate`, `npx tsc --noEmit`, and final `APP_ORIGIN=https://market.zhengmu.cn npx next build --webpack`: PASS.
+- Actual delivery is `NOT_RUN`: no real, authorized test mailbox and no confirmed MarketClaw Resend sender/API-key configuration were available to this execution. A `202` API response is not recorded as email success.
+- Browser automation is `UNAVAILABLE`: both the attached production tab and one same-profile recovery tab timed out at 30 seconds. No further attach loop was attempted.
+- Production remains v1.4.4. No migration, mail configuration, tenant rename, knowledge write, password operation, customer action, tag, image or cutover has occurred for this candidate.
+
+### Knowledge comparison carried into this closeout
+
+- Latest production read-only evidence records formal tenant `cmuhz51bl0000ox0rj6jluaqv` with 29 `imported` sources and zero duplicate active content-hash groups, and `TENANT_001` with zero current `imported` sources. Historical evidence shows that `TENANT_001` previously hosted five acceptance uploads; their bodies are not retained in the repository and the current zero-imported observation must not be represented as proof that every historical/test artifact is absent.
+- The approved package contains exactly 29 unique stable keys and 29 unique normalized bodies: 14 enterprise rules, 7 craft items, 4 product items, 2 FAQs and 2 sales materials. It includes the formal “无水压贴” source, all-products `≤12%` moisture standard, and the bounded “二次烘干” source.
+- The only open package content remains 13 `PENDING_DETAIL` items: YF-02 through YF-12, plus YF-16 and YF-21. These cover concrete product/grade/species lists, specification limits, craft/inspection parameters and SOPs, the formal meaning/scope of 72变, discount details, and the research-institute legal/qualification evidence. None is promoted to ACTIVE.
+- Because the current execution could not obtain a live authenticated API or server database session, per-row production content hashes and source bodies were not re-read. `PRODUCTION_KNOWLEDGE_ADDED=0`; the existing 29 are preserved, and no claim is made that unconfirmed or inaccessible historical content has been reconciled.
+
 ## Final browser acceptance attempt (2026-10-10)
 
 - Recovery evidence: the browser-control kernel was reset once and its current documentation was reloaded before any binding attempt. Browser inventory then succeeded and showed the attached MarketClaw member-management tabs without reading or exporting cookies, tokens or passwords.

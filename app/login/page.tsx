@@ -26,6 +26,10 @@ export default function LoginPage() {
   const [testAuthAvailable, setTestAuthAvailable] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetSubmitting, setResetSubmitting] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/test-session", { cache: "no-store" })
@@ -57,6 +61,21 @@ export default function LoginPage() {
     window.location.href = redirectTarget(result?.role || "sales");
   }
 
+  async function requestReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (resetSubmitting) return;
+    setResetSubmitting(true); setResetMessage(""); setResetError("");
+    const response = await fetch("/api/auth/password-reset/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: resetEmail })
+    }).catch(() => null);
+    const result = await response?.json().catch(() => ({}));
+    setResetSubmitting(false);
+    if (!response?.ok) { setResetError(result?.error || "暂时无法发送重置邮件，请稍后再试。"); return; }
+    setResetMessage(result?.message || "如果该邮箱已注册，重置邮件会在几分钟内送达。");
+  }
+
   return <main className="shell auth-shell">
     <section className="auth-card">
       <p className="eyebrow">MarketClaw</p>
@@ -68,7 +87,7 @@ export default function LoginPage() {
         {error ? <p role="alert">{error}</p> : null}
         <button className="primary-action" type="submit" disabled={submitting}>{submitting ? "正在登录…" : "登录"}</button>
       </form>
-      <details className="forgot-password"><summary>忘记密码</summary><p>当前采用管理员临时重置凭据。请联系平台管理员或本企业管理员发起重置；系统不会显示原密码，也不会假装发送邮件。</p></details>
+      <details className="forgot-password"><summary>忘记密码</summary><form className="auth-actions" onSubmit={event => void requestReset(event)}><p>输入注册邮箱，系统会发送一次性、30 分钟有效的重置链接。</p><label>注册邮箱<input type="email" autoComplete="email" required maxLength={320} value={resetEmail} onChange={event => setResetEmail(event.target.value)} /></label>{resetError ? <p role="alert">{resetError}</p> : null}{resetMessage ? <p role="status">{resetMessage}</p> : null}<button className="secondary-action" type="submit" disabled={resetSubmitting}>{resetSubmitting ? "正在发送…" : "发送重置邮件"}</button></form></details>
       {testAuthAvailable ? <div className="auth-actions">
         <small>以下入口仅在本地测试模式可用。</small>
         <button className="secondary-action" type="button" onClick={() => void choose("test-sales")}>进入销售测试</button>
