@@ -4,6 +4,7 @@ import { loginClientAddress } from "@/lib/auth/login-attempt-limiter";
 import { passwordResetEmailConfiguration } from "@/lib/auth/password-reset-email";
 import { productionPasswordResetLimiter } from "@/lib/auth/password-reset-limiter";
 import { requestPasswordReset } from "@/lib/auth/password-reset";
+import { isSameOriginRequest } from "@/lib/auth/same-origin-request";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ function noStore(response: NextResponse) {
 
 export async function POST(request: Request) {
   if (assertAuthenticationModeAllowed() !== "required") return noStore(NextResponse.json({ error: "密码找回在测试认证模式下不可用" }, { status: 409 }));
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json") || request.headers.get("origin") !== new URL(request.url).origin) {
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json") || !isSameOriginRequest(request)) {
     return noStore(NextResponse.json({ error: "请求无效" }, { status: 400 }));
   }
   if (!passwordResetEmailConfiguration().configured) return noStore(NextResponse.json({ error: "邮件找回尚未配置，请联系管理员" }, { status: 503 }));

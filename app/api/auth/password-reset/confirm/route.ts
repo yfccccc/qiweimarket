@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { confirmPasswordReset, validateResetPassword } from "@/lib/auth/password-reset";
 import { MARKETCLAW_SESSION_COOKIE } from "@/lib/auth/session";
+import { isSameOriginRequest } from "@/lib/auth/same-origin-request";
 
 function noStore(response: NextResponse) {
   response.headers.set("Cache-Control", "no-store, max-age=0");
@@ -8,7 +9,7 @@ function noStore(response: NextResponse) {
 }
 
 export async function POST(request: Request) {
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json") || request.headers.get("origin") !== new URL(request.url).origin) {
+  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json") || !isSameOriginRequest(request)) {
     return noStore(NextResponse.json({ error: "请求无效" }, { status: 400 }));
   }
   const body = await request.json().catch(() => null);

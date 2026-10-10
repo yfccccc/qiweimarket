@@ -106,6 +106,7 @@ The existing v1.4.4 source already supports authenticated self-service password 
 - `npm run test:enterprise-lifecycle`: PASS; tenant-ID-scoped rename keeps the formal tenant unchanged.
 - `npx prisma validate`, `npx tsc --noEmit`, and final `APP_ORIGIN=https://market.zhengmu.cn npx next build --webpack`: PASS.
 - Actual delivery is `NOT_RUN`: no real, authorized test mailbox and no confirmed MarketClaw Resend sender/API-key configuration were available to this execution. A `202` API response is not recorded as email success.
+- No-mail startup verification found and fixed one candidate-only proxy-origin defect: the public reset routes now compare browser origin with the preserved Host and forwarded protocol instead of Next's internal request origin. Same-host requests pass behind the MarketClaw proxy; a foreign origin remains denied. With both mail variables empty, candidate health, login and reset pages return 200, protected account API returns 401 without a session, and reset request returns the explicit 503 “邮件找回尚未配置，请联系管理员” response without affecting other login/password/business routes.
 - Browser automation is `UNAVAILABLE`: both the attached production tab and one same-profile recovery tab timed out at 30 seconds. No further attach loop was attempted.
 - Production remains v1.4.4. No migration, mail configuration, tenant rename, knowledge write, password operation, customer action, tag, image or cutover has occurred for this candidate.
 

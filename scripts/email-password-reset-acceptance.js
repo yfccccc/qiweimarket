@@ -13,6 +13,7 @@ const resetPage = read("app/account/reset-password/page.tsx");
 const requestRoute = read("app/api/auth/password-reset/request/route.ts");
 const confirmRoute = read("app/api/auth/password-reset/confirm/route.ts");
 const resetServiceSource = read("lib/auth/password-reset.ts");
+const sameOrigin = loadTypescriptModule(path.join(root, "lib/auth/same-origin-request.ts"));
 
 assert.match(schema, /model PasswordResetRequest/);
 assert.match(migration, /CREATE TABLE "PasswordResetRequest"/);
@@ -29,6 +30,8 @@ assert.match(confirmRoute, /MARKETCLAW_SESSION_COOKIE/);
 assert.match(resetServiceSource, /crypto\.subtle\.digest\("SHA-256"/);
 assert.match(resetServiceSource, /authVersion: \{ increment: 1 \}/);
 assert.doesNotMatch(resetServiceSource + requestRoute + confirmRoute, /console\.|metadata: \{[^}]*token/i);
+assert.equal(sameOrigin.isSameOriginRequest(new Request("http://127.0.0.1:3000/api/auth/password-reset/request", { headers: { host: "market.zhengmu.cn", origin: "https://market.zhengmu.cn", "x-forwarded-proto": "https" } })), true);
+assert.equal(sameOrigin.isSameOriginRequest(new Request("http://127.0.0.1:3000/api/auth/password-reset/request", { headers: { host: "market.zhengmu.cn", origin: "https://attacker.example", "x-forwarded-proto": "https" } })), false);
 
 function buildPrisma(passwordHash) {
   const state = {
