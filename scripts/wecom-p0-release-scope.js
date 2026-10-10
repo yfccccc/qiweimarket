@@ -135,6 +135,7 @@ const OAUTH_TOOLBAR_FILES = [
   'lib/wecom/oauth-entry.ts',
   'marketclaw_master.md',
   'proxy.ts',
+  'scripts/identity-entry.test.js',
   'scripts/wecom-onboarding-database.js',
   'scripts/wecom-p0-release-scope.js',
   'scripts/wecom-p0-release-scope.test.js',

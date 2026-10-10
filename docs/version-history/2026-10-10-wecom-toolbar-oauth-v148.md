@@ -24,7 +24,7 @@ Make the four existing enterprise-WeCom toolbar entries complete the existing em
 - OAuth entry and signed return target: `app/wecom/page.tsx`, `app/api/wecom/oauth/start/route.ts`, `app/api/wecom/oauth/callback/route.ts`, `lib/wecom/browser-state.ts`, `lib/wecom/oauth-entry.ts`.
 - Existing direct-link compatibility and session boundary: `proxy.ts`.
 - Toolbar configuration and member guidance: `lib/wecom-toolbar-configuration.ts`, `app/wecom/status/page.tsx`.
-- Verification: `scripts/wecom-toolbar-configuration.test.js`, `scripts/wecom-toolbar-configuration.browser.js`, `scripts/wecom-real-entry-routing.test.js`, `scripts/wecom-third-party-acceptance.js`, `scripts/wecom-onboarding-database.js`.
+- Verification: `scripts/wecom-toolbar-configuration.test.js`, `scripts/wecom-toolbar-configuration.browser.js`, `scripts/wecom-real-entry-routing.test.js`, `scripts/wecom-third-party-acceptance.js`, `scripts/wecom-onboarding-database.js`, `scripts/identity-entry.test.js`. The identity regression keeps the session implementation frozen while allowing the reviewed four-entry OAuth routing in `proxy.ts`.
 - SOP: `marketclaw_master.md`.
 - Release metadata: this record, `docs/version-history/INDEX.md`, the exact release-scope profile and workflow release selector.
 - Incidental refactoring, dependency changes, new business pages, role changes and shared-service changes: none.
