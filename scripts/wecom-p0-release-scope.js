@@ -92,6 +92,7 @@ const RESET_FILES = [
   'docs/version-history/INDEX.md',
   'scripts/pilot-multi-user-acceptance.js',
   'scripts/identity-entry.test.js',
+  'scripts/customer-context-acceptance.js',
   'scripts/rc11-api-state-tenant-contract-acceptance.js',
   'scripts/platform-reset-dialog-browser.js', 'scripts/platform-reset-dialog-test.js',
   'scripts/scope-guard.js', 'scripts/scope-guard-regression.js',

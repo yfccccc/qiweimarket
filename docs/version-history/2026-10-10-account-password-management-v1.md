@@ -319,6 +319,8 @@ Evidence update rule: each item changes from `NOT_RUN` to `PASS_MANUAL` only aft
 
 ## Related Versions
 
+- Gate `38025778424` passed the exact release scope, complete shared-host failure-injection regression, database-capacity checks, type checks and authentication tests. Its next failure was a pre-existing customer-context source assertion requiring `<h2>` for two overview labels that current production renders as `<dt>`. Only those two checks were aligned to the actual labeled member count/service status, with destination-link checks added. All customer/tenant database assertions remain. The exact release scope now includes this one test file (21 total); application code is unchanged.
+
 - Gate run `38025523841` reached the archive cleanup-failure injection but inherited the new job-wide runtime release variable into an intentionally historical sealed fixture. Its identity verifier correctly rejected the mismatch before the expected cleanup stage. The workflow now uses a CI-only `GATE_RELEASE_TAG` selector and injects `MARKETCLAW_RELEASE_TAG` only into the actual application build. Historical identity, package failure-injection and cleanup assertions are unchanged; no failure is accepted or skipped.
 
 - [WECOM_EXISTING_TENANT_BINDING_V1](2026-10-09-wecom-existing-tenant-binding-v1.md): establishes the v1.4.3 production baseline, retained artifacts, Yuanpei tenant facts and pending normal-enterprise browser closeout.
