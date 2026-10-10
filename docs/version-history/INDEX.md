@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | RESET_DIALOG_REAL_LOCAL_BROWSER_PASS_PENDING_PATCH_RELEASE | v1.4.5生产保持；重置密码原内联表单改原生弹窗，独立Edge真实点击/输入/提交成功且数据库保存验证通过，待最小补丁发布；潘爱根设密登录及原配行业配置待后续正常页面操作 | [原始记录](2026-10-10-account-password-management-v1.md) |
+| 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | RESET_DIALOG_LOCAL_BROWSER_PASS_BLOCKED_GITHUB_LEGACY_FIXTURE | v1.4.5生产保持；245864d弹窗补丁真实Edge验收通过，GitHub门禁旧登录夹具缺UnifiedUser失败，未跳过门禁发布；潘爱根设密登录及行业配置未执行 | [原始记录](2026-10-10-account-password-management-v1.md) |
 | 2026-10-09 | WECOM_EXISTING_TENANT_BINDING_V1 | PRODUCTION_V143_PROGRAM_READY_PENDING_EXTERNAL_REVIEW_AND_REAL_SCAN | v1.4.3 已运行并完成制品、回滚、备份、29条知识、连接和企微程序路径核对；已有 tenant 绑定专项隔离验收通过，真实企微审核/扫码及正常企业账号业务浏览器收尾仍待完成 | [原始记录](2026-10-09-wecom-existing-tenant-binding-v1.md) |
 | 2026-10-08 | MARKETCLAW_V140_CANDIDATE_FREEZE_V1 | BLOCKED_TRUSTED_PRODUCTION_BACKUP_MISSING | 独立候选精确组合、四项测试漂移校准、真实 Ark Q1–Q8、三级回复、核心契约与 Secret 扫描通过；缺少 migration 24 后可信生产备份，24→26 与数据库/浏览器最终回归未执行 | [原始记录](2026-10-08-marketclaw-v140-candidate-freeze-v1.md) |
 | 2026-10-07 | YUANPEI_ARK_RUNTIME_THREE_LEVEL_DENSITY_V1 | PASS_ARK_AND_THREE_LEVEL_DENSITY_PENDING_OWNER_SIGNOFF | 原配精材 Ark 运行状态与三阶回复密度收口：管理员/销售权限边界准确、8题真实 Ark、默认标准档及三档密度通过；泄漏/编造/越权承诺0，生产/企微/其他租户不变 | [原始记录](2026-10-07-yuanpei-ark-runtime-three-level-density-v1.md) |

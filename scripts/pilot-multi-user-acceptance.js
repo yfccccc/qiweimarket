@@ -47,8 +47,25 @@ async function main() {
       [emails.adminA, { email: emails.adminA, enabled: true, enterpriseId: ids.enterpriseA, role: "admin", passwordHash: adminHash, enterprise: { enterpriseStatus: "active" } }],
       [emails.salesA, { email: emails.salesA, enabled: true, enterpriseId: ids.enterpriseA, role: "sales", passwordHash: salesHash, enterprise: { enterpriseStatus: "active" } }]
     ]);
+    const loginIdentities = new Map([...loginUsers].map(([email, member]) => [email, {
+      id: `${email}-identity`, email, enabled: true, passwordHash: member.passwordHash,
+      authVersion: 0, mustChangePassword: false, temporaryCredentialExpiresAt: null,
+      enterpriseMemberships: [member], platformAdministrators: []
+    }]));
+    const loginAuditEvents = [];
     const loginRouteModule = loadTypescriptModule(path.join(root, "app/api/auth/login/route.ts"), {
       "@/lib/prisma": { prisma: {
+        unifiedUser: {
+          findUnique: async ({ where }) => loginIdentities.get(where.email) ?? null,
+          update: async ({ where, data }) => {
+            const identity = [...loginIdentities.values()].find(item => item.id === where.id);
+            assert.ok(identity, "login update must target an existing fixture identity");
+            Object.assign(identity, data);
+            return identity;
+          }
+        },
+        accountAuditEvent: { create: async ({ data }) => { loginAuditEvents.push(data); return data; } },
+        $transaction: async operations => Promise.all(operations),
         user: { findUnique: async ({ where }) => loginUsers.get(where.email) ?? null },
         platformAdmin: { findUnique: async () => null }
       } },
