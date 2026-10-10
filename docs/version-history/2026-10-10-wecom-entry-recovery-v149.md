@@ -1,0 +1,54 @@
+# WECOM_ENTRY_RECOVERY_V149
+
+- Date: 2026-10-10
+- Author: Codex, requested by the MarketClaw owner
+- Status: LOCAL_VALIDATION_IN_PROGRESS
+- Production baseline: v1.4.8 / d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31
+- Repository baseline: 3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e (v1.4.8 plus already completed maintenance/evidence; application sources unchanged)
+- Candidate: v1.4.9
+- Modules: four toolbar entry routes, workspace page authentication fallback, application-only redacted diagnostics
+
+## Single objective and acceptance
+
+From the real mobile customer-chat toolbar, smart reply must complete legitimate WeCom OAuth and open the correct feature without email/password input. Preserve all four independent targets, identity validation, tenant isolation, customer context and existing roles. No authorization/member/license repairs, database migration, shared configuration or unrelated feature work. Final owner phone click occurs only after the repair is deployed; technical tests are not phone acceptance.
+
+## Evidence and root-cause boundary
+
+- Owner reports repeat real-mobile failure on v1.4.8, including approximately 18:39 Asia/Shanghai. Scoped application logs show a direct-entry OAuth fallback/start at 18:37:52, but no callback through the subsequent 18:47 inspection. Other visible 18:29:32 events are labelled operator probes, not real employee success. Existing access logs cannot reconstruct the missed request. Do not claim an observed callback failure or cookie failure from this absence alone.
+- Executable local reproduction: a valid signed authVersion=0 cookie passes the proxy, which does not query identity revocation. The page guard then correctly rejects an identity at authVersion=1 but incorrectly sends this WeCom entry to the password login page. All four paths reproduce this missing OAuth recovery. A second deterministic entry defect is reliance on the wxwork UA marker for unauthenticated direct URLs: clients without that marker go straight to password login.
+- These are confirmed application defects repaired here. Which branch handled the owner's exact historical request remains unobserved; the new application events close that diagnostic gap without asking the owner to extract URLs or credentials.
+
+## CHANGE_SCOPE
+
+- `proxy.ts`: unauthenticated four-entry URLs start OAuth independently of UA; detected WeCom clients refresh an existing signed session before entering the page; the OAuth-return marker prevents repetition but never authenticates. Log only fixed event/target names and booleans for toolbar requests and login-page arrival.
+- `lib/auth/workspace-page-identity.ts`: after the unchanged identity/role checks fail, only the four toolbar paths recover via existing OAuth; failed OAuth returns stop at explicit status. Other pages, platform routing and unexpected database errors retain their behavior. Log accepted role or denied branch, never identity values.
+- `components/wecom-sales-page.tsx`, `app/wecom/status/page.tsx`: pass the loop-prevention flag and display an explicit denied-identity message. Customer queries and tenant filters are unchanged.
+- Tests: `scripts/wecom-real-entry-routing.test.js`, `scripts/identity-entry.test.js`, `scripts/wecom-entry-recovery.test.js`, `scripts/wecom-entry-recovery.browser.js`.
+- Existing release profile/workflow gain only this exact version and test invocation; previous profiles and rejection tests remain enforced. No new release infrastructure.
+- Records: this version, existing index/master SOP and v1.4.8 actual-failure evidence.
+- No incidental refactoring, dependencies, provider API/session format changes, credential changes, or additional roles.
+
+## DATABASE_CHANGE
+
+NONE. No schema, migration, production data write, binding mutation or extra administrator authority. The only database fixtures are synthetic members in a new loopback-only local acceptance database; they are removed by the test.
+
+## Verification
+
+- Targeted executable tests: 14/14 PASS, including stale authVersion, disabled/missing identities, disabled tenants, invalid role, forced password change, OAuth-return failure, unrelated-page routing and unexpected database error propagation.
+- Existing third-party OAuth/state/member/cancellation/tenant-isolation acceptance: PASS. No production authorization/member recheck performed.
+- TypeScript: PASS before browser startup; final generated-reference cleanup check remains required.
+- Local Edge browser on the actual Next application with required authentication and synthetic PostgreSQL: in progress. Stops at the official OAuth redirect boundary; it does not fabricate a provider callback or prove real phone OAuth.
+- Production mobile result: NOT_YET_RETESTED_AFTER_PATCH. No new release is claimed by this preparation record.
+
+## Deployment and rollback conditions
+
+Use the established local → GitHub PR/Release Gate → immutable image → existing MarketClaw app/internal proxy deployment. No shared edge edits, service restarts, binding repairs or data restores. v1.4.8 image and active environment remain the direct application rollback; existing verified backups remain untouched. Exact release approval is required before official tagging or production deployment.
+
+## Related Versions and history actually read
+
+- `WECOM_TOOLBAR_OAUTH_V148`: current four signed OAuth destinations, exact binding repair already complete, failed phone acceptance. Preserve all four targets and do not repeat data maintenance.
+- `WECOM_TOOLBAR_LINKS_V147`: existing four configuration cards and copy controls. No UI redesign or new business pages.
+- `ACCOUNT_PASSWORD_MANAGEMENT_V1`: current authVersion invalidation and enabled/forced-change checks. Recover through OAuth without accepting revoked sessions or weakening those checks.
+- `WECOM_SMART_REPLY_OAUTH_V1`: original UA-only fallback and explicit missing-cookie handling. Remove the dependency on UA when no session exists and keep status failure instead of loops.
+
+These are the three most recent original records and the directly related original OAuth record read for this patch. Previously read identity-entry/session implementation supplies the exact unchanged permission boundary.
