@@ -19,6 +19,8 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-10-10 | WECOM_CONVERSATION_V1410_PHASE1 | LOCAL_PROTOCOL_PASS_REVIEW_HOLD | 最小通知/方向/知识/保留协议修复与离线测试、Linux SDK/无网络健康通过；可追溯rootfs审核候选已准备，真实知识授权与会话仍阻塞，未上传/送审/部署 | [原始记录](2026-10-10-wecom-conversation-v1410-phase1.md) |
+| 2026-10-10 | WECOM_MOBILE_CONVERSATION_AUDIT_V1 | READ_ONLY_AUDIT_AND_PROPOSAL_PENDING_CONFIRMATION | 手机免密和客户识别用户确认通过；专区配置/有效权限缺失，读取空态误导；sendChatMessage不是输入框草稿；四模块精简与真实验收设计，无生产修改 | [原始记录](2026-10-10-mobile-conversation-audit-v1.md) |
 | 2026-10-10 | WECOM_ENTRY_RECOVERY_V149 | PRODUCTION_V149_DEPLOYED_PENDING_REAL_MOBILE_ACCEPTANCE | e4c576ff 已上线；备份恢复、真实本地浏览器、GitHub完整门禁、实际生产版本/健康与四入口服务端验证通过；未改绑定、业务数据或共享配置；待一次手机点击 | [原始记录](2026-10-10-wecom-entry-recovery-v149.md) |
 | 2026-10-10 | WECOM_TOOLBAR_OAUTH_V148 | PRODUCTION_V148_MOBILE_ACCEPTANCE_FAILED | v1.4.8 / d53fe841已上线；用户手机点击智能回复仍进邮箱密码登录页；本地复现旧会话绕过OAuth缺口，尚未与此次真实请求关联；已确认的CorpID及员工绑定保持不变 | [原始记录](2026-10-10-wecom-toolbar-oauth-v148.md) |
 | 2026-10-10 | WECOM_TOOLBAR_LINKS_V147 | LOCAL_REAL_BROWSER_AND_BUILD_PASS_PENDING_GITHUB_AND_EXACT_RELEASE_APPROVAL | 企业管理员企微连接页固定四链接、逐项真实复制反馈及开通SOP；保持授权、CorpID、OAuth、租户隔离和权限不变 | [原始记录](2026-10-10-wecom-toolbar-links-v147.md) |

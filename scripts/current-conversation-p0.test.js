@@ -6,16 +6,17 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const service = read("lib/sales/current-conversation-reply.ts");
-const send = read("lib/sales/current-conversation-send.ts");
 const client = read("lib/sales/wecom-context-client.ts");
 const panel = read("components/smart-reply-panel.tsx");
 const route = read("app/api/sales/current-conversation-reply/route.ts");
+const sendRoute = read("app/api/sales/current-conversation-reply/send/route.ts");
 const schema = read("prisma/schema.prisma");
 const adapter = read("integrations/wecom-datazone/src/core.py");
 
 test("current customer is verified exactly before analysis", () => {
   assert.match(service, /enterpriseId: actor\.enterpriseId, customerId: customer\.id/);
-  assert.match(service, /wecomExternalUserId: externalUserId/);
+  assert.match(service, /wecomExternalUserId: input\.externalUserId/);
+  assert.match(service, /getVerifiedExternalContact\(binding\.corpId, binding\.wecomUserId, input\.externalUserId\)/);
 });
 
 test("price, objection and consideration intents are model output fields", () => {
@@ -23,18 +24,20 @@ test("price, objection and consideration intents are model output fields", () =>
 });
 
 test("consecutive inbound messages are bounded and outbound messages are rejected", () => {
-  assert.match(adapter, /sender\.get\("type"\) == 2/);
+  assert.match(adapter, /EXTERNAL_CONTACT = 2/);
+  assert.match(adapter, /sender\.get\("type"\) == EXTERNAL_CONTACT/);
   assert.match(adapter, /selected\[-MAX_CURRENT_MESSAGES:\]/);
 });
 
-test("same message reuses cached result without another model task", () => {
-  assert.match(service, /latest\?\.messageId === newest\.msgid/);
+test("same or older message reuses scoped cached result without another model task", () => {
+  assert.match(service, /latest\.messageId === newest\.msgid/);
   assert.match(service, /publicAnalysis\(latest\.id, latest\.messageId, parseStored/);
 });
 
 test("customer switching cannot cross-read another customer's result", () => {
-  assert.match(schema, /@@unique\(\[enterpriseId, customerId, messageId\]\)/);
-  assert.match(client, /current\.externalUserId !== input\.expectedExternalUserId/);
+  assert.match(schema, /conversationScope\s+String\?/);
+  assert.match(schema, /@@unique\(\[enterpriseId, customerId, conversationScope, messageId\]\)/);
+  assert.match(service, /actor\.userId.*binding\.suiteId.*binding\.corpId.*binding\.wecomUserId.*input\.externalUserId/);
 });
 
 test("tenant and member permissions are server-side", () => {
@@ -51,33 +54,27 @@ test("AI failure remains retryable and does not send", () => {
   assert.doesNotMatch(service, /sendChatMessage/);
 });
 
-test("reply is editable and regeneration is explicit", () => {
+test("reply is editable and duplicate regeneration is rejected", () => {
   assert.match(panel, /onReplyChange/);
-  assert.match(panel, /重新生成/);
-  assert.match(service, /input\.regenerate/);
+  assert.match(service, /input\.regenerate.*REGENERATE_UNAVAILABLE/);
 });
 
-test("confirmation is mandatory and auto send is disabled", () => {
-  assert.match(panel, /确认发送到当前会话/);
-  assert.match(panel, /AUTO_SEND=NO/);
-  assert.match(panel, /onClick=\{onConfirmSend\}/);
+test("safe copy is the only WeCom reply action", () => {
+  assert.match(panel, /复制回复/);
+  assert.match(panel, /系统不会自动发送/);
+  assert.match(panel, /mode === "wecom" \? onConfirmSend : onCopy/);
   assert.doesNotMatch(panel, /useEffect\([^)]*onConfirmSend\(\)/s);
 });
 
-test("official send API is called only after exact context revalidation", () => {
-  assert.match(client, /sdk\.sendChatMessage/);
-  assert.match(client, /current\.entry !== "single_chat_tools"/);
-  assert.match(client, /sendChatMessage:ok/);
+test("native send capability is not registered and server send route is closed", () => {
+  assert.doesNotMatch(client, /sendChatMessage/);
+  assert.match(client, /jsApiList: \["getContext", "getCurExternalContact"\]/);
+  assert.match(sendRoute, /SAFE_COPY_ONLY/);
 });
 
-test("send failure retains reply and supports retry", () => {
-  assert.match(send, /existing\.status === "failed"/);
+test("analysis failure retains any visible reply and does not claim no message", () => {
   assert.match(panel, /已保留现有回复/);
-});
-
-test("duplicate send is blocked by a server unique idempotency key", () => {
-  assert.match(schema, /idempotencyKey\s+String\s+@unique/);
-  assert.match(send, /DUPLICATE_SEND_BLOCKED/);
+  assert.match(panel, /尚未收到有效专区通知，不能判断为客户没有消息/);
 });
 
 test("manual paste is absent from the formal reply panel", () => {
@@ -87,4 +84,11 @@ test("manual paste is absent from the formal reply panel", () => {
 test("message plaintext and decrypted keys are not persisted", () => {
   assert.doesNotMatch(schema, /secretKey|messageText|replyText/);
   assert.match(schema, /replyHash\s+String/);
+});
+
+test("corp-specific configuration forbids global key and knowledge fallback", () => {
+  const zoneClient = read("lib/wecom/datazone-client.ts");
+  assert.match(zoneClient, /WECOM_DATAZONE_CORPS_JSON/);
+  assert.doesNotMatch(zoneClient, /WECOM_DATAZONE_PRIVATE_KEYS_JSON|WECOM_DATAZONE_PRIVATE_KEY\?\./);
+  assert.match(service, /configuration\.knowledgeBaseId/);
 });

@@ -2,8 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdvisorAnalysis } from "@/lib/types";
 import { ContextRevision, FOLLOWUP_LABELS, SALES_TABS, type FollowupFields, type SalesTab } from "@/lib/sales/conversation";
-import { readCurrentExternalContact, readCurrentWecomContext, sendCurrentChatMessage } from "@/lib/sales/wecom-context-client";
-import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
+import { readCurrentExternalContact, readCurrentWecomContext } from "@/lib/sales/wecom-context-client";
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
 import { SALES_SCENES, type SalesSceneTag } from "@/lib/arsenal-recommendation";
 import { SmartReplyPanel, type CurrentReply } from "@/components/smart-reply-panel";
@@ -83,9 +82,6 @@ function WeaponCards({ items, copy, customerId = "" }: { items: Material[]; copy
     </div>
   </details>)}</div>;
 }
-function visibleAction(value: string) {
-  return value.replace(/\\?analysis-session:[a-z0-9-]+/gi, "").replace(/；?已人工引用武器/g, "").replace(/[；;]\s*$/, "").trim();
-}
 function manualAnalysisStorageKey(customerId: string) {
   return `marketclaw:analysis-session:${customerId}`;
 }
@@ -119,7 +115,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const [reply, setReply] = useState("");
   const [manualMessage, setManualMessage] = useState("");
   const [currentReply, setCurrentReply] = useState<CurrentReply | null>(null);
-  const [replyStatus, setReplyStatus] = useState<"loading" | "waiting" | "ready" | "blocked" | "error">("loading");
+  const [replyStatus, setReplyStatus] = useState<"loading" | "waiting" | "ready" | "blocked" | "disconnected" | "error">("loading");
   const [replyError, setReplyError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -208,7 +204,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       if (!valid(revision)) return;
       const code = caught instanceof Error ? caught.message : "DATAZONE_UNAVAILABLE";
       setReplyError(code);
-      setReplyStatus(code === "BLOCKED_DATAZONE_PERMISSION" || code === "WECOM_CHAT_CONTEXT_REQUIRED" ? "blocked" : "error");
+      setReplyStatus(code === "BLOCKED_DATAZONE_PERMISSION" || code === "WECOM_CHAT_CONTEXT_REQUIRED" ? "blocked" : code === "DATAZONE_NO_NOTIFICATION" || code === "DATAZONE_NOT_CONFIGURED" ? "disconnected" : "error");
     }
   }, [valid]);
   const loadManualReply = useCallback(async () => {
@@ -336,29 +332,6 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     } catch (caught) { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); }
     finally { if (valid(revision)) setBusy(false); }
   }
-  async function confirmCurrentReply() {
-    if (!currentReply || !reply.trim() || busy) return;
-    const snapshot = activeContext.current;
-    const revision = currentRevision.current;
-    setBusy(true); setNotice(""); setReplyError("");
-    let attemptId = "";
-    let nativeSent = false;
-    try {
-      const native = await readCurrentWecomContext();
-      if (native.entry !== "single_chat_tools" || native.externalUserId !== snapshot.externalUserId) throw new Error("CONTEXT_CHANGED");
-      const prepared = await api("/api/sales/current-conversation-reply/send", { action: "begin", customerId: snapshot.customerId, smartReplyId: currentReply.smartReplyId, reply });
-      if (!prepared.sendAuthorized) throw new Error("DUPLICATE_SEND_BLOCKED");
-      attemptId = prepared.attemptId;
-      await sendCurrentChatMessage({ expectedExternalUserId: snapshot.externalUserId, text: reply.trim(), attemptId });
-      nativeSent = true;
-      await api("/api/sales/current-conversation-reply/send", { action: "complete", attemptId, status: "sent" });
-      if (valid(revision)) setNotice("已发送到当前企业微信会话。");
-    } catch (caught) {
-      const code = caught instanceof Error ? caught.message : "SEND_CHAT_MESSAGE_FAILED";
-      if (attemptId && !nativeSent) await api("/api/sales/current-conversation-reply/send", { action: "complete", attemptId, status: "failed", errorCode: code }).catch(() => undefined);
-      if (valid(revision)) { setReplyError(code); setReplyStatus("error"); }
-    } finally { if (valid(revision)) setBusy(false); }
-  }
   async function resolve(draft: Draft, action: "confirm" | "ignore") {
     await withCustomer(async (id, revision) => {
       const result = await api("/api/sales/followups", { action, id: draft.id, customerId: id, fields: draft.fields });
@@ -380,7 +353,6 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     && (typeFilter === "all" || item.category === typeFilter)
   ));
   const currentStageName = customer?.stageLabel || "阶段待确认";
-  const latestRecord = history.previousRecords?.[0];
   return <main className={styles.workspace}>
     <header className={styles.header}><div><span className={styles.eyebrow}>MarketClaw · 企业经营</span><h1>{enterpriseName}</h1></div><a href="/">工作台</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
@@ -436,7 +408,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         onReplyChange={setReply}
         onRegenerate={() => void loadCurrentReply(true)}
         onDiscard={() => { activeAnalysisSession.current = ""; if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); }}
-        onConfirmSend={() => void confirmCurrentReply()}
+        onConfirmSend={() => void copy(reply)}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
         onManualMessageChange={setManualMessage}
@@ -449,9 +421,6 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       {tab === "advisor" && <div className={styles.customerOperations} data-analysis-session-id={currentReply?.analysisSessionId || undefined}>
         <section className={styles.card}><div className={styles.sectionHeading}><div><small>1 · 这个客户现在什么情况</small><h2>当前判断</h2></div></div><dl className={styles.advisorCompactGrid}><div><dt>阶段</dt><dd>{analysis?.cooperationStage || currentStageName}</dd></div><div><dt>当前意图</dt><dd>{currentReply?.analysis.intentLabel || "待确认"}</dd></div><div><dt>主要问题</dt><dd>{analysis?.realNeed || customer?.coreNeed || "待确认"}</dd></div></dl></section>
         <section className={`${styles.card} ${styles.advisorPriority}`}><div className={styles.sectionHeading}><div><small>2 · 只做一件最重要的事</small><h2>现在最应该干什么</h2></div></div><p>{analysis?.recommendedAction || customer?.nextAction || "先确认客户当前最关心的问题和期望时间。"}</p></section>
-        <section className={styles.card}><div className={styles.sectionHeading}><div><small>3 · 最多三条</small><h2>为什么</h2></div></div><ul className={styles.advisorReasons}>{[analysis?.strategy, ...(analysis?.risks || []), currentReply?.analysis.judgment].filter((value): value is string => Boolean(value)).slice(0, 3).map((value, index) => <li key={`${index}-${value}`}>{value}</li>)}</ul>{!analysis && !currentReply ? <p className={styles.muted}>完成一次智能回复后，这里会显示判断理由。</p> : null}</section>
-        <section className={styles.card}><div className={styles.sectionHeading}><div><small>4 · 说什么、发什么、何时跟进</small><h2>怎么做</h2></div><button onClick={() => setTab("reply")}>查看智能回复</button></div><dl className={styles.advisorHow}><div><dt>建议说法</dt><dd>{currentReply?.customerReply.standard ? `${currentReply.customerReply.standard.slice(0, 72)}${currentReply.customerReply.standard.length > 72 ? "…" : ""}` : "请在智能回复中生成可直接使用的话术。"}</dd></div><div><dt>推荐资料</dt><dd>{recommendedMaterials.slice(0, 3).map(item => item.title).join("、") || "本次暂无合适资料"}</dd></div><div><dt>建议跟进时间</dt><dd>{readableDate(customer?.nextFollowUpAt)}</dd></div></dl></section>
-        <details className={`${styles.card} ${styles.advisorDetails}`}><summary>查看完整客户情况</summary><div className={styles.advisorDetailsBody}><CustomerProfileCard key={`profile-${context.customerId}`} customerId={context.customerId} onUpdated={() => refreshHistory(context.customerId, currentRevision.current)} />{latestRecord ? <div className={styles.recentFollowupBody}><p><strong>客户沟通</strong><span>{latestRecord.originalCommunication || "本次未记录客户原话"}</span></p><p><strong>实际动作</strong><span>{visibleAction(latestRecord.actionTaken) || "待补充"}</span></p><p><strong>下一步</strong><span>{latestRecord.nextAction || "待确认"}</span></p></div> : null}{history.confirmed.length ? <div><h3>已确认事实</h3>{history.confirmed.slice(0, 3).map(item => <p key={item.id}>{item.fields.summary}</p>)}</div> : null}</div></details>
       </div>}
       {tab === "followup" && <><CustomerManualFollowupForm key={`manual-${context.customerId}`} customerId={context.customerId} conversationContext={followupConversationContext} conversationSessionId={currentReply?.analysisSessionId || ""} onSaved={() => refreshHistory(context.customerId, currentRevision.current)} /><section className={styles.card}><h2>待确认信息</h2>{history.pending.length ? history.pending.map(draft => <article key={draft.id} className={styles.draft}><h3>发现新的跟进信息</h3><p className={styles.muted}>以下是从销售提供的内容中提取的候选信息，请核实归属与真实性。</p>{Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === draft.id ? { ...item, fields: { ...item.fields, [key]: event.target.value } } : item) }))} /></label>)}<div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim()} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div><small>可先编辑，再确认。编辑后的内容将被保存。</small></article>) : <p>当前没有需要确认的新跟进信息。</p>}</section><section className={styles.card}><h2>已确认跟进</h2>{history.confirmed.length ? history.confirmed.map(item => <article key={item.id} className={styles.material}><p>{item.fields.summary}</p>{Object.entries(item.fields).filter(([key, value]) => key !== "summary" && value).map(([key, value]) => <p key={key}><strong>{FOLLOWUP_LABELS[key as keyof FollowupFields]}：</strong>{value}</p>)}<small>{item.confirmedBy} · {new Date(item.confirmedAt).toLocaleString("zh-CN")} · 销售确认</small></article>) : <p>这是该客户在此工作区的第一次确认跟进。</p>}<a href="/">查看电脑版历史记录</a></section></>}
       {tab === "followup" && Boolean(history.previousRecords?.length) && <section className={styles.card}><h2>已有作战记录</h2><p className={styles.muted}>保留原记录，不标记为本轮销售确认的事实。</p>{history.previousRecords?.map(record => <article key={record.id} className={styles.material}><p>{record.originalCommunication}</p><p>实际动作：{record.actionTaken.replace(/；?已人工引用武器/g, "")}</p>{record.actionTaken.includes("已人工引用武器") && record.usedWeapons.length ? <p>使用武器：{record.usedWeapons.map(weapon => weapon.title).join("、")}</p> : null}<p>下一步：{record.nextAction}</p><small>{record.operator} · {new Date(record.createdAt).toLocaleString("zh-CN")}</small></article>)}</section>}

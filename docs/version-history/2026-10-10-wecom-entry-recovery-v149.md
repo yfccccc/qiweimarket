@@ -73,6 +73,12 @@ Use the established local → GitHub PR/Release Gate → immutable image → exi
 - Application rollback uses preserved `/opt/marketclaw/release-artifacts/v148-d53fe84/deployment/.active.env` with unchanged v145 Compose/network files and image `sha256:854df49650453c88273e4cd40ee9816ec9cf8b84599796d13a6cb09d78fb4d06`. The version-pinned operation record `docs/acceptance/v149-deploy.sh` implements rollback on failed activation/health/probes. No business database restore is part of application rollback.
 - Machine-readable result: `docs/acceptance/20261010-v149-production-results.json`. Canonical SOP remains the existing `marketclaw_master.md`. Notify the owner only now to close the old login page, return to the real customer chat, and click 智能回复 once; no password, URL extraction or screenshot is required. Keep phone result pending until the owner outcome and corresponding legitimate OAuth/page events are observed.
 
+## Owner mobile feedback — 2026-10-10 (after deployment)
+
+- Owner explicitly confirms real mobile WeCom password-free login and correct enterprise/current customer recognition. These two outcomes now supersede the earlier pending acceptance above.
+- The real question “精配料是什么？” was not read. This is a separate conversation-data failure, not permission to redo OAuth/CorpID/member repairs. Other entry-specific and native sending/draft behaviors are not inferred as passed.
+- Follow-up read-only evidence and proposed scope: [WECOM_MOBILE_CONVERSATION_AUDIT_V1](2026-10-10-mobile-conversation-audit-v1.md). No new production release was made by that audit.
+
 ## Read-only release asset inventory
 
 - N is v1.4.9; immediate application rollback N-1 is v1.4.8. Their raw archives are approximately 760/761 MiB and both images are retained. Current verified full backup is 284 KiB; the previous binding-repair backup/snapshot is retained at 324 KiB.
