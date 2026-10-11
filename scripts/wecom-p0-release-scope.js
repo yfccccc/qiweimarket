@@ -192,7 +192,6 @@ const DATAZONE_V1410_FILES = [
   'lib/wecom/datazone-client.ts',
   'lib/wecom/datazone-notification.ts',
   'marketclaw_master.md',
-  'package.json',
   'prisma/migrations/20261011000100_datazone_conversation_scope/migration.sql',
   'prisma/migrations/20261011000100_datazone_conversation_scope/rollback.sql',
   'prisma/schema.prisma',

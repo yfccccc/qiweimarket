@@ -35,7 +35,6 @@
     "test:yuanpei-final-closure": "node scripts/yuanpei-final-closure-acceptance.js",
     "test:yuanpei-final-closure:browser": "node scripts/yuanpei-final-browser-acceptance.js",
     "test:current-conversation-p0": "node --test scripts/current-conversation-p0.test.js",
-    "test:one-click-release": "node --test scripts/release-production.test.js",
     "test:conversation-center-v01": "node --test scripts/conversation-center-v01-unit.test.js",
     "test:conversation-center-v01:contract": "node --test scripts/conversation-center-v01-contract.test.js",
     "test:conversation-center-v01:database": "node scripts/conversation-center-p0-database.js",
