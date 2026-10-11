@@ -520,7 +520,7 @@ model WecomSmartReplyResult {
   sendAttempts  WecomSmartReplySendAttempt[]
 
   @@unique([enterpriseId, customerId, messageId])
-  @@unique([enterpriseId, customerId, conversationScope, messageId])
+  @@unique([enterpriseId, customerId, conversationScope, messageId], map: "WecomSmartReplyResult_scope_message_key")
   @@unique([id, enterpriseId, customerId])
   @@index([enterpriseId, customerId, createdAt])
 }

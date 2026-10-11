@@ -52,6 +52,23 @@ P0 acceptance: exact local/GitHub/production commit and version identity; immuta
 
 ## Retained release assets
 
+### Authorized short-index correction (2026-10-11)
+
+- Read-only production query confirmed zero migration-history rows and zero `conversationScope` columns before editing. Only the undeployed candidate migration is corrected; no executed production migration is rewritten.
+- CHANGE_SCOPE: Prisma explicit index map, candidate CREATE/DROP INDEX, isolation/rollback assertions, schema contract assertion and formal-slot index lookup now use the unique 38-byte name `WecomSmartReplyResult_scope_message_key`. Refresh only the affected deployment file hash and exact candidate identity. No business logic, OAuth, authorization or DataZone program change.
+- DATABASE_CHANGE: same ADD ONLY column/unique index; previous index and all existing rows preserved. No change to indexed columns or uniqueness semantics.
+- Real local PostgreSQL verification: all 29 migrations applied to a fresh synthetic loopback database; tenant/employee/customer isolation, exact unique-index definition, rollback and reapply, and retention of the v1.4.9 index PASS. Database stopped after the test. Prisma validate PASS; initial local client generation encountered a Windows DLL lock, so the DB test reused the existing API-compatible client; clean release workspace/CI generation remains required.
+- Related Node contracts and residue scan PASS after synchronizing the explicit index-map assertion. Runtime dependency lock contains the same 444 entries and only the deployment script hash changes. Previous unrelated runtime checks remain reusable; necessary GitHub gate still required on the new exact candidate.
+- Context read: current production-release record, DataZone closure and phase-1 originals; v1.4.9 original confirms immutable artifact/rollback route. They preserve separate external DataZone acceptance and the already accepted OAuth flow; no new audit or feature scope.
+
+### Latest attempt: stopped before release tag and production (2026-10-11)
+
+- Local/GitHub candidate: `cdd73b439523ff34aaa04b5d7fda38594527137b`, v1.4.10.
+- CI run `38124619556`: FAIL. The loopback guard now accepts the actual isolated service; synthetic isolation passes, then migration rollback verification fails with `scoped index missing`.
+- Single blocker: the scoped index identifier in migration/test/server gate is 65 ASCII bytes, exceeding PostgreSQL's default 63-byte identifier limit; full-name equality cannot match the stored truncated identifier. Required next correction is consistent explicit index naming within the limit and targeted migration/rollback validation. No automatic retry or follow-on patch was performed after this required gate failed.
+- DEPLOY_STATUS=NOT_STARTED; HEALTH_STATUS=v1.4.9 healthy, public HTTP 200; VERSION=v1.4.9; COMMIT=`e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`.
+- Existing rollback image and backup assets remain unchanged; no new production backup, migration, cutover, tag or image was created in this attempt. SCOPE_AUDIT=minimal test guard and release record only. REGRESSION_STATUS=local targeted PASS, required GitHub gate FAIL. BLOCKER=scoped index name exceeds PostgreSQL identifier limit.
+
 - Current N: v1.4.9. Current N-1: v1.4.8.
 - On successful v1.4.10 release, immediate application rollback becomes v1.4.9; the new predeployment backup is the data/schema recovery source.
 - No historical backup, production image, volume or customer data is deleted by this release.

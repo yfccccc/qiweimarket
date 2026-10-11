@@ -52,7 +52,12 @@ async function rollbackTest() {
   assert.ok(guard, "rollback guard missing");
   const before = await prisma.$queryRawUnsafe(`SELECT indexname FROM pg_indexes WHERE tablename='WecomSmartReplyResult'`);
   assert.ok(before.some(row => row.indexname === "WecomSmartReplyResult_enterpriseId_customerId_messageId_key"), "v1.4.9 rollback index must remain available");
-  assert.ok(before.some(row => row.indexname === "WecomSmartReplyResult_enterpriseId_customerId_conversationSco_key"), "scoped index missing");
+  const scopedIndex = "WecomSmartReplyResult_scope_message_key";
+  assert.ok(Buffer.byteLength(scopedIndex) < 50, "scoped index must fit without truncation");
+  assert.ok(before.some(row => row.indexname === scopedIndex), "scoped index missing");
+  const indexDefinition = await prisma.$queryRawUnsafe(`SELECT indexdef FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='${scopedIndex}'`);
+  assert.match(indexDefinition[0].indexdef, /CREATE UNIQUE INDEX/);
+  assert.match(indexDefinition[0].indexdef, /\("enterpriseId", "customerId", "conversationScope", "messageId"\)/);
   await prisma.$executeRawUnsafe(guard);
   for (const statement of rollback.slice(guard.length).split(";").map(value => value.trim()).filter(Boolean)) await prisma.$executeRawUnsafe(statement);
   const absent = await prisma.$queryRawUnsafe(`SELECT count(*)::int AS count FROM information_schema.columns WHERE table_name='WecomSmartReplyResult' AND column_name='conversationScope'`);
@@ -62,6 +67,9 @@ async function rollbackTest() {
   for (const statement of migration.split(";").map(value => value.replace(/^\s*--.*$/gm, "").trim()).filter(Boolean)) await prisma.$executeRawUnsafe(statement);
   const restored = await prisma.$queryRawUnsafe(`SELECT count(*)::int AS count FROM information_schema.columns WHERE table_name='WecomSmartReplyResult' AND column_name='conversationScope'`);
   assert.equal(restored[0].count, 1);
+  const reappliedIndexes = await prisma.$queryRawUnsafe(`SELECT indexname FROM pg_indexes WHERE tablename='WecomSmartReplyResult'`);
+  assert.ok(reappliedIndexes.some(row => row.indexname === scopedIndex), "scoped index must survive rollback/reapply");
+  assert.ok(reappliedIndexes.some(row => row.indexname === "WecomSmartReplyResult_enterpriseId_customerId_messageId_key"), "legacy rollback index must survive reapply");
 }
 
 (async () => {

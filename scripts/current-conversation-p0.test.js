@@ -36,7 +36,7 @@ test("same or older message reuses scoped cached result without another model ta
 
 test("customer switching cannot cross-read another customer's result", () => {
   assert.match(schema, /conversationScope\s+String\?/);
-  assert.match(schema, /@@unique\(\[enterpriseId, customerId, conversationScope, messageId\]\)/);
+  assert.match(schema, /@@unique\(\[enterpriseId, customerId, conversationScope, messageId\], map: "WecomSmartReplyResult_scope_message_key"\)/);
   assert.match(service, /actor\.userId.*binding\.suiteId.*binding\.corpId.*binding\.wecomUserId.*input\.externalUserId/);
 });
 

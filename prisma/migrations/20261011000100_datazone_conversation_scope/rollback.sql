@@ -4,5 +4,5 @@ BEGIN
     RAISE EXCEPTION 'Refusing rollback with scoped DataZone results; restore the pre-migration backup or deploy a compatibility release.';
   END IF;
 END $$;
-DROP INDEX "WecomSmartReplyResult_enterpriseId_customerId_conversationSco_key";
+DROP INDEX "WecomSmartReplyResult_scope_message_key";
 ALTER TABLE "WecomSmartReplyResult" DROP COLUMN "conversationScope";
