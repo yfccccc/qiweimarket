@@ -21,7 +21,7 @@ try {
 } finally {
   $sha256.Dispose()
 }
-$sourceDigest = [Convert]::ToHexString($identity).ToLowerInvariant()
+$sourceDigest = ([System.BitConverter]::ToString($identity) -replace '-', '').ToLowerInvariant()
 $image = "marketclaw-datazone-program:review-$($sourceDigest.Substring(0,12))"
 $repository = (Resolve-Path (Join-Path $root '../..')).Path.Replace('\', '/')
 $revision = git -c "safe.directory=$repository" -C $root rev-parse HEAD
