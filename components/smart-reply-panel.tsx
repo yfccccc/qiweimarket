@@ -66,6 +66,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const [replyMode, setReplyMode] = useState<ReplyMode>("standard");
   const [citationReader, setCitationReader] = useState<CitationReader | null>(null);
   const bestMaterials = materials.slice(0, 3);
+  const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
   // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
 
   useEffect(() => {
@@ -73,6 +74,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   }, [result?.analysisSessionId]);
 
   function chooseMode(nextMode: ReplyMode) {
+    if (singleReplyOnly && nextMode !== "standard") return;
     setReplyMode(nextMode);
     const nextReply = result?.customerReply[nextMode];
     if (nextReply) onReplyChange(nextReply);
@@ -141,7 +143,8 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     {result && <div className={styles.smartReplyResult} data-analysis-session-id={result.analysisSessionId}>
       <section className={styles.replyPrimary} aria-labelledby="recommended-reply-heading" data-analysis-session-id={result.analysisSessionId}>
         <div className={styles.sectionHeading}><h3 id="recommended-reply-heading">推荐回复</h3><span>可直接编辑</span></div>
-        {mode === "manual" ? <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度">{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div> : null}
+        <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度" aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
+        {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前仅有一条专区建议，简短和详细版本尚未生成。</p> : null}
         <label className={styles.srOnly} htmlFor="reply-draft">可编辑的推荐回复</label>
         <textarea ref={replyRef} id="reply-draft" rows={6} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
         <div className={styles.actions}>

@@ -42,6 +42,11 @@ function html(before, tab, state) {
 }
 (async () => {
   fs.mkdirSync(out, { recursive: true });
+  if (process.argv.includes('--render-only')) {
+    fs.writeFileSync(path.join(out, 'after-reply.html'), html(false, 'reply', 'ready'));
+    console.log('Updated actual-component reply HTML only; no browser, image build or acceptance claim.');
+    return;
+  }
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   const evidence = [];
   try {
@@ -52,7 +57,7 @@ function html(before, tab, state) {
         await page.setContent(doc);
         const metrics = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, overflow: document.documentElement.scrollWidth > innerWidth }));
         assert.equal(metrics.overflow, false, `${tab} ${width}: horizontal overflow`);
-        if (!before && tab === 'reply') { assert.equal(await page.getByRole('button', { name: '复制回复', exact: true }).count(), 1); assert.equal(await page.getByRole('group', { name: '回复详细程度' }).count(), 0); assert.equal(await page.getByRole('button', { name: '放弃', exact: true }).count(), 0); }
+        if (!before && tab === 'reply') { assert.equal(await page.getByRole('button', { name: '复制回复', exact: true }).count(), 1); assert.equal(await page.getByRole('group', { name: '回复详细程度' }).count(), 1); assert.equal(await page.getByRole('button', { name: '放弃', exact: true }).count(), 0); }
         if (!before && tab === 'advisor') assert.deepEqual(await page.locator('h2').allTextContents(), ['客户判断', '优先行动']);
         if (width === 390) {
           const name = `${before ? 'before' : 'after'}-${tab}`;
