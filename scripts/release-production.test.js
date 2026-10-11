@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const ps = path.join(root, "scripts/release-production.ps1");
@@ -25,4 +26,34 @@ test("release inputs reject traversal and unsupported versions before operations
   assert.match(remote, /\^v\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]\+\$/);
   assert.match(remote, /\/opt\/marketclaw\/\*/);
   assert.match(remote, /metadata is not in exact release directory/);
+});
+
+test("actual restore-network shell path rejects unsafe reuse and preserves borrowed networks", () => {
+  const segment = remote.slice(remote.indexOf('restore_name='), remote.indexOf('docker run -d --name "$restore_name"'));
+  const shell = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/sh';
+  function run(network, facts = 'true|0', existing = false) {
+    const script = `set -eu\nexec 3>&2\nversion=v1.4.12\nMC_RESTORE_NETWORK='${network}'\n` +
+      `docker() { printf 'CALL:%s\\n' "$*" >&3; case "$*" in inspect*) return ${existing ? 0 : 1};; 'network inspect'*) printf '%s\\n' '${facts}';; esac; }\n` + segment;
+    return spawnSync(shell, ['-s'], { input: script.replace(/\r/g, ''), encoding: 'utf8' });
+  }
+  const borrowed = run('marketclaw-restore-existing');
+  assert.equal(borrowed.status, 0, borrowed.stderr);
+  assert.match(borrowed.stderr, /CALL:rm -f marketclaw-1.4.12-restore-check/);
+  assert.doesNotMatch(borrowed.stderr, /CALL:network (create|rm)/);
+  const created = run('');
+  assert.equal(created.status, 0, created.stderr);
+  assert.match(created.stderr, /CALL:network create --internal marketclaw-1.4.12-restore-check-network/);
+  assert.match(created.stderr, /CALL:network rm marketclaw-1.4.12-restore-check-network/);
+  for (const [network, facts, existing] of [['shared', 'true|0', false], ['marketclaw-restore-existing', 'false|0', false], ['marketclaw-restore-existing', 'true|1', false], ['marketclaw-restore-existing', 'true|0', true]]) {
+    const denied = run(network, facts, existing);
+    assert.equal(denied.status, 1, denied.stderr);
+    assert.doesNotMatch(denied.stderr, /CALL:(rm|network (create|rm))/);
+  }
+});
+
+test("other project snapshots compare stable identity and health rather than elapsed uptime", () => {
+  assert.match(remote, /\{\{\.State.Status\}\}/);
+  assert.match(remote, /\{\{\.State.Health.Status\}\}/);
+  assert.doesNotMatch(remote, /\{\{\.Status\}\}/);
+  assert.match(remote, /cmp -s "\$backup\/unrelated-before.txt" "\$backup\/unrelated-after.txt"/);
 });

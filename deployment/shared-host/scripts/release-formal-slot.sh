@@ -51,7 +51,13 @@ curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
 [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{range .Mounts}}{{if eq .Destination "/opt/marketclaw/storage"}}{{.Name}}{{end}}{{end}}')" = "$MC_STORAGE_VOLUME" ]
 
 mkdir -p "$backup"
-docker ps --format '{{.Names}}|{{.ID}}|{{.Image}}|{{.Status}}' | sort > "$backup/containers-before.txt"
+snapshot_containers() {
+  # Compare identity and health, not Docker's elapsed "Up N minutes" display.
+  docker ps -q | while IFS= read -r container_id; do
+    docker inspect "$container_id" --format '{{.Name}}|{{.Id}}|{{.Image}}|{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' | sed 's|^/||'
+  done | sort
+}
+snapshot_containers > "$backup/containers-before.txt"
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-before.txt" > "$backup/unrelated-before.txt"
 docker exec "$MC_DB_CONTAINER" sh -eu -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup/database.dump"
 docker exec -i "$MC_DB_CONTAINER" pg_restore --list < "$backup/database.dump" > "$backup/database-restore-list.txt"
@@ -60,13 +66,26 @@ tar -czf "$backup/deployment.tar.gz" -C /opt/marketclaw "${MC_ACTIVE_ROOT#/opt/m
 printf '%s\n' "version=$version" "commit=$commit" "previousVersion=$current_version" "previousCommit=$current_commit" "previousImage=$current_image" "databaseRestoreVerified=pending" > "$backup/manifest.txt"
 
 restore_name=marketclaw-${version#v}-restore-check
-restore_network=$restore_name-network
+restore_network=${MC_RESTORE_NETWORK:-$restore_name-network}
+restore_network_created=false
+restore_container_created=false
+if docker inspect "$restore_name" >/dev/null 2>&1; then
+  printf '%s\n' 'restore container already exists' >&2; exit 1
+fi
+if [ -n "${MC_RESTORE_NETWORK-}" ]; then
+  case "$restore_network" in marketclaw-restore-*) ;; *) printf '%s\n' 'unapproved restore network' >&2; exit 1 ;; esac
+  [ "$(docker network inspect "$restore_network" --format '{{.Internal}}|{{len .Containers}}')" = 'true|0' ] || { printf '%s\n' 'restore network must be internal and unused' >&2; exit 1; }
+fi
 cleanup_restore() {
-  docker rm -f "$restore_name" >/dev/null 2>&1 || true
-  docker network rm "$restore_network" >/dev/null 2>&1 || true
+  if [ "$restore_container_created" = true ]; then docker rm -f "$restore_name" >/dev/null 2>&1 || true; fi
+  if [ "$restore_network_created" = true ]; then docker network rm "$restore_network" >/dev/null 2>&1 || true; fi
 }
 trap cleanup_restore EXIT HUP INT TERM
-docker network create --internal "$restore_network" >/dev/null
+if [ -z "${MC_RESTORE_NETWORK-}" ]; then
+  docker network create --internal "$restore_network" >/dev/null
+  restore_network_created=true
+fi
+restore_container_created=true
 docker run -d --name "$restore_name" --network "$restore_network" --tmpfs /var/lib/postgresql/data:rw,noexec,nosuid,size=768m -e POSTGRES_PASSWORD=marketclaw-restore-only -e POSTGRES_DB=restore_check "$MC_POSTGRES_IMAGE" >/dev/null
 attempt=0; until docker exec "$restore_name" pg_isready -U postgres -d restore_check >/dev/null 2>&1; do attempt=$((attempt+1)); [ "$attempt" -lt 40 ] || exit 1; sleep 1; done
 docker exec -i "$restore_name" pg_restore -U postgres -d restore_check --no-owner --no-privileges --exit-on-error < "$backup/database.dump"
@@ -115,7 +134,7 @@ SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTE
 SQL
 )
 [ "$db_facts" = '29|1|1' ] || { rollback; printf 'databaseAcceptance=FAIL facts=%s\n' "$db_facts" >&2; exit 1; }
-docker ps --format '{{.Names}}|{{.ID}}|{{.Image}}|{{.Status}}' | sort > "$backup/containers-after.txt"
+snapshot_containers > "$backup/containers-after.txt"
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-after.txt" > "$backup/unrelated-after.txt"
 if ! cmp -s "$backup/unrelated-before.txt" "$backup/unrelated-after.txt"; then rollback; printf '%s\n' 'unrelatedContainerIdentity=FAIL' >&2; exit 1; fi
 cp "$release/.active.env" /opt/marketclaw/release-runner/current-active.env

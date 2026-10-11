@@ -128,6 +128,20 @@ test('entry recovery freezes the browser-accepted runtime and excludes database,
   assert.throws(() => verifyCommittedCandidate(runner('', 'proxy.ts'), selected.version), /fixed application changed/);
 });
 
+test('v1.4.12 freezes owner-approved three-level UI and retains strict runtime scope', () => {
+  const selected = profileForVersion('v1.4.12');
+  assert.equal(selected.application, '0408534a106a746110528a3277620f76f992ec62');
+  assertScope(selected.files, selected.version, selected.baseline);
+  const runner = (runtime = '') => (_cmd, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD' || args[0] === 'merge-base') return '';
+    if (args.includes('--')) return runtime;
+    return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.throws(() => verifyCommittedCandidate(runner('components/smart-reply-panel.tsx'), selected.version), /fixed application changed/);
+  assert.throws(() => assertScope([...selected.files, '.env.production'], selected.version, selected.baseline), /exact reviewed/);
+});
+
 test('v1.4.11 freezes the compact mobile UI without replacing the immutable v1.4.10 identity', () => {
   const selected = profileForVersion('v1.4.11');
   assert.equal(selected.application, 'fae0af26af260a99b111fd620ed4e471dec11159');

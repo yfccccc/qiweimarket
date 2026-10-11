@@ -228,7 +228,15 @@ const MOBILE_V1411_FILES = [...DATAZONE_V1410_FILES,
   'docs/acceptance/v1410-mobile-layout/results.json',
   'docs/version-history/2026-10-11-marketclaw-v1411-mobile-release.md'
 ].sort();
+const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
+  'AGENTS.md',
+  'docs/acceptance/v1410-mobile-layout/after-reply-three-levels.jpg',
+  'docs/acceptance/v1411-local-operations-saved.jpg',
+  'docs/version-history/2026-10-11-mobile-reply-levels-restored.md',
+  'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
+].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.12') return { version, baseline: DATAZONE_V1410_BASELINE, application: '0408534a106a746110528a3277620f76f992ec62', files: MOBILE_V1412_FILES };
   if (version === MOBILE_V1411_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: MOBILE_V1411_APPLICATION, files: MOBILE_V1411_FILES };
   if (version === DATAZONE_V1410_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: DATAZONE_V1410_APPLICATION, files: DATAZONE_V1410_FILES };
   if (version === ENTRY_RECOVERY_VERSION) return { version, baseline: ENTRY_RECOVERY_BASELINE, application: ENTRY_RECOVERY_APPLICATION, files: ENTRY_RECOVERY_FILES };

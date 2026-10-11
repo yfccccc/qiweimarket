@@ -81,6 +81,10 @@
 
 ## 手机界面纠偏（2026-10-11，本地完成，真机待验）
 
+- v1.4.12最新授权允许形成必要发布元数据与直接工具阻塞修复的新提交；业务/UI固定`0408534a106a746110528a3277620f76f992ec62`不变。复用已确认外观与有效本地操作验收，只补精确版本门禁和空闲内部恢复网络复用，旧标签/镜像不覆盖。候选范围、备份恢复与最终发布记录见`docs/version-history/2026-10-11-marketclaw-v1412-release.md`。以下旧阻塞记录保留为历史，不代表最新授权状态。
+
+- 2026-10-11 v1.4.12正式授权：`APPROVED_VERSION=v1.4.12`、`APPROVED_COMMIT=0408534`已解析为`0408534a106a746110528a3277620f76f992ec62`。必要发布版本预检实际失败：`profileForVersion('v1.4.12')`返回`unsupported scope version`；该冻结提交的CI仍设`GATE_RELEASE_TAG=v1.4.11`，精确范围配置仅到v1.4.11且固定旧UI提交。不得将旧门禁身份当作新版本通过，亦不得擅自更换已批准提交。已停止，未自动重试、未推送/打标签/构建/部署。只读生产`/api/health`为HTTP200、`X-Marketclaw-Release: v1.4.9`；远端v1.4.12标签不存在。`DEPLOY_STATUS=NOT_STARTED; VERSION=v1.4.9; COMMIT=e4c576ff2441af3ec661ef214d2cb3c7d88eaeca(last verified); HEALTH_STATUS=HTTP_200; ROLLBACK_READY=EXISTING_ASSETS_UNTOUCHED_NEW_RESTORE_NOT_RUN; SCOPE_AUDIT=APPROVED_SOURCE_UNCHANGED; REGRESSION_STATUS=PRIOR_VALID_RESULTS_REUSED_VERSION_GATE_FAILED; BLOCKER=APPROVED_COMMIT_RELEASE_PROFILE_VERSION_MISMATCH`。下一步仅需获准同步必要发布元数据并确定新发布提交，业务界面保持0408534不变；随后仍须解决既有隔离恢复网络条件，不能跳过备份恢复验证。
+
 - 最终四页截图已由负责人明确“确认”，外观验收完成，不再修改设计。恢复发布前实时核对：GitHub `v1.4.11` 仍固定于 `6250168`，其已发布镜像未包含最后的三档恢复/真实状态提示。现有流程拒绝覆盖旧标签/镜像，且正式入口仅接受vX.Y.Z；未擅自改版本或改发布机制。当前停于新不可变版本身份批准，生产与备份不动；获准新目标后仍须完成Docker隔离恢复网络、可信备份与必要发布验证。此次外观确认不代表正式手机OAuth/DataZone通过。
 
 - 最新收口：已在右侧实际打开更新后的手机预览并截图`docs/acceptance/v1410-mobile-layout/after-reply-three-levels.jpg`。核实专区兼容归一化确实将单条建议填入三档；现明确提示单条状态，未生成的简短/详细不可选。真正不同的三档沿用原选择逻辑，实际组件处理函数验证通过（17项关联测试全过），不额外调用AI。其余布局不改，生产未动，待此图确认；主应用旧6250168镜像不含这两次小修正，不能冒充包含新代码。
