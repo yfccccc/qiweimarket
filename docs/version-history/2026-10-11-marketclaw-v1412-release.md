@@ -27,6 +27,8 @@
 
 ## Verified release identity / evidence
 
+- First cutover: candidate and public production route/HTTP checks passed; an incorrect post-check SQL field (`status` rather than existing `authorizationStatus`) caused automatic application rollback. Rollback actually completed to healthy v1.4.9 without database restore or business-row changes. Scoped-result count remains 0; additive migration is retained. Only the check's field name is corrected to the actual Prisma/production schema. This is not an authorization/binding repair. Verified backup and original pre-migration dumps remain preserved.
+
 - Second pre-cutover stop was an existing identity-check contract defect, not an incorrect image: GitHub registry index is `132bcd2c...`, while Docker 29 loads the archive's selected Linux platform manifest `5271f2ce369d65450f50f5841674817d51719f7452ad80be014ec641eb34c2d2`. Reassessed the actual OCI archive and Docker output before any retry. The narrow correction verifies the official archive SHA, its single tagged platform descriptor, the descriptor's content hash and the loaded manifest/config identity. Real server read-only proof PASS; 17 targeted tests PASS including substituted hash/tag/image/manifest rejection. Application image/tag unchanged; no production migration or cutover occurred during either pre-cutover stop.
 
 - Release commit: `be40214088b4af0d46fafe0d1dcd13e9dfe5b4f9`; annotated v1.4.12 tag object `d246372fae628f726763f0ba0b3906db22ad0e24`.

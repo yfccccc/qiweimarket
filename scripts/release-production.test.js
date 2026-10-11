@@ -64,6 +64,13 @@ test("restore waits for final TCP server, and separate attempts never overwrite 
   assert.match(remote, /\[ ! -e "\$backup" \]/);
 });
 
+test("production acceptance uses the existing authorization schema field", () => {
+  const schema = fs.readFileSync(path.join(root, 'prisma/schema.prisma'), 'utf8');
+  assert.match(schema, /model WecomAuthorization \{[\s\S]*?authorizationStatus\s+String/);
+  assert.match(remote, /AND "authorizationStatus"='active'/);
+  assert.doesNotMatch(remote, /AND status='active'/);
+});
+
 test("official archive identity accepts platform/config IDs but rejects substituted artifacts", () => {
   const vm = require('node:vm');
   const crypto = require('node:crypto');

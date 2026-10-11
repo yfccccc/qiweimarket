@@ -151,7 +151,7 @@ if ! test "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$image_i
 if ! test "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(require("fs").readFileSync(".next/BUILD_ID","utf8").trim())')" = "${commit%${commit#????????????}}"; then rollback; exit 1; fi
 
 db_facts=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
-SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID'),(SELECT count(*) FROM "WecomAuthorization" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID' AND "corpId"='$MC_EXPECTED_CORP_ID' AND status='active'),(SELECT count(*) FROM "_prisma_migrations" WHERE migration_name='20261011000100_datazone_conversation_scope');
+SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID'),(SELECT count(*) FROM "WecomAuthorization" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID' AND "corpId"='$MC_EXPECTED_CORP_ID' AND "authorizationStatus"='active'),(SELECT count(*) FROM "_prisma_migrations" WHERE migration_name='20261011000100_datazone_conversation_scope');
 SQL
 )
 [ "$db_facts" = '29|1|1' ] || { rollback; printf 'databaseAcceptance=FAIL facts=%s\n' "$db_facts" >&2; exit 1; }
