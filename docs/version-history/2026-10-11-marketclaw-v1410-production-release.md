@@ -1,0 +1,61 @@
+# MARKETCLAW_V1410_PRODUCTION_RELEASE
+
+- Version ID: `MARKETCLAW_V1410_PRODUCTION_RELEASE`
+- Date: 2026-10-11
+- Status: `APPROVED_PREDEPLOY_GATES_PENDING`
+- Modules: v1.4.10 main application, additive DataZone result scope, immutable GitHub image, shared-host release automation
+- Production baseline: v1.4.9 / `e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`
+- Reviewed application commit: `6bb86ea9f132a7b328e0fb6a70a104981c687a6c`
+- Release candidate: pending final scope/profile commit and GitHub Release Gate
+
+## Objective and authorization
+
+The owner explicitly approved v1.4.10 for the complete local → GitHub → production workflow and authorized normal backup, migration, candidate verification, production activation and MarketClaw-only rollback without repeated approvals. DataZone program review remains a separate external lifecycle and is not represented as live capability.
+
+P0 acceptance: exact local/GitHub/production commit and version identity; immutable GitHub-built image; trusted database/storage/deployment backup with isolated restore; additive migration and v1.4.9 application rollback compatibility; candidate and public health; four OAuth entry routes; correct formal enterprise authorization relation and 29 knowledge rows; no other project/container/config change.
+
+## CHANGE_SCOPE
+
+- Main application: previously reviewed v1.4.10 DataZone result isolation, honest disconnected states, compact mobile modules and safe copy.
+- Database: add nullable `conversationScope` and its scoped unique index. Preserve the previous unique index so the v1.4.9 Prisma client remains application-rollback compatible.
+- Release gate: add exact v1.4.10 scope, DataZone/current-conversation/database isolation, one-click contract and residue scan.
+- Release automation: one local PowerShell entry delegates to existing PR gate and immutable-image workflow; the server runner accepts only fixed GitHub artifacts under `/opt/marketclaw`, creates and restore-verifies a new backup, rehearses migration, tests candidate, activates production, verifies database/routes, and rolls back only MarketClaw on failure.
+- DataZone review tar: remains review-only and is not uploaded or activated by the main application release.
+- Unrelated local files, other projects, shared Nginx global configuration, formal customer/business data and historical backups: excluded.
+
+## DATABASE_CHANGE
+
+- ADD ONLY: nullable `WecomSmartReplyResult.conversationScope`.
+- ADD ONLY: scoped unique index on enterprise/customer/scope/message.
+- PRESERVE: existing enterprise/customer/message unique index for v1.4.9 application rollback compatibility.
+- No backfill, update, deletion or destructive transformation.
+- Migration must first pass against the newly restored isolated backup. Production failure after migration uses application rollback on the forward-compatible schema; database restore is not automatic.
+
+## Predeployment evidence and stop conditions
+
+- Local protocol/current-conversation/WeCom regressions, Prisma, TypeScript, optimized build and DataZone image tests passed before release authorization.
+- Current production observed read-only as v1.4.9, healthy, zero restart, with v1.4.8 rollback assets, v1.4.9 backup, dedicated MarketClaw PostgreSQL and unrelated project containers healthy.
+- Any local/PR/image gate, artifact identity, backup/restore, migration rehearsal, candidate/public probe, database fact or unrelated-container identity mismatch stops the release. A failure after formal activation invokes application rollback.
+- Real DataZone message E2E remains external pending and is not a main-application release blocker because the runtime fails closed while per-corp configuration and official permission are absent.
+
+## One-click entry
+
+`scripts/release-production.ps1` is the single operator entry after exact owner approval. It runs local gates, GitHub push/PR checks, immutable tag/image, artifact verification/transfer and the formal-slot server runner. The server's root-readable topology profile and SSH/GitHub credentials stay outside Git. `scripts/release-production.test.js` and shared-host release-gate tests verify ordered execution, path/version rejection, backup/restore, migration compatibility and rollback markers.
+
+## Rollback and lifecycle
+
+- Current N: v1.4.9. Current N-1: v1.4.8.
+- On successful v1.4.10 release, immediate application rollback becomes v1.4.9; the new predeployment backup is the data/schema recovery source.
+- No historical backup, production image, volume or customer data is deleted by this release.
+- A post-release read-only asset inventory is required; cleanup requires separate authorization.
+
+## Related Versions and history read
+
+- `WECOM_DATAZONE_V1410_CLOSURE`: same runtime candidate and external-review boundary; its program review status must not be promoted to real E2E.
+- `WECOM_CONVERSATION_V1410_PHASE1`: same DataZone protocol; confirms program/permission actions are external and separate.
+- `WECOM_MOBILE_CONVERSATION_AUDIT_V1`: preserves honest disconnected UI and no automatic sending.
+- `WECOM_ENTRY_RECOVERY_V149`: direct production baseline and proven immutable-image/backup/candidate/formal-slot deployment; reused without repeating OAuth or employee-binding work.
+- `WECOM_TOOLBAR_OAUTH_V148`: retained rollback identity and prior full backup/authorization repair.
+- `V126_PRODUCTION_RELEASE_ATTEMPT`: historical cutover failure; requires automatic application rollback and public HTTP verification after activation.
+
+The recent three original records and the directly related production release/rollback records above were read before implementation. They determined the additive schema change, formal-slot deployment, no shared Nginx edits, separate DataZone lifecycle and automatic rollback design.

@@ -44,9 +44,9 @@
 ## DATABASE_CHANGE
 
 - ADD ONLY: `WecomSmartReplyResult.conversationScope String?`。
-- INDEX MODIFICATION: 删除旧五列唯一索引，增加包含 `conversationScope` 的六列唯一索引。
+- INDEX ADDITION: 增加包含 `conversationScope` 的作用域唯一索引，并保留旧 enterprise/customer/message 唯一索引，以维持 v1.4.9 应用回滚兼容。
 - DELETE/DATA MIGRATION: NONE；旧行保持 `NULL` 且运行时失败关闭，不跨会话复用。
-- Rollback: 在尚未产生 scoped rows 时可执行随迁移提供的 `rollback.sql`；一旦产生 scoped rows，脚本会拒绝破坏性回退，必须使用迁移前数据库备份或兼容性版本恢复。该条件必须在任何未来生产审批前显式纳入回滚演练。
+- Rollback: v1.4.9 应用可以在前向兼容 schema 上直接回滚；如需回退 schema，仅在尚未产生 scoped rows 时执行随迁移提供的 `rollback.sql`，否则必须使用迁移前数据库备份或兼容性版本恢复。
 
 ## 完整测试矩阵
 

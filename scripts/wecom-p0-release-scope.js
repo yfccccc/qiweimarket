@@ -159,7 +159,57 @@ const ENTRY_RECOVERY_FILES = [
   'scripts/wecom-entry-recovery.test.js', 'scripts/wecom-entry-recovery.browser.js',
   'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
 ].sort();
+const DATAZONE_V1410_VERSION = 'v1.4.10';
+const DATAZONE_V1410_BASELINE = '744286183ce8d669a6b98e559c8923dd75fa1f56';
+const DATAZONE_V1410_APPLICATION = '6bb86ea9f132a7b328e0fb6a70a104981c687a6c';
+const DATAZONE_V1410_FILES = [
+  '.github/workflows/v1-release-gate.yml',
+  'app/api/sales/current-conversation-reply/send/route.ts',
+  'components/smart-reply-panel.tsx',
+  'components/wecom-sales-workspace.tsx',
+  'deployment/shared-host/scripts/release-formal-slot.sh',
+  'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md',
+  'docs/version-history/2026-10-10-mobile-conversation-audit-v1.md',
+  'docs/version-history/2026-10-10-wecom-conversation-v1410-phase1.md',
+  'docs/version-history/2026-10-10-wecom-entry-recovery-v149.md',
+  'docs/version-history/2026-10-11-marketclaw-v1410-production-release.md',
+  'docs/version-history/2026-10-11-wecom-datazone-v1410-closure.md',
+  'docs/version-history/INDEX.md',
+  'integrations/wecom-datazone/Dockerfile',
+  'integrations/wecom-datazone/README.md',
+  'integrations/wecom-datazone/artifacts/marketclaw-datazone-program-v1.4.10-review.tar.manifest.json',
+  'integrations/wecom-datazone/build-artifact.ps1',
+  'integrations/wecom-datazone/config/model-prompt.md',
+  'integrations/wecom-datazone/config/program-config.json',
+  'integrations/wecom-datazone/requirements.lock',
+  'integrations/wecom-datazone/src/core.py',
+  'integrations/wecom-datazone/src/program.py',
+  'integrations/wecom-datazone/tests/test_core.py',
+  'integrations/wecom-datazone/tests/test_event_retention.py',
+  'lib/sales/current-conversation-reply.ts',
+  'lib/sales/wecom-context-client.ts',
+  'lib/smart-reply.ts',
+  'lib/wecom/datazone-client.ts',
+  'lib/wecom/datazone-notification.ts',
+  'marketclaw_master.md',
+  'package.json',
+  'prisma/migrations/20261011000100_datazone_conversation_scope/migration.sql',
+  'prisma/migrations/20261011000100_datazone_conversation_scope/rollback.sql',
+  'prisma/schema.prisma',
+  'scripts/current-conversation-p0.test.js',
+  'scripts/datazone-database-isolation.js',
+  'scripts/datazone-protocol.test.js',
+  'scripts/release-production-smoke.cjs',
+  'scripts/release-production.ps1',
+  'scripts/release-production.test.js',
+  'scripts/smart-reply-v131-acceptance.js',
+  'scripts/wecom-p0-release-scope.js',
+  'scripts/wecom-p0-release-scope.test.js',
+  'scripts/wecom-sales-p0-faults.test.js',
+  'scripts/wecom-sales-sdk-client.test.js'
+].sort();
 function profileForVersion(version) {
+  if (version === DATAZONE_V1410_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: DATAZONE_V1410_APPLICATION, files: DATAZONE_V1410_FILES };
   if (version === ENTRY_RECOVERY_VERSION) return { version, baseline: ENTRY_RECOVERY_BASELINE, application: ENTRY_RECOVERY_APPLICATION, files: ENTRY_RECOVERY_FILES };
   if (version === OAUTH_TOOLBAR_VERSION) return { version, baseline: OAUTH_TOOLBAR_BASELINE, application: OAUTH_TOOLBAR_APPLICATION, files: OAUTH_TOOLBAR_FILES };
   if (version === TOOLBAR_VERSION) return { version, baseline: TOOLBAR_BASELINE, application: TOOLBAR_APPLICATION, files: TOOLBAR_FILES };
@@ -191,4 +241,4 @@ function verifyCommittedCandidate(run, version) {
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
-module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES, DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
