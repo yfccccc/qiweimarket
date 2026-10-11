@@ -81,6 +81,10 @@
 
 ## 手机界面纠偏（2026-10-11，本地完成，真机待验）
 
+- **最新正式结果（2026-10-11）：v1.4.12 已上线。** 应用提交 `be40214088b4af0d46fafe0d1dcd13e9dfe5b4f9`，新界面保持已确认的0408534业务代码，三档/编辑/复制和四入口保留。线上HTTP200、应用/代理健康零重启，生产编译包实际包含三档及单条建议真实提示；四入口OAuth路由和权限守卫检查通过。没有声称手机重新操作已通过，负责人现在可从原企业微信工具栏打开验收。
+- 发布过程中只修现有工具的恢复网络、PostgreSQL就绪检测、OCI平台身份比较及授权校验字段；应用镜像只构建一次、旧标签不覆盖。最终部署工具提交 `7fc1741af2a25d7a6c1386db55278f352cb3f59d` 已经GitHub验证源身份后使用，没有服务器改源码。
+- 备份及隔离恢复实际通过：`/opt/marketclaw/backups/1.4.12-be40214-predeploy-20261011T132539Z/`，原迁移前已验证备份132303Z也保留。保留v1.4.9镜像及不可变环境，并已实际成功回滚过一次；最后切换v1.4.12全部核验通过。29条知识、正确企业授权保持；共享配置哈希和其他容器状态一致。DataZone仍独立待官方授权，不能作为聊天自动读取已成功。完整状态与资产清单见v1.4.12原始记录。下方为历次历史状态，不代表当前线上状态。
+
 - v1.4.12最新授权允许形成必要发布元数据与直接工具阻塞修复的新提交；业务/UI固定`0408534a106a746110528a3277620f76f992ec62`不变。复用已确认外观与有效本地操作验收，只补精确版本门禁和空闲内部恢复网络复用，旧标签/镜像不覆盖。候选范围、备份恢复与最终发布记录见`docs/version-history/2026-10-11-marketclaw-v1412-release.md`。以下旧阻塞记录保留为历史，不代表最新授权状态。
 
 - 2026-10-11 v1.4.12正式授权：`APPROVED_VERSION=v1.4.12`、`APPROVED_COMMIT=0408534`已解析为`0408534a106a746110528a3277620f76f992ec62`。必要发布版本预检实际失败：`profileForVersion('v1.4.12')`返回`unsupported scope version`；该冻结提交的CI仍设`GATE_RELEASE_TAG=v1.4.11`，精确范围配置仅到v1.4.11且固定旧UI提交。不得将旧门禁身份当作新版本通过，亦不得擅自更换已批准提交。已停止，未自动重试、未推送/打标签/构建/部署。只读生产`/api/health`为HTTP200、`X-Marketclaw-Release: v1.4.9`；远端v1.4.12标签不存在。`DEPLOY_STATUS=NOT_STARTED; VERSION=v1.4.9; COMMIT=e4c576ff2441af3ec661ef214d2cb3c7d88eaeca(last verified); HEALTH_STATUS=HTTP_200; ROLLBACK_READY=EXISTING_ASSETS_UNTOUCHED_NEW_RESTORE_NOT_RUN; SCOPE_AUDIT=APPROVED_SOURCE_UNCHANGED; REGRESSION_STATUS=PRIOR_VALID_RESULTS_REUSED_VERSION_GATE_FAILED; BLOCKER=APPROVED_COMMIT_RELEASE_PROFILE_VERSION_MISMATCH`。下一步仅需获准同步必要发布元数据并确定新发布提交，业务界面保持0408534不变；随后仍须解决既有隔离恢复网络条件，不能跳过备份恢复验证。

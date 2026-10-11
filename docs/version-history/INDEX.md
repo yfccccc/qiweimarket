@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-11 | MARKETCLAW_V1412_RELEASE | APPROVED_TARGETED_RELEASE_CORRECTION | 0408534界面冻结；精确v1.4.12元数据、隔离恢复网络复用及稳定容器健康比较；业务代码不变 | [原始记录](2026-10-11-marketclaw-v1412-release.md) |
+| 2026-10-11 | MARKETCLAW_V1412_RELEASE | PRODUCTION_RELEASE_SUCCESS_PHONE_RECHECK_PENDING | be40214新界面正式上线；HTTP200、四入口与数据库核验通过；实际备份恢复和v1.4.9回滚通过；DataZone独立待授权 | [原始记录](2026-10-11-marketclaw-v1412-release.md) |
 | 2026-10-11 | MOBILE_REPLY_LEVELS_RESTORED | OWNER_VISUAL_ACCEPTED_RELEASE_IDENTITY_BLOCKED | 最终四页截图已获确认；三档与单条建议真实提示、17项验证保留；v1.4.11旧标签/镜像不含最终修改且不可覆盖，等待新不可变版本批准 | [原始记录](2026-10-11-mobile-reply-levels-restored.md) |
 | 2026-10-11 | MARKETCLAW_V1411_MOBILE_RELEASE | BLOCKED_BACKUP_RESTORE_NETWORK_POOL_EXHAUSTED | 新UI候选6250168、GitHub完整门禁/正式镜像/服务器制品哈希通过；隔离恢复网络因Docker地址池耗尽创建失败，切流前停止，生产仍健康v1.4.9 | [原始记录](2026-10-11-marketclaw-v1411-mobile-release.md) |
 | 2026-10-11 | MARKETCLAW_V1410_PRODUCTION_RELEASE | BLOCKED_RELEASE_IDENTITY_CONFLICT | 本地四页精简及短索引验证保留；最新指令允许上线后真机验收，但既有v1.4.10不可变标签/镜像不含新增UI，待确认新版本身份；生产HTTP200仍v1.4.9 | [原始记录](2026-10-11-marketclaw-v1410-production-release.md) |
