@@ -15,7 +15,12 @@ $version = 'v1.4.10-review'
 $sources = @('Dockerfile', 'requirements.lock', 'start.sh', 'src/core.py', 'src/program.py', 'config/program-config.json', 'config/model-prompt.md', 'vendor/wwspecapisdk.py312.so', 'tests/test_core.py', 'tests/test_event_retention.py', 'build-artifact.ps1')
 $hashes = [ordered]@{}
 foreach ($source in $sources) { $hashes[$source] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $root $source)).Hash.ToLowerInvariant() }
-$identity = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes(($hashes | ConvertTo-Json -Compress)))
+$sha256 = [System.Security.Cryptography.SHA256]::Create()
+try {
+  $identity = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(($hashes | ConvertTo-Json -Compress)))
+} finally {
+  $sha256.Dispose()
+}
 $sourceDigest = [Convert]::ToHexString($identity).ToLowerInvariant()
 $image = "marketclaw-datazone-program:review-$($sourceDigest.Substring(0,12))"
 $repository = (Resolve-Path (Join-Path $root '../..')).Path.Replace('\', '/')
