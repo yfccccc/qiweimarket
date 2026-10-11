@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-11 | MARKETCLAW_V1411_MOBILE_RELEASE | CANDIDATE_FROZEN_PENDING_GITHUB_GATE | 已获v1.4.11完整发布授权，固定已完成手机UI与短索引修复；保留v1.4.10不可变制品，真机验收安排在上线后 | [原始记录](2026-10-11-marketclaw-v1411-mobile-release.md) |
+| 2026-10-11 | MARKETCLAW_V1411_MOBILE_RELEASE | BLOCKED_BACKUP_RESTORE_NETWORK_POOL_EXHAUSTED | 新UI候选6250168、GitHub完整门禁/正式镜像/服务器制品哈希通过；隔离恢复网络因Docker地址池耗尽创建失败，切流前停止，生产仍健康v1.4.9 | [原始记录](2026-10-11-marketclaw-v1411-mobile-release.md) |
 | 2026-10-11 | MARKETCLAW_V1410_PRODUCTION_RELEASE | BLOCKED_RELEASE_IDENTITY_CONFLICT | 本地四页精简及短索引验证保留；最新指令允许上线后真机验收，但既有v1.4.10不可变标签/镜像不含新增UI，待确认新版本身份；生产HTTP200仍v1.4.9 | [原始记录](2026-10-11-marketclaw-v1410-production-release.md) |
 | 2026-10-11 | WECOM_DATAZONE_V1410_CLOSURE | CODE_READY_AND_PROGRAM_REVIEW_READY_REAL_E2E_EXTERNAL_PENDING | DataZone 通知/分页/幂等/三级隔离/知识契约、手机真实状态与安全复制；固定审核包及恢复验证通过，未上传/送审/改生产，真实会话待官方审核授权 | [原始记录](2026-10-11-wecom-datazone-v1410-closure.md) |
 | 2026-10-10 | WECOM_CONVERSATION_V1410_PHASE1 | LOCAL_PROTOCOL_PASS_REVIEW_HOLD | 最小通知/方向/知识/保留协议修复与离线测试、Linux SDK/无网络健康通过；可追溯rootfs审核候选已准备，真实知识授权与会话仍阻塞，未上传/送审/部署 | [原始记录](2026-10-10-wecom-conversation-v1410-phase1.md) |
