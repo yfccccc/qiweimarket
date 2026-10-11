@@ -57,3 +57,9 @@ test("other project snapshots compare stable identity and health rather than ela
   assert.doesNotMatch(remote, /\{\{\.Status\}\}/);
   assert.match(remote, /cmp -s "\$backup\/unrelated-before.txt" "\$backup\/unrelated-after.txt"/);
 });
+
+test("restore waits for final TCP server, and separate attempts never overwrite backups", () => {
+  assert.match(remote, /pg_isready -h 127\.0\.0\.1 -U postgres -d restore_check/);
+  assert.match(remote, /-predeploy-\$\(date -u \+%Y%m%dT%H%M%SZ\)/);
+  assert.match(remote, /\[ ! -e "\$backup" \]/);
+});

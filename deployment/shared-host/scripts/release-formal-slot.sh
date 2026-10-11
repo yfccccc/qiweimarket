@@ -27,7 +27,7 @@ for path in "$MC_ACTIVE_ROOT" "$MC_CANDIDATE_ROOT" "$MC_ACTIVE_ENV" "$MC_CANDIDA
 [ "${MARKETCLAW_FORMAL_RELEASE_APPROVED-}" = RELEASE_APPROVED_MARKETCLAW_ONLY ] || { printf '%s\n' 'formal release approval missing' >&2; exit 1; }
 
 release=/opt/marketclaw/release-artifacts/${version#v}-${commit%${commit#????????}}
-backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeploy
+backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeploy-$(date -u +%Y%m%dT%H%M%SZ)
 [ "$(dirname "$metadata")" = "$release" ] || { printf '%s\n' 'metadata is not in exact release directory' >&2; exit 1; }
 [ ! -e "$backup" ] || { printf '%s\n' 'backup target already exists' >&2; exit 1; }
 
@@ -87,7 +87,7 @@ if [ -z "${MC_RESTORE_NETWORK-}" ]; then
 fi
 restore_container_created=true
 docker run -d --name "$restore_name" --network "$restore_network" --tmpfs /var/lib/postgresql/data:rw,noexec,nosuid,size=768m -e POSTGRES_PASSWORD=marketclaw-restore-only -e POSTGRES_DB=restore_check "$MC_POSTGRES_IMAGE" >/dev/null
-attempt=0; until docker exec "$restore_name" pg_isready -U postgres -d restore_check >/dev/null 2>&1; do attempt=$((attempt+1)); [ "$attempt" -lt 40 ] || exit 1; sleep 1; done
+attempt=0; until docker exec "$restore_name" pg_isready -h 127.0.0.1 -U postgres -d restore_check >/dev/null 2>&1; do attempt=$((attempt+1)); [ "$attempt" -lt 40 ] || exit 1; sleep 1; done
 docker exec -i "$restore_name" pg_restore -U postgres -d restore_check --no-owner --no-privileges --exit-on-error < "$backup/database.dump"
 restored_tables=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
 [ "$restored_tables" -gt 0 ]
