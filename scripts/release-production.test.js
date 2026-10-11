@@ -63,3 +63,30 @@ test("restore waits for final TCP server, and separate attempts never overwrite 
   assert.match(remote, /-predeploy-\$\(date -u \+%Y%m%dT%H%M%SZ\)/);
   assert.match(remote, /\[ ! -e "\$backup" \]/);
 });
+
+test("official archive identity accepts platform/config IDs but rejects substituted artifacts", () => {
+  const vm = require('node:vm');
+  const crypto = require('node:crypto');
+  const body = remote.split("<<'ARCHIVE_IDENTITY'\n")[1].split('\nARCHIVE_IDENTITY')[0];
+  const config = 'sha256:' + '1'.repeat(64);
+  const bytes = Buffer.from(JSON.stringify({ config: { digest: config } }));
+  const digest = 'sha256:' + crypto.createHash('sha256').update(bytes).digest('hex');
+  const tag = 'ghcr.io/yinuocheng123-cloud/marketclaw:v1.4.12';
+  const hash = '2'.repeat(64);
+  function run(loaded = digest, suppliedHash = hash, corrupt = false, declaredTag = tag) {
+    const index = { manifests: [{ digest, annotations: { 'io.containerd.image.name': declaredTag } }] };
+    vm.runInNewContext(body, {
+      process: { argv: ['node', '-', 'metadata', 'archive', loaded, suppliedHash] }, console: { log() {} },
+      require(name) {
+        if (name === 'node:fs') return { readFileSync: () => JSON.stringify({ offlineArchiveSHA256: hash, imageTag: tag }) };
+        if (name === 'node:child_process') return { execFileSync(cmd, args) { assert.equal(cmd, 'tar'); assert.equal(args[1], 'archive'); return args[2] === 'index.json' ? Buffer.from(JSON.stringify(index)) : corrupt ? Buffer.from('{}') : bytes; } };
+        return require(name);
+      }
+    });
+  }
+  run(); run(config);
+  assert.throws(() => run('sha256:' + '3'.repeat(64)), /loaded image differs/);
+  assert.throws(() => run(digest, '4'.repeat(64)), /archive SHA mismatch/);
+  assert.throws(() => run(digest, hash, true));
+  assert.throws(() => run(digest, hash, false, 'another-project:v1'));
+});

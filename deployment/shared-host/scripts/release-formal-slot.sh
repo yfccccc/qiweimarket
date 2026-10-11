@@ -96,8 +96,29 @@ docker load -i "$archive" >/dev/null
 image_id=$(docker image inspect "$image_tag" --format '{{.Id}}')
 [ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$version" ]
 [ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit" ]
-repo_digests=$(docker image inspect "$image_tag" --format '{{json .RepoDigests}}')
-printf '%s' "$repo_digests" | grep -Fq "$metadata_digest"
+# docker save exports the selected platform manifest, not its registry index.
+# Bind the loaded image to the exact archive hash emitted by the trusted build.
+archive_sha=$(sha256sum "$archive" | cut -d ' ' -f 1)
+node - "$metadata" "$archive" "$image_id" "$archive_sha" <<'ARCHIVE_IDENTITY'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const [metadataFile, archive, loaded, archiveSha] = process.argv.slice(2);
+const metadata = JSON.parse(fs.readFileSync(metadataFile, 'utf8'));
+assert.equal(archiveSha, metadata.offlineArchiveSHA256, 'official archive SHA mismatch');
+const read = name => execFileSync('tar', ['-xOf', archive, name]);
+const index = JSON.parse(read('index.json'));
+assert.equal(index.manifests.length, 1, 'expected one exported platform');
+const descriptor = index.manifests[0];
+assert.match(descriptor.digest, /^sha256:[0-9a-f]{64}$/);
+assert.equal(descriptor.annotations['io.containerd.image.name'], metadata.imageTag);
+const bytes = read('blobs/sha256/' + descriptor.digest.slice(7));
+assert.equal('sha256:' + crypto.createHash('sha256').update(bytes).digest('hex'), descriptor.digest);
+const manifest = JSON.parse(bytes);
+assert.ok(loaded === descriptor.digest || loaded === manifest.config.digest, 'loaded image differs from official platform');
+console.log('officialArchiveLoadedIdentity=PASS');
+ARCHIVE_IDENTITY
 
 docker run --rm --network "$restore_network" -e DATABASE_URL=postgresql://postgres:marketclaw-restore-only@${restore_name}:5432/restore_check "$image_id" node node_modules/prisma/build/index.js migrate deploy
 old_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_enterpriseId_customerId_messageId_key'")

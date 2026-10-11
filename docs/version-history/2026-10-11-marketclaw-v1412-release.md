@@ -27,6 +27,8 @@
 
 ## Verified release identity / evidence
 
+- Second pre-cutover stop was an existing identity-check contract defect, not an incorrect image: GitHub registry index is `132bcd2c...`, while Docker 29 loads the archive's selected Linux platform manifest `5271f2ce369d65450f50f5841674817d51719f7452ad80be014ec641eb34c2d2`. Reassessed the actual OCI archive and Docker output before any retry. The narrow correction verifies the official archive SHA, its single tagged platform descriptor, the descriptor's content hash and the loaded manifest/config identity. Real server read-only proof PASS; 17 targeted tests PASS including substituted hash/tag/image/manifest rejection. Application image/tag unchanged; no production migration or cutover occurred during either pre-cutover stop.
+
 - Release commit: `be40214088b4af0d46fafe0d1dcd13e9dfe5b4f9`; annotated v1.4.12 tag object `d246372fae628f726763f0ba0b3906db22ad0e24`.
 - Local targeted tests: 15/15 PASS; exact committed scope 65 paths PASS; runtime diff against approved 0408534 empty; dependency lock 444 entries PASS; secret residue scan all categories zero.
 - Existing GitHub Release Gate `38141093588`: 53/53 steps SUCCESS. Official Release Image `38141544949`: SUCCESS (single build attempt).
