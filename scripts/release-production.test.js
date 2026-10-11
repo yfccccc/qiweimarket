@@ -11,6 +11,7 @@ const remote = fs.readFileSync(path.join(root, "deployment/shared-host/scripts/r
 test("one-click entry exposes the complete ordered plan without external writes", () => {
   const result = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps,
     "-Version", "v9.9.9", "-Commit", "a".repeat(40), "-PullRequest", "1",
+    "-Branch", "codex/release-test",
     "-ServerTarget", "root@example.invalid", "-SshIdentity", "missing", "-PlanOnly"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   for (const stage of ["local-gate", "github-pr-gate", "github-image", "server-backup-and-restore", "candidate", "production", "post-acceptance"]) assert.match(result.stdout, new RegExp(stage));
