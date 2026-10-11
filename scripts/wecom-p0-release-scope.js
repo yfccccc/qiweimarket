@@ -161,7 +161,7 @@ const ENTRY_RECOVERY_FILES = [
 ].sort();
 const DATAZONE_V1410_VERSION = 'v1.4.10';
 const DATAZONE_V1410_BASELINE = '744286183ce8d669a6b98e559c8923dd75fa1f56';
-const DATAZONE_V1410_APPLICATION = '6bb86ea9f132a7b328e0fb6a70a104981c687a6c';
+const DATAZONE_V1410_APPLICATION = '29938d16c164915629ec10c57f2bf8c39cab9da7';
 const DATAZONE_V1410_FILES = [
   '.github/workflows/v1-release-gate.yml',
   'app/api/sales/current-conversation-reply/send/route.ts',

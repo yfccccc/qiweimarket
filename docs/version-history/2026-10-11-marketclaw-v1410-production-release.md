@@ -5,7 +5,7 @@
 - Status: `APPROVED_PREDEPLOY_GATES_PENDING`
 - Modules: v1.4.10 main application, additive DataZone result scope, immutable GitHub image, shared-host release automation
 - Production baseline: v1.4.9 / `e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`
-- Reviewed application commit: `6bb86ea9f132a7b328e0fb6a70a104981c687a6c`
+- Reviewed application commit: `29938d16c164915629ec10c57f2bf8c39cab9da7`
 - Release candidate: pending final scope/profile commit and GitHub Release Gate
 
 ## Objective and authorization
