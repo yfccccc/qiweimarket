@@ -22,6 +22,7 @@ function Run([string]$File, [string[]]$Arguments) {
 }
 Run npm.cmd @('ci')
 Run npm.cmd @('run','lint')
+$env:DATABASE_URL = 'postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate'
 Run npx.cmd @('prisma','validate')
 Run npx.cmd @('prisma','generate')
 Run node @('--test','scripts/datazone-protocol.test.js','scripts/current-conversation-p0.test.js','scripts/wecom-p0-release-scope.test.js','scripts/release-production.test.js')
