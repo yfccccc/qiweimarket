@@ -44,6 +44,14 @@ P0 acceptance: exact local/GitHub/production commit and version identity; immuta
 
 ## Rollback and lifecycle
 
+## CI loopback gate correction (2026-10-11)
+
+- Failed run `38123553055` rejected the workflow's dedicated PostgreSQL service at loopback port 5432; its test-only guard previously accepted only five-digit ports.
+- Minimal correction: parse the URL and require exact loopback/PostgreSQL; allow port 5432 only in GitHub Actions with the fixed `marketclaw_gate` account and database. Remote hosts, query overrides, ordinary-environment 5432 and other accounts/databases remain rejected. No production/runtime/configuration change.
+- Local verification: 11 URL safety boundary cases and 23 related protocol/current-conversation/release tests passed; residue scan passed. Reuse previous full local results at `927e2ef7c97b9844d870f465a417bdba959a9409` because application, dependencies and test environment remain unchanged. The exact new commit must still pass the required GitHub gate, including the real isolated-database test.
+
+## Retained release assets
+
 - Current N: v1.4.9. Current N-1: v1.4.8.
 - On successful v1.4.10 release, immediate application rollback becomes v1.4.9; the new predeployment backup is the data/schema recovery source.
 - No historical backup, production image, volume or customer data is deleted by this release.

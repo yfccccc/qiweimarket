@@ -3,7 +3,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
 
-if (!process.env.DATABASE_URL || !/127\.0\.0\.1:(55445|[0-9]{5})\//.test(process.env.DATABASE_URL)) {
+let testDatabase;
+try { testDatabase = new URL(process.env.DATABASE_URL); } catch { /* Reject without logging credentials. */ }
+const isolatedLocalPort = /^[0-9]{5}$/.test(testDatabase?.port || "");
+const isolatedGithubDatabase = process.env.GITHUB_ACTIONS === "true"
+  && testDatabase?.port === "5432"
+  && testDatabase?.username === "marketclaw_gate"
+  && testDatabase?.pathname === "/marketclaw_gate";
+if (!testDatabase || !["postgres:", "postgresql:"].includes(testDatabase.protocol)
+  || testDatabase.hostname !== "127.0.0.1" || testDatabase.search || testDatabase.hash
+  || !(isolatedLocalPort || isolatedGithubDatabase)) {
   throw new Error("DATAZONE_DATABASE_TEST_REQUIRES_LOOPBACK_DATABASE");
 }
 
