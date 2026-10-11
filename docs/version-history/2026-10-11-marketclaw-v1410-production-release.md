@@ -2,13 +2,24 @@
 
 - Version ID: `MARKETCLAW_V1410_PRODUCTION_RELEASE`
 - Date: 2026-10-11
-- Status: `APPROVED_PREDEPLOY_GATES_PENDING`
+- Status: `MOBILE_UI_LOCAL_PREVIEW_PASS_BLOCKED_OWNER_ACCEPTANCE_MISSING`
 - Modules: v1.4.10 main application, additive DataZone result scope, immutable GitHub image, shared-host release automation
 - Production baseline: v1.4.9 / `e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`
 - Reviewed application commit: `29938d16c164915629ec10c57f2bf8c39cab9da7`
 - Release candidate: pending final scope/profile commit and GitHub Release Gate
 
 ## Objective and authorization
+
+### Latest owner correction: product UI before deployment
+
+- Owner stopped the release to prioritize the four mobile pages. Stopped only the confirmed GitHub archive download process; preserved commits, tag and published image. No production backup/migration/cutover had started.
+- Index fix is complete: `fdc0d49` plus exact profile `df04deb9495db283ed67503c93a93898c9338916`; isolated migration/rollback PASS, clean Prisma generation PASS, 31 related tests PASS, full GitHub gate `38125134977` SUCCESS (53 steps), official image `38125437378` SUCCESS. Immutable v1.4.10 tag/image remain that exact pre-UI-correction candidate and must not be overwritten or represented as containing later UI changes.
+- Actual UI changes now exist in four frontend files: compact header/context, one WeCom copy action without redundant identical length options, truthful question/source status, advisor judgment plus one action, concise material cards/folded catalog, folded history and compact manual-followup view. Populated AI/extra followup fields remain expanded for human verification; no new save/send behavior.
+- CHANGE_SCOPE: `components/smart-reply-panel.tsx`, `components/wecom-sales-workspace.tsx`, its CSS, and optional compact rendering in `customer-manual-followup-form.tsx`; one-shot layout evidence and this existing master/history. No API, OAuth, DataZone program, tenant, shared-service or new release-system changes. DATABASE_CHANGE=NONE for this UI correction; preserve already verified short-index migration.
+- Frontend skill applied content-first compact layout and truthful empty states, without introducing a design system or new module.
+- Verification: TypeScript and 15 current-conversation safety contracts PASS. Actual React components rendered with explicit synthetic fixture state in Edge at 320/390/768/1024/1440px; no horizontal overflow; one copy action and two advisor sections asserted. Four v1.4.9-source versus local-source screenshot pairs and disconnected-state screenshot recorded under `docs/acceptance/v1410-mobile-layout/`; this is layout-only, not hydrated interaction, phone, OAuth or DataZone acceptance.
+- The referenced seven owner phone originals are not available in current context or the project image inventory; requested existing path/original attachments without asking to log in or reshoot. No access to the owner's phone is available. Required real phone acceptance remains `BLOCKED_OWNER_ACCEPTANCE_MISSING`; local screenshots cannot replace it.
+- DEPLOY_STATUS=NOT_STARTED; production remains healthy v1.4.9/e4c576f; original backup and rollback assets retained. No new external program submission/permission write. Next action is original-screenshot/real-mobile acceptance of the visible UI, then select an exact immutable candidate for the authorized release; never silently overwrite the existing tag or reuse its CI for changed UI.
 
 The owner explicitly approved v1.4.10 for the complete local → GitHub → production workflow and authorized normal backup, migration, candidate verification, production activation and MarketClaw-only rollback without repeated approvals. DataZone program review remains a separate external lifecycle and is not represented as live capability.
 
