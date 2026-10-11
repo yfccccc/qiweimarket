@@ -55,7 +55,7 @@ docker ps --format '{{.Names}}|{{.ID}}|{{.Image}}|{{.Status}}' | sort > "$backup
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-before.txt" > "$backup/unrelated-before.txt"
 docker exec "$MC_DB_CONTAINER" sh -eu -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup/database.dump"
 docker exec -i "$MC_DB_CONTAINER" pg_restore --list < "$backup/database.dump" > "$backup/database-restore-list.txt"
-docker run --rm --volumes-from "$MC_ACTIVE_APP" "$current_image" tar -czf - -C /opt/marketclaw/storage . > "$backup/storage.tar.gz"
+docker run --rm --user 0 --volumes-from "$MC_ACTIVE_APP" "$current_image" tar -czf - -C /opt/marketclaw/storage . > "$backup/storage.tar.gz"
 tar -czf "$backup/deployment.tar.gz" -C /opt/marketclaw "${MC_ACTIVE_ROOT#/opt/marketclaw/}" "${MC_CANDIDATE_ROOT#/opt/marketclaw/}" release-runner
 printf '%s\n' "version=$version" "commit=$commit" "previousVersion=$current_version" "previousCommit=$current_commit" "previousImage=$current_image" "databaseRestoreVerified=pending" > "$backup/manifest.txt"
 
