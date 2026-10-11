@@ -2,13 +2,22 @@
 
 - Version ID: `MARKETCLAW_V1410_PRODUCTION_RELEASE`
 - Date: 2026-10-11
-- Status: `MOBILE_UI_LOCAL_PREVIEW_PASS_BLOCKED_OWNER_ACCEPTANCE_MISSING`
+- Status: `BLOCKED_RELEASE_IDENTITY_CONFLICT`
 - Modules: v1.4.10 main application, additive DataZone result scope, immutable GitHub image, shared-host release automation
 - Production baseline: v1.4.9 / `e4c576ff2441af3ec661ef214d2cb3c7d88eaeca`
 - Reviewed application commit: `29938d16c164915629ec10c57f2bf8c39cab9da7`
 - Release candidate: pending final scope/profile commit and GitHub Release Gate
 
 ## Objective and authorization
+
+### Latest final instruction and read-only result (2026-10-11 16:59 CST)
+
+- The owner explicitly removed the old seven-screenshot comparison prerequisite and moved physical-phone acceptance after deployment. The earlier owner-acceptance pause below is historical, not the current release blocker.
+- Local UI candidate is `fae0af26af260a99b111fd620ed4e471dec11159`. Its four frontend changes and unchanged layout/TypeScript/current-conversation results are retained; the short-index and migration/rollback evidence remains valid. No unnecessary test rerun or further code changes were made.
+- Read-only `git ls-remote` confirms GitHub `v1.4.10` still points to `df04deb9495db283ed67503c93a93898c9338916`, before those UI changes. Image workflow `38125437378` is successful for that exact older commit; its immutable image digest is `sha256:e2ed918ede42bfb985c263293ebbb0c6b7e437bc754d5e12c8c4ee5a0be582ba`. The existing release workflow explicitly refuses an existing image tag. Thus this image cannot deliver the requested UI, and rebuilding different code under the same identity would violate the immutable release gate.
+- Single blocker: a new immutable release identity for the UI candidate is needed. Do not overwrite/delete the existing tag or image, bypass that gate, or deploy the pre-UI image. No release retry was started. Confirming a different release version is a target change, not a repeated request for the already approved normal deployment steps.
+- DEPLOY_STATUS=NOT_STARTED; VERSION=v1.4.9; COMMIT=`e4c576ff2441af3ec661ef214d2cb3c7d88eaeca` (last verified running commit); HEALTH_STATUS=HTTP_200 with live `X-Marketclaw-Release: v1.4.9`; ROLLBACK_READY=existing assets unchanged, fresh predeployment verification not run; SCOPE_AUDIT=only status documentation in this continuation; REGRESSION_STATUS=prior local UI and index results retained, new-candidate GitHub/production checks not run; BLOCKER=RELEASE_IDENTITY_CONFLICT.
+- Physical phone and DataZone real E2E remain NOT_RUN for the new UI. Production, databases, callbacks, external authorization, shared services and backups were not changed.
 
 ### Latest owner correction: product UI before deployment
 

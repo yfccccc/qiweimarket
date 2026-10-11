@@ -209,7 +209,27 @@ const DATAZONE_V1410_FILES = [
   'scripts/wecom-sales-p0-faults.test.js',
   'scripts/wecom-sales-sdk-client.test.js'
 ].sort();
+const MOBILE_V1411_VERSION = 'v1.4.11';
+const MOBILE_V1411_APPLICATION = 'fae0af26af260a99b111fd620ed4e471dec11159';
+const MOBILE_V1411_FILES = [...DATAZONE_V1410_FILES,
+  'components/customer-operations/customer-manual-followup-form.tsx',
+  'components/wecom-sales-workspace.module.css',
+  'docs/acceptance/v1410-mobile-layout.cjs',
+  'docs/acceptance/v1410-mobile-layout/after-advisor.png',
+  'docs/acceptance/v1410-mobile-layout/after-arsenal.png',
+  'docs/acceptance/v1410-mobile-layout/after-disconnected.png',
+  'docs/acceptance/v1410-mobile-layout/after-followup.png',
+  'docs/acceptance/v1410-mobile-layout/after-reply.png',
+  'docs/acceptance/v1410-mobile-layout/before-advisor.png',
+  'docs/acceptance/v1410-mobile-layout/before-arsenal.png',
+  'docs/acceptance/v1410-mobile-layout/before-followup.png',
+  'docs/acceptance/v1410-mobile-layout/before-reply.png',
+  'docs/acceptance/v1410-mobile-layout/comparison.html',
+  'docs/acceptance/v1410-mobile-layout/results.json',
+  'docs/version-history/2026-10-11-marketclaw-v1411-mobile-release.md'
+].sort();
 function profileForVersion(version) {
+  if (version === MOBILE_V1411_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: MOBILE_V1411_APPLICATION, files: MOBILE_V1411_FILES };
   if (version === DATAZONE_V1410_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: DATAZONE_V1410_APPLICATION, files: DATAZONE_V1410_FILES };
   if (version === ENTRY_RECOVERY_VERSION) return { version, baseline: ENTRY_RECOVERY_BASELINE, application: ENTRY_RECOVERY_APPLICATION, files: ENTRY_RECOVERY_FILES };
   if (version === OAUTH_TOOLBAR_VERSION) return { version, baseline: OAUTH_TOOLBAR_BASELINE, application: OAUTH_TOOLBAR_APPLICATION, files: OAUTH_TOOLBAR_FILES };

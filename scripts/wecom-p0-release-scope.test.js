@@ -128,6 +128,15 @@ test('entry recovery freezes the browser-accepted runtime and excludes database,
   assert.throws(() => verifyCommittedCandidate(runner('', 'proxy.ts'), selected.version), /fixed application changed/);
 });
 
+test('v1.4.11 freezes the compact mobile UI without replacing the immutable v1.4.10 identity', () => {
+  const selected = profileForVersion('v1.4.11');
+  assert.equal(selected.application, 'fae0af26af260a99b111fd620ed4e471dec11159');
+  assertScope(selected.files, selected.version, selected.baseline);
+  for (const file of ['components/customer-operations/customer-manual-followup-form.tsx', 'components/wecom-sales-workspace.module.css', 'docs/acceptance/v1410-mobile-layout/results.json']) assert.ok(selected.files.includes(file));
+  for (const extra of ['.env.production', 'proxy.ts', 'lib/auth/session.ts', 'deployment/shared-host/compose.yml']) assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  assert.notEqual(profileForVersion('v1.4.10').application, selected.application);
+});
+
 test('v1.4.10 freezes the reviewed DataZone runtime, additive rollback-compatible schema and one-click release entry', () => {
   const selected = profileForVersion(DATAZONE_V1410_VERSION);
   assert.equal(selected.baseline, DATAZONE_V1410_BASELINE);
