@@ -5,4 +5,6 @@
 ALTER TABLE "WecomSmartReplyResult" ADD COLUMN "conversationScope" TEXT;
 CREATE UNIQUE INDEX "WecomSmartReplyResult_enterpriseId_customerId_conversationSco_key"
 ON "WecomSmartReplyResult"("enterpriseId", "customerId", "conversationScope", "messageId");
-DROP INDEX "WecomSmartReplyResult_enterpriseId_customerId_messageId_key";
+-- Keep the previous unique index so the v1.4.9 Prisma client remains safe during
+-- an application-only rollback. Official DataZone message IDs are unique for the
+-- accepted one-to-one inbound message, so both constraints are compatible.

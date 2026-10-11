@@ -519,6 +519,7 @@ model WecomSmartReplyResult {
   customer      Customer                     @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   sendAttempts  WecomSmartReplySendAttempt[]
 
+  @@unique([enterpriseId, customerId, messageId])
   @@unique([enterpriseId, customerId, conversationScope, messageId])
   @@unique([id, enterpriseId, customerId])
   @@index([enterpriseId, customerId, createdAt])

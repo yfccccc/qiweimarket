@@ -1,0 +1,125 @@
+#!/usr/bin/env sh
+# Version-independent shared-host release entry. The operator supplies an exact
+# GitHub artifact; topology facts live in a root-readable server profile.
+set -eu
+umask 077
+
+[ "$#" -eq 6 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE SHA256_FILE SMOKE_SCRIPT' >&2; exit 2; }
+version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6
+profile=${MARKETCLAW_FORMAL_SLOT_PROFILE:-/opt/marketclaw/release-runner/production.env}
+
+printf '%s' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { printf '%s\n' 'invalid release version' >&2; exit 1; }
+printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || { printf '%s\n' 'invalid release commit' >&2; exit 1; }
+for path in "$profile" "$metadata" "$archive" "$checksum" "$smoke"; do
+  case "$path" in /opt/marketclaw/*) ;; *) printf 'path outside MarketClaw root: %s\n' "$path" >&2; exit 1 ;; esac
+  [ -f "$path" ] || { printf 'missing release input: %s\n' "$path" >&2; exit 1; }
+done
+# shellcheck disable=SC1090
+. "$profile"
+for variable in MC_ACTIVE_ROOT MC_CANDIDATE_ROOT MC_ACTIVE_ENV MC_CANDIDATE_ENV MC_ACTIVE_APP MC_ACTIVE_CADDY MC_CANDIDATE_APP MC_CANDIDATE_CADDY MC_DB_CONTAINER MC_STORAGE_VOLUME MC_POSTGRES_IMAGE MC_PUBLIC_URL MC_ACTIVE_PORT MC_CANDIDATE_PORT MC_EXPECTED_ENTERPRISE_ID MC_EXPECTED_CORP_ID; do
+  eval "value=\${$variable-}"
+  [ -n "$value" ] || { printf '%s is required in production profile\n' "$variable" >&2; exit 1; }
+done
+printf '%s' "$MC_EXPECTED_ENTERPRISE_ID" | grep -Eq '^[A-Za-z0-9_-]+$' || exit 1
+printf '%s' "$MC_EXPECTED_CORP_ID" | grep -Eq '^[A-Za-z0-9_-]+$' || exit 1
+for path in "$MC_ACTIVE_ROOT" "$MC_CANDIDATE_ROOT" "$MC_ACTIVE_ENV" "$MC_CANDIDATE_ENV"; do case "$path" in /opt/marketclaw/*) ;; *) exit 1 ;; esac; done
+[ "$MC_PUBLIC_URL" = https://market.zhengmu.cn ] || { printf '%s\n' 'unapproved public URL' >&2; exit 1; }
+[ "${MARKETCLAW_FORMAL_RELEASE_APPROVED-}" = RELEASE_APPROVED_MARKETCLAW_ONLY ] || { printf '%s\n' 'formal release approval missing' >&2; exit 1; }
+
+release=/opt/marketclaw/release-artifacts/${version#v}-${commit%${commit#????????}}
+backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeploy
+[ "$(dirname "$metadata")" = "$release" ] || { printf '%s\n' 'metadata is not in exact release directory' >&2; exit 1; }
+[ ! -e "$backup" ] || { printf '%s\n' 'backup target already exists' >&2; exit 1; }
+
+node - "$metadata" "$version" "$commit" <<'NODE'
+const fs = require('node:fs');
+const [file, version, commit] = process.argv.slice(2);
+const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+if (value.releaseTag !== version || value.commitSHA !== commit || !/^sha256:[0-9a-f]{64}$/.test(value.imageDigest) || !/^ghcr\.io\/yinuocheng123-cloud\/marketclaw@sha256:[0-9a-f]{64}$/.test(value.immutableImage)) process.exit(1);
+NODE
+archive_name=$(basename "$archive")
+(cd "$(dirname "$archive")" && sha256sum -c "$(basename "$checksum")")
+metadata_digest=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).imageDigest' "$metadata")
+image_tag=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).imageTag' "$metadata")
+
+current_version=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
+current_commit=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
+current_image=$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')
+[ "$(docker inspect "$MC_ACTIVE_APP" --format '{{.State.Health.Status}}')" = healthy ]
+[ "$(docker inspect "$MC_ACTIVE_CADDY" --format '{{.State.Health.Status}}')" = healthy ]
+curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
+[ "$(docker inspect "$MC_ACTIVE_APP" --format '{{range .Mounts}}{{if eq .Destination "/opt/marketclaw/storage"}}{{.Name}}{{end}}{{end}}')" = "$MC_STORAGE_VOLUME" ]
+
+mkdir -p "$backup"
+docker ps --format '{{.Names}}|{{.ID}}|{{.Image}}|{{.Status}}' | sort > "$backup/containers-before.txt"
+awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-before.txt" > "$backup/unrelated-before.txt"
+docker exec "$MC_DB_CONTAINER" sh -eu -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup/database.dump"
+docker exec -i "$MC_DB_CONTAINER" pg_restore --list < "$backup/database.dump" > "$backup/database-restore-list.txt"
+docker run --rm --volumes-from "$MC_ACTIVE_APP" "$current_image" tar -czf - -C /opt/marketclaw/storage . > "$backup/storage.tar.gz"
+tar -czf "$backup/deployment.tar.gz" -C /opt/marketclaw "${MC_ACTIVE_ROOT#/opt/marketclaw/}" "${MC_CANDIDATE_ROOT#/opt/marketclaw/}" release-runner
+printf '%s\n' "version=$version" "commit=$commit" "previousVersion=$current_version" "previousCommit=$current_commit" "previousImage=$current_image" "databaseRestoreVerified=pending" > "$backup/manifest.txt"
+
+restore_name=marketclaw-${version#v}-restore-check
+restore_network=$restore_name-network
+cleanup_restore() {
+  docker rm -f "$restore_name" >/dev/null 2>&1 || true
+  docker network rm "$restore_network" >/dev/null 2>&1 || true
+}
+trap cleanup_restore EXIT HUP INT TERM
+docker network create --internal "$restore_network" >/dev/null
+docker run -d --name "$restore_name" --network "$restore_network" --tmpfs /var/lib/postgresql/data:rw,noexec,nosuid,size=768m -e POSTGRES_PASSWORD=marketclaw-restore-only -e POSTGRES_DB=restore_check "$MC_POSTGRES_IMAGE" >/dev/null
+attempt=0; until docker exec "$restore_name" pg_isready -U postgres -d restore_check >/dev/null 2>&1; do attempt=$((attempt+1)); [ "$attempt" -lt 40 ] || exit 1; sleep 1; done
+docker exec -i "$restore_name" pg_restore -U postgres -d restore_check --no-owner --no-privileges --exit-on-error < "$backup/database.dump"
+restored_tables=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
+[ "$restored_tables" -gt 0 ]
+
+docker load -i "$archive" >/dev/null
+image_id=$(docker image inspect "$image_tag" --format '{{.Id}}')
+[ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$version" ]
+[ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit" ]
+repo_digests=$(docker image inspect "$image_tag" --format '{{json .RepoDigests}}')
+printf '%s' "$repo_digests" | grep -Fq "$metadata_digest"
+
+docker run --rm --network "$restore_network" -e DATABASE_URL=postgresql://postgres:marketclaw-restore-only@${restore_name}:5432/restore_check "$image_id" node node_modules/prisma/build/index.js migrate deploy
+old_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_enterpriseId_customerId_messageId_key'")
+new_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_enterpriseId_customerId_conversationSco_key'")
+[ "$old_index" = 1 ] && [ "$new_index" = 1 ]
+cleanup_restore
+trap - EXIT HUP INT TERM
+sed -e "s|^MARKETCLAW_IMAGE=.*|MARKETCLAW_IMAGE=$image_id|" -e "s|^MARKETCLAW_RELEASE_ID=.*|MARKETCLAW_RELEASE_ID=$version|" "$MC_CANDIDATE_ENV" > "$release/.candidate.env"
+sed -e "s|^MARKETCLAW_IMAGE=.*|MARKETCLAW_IMAGE=$image_id|" -e "s|^MARKETCLAW_RELEASE_ID=.*|MARKETCLAW_RELEASE_ID=$version|" "$MC_ACTIVE_ENV" > "$release/.active.env"
+
+docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy
+printf '%s\n' 'databaseRestoreVerified=true' >> "$backup/manifest.txt"
+(cd "$backup" && sha256sum database.dump database-restore-list.txt storage.tar.gz deployment.tar.gz manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS && tar -tzf storage.tar.gz >/dev/null)
+
+stop_candidate() { docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" stop app caddy >/dev/null 2>&1 || true; }
+trap stop_candidate EXIT HUP INT TERM
+docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy
+[ "$(docker exec "$MC_CANDIDATE_APP" node -e 'process.stdout.write(require("fs").readFileSync(".next/BUILD_ID","utf8").trim())')" = "${commit%${commit#????????????}}" ]
+node "$smoke" "http://127.0.0.1:$MC_CANDIDATE_PORT" "$version" "$commit"
+
+rollback() {
+  docker compose --env-file "$MC_ACTIVE_ENV" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy
+  [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$current_image" ]
+  curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
+  printf 'applicationRollback=PASS version=%s commit=%s sourceDatabaseRestored=false\n' "$current_version" "$current_commit"
+}
+if ! docker compose --env-file "$release/.active.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy; then rollback; exit 1; fi
+if ! node "$smoke" "$MC_PUBLIC_URL" "$version" "$commit"; then rollback; exit 1; fi
+if ! test "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$image_id"; then rollback; exit 1; fi
+if ! test "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(require("fs").readFileSync(".next/BUILD_ID","utf8").trim())')" = "${commit%${commit#????????????}}"; then rollback; exit 1; fi
+
+db_facts=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
+SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID'),(SELECT count(*) FROM "WecomAuthorization" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID' AND "corpId"='$MC_EXPECTED_CORP_ID' AND status='active'),(SELECT count(*) FROM "_prisma_migrations" WHERE migration_name='20261011000100_datazone_conversation_scope');
+SQL
+)
+[ "$db_facts" = '29|1|1' ] || { rollback; printf 'databaseAcceptance=FAIL facts=%s\n' "$db_facts" >&2; exit 1; }
+docker ps --format '{{.Names}}|{{.ID}}|{{.Image}}|{{.Status}}' | sort > "$backup/containers-after.txt"
+awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-after.txt" > "$backup/unrelated-after.txt"
+if ! cmp -s "$backup/unrelated-before.txt" "$backup/unrelated-after.txt"; then rollback; printf '%s\n' 'unrelatedContainerIdentity=FAIL' >&2; exit 1; fi
+cp "$release/.active.env" /opt/marketclaw/release-runner/current-active.env
+cp "$release/.candidate.env" /opt/marketclaw/release-runner/current-candidate.env
+stop_candidate
+trap - EXIT HUP INT TERM
+printf 'release=PASS version=%s commit=%s image=%s backup=%s health=PASS database=PASS rollbackReady=%s\n' "$version" "$commit" "$image_id" "$backup" "$current_version"

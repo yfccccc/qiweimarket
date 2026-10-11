@@ -5,6 +5,4 @@ BEGIN
   END IF;
 END $$;
 DROP INDEX "WecomSmartReplyResult_enterpriseId_customerId_conversationSco_key";
-CREATE UNIQUE INDEX "WecomSmartReplyResult_enterpriseId_customerId_messageId_key"
-ON "WecomSmartReplyResult"("enterpriseId", "customerId", "messageId");
 ALTER TABLE "WecomSmartReplyResult" DROP COLUMN "conversationScope";
