@@ -236,6 +236,13 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.13') return { version, baseline: '3a40f1fdc461834fd6419afd6792b2cb7192678b', application: '4cf938fa20d6154bc8d864b005fcfb71a5cf94c1', files: [
+    '.github/workflows/v1-release-gate.yml', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+    'deployment/shared-host/scripts/release-formal-slot.sh', 'docs/version-history/2026-10-12-marketclaw-v1413-release.json',
+    'lib/ai/fast-sales-runtime.ts', 'lib/battle-store.ts', 'lib/knowledge/knowledge-mvp.ts',
+    'scripts/knowledge-faq-model-input.test.js', 'scripts/knowledge-faq-retrieval.test.js', 'scripts/knowledge-mvp-acceptance.js',
+    'scripts/release-production.test.js', 'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+  ].sort() };
   if (version === 'v1.4.12') return { version, baseline: DATAZONE_V1410_BASELINE, application: '0408534a106a746110528a3277620f76f992ec62', files: MOBILE_V1412_FILES };
   if (version === MOBILE_V1411_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: MOBILE_V1411_APPLICATION, files: MOBILE_V1411_FILES };
   if (version === DATAZONE_V1410_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: DATAZONE_V1410_APPLICATION, files: DATAZONE_V1410_FILES };

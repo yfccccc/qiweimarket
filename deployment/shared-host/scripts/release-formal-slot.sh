@@ -49,6 +49,12 @@ current_image=$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')
 [ "$(docker inspect "$MC_ACTIVE_CADDY" --format '{{.State.Health.Status}}')" = healthy ]
 curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
 [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{range .Mounts}}{{if eq .Destination "/opt/marketclaw/storage"}}{{.Name}}{{end}}{{end}}')" = "$MC_STORAGE_VOLUME" ]
+knowledge_count_before=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
+SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID';
+SQL
+)
+case "$knowledge_count_before" in ''|*[!0-9]*) printf '%s\n' 'invalid knowledge baseline' >&2; exit 1 ;; esac
+[ "$knowledge_count_before" -gt 0 ]
 
 mkdir -p "$backup"
 snapshot_containers() {
@@ -154,7 +160,7 @@ db_facts=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER"
 SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID'),(SELECT count(*) FROM "WecomAuthorization" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID' AND "corpId"='$MC_EXPECTED_CORP_ID' AND "authorizationStatus"='active'),(SELECT count(*) FROM "_prisma_migrations" WHERE migration_name='20261011000100_datazone_conversation_scope');
 SQL
 )
-[ "$db_facts" = '29|1|1' ] || { rollback; printf 'databaseAcceptance=FAIL facts=%s\n' "$db_facts" >&2; exit 1; }
+[ "$db_facts" = "$knowledge_count_before|1|1" ] || { rollback; printf 'databaseAcceptance=FAIL facts=%s\n' "$db_facts" >&2; exit 1; }
 snapshot_containers > "$backup/containers-after.txt"
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-after.txt" > "$backup/unrelated-after.txt"
 if ! cmp -s "$backup/unrelated-before.txt" "$backup/unrelated-after.txt"; then rollback; printf '%s\n' 'unrelatedContainerIdentity=FAIL' >&2; exit 1; fi

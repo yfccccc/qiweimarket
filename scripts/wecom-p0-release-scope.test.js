@@ -161,3 +161,9 @@ test('v1.4.10 freezes the reviewed DataZone runtime, additive rollback-compatibl
     assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
   }
 });
+
+test('v1.4.13 confines release to reviewed FAQ runtime and existing release metadata', () => {
+ const p=profileForVersion('v1.4.13'); assertScope(p.files,p.version,p.baseline);
+ assert.equal(p.application,'4cf938fa20d6154bc8d864b005fcfb71a5cf94c1');
+ for(const extra of ['components/smart-reply-panel.tsx','prisma/schema.prisma','lib/wecom/provider-client.ts']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+});
