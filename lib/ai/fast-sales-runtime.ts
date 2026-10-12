@@ -101,7 +101,7 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "除非 customer_message 明确提到历史对话，否则禁止声称前面、此前或之前已经确认过需求、条件或结论；下一步必须紧扣本题。",
   "事实只能来自 customer_message、approved_facts 和 safe_reply_drafts；资料不足时明确需要确认，不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
   "已有相关企业问答时，保持原文的概念类别和条件限定，不得为扩充详细档增加原文没有的分类依据或执行承诺。原文只支持说明区别时，直接解释区别，不另造上位定义；提供信息不等于已可安排生产。",
-  "定义句和所属行业也必须由 approved_facts 明示，不得以行业常识补全或泛化企业问答；原文只说明全精配和半精配时，就以这两种供料方式说明，不宣称整个行业如何分类。客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。",
+  "定义句和所属行业也必须由 approved_facts 明示，不得以行业常识补全或泛化企业问答；只解释当前租户知识明示的对象及差异，不宣称整个行业如何分类。客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
   "customer_reply 中禁止出现 YF、YAI、风险边界、不得由AI、系统规则、客户询问、当前判断、分析过程、prompt、context、citation id。"
@@ -153,7 +153,7 @@ function firstSentence(value: string) {
   return value.match(/^[^。！？!?]+[。！？!?]?/)?.[0] ?? value;
 }
 
-function firstSentenceMatchesQuestion(question: string, answer: string) {
+function firstSentenceMatchesQuestion(question: string, answer: string, approvedFacts: FastSalesPreparedContract["approvedFacts"]) {
   const first = firstSentence(answer);
   // A compound question may start with a company introduction before asking
   // about a product. Judge the first answer against the first question only.
@@ -161,7 +161,6 @@ function firstSentenceMatchesQuestion(question: string, answer: string) {
   if (/客户(?:询问|表示|当前)|当前判断|根据(?:知识库|资料)|建议优先|系统|分析|风险边界/i.test(first)) return false;
   const checks: Array<[RegExp, RegExp]> = [
     [/急单|三天|交期|多久.*交/, /三天|交付|交期|排期|承诺|确认|可以先.{0,8}(?:看|评估)|能(?:不能|否)接/],
-    [/精配料/, /精配料|选材|分色|配料/],
     [/为什么.*贵|便宜很多|价格/, /价格|贵|便宜|优惠|折扣|单价|成本|差异|多花|值不值得|是否值得/],
     [/供应商/, /供应商|换|没有必要|没必要|补充选择/],
     [/二次烘干.*(?:用|作用|价值)/, /二次烘干|含水|稳定|变形|开裂/],
@@ -172,7 +171,15 @@ function firstSentenceMatchesQuestion(question: string, answer: string) {
     [/质量.*(?:赔|赔偿)|怎么赔/, /质量|赔偿|责任|合同|处理/]
   ];
   const check = checks.find(([questionPattern]) => questionPattern.test(firstQuestion));
-  return !check || check[1].test(first);
+  if (check) return check[1].test(first);
+  // Definition/introduction answers must address the requested subject or use
+  // wording from the supplied tenant evidence, never a fixed product dictionary.
+  const subject = firstQuestion.match(/^(?:请问|请介绍一下|请介绍)?(.+?)(?:是什么|是做什么的)/)?.[1]?.trim();
+  if (!subject) return true;
+  const evidence = approvedFacts.map(item => item.excerpt).join("\n");
+  const groundedOpening = (first.match(/[\p{L}\p{N}]{4,}/gu) ?? []).some(part =>
+    Array.from({ length: part.length - 3 }, (_, index) => part.slice(index, index + 4)).some(fragment => evidence.includes(fragment)));
+  return approvedFacts.length ? groundedOpening : first.includes(subject);
 }
 
 function numericClaimsSupported(value: string, prepared: FastSalesPreparedContract) {
@@ -200,7 +207,7 @@ export function safeReply(value: unknown, mode: ReplyMode, prepared: FastSalesPr
   const reply = value.replace(/\s+/g, " ")
     .replace(/[^。！？!?]*(?:前面|此前|之前)(?:已|已经)?(?:确认|提到|沟通)[^。！？!?]*[。！？!?]?/g, "")
     .trim();
-  if (!reply || reply.length > maximum || !firstSentenceMatchesQuestion(prepared.primaryQuestion, reply)) return null;
+  if (!reply || reply.length > maximum || !firstSentenceMatchesQuestion(prepared.primaryQuestion, reply, prepared.approvedFacts)) return null;
   if (/YF-|YAI-|风险边界|不得由\s*AI|系统规则|客户询问|当前判断|分析过程|prompt|context|citation\s*id/i.test(reply)) return null;
   if (unsupportedStrongPromise(reply)) return null;
   if (unsupportedCompensationPromise(reply)) return null;

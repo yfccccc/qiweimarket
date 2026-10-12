@@ -20,3 +20,11 @@ test('compound question does not relax unsupported promises or numeric facts', (
   assert.equal(safeReply('原配精材提供材料，保证三天交付。', 'standard', input, context), null);
   assert.equal(safeReply('原配精材的精配料价格是50元。', 'standard', input, context), null);
 });
+
+test('definition opening uses supplied tenant evidence instead of a product-name condition', () => {
+ const p=prepared('云签盒是什么？');
+ p.approvedFacts=[{sourceId:'tenant-b-faq',excerpt:'云签盒是用于文档签署的企业工具，提供签署记录查询。'}];
+ assert.ok(safeReply('云签盒是用于文档签署的企业工具。可查询签署记录。','standard',p,context));
+ assert.equal(safeReply('您好，很高兴为您服务。云签盒支持签署。','standard',p,context),null);
+ assert.equal(safeReply('精配料先处理宽厚，供后续加工使用。','standard',p,context),null);
+});
