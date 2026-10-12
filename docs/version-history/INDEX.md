@@ -1,5 +1,7 @@
 # MarketClaw Version History Index
 
+- [MARKETCLAW_V1414_RELEASE_CANDIDATE](2026-10-12-marketclaw-v1414-release.md): accepted four-file Ark/page repair; pending explicit release approval.
+
 本文件只用于定位原始版本记录，不代替原始记录中的基线、证据、结论、风险或回滚条件。执行触发 `Version Context Retrieval` 的任务时，必须打开相应原始记录确认，不能只依赖本索引、Git Commit、PR 描述或后续摘要。
 
 ## 使用方式
@@ -19,6 +21,8 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-10-12 | REPLY_PAGE_FALLBACK_FIX | LOCAL_REAL_PAGE_ARK_PASS_RELEASE_PENDING | 原页面两题真实Ark三档及知识引用通过；修复校验误拒、复合检索遗漏与规则降级，生产未改 | [原始记录](2026-10-12-reply-page-fallback-fix.md) |
+| 2026-10-12 | MARKETCLAW_V1413_RELEASE | DEPLOYED_KNOWLEDGE_VERIFIED_DATAZONE_PENDING | FAQ问答完整取用；生产第024题及真实Ark三档回复通过；v1.4.12回滚就绪；DataZone审核中 | [原始记录](2026-10-12-marketclaw-v1413-release.json) |
 | 2026-10-11 | MARKETCLAW_V1412_RELEASE | PRODUCTION_RELEASE_SUCCESS_PHONE_RECHECK_PENDING | be40214新界面正式上线；HTTP200、四入口与数据库核验通过；实际备份恢复和v1.4.9回滚通过；DataZone独立待授权 | [原始记录](2026-10-11-marketclaw-v1412-release.md) |
 | 2026-10-11 | MOBILE_REPLY_LEVELS_RESTORED | OWNER_VISUAL_ACCEPTED_RELEASE_IDENTITY_BLOCKED | 最终四页截图已获确认；三档与单条建议真实提示、17项验证保留；v1.4.11旧标签/镜像不含最终修改且不可覆盖，等待新不可变版本批准 | [原始记录](2026-10-11-mobile-reply-levels-restored.md) |
 | 2026-10-11 | MARKETCLAW_V1411_MOBILE_RELEASE | BLOCKED_BACKUP_RESTORE_NETWORK_POOL_EXHAUSTED | 新UI候选6250168、GitHub完整门禁/正式镜像/服务器制品哈希通过；隔离恢复网络因Docker地址池耗尽创建失败，切流前停止，生产仍健康v1.4.9 | [原始记录](2026-10-11-marketclaw-v1411-mobile-release.md) |

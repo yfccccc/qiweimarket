@@ -167,3 +167,9 @@ test('v1.4.13 confines release to reviewed FAQ runtime and existing release meta
  assert.equal(p.application,'4cf938fa20d6154bc8d864b005fcfb71a5cf94c1');
  for(const extra of ['components/smart-reply-panel.tsx','prisma/schema.prisma','lib/wecom/provider-client.ts']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
 });
+
+test('v1.4.14 freezes accepted real-page Ark runtime and excludes unrelated edits', () => {
+ const p=profileForVersion('v1.4.14'); assertScope(p.files,p.version,p.baseline);
+ assert.equal(p.application,'243ae9a75ed7ac14f30b5f16b164722010d46f52'); assert.equal(p.files.length,14);
+ for(const extra of ['components/smart-reply-panel.tsx','prisma/schema.prisma','lib/wecom/provider-client.ts','scripts/import-yuanpei-knowledge-package.js']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+});
