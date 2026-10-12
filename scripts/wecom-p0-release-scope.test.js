@@ -173,3 +173,5 @@ test('v1.4.14 freezes accepted real-page Ark runtime and excludes unrelated edit
  assert.equal(p.application,'243ae9a75ed7ac14f30b5f16b164722010d46f52'); assert.equal(p.files.length,14);
  for(const extra of ['components/smart-reply-panel.tsx','prisma/schema.prisma','lib/wecom/provider-client.ts','scripts/import-yuanpei-knowledge-package.js']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
 });
+
+test('v1.4.15 only corrects tenant-generic reply validation on the frozen page repair', () => { const p=profileForVersion('v1.4.15');assertScope(p.files,p.version,p.baseline);assert.equal(p.application,'fce1f2e0dadd0addc9ce7477437a425d399400e9');assert.equal(p.files.length,15);assert.notEqual(p.application,profileForVersion('v1.4.14').application); });

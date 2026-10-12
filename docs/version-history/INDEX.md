@@ -1,5 +1,7 @@
 # MarketClaw Version History Index
 
+- [MARKETCLAW_V1415_GENERIC_REPLY_RELEASE](2026-10-12-marketclaw-v1415-release.md): two genericity corrections; minimum real-Ark validation passed; exact new version approval pending.
+
 - [MARKETCLAW_V1414_RELEASE_CANDIDATE](2026-10-12-marketclaw-v1414-release.md): accepted four-file Ark/page repair; pending explicit release approval.
 
 本文件只用于定位原始版本记录，不代替原始记录中的基线、证据、结论、风险或回滚条件。执行触发 `Version Context Retrieval` 的任务时，必须打开相应原始记录确认，不能只依赖本索引、Git Commit、PR 描述或后续摘要。

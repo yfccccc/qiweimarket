@@ -236,6 +236,23 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.15') return { version, baseline: 'c23548013c7e976440a9d3fe9e4c5870ca025399', application: 'fce1f2e0dadd0addc9ce7477437a425d399400e9', files: [
+    ".github/workflows/v1-release-gate.yml",
+    "app/api/sales/analyze/route.ts",
+    "docs/version-history/2026-10-12-marketclaw-v1414-release.md",
+    "docs/version-history/2026-10-12-marketclaw-v1415-release.md",
+    "docs/version-history/2026-10-12-reply-page-fallback-fix.md",
+    "docs/version-history/INDEX.md",
+    "lib/ai/fast-sales-runtime.ts",
+    "lib/battle-store.ts",
+    "lib/knowledge/knowledge-mvp.ts",
+    "scripts/fast-sales-compound-question.test.js",
+    "scripts/knowledge-faq-retrieval.test.js",
+    "scripts/smart-reply-v131-acceptance.js",
+    "scripts/wecom-p0-release-scope.js",
+    "scripts/wecom-p0-release-scope.test.js",
+    "scripts/wecom-sales-p0-faults.test.js"
+].sort() };
   if (version === 'v1.4.14') return { version, baseline: 'c23548013c7e976440a9d3fe9e4c5870ca025399', application: '243ae9a75ed7ac14f30b5f16b164722010d46f52', files: [
     ".github/workflows/v1-release-gate.yml",
     "app/api/sales/analyze/route.ts",
