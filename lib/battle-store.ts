@@ -2150,7 +2150,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     const selectedArsenal = arsenal.filter(item => recommendedArsenalIds.includes(item.id));
     // A complete retrieved FAQ supersedes generic rule drafts (e.g. "definition missing").
     // Seed drafts with the unmodified answer; these are evidence, not generated reply levels.
-    const hasFaqAnswer = /^第\d+题（第\d+段）$/.test(knowledgeCitations[0]?.location ?? "");
+    const hasFaqAnswer = /^第\d+题（第\d+段）(?:；第\d+题（第\d+段）)*$/.test(knowledgeCitations[0]?.location ?? "");
     const faqAnswer = hasFaqAnswer ? knowledgeCitations[0].excerpt.split("\n").slice(1).join("\n") : "";
     const prepared = prepareFastSalesContract({
       facts: signalAnalysis.meaning.understanding.evidenceSpans.map(item => item.textSpan),

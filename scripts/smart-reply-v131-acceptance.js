@@ -93,7 +93,8 @@ assert.doesNotMatch(route, /body\.enterpriseId|body\.businessPackId/, "client-se
 assert.match(route, /history\.confirmed\.slice\(0, 3\)/);
 assert.match(route, /history\.previousRecords\.slice\(0, 3\)/);
 assert.match(route, /availableArsenalWhere/);
-assert.match(route, /providerMode: "rules_only"/, "AI failure must use deterministic rule fallback");
+assert.doesNotMatch(route, /providerMode: "rules_only"/, "AI failure must not return rule templates as recommendations");
+assert.match(route, /SalesFlowError\("AI_UNAVAILABLE", 503/);
 assert.match(storeSource, /input\.providerMode === "rules_only"/);
 assert.doesNotMatch(route, /while\s*\(|setInterval|Promise\.all\([^)]*analyzeCustomer/, "generation route must not retry or loop provider calls");
 
@@ -110,7 +111,7 @@ assert.doesNotMatch(schema, /model (?:ChatHistory|ChatMessage|SmartReply|Convers
 
 console.log(JSON.stringify({
   status: "SMART_REPLY_V131_PASS",
-  scenarios: [...scenarios.map(item => item[0]), "I_AI_FAILURE_RULE_FALLBACK", "J_CROSS_TENANT_DENIED"],
+  scenarios: [...scenarios.map(item => item[0]), "I_AI_FAILURE_EXPLICIT_ERROR", "J_CROSS_TENANT_DENIED"],
   autoChatReadStatus: "MANUAL_INPUT",
   manualPasteRequired: false,
   customerContextFields: 8,

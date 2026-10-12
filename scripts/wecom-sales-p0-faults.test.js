@@ -32,9 +32,9 @@ test("history and tenant come from server, never client", async () => {
   const response = await route.POST(request()); const body = await response.clone().json(); assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(received.enterpriseId, "tenant-a"); assert.equal(received.businessPackId, "pack-a"); assert.match(received.confirmedHistory, /销售确认的事实/); assert.doesNotMatch(received.confirmedHistory, /伪造/);
 });
-test("AI failure falls back once without logging private error", async () => {
-  fault = "ai"; aiCalls = 0; const response = await route.POST(request()); const data = await response.json(); assert.equal(response.status, 200);
-  assert.equal(data.warning, "AI_FALLBACK"); assert.equal(data.smartReply.generationMode, "RULE_FALLBACK"); assert.equal(aiCalls, 1); assert.doesNotMatch(JSON.stringify(data), /private provider/);
+test("AI failure returns an explicit error without generating rule recommendations", async () => {
+  fault = "ai"; aiCalls = 0; const response = await route.POST(request()); const data = await response.json(); assert.equal(response.status, 503);
+  assert.equal(data.code, "AI_UNAVAILABLE"); assert.equal(data.smartReply, undefined); assert.equal(data.analysis, undefined); assert.equal(aiCalls, 1); assert.equal(received.providerMode, undefined); assert.doesNotMatch(JSON.stringify(data), /private provider/);
 });
 test("knowledge outage warns explicitly and allows knowledge-free suggestions", async () => {
   fault = "knowledge"; const response = await route.POST(request()); const data = await response.json(); assert.equal(response.status, 200); assert.equal(data.warning, "KNOWLEDGE_UNAVAILABLE"); assert.deepEqual(data.analysis.knowledgeCitations, []);

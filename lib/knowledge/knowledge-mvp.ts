@@ -204,6 +204,10 @@ function queryFragments(query: string) {
     fragments.add("时长");
     fragments.add("参数");
   }
+  if (/(?:别的|普通|直接买的?)材料/.test(normalized) && /区别|相比|比较/.test(normalized)) {
+    fragments.add("直接买材料");
+    fragments.add("相比");
+  }
   return [...fragments];
 }
 
@@ -228,6 +232,29 @@ function paragraphs(text: string) {
 }
 
 export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query: string): KnowledgeCitation[] {
+  const questions = query.split(/[？?\n]+/).map(value => value.trim()).filter(Boolean);
+  if (questions.length > 1) {
+    // Reuse the same ranking for each question instead of letting the first
+    // question consume the only excerpt available from a FAQ document.
+    const groups = questions.slice(0, KNOWLEDGE_MVP_MAXIMUM_CITATIONS).map(question => rankKnowledgeSources(rows, question));
+    const combined: KnowledgeCitation[] = [];
+    for (let rank = 0; rank < KNOWLEDGE_MVP_MAXIMUM_CITATIONS; rank++) {
+      for (const group of groups) {
+        const citation = group[rank];
+        if (!citation) continue;
+        const existing = combined.find(item => item.sourceId === citation.sourceId);
+        if (existing) {
+          if (!existing.location.split("；").includes(citation.location)) {
+            existing.location += `；${citation.location}`;
+            existing.excerpt += `\n\n${citation.excerpt}`;
+          }
+        } else if (combined.length < KNOWLEDGE_MVP_MAXIMUM_CITATIONS) {
+          combined.push({ ...citation });
+        }
+      }
+    }
+    return combined;
+  }
   const fragments = queryFragments(query);
   if (!fragments.length) return [];
   return rows.map(row => {

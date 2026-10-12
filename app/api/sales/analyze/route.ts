@@ -10,7 +10,7 @@ import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { prisma } from "@/lib/prisma";
 import { runWithAiUsageContext } from "@/lib/ai/usage-ledger";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
-import { SMART_REPLY_CAPABILITY, applySmartReplyStageContext, isSmartReplyProviderFailure, smartReplyCustomerContext, smartReplyIntentLabel, smartReplyJudgment, smartReplyProviderFailureReason } from "@/lib/smart-reply";
+import { SMART_REPLY_CAPABILITY, applySmartReplyStageContext, smartReplyCustomerContext, smartReplyIntentLabel, smartReplyJudgment } from "@/lib/smart-reply";
 import { randomUUID } from "node:crypto";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
@@ -37,16 +37,11 @@ export async function POST(request: Request) {
       }, async () => {
         const input = { enterpriseId: actor.enterpriseId, customerId: customer.id, businessPackId: customer.businessPackId,
           communication: body.communication, confirmedHistory, onKnowledgeUnavailable: () => { knowledgeUnavailable = true; } };
-        try {
-          return {
-            analysis: await analyzeCustomer(input),
-            generationMode: "STANDARD" as const,
-            fallbackReason: null
-          };
-        } catch (error) {
-          if (!isSmartReplyProviderFailure(error)) throw error;
-          return { analysis: await analyzeCustomer({ ...input, providerMode: "rules_only" }), generationMode: "RULE_FALLBACK" as const, fallbackReason: smartReplyProviderFailureReason(error) };
-        }
+        return {
+          analysis: await analyzeCustomer(input),
+          generationMode: "STANDARD" as const,
+          fallbackReason: null
+        };
       });
     } catch { throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用"); }
     const generationMode = generated.generationMode;
@@ -94,6 +89,6 @@ export async function POST(request: Request) {
       customerContext: smartReplyCustomerContext(customer),
       knowledgeSourceCount: analysis.knowledgeCitations?.length ?? 0,
       weaponCount: materials.length
-    }, warning: generationMode === "RULE_FALLBACK" ? "AI_FALLBACK" : knowledgeUnavailable ? "KNOWLEDGE_UNAVAILABLE" : null }, { headers: { "Cache-Control": "no-store" } });
+    }, warning: knowledgeUnavailable ? "KNOWLEDGE_UNAVAILABLE" : null }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return salesError(error); }
 }

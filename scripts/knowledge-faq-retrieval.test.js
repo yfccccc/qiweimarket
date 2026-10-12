@@ -5,6 +5,24 @@ const { loadTypescriptModule } = require('./typescript-module-loader');
 const { rankKnowledgeSources, retrieveKnowledgeSources } = loadTypescriptModule(path.resolve(__dirname, '../lib/knowledge/knowledge-mvp.ts'));
 const row = normalizedText => ({ id: 'test-source', name: '测试FAQ', type: 'text', contentHash: 'test-hash', normalizedText });
 
+test('compound questions retain both complete FAQ answers with one traceable source', () => {
+  const result = rankKnowledgeSources([row('001. 企业主营什么？\n提供已约定服务。\n024. 特殊材料区别是什么？\n配置约定尺寸。\n025. 其他问题？\n无关的下一题。')], '企业主营什么？特殊材料区别是什么？');
+  assert.equal(result.length, 1);
+  assert.match(result[0].location, /第001题.*；第024题/);
+  assert.match(result[0].excerpt, /提供已约定服务。/);
+  assert.match(result[0].excerpt, /配置约定尺寸。/);
+  assert.doesNotMatch(result[0].excerpt, /无关的下一题/);
+  assert.equal(result[0].contentHash, 'test-hash');
+});
+
+test('ordinary-material comparison retrieves buying-material comparison rather than only full versus half processing', () => {
+  const source = row('002. 与自己直接买材料相比，多做了什么？\n按约定补充选料与加工准备。\n024. 全精配料与半精配料的主要区别是什么？\n长度配置不同。');
+  const result = rankKnowledgeSources([source], '精配料和别的材料有什么区别？')[0];
+  assert.match(result.location, /第002题/);
+  assert.match(result.excerpt, /按约定补充/);
+  assert.match(rankKnowledgeSources([source], '精配料是什么？')[0].location, /第024题/);
+});
+
 test('FAQ retrieval keeps the complete multiline answer beyond 280 characters and excludes the next question', () => {
   const answer = '这是对应的正式解释。'.repeat(40) + '\n最后的适用条件不可遗漏。';
   const result = rankKnowledgeSources([row(`024. 测试材料是什么？\n${answer}\n025. 下个产品是什么？\n不属于本题的答案。`)], '测试材料是什么？')[0];
