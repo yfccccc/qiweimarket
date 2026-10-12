@@ -138,7 +138,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     {mode === "wecom" && status === "waiting" && <div className={styles.chatReadStatus} role="status"><strong>当前批次没有可用的新消息</strong><span>已完成本批次检查；稍后可重新打开或刷新。</span></div>}
     {mode === "wecom" && status === "disconnected" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>真实会话链路尚未接通</strong><span>尚未收到有效专区通知，不能判断为客户没有消息。</span></div>}
     {mode === "wecom" && status === "blocked" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>当前会话暂时无法自动读取</strong><span>{errorCode === "BLOCKED_DATAZONE_PERMISSION" ? "当前企业尚未开通所需会话权限。" : "请从企业微信外部单聊工具栏打开，并确认当前客户身份可验证。"}</span></div>}
-    {status === "error" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>智能回复暂时不可用</strong><span>已保留现有回复（如有），请稍后重试；系统不会自动发送。</span></div>}
+    {status === "error" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>智能回复暂时不可用</strong><span>{mode === "wecom" && errorCode.startsWith("DATAZONE_KNOWLEDGE_") ? `当前企业专区知识未就绪（${errorCode}），已暂停回复并清除旧推荐；请在同步完成后重试。` : mode === "wecom" ? "本次回复未完成，请稍后重试；系统不会自动发送。" : "已保留现有回复（如有），请稍后重试；系统不会自动发送。"}</span></div>}
 
     {result && <div className={styles.smartReplyResult} data-analysis-session-id={result.analysisSessionId}>
       <section className={styles.replyPrimary} aria-labelledby="recommended-reply-heading" data-analysis-session-id={result.analysisSessionId}>

@@ -1,5 +1,7 @@
 # MarketClaw Version History Index
 
+- [DATAZONE_SINGLE_KNOWLEDGE_ENTRY](2026-10-12-datazone-single-knowledge-entry.md): local runtime-copy lifecycle and tenant isolation verified; application/adapter release approval, Tencent review and real DataZone acceptance pending.
+
 - [MARKETCLAW_V1415_GENERIC_REPLY_RELEASE](2026-10-12-marketclaw-v1415-release.md): two genericity corrections; minimum real-Ark validation passed; exact new version approval pending.
 
 - [MARKETCLAW_V1414_RELEASE_CANDIDATE](2026-10-12-marketclaw-v1414-release.md): accepted four-file Ark/page repair; pending explicit release approval.

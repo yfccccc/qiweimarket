@@ -75,9 +75,9 @@ class EventRetentionTests(unittest.TestCase):
             calls = []
             sdk = types.SimpleNamespace(create_ww_model_task=lambda raw: calls.append(raw) or json.dumps({"errcode": 0, "jobid": "job-1", "fail_list": []}))
             value = {"member_userid": "member", "external_userid": "customer", "operation_id": "operation-1",
-                     "model_ability_id": "model-ability", "knowledge_base_id": "kb-approved",
+                     "knowledge_revision": "a" * 64, "model_ability_id": "model-ability", "knowledge_base_id": "kb-approved",
                      "messages": [{"msgid": "m1", "secret_key": "synthetic-key"}]}
-            with patch.object(handler, "sdk", return_value=sdk):
+            with patch.object(handler, "sdk", return_value=sdk), patch.object(handler, "ready_knowledge", return_value="kb-approved"):
                 self.assertEqual(handler.start_analysis(decoder, value)["jobid"], "job-1")
                 self.assertEqual(handler.start_analysis(decoder, value)["jobid"], "job-1")
                 with self.assertRaises(p.ContractError):
@@ -103,3 +103,26 @@ class EventRetentionTests(unittest.TestCase):
                 handler.wecom_call(decoder)
             self.assertEqual(len(generated), 1)
             self.assertEqual(notifications, [{"notify_id": "notify-once"}, {"notify_id": "notify-once"}])
+
+    def test_knowledge_scope_uses_official_decoder_and_rejects_other_ability(self):
+        from test_knowledge_copy import SDK
+        p = self.program
+        with tempfile.TemporaryDirectory(prefix="marketclaw-zone-knowledge-") as directory, patch.object(p, "EVENT_DIR", directory + "/events"):
+            handler = object.__new__(p.RequestHandler)
+            sdk = SDK()
+            handler.sdk = lambda decoder: sdk
+            decoder = types.SimpleNamespace(get_corpid=lambda: "corp-A", get_agentid=lambda: "app",
+                get_ability_id=lambda: "marketclaw_knowledge_sync_v1")
+            other = types.SimpleNamespace(get_corpid=lambda: "corp-B", get_agentid=lambda: "app",
+                get_ability_id=lambda: "marketclaw_knowledge_sync_v1")
+            value = {"knowledge_revision": "a" * 64, "empty": False}
+            handler.sync_knowledge(decoder, value)
+            handler.sync_knowledge(decoder, {**value, "file_media_id": "test"})
+            sdk.docs[0]["status"] = 0
+            handler.sync_knowledge(decoder, value)
+            self.assertEqual(handler.ready_knowledge(decoder, "a" * 64), "own-kb")
+            with self.assertRaises(p.ContractError):
+                handler.ready_knowledge(other, "a" * 64)
+            decoder.get_ability_id = lambda: "other-ability"
+            with self.assertRaises(p.ContractError):
+                handler.sync_knowledge(decoder, value)

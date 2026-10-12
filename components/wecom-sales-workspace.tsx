@@ -169,7 +169,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
     if (snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId) return;
-    setReplyStatus("loading"); setReplyError("");
+    setReplyStatus("loading"); setReplyError(""); setCurrentReply(null); setReply("");
     try {
       const native = await readCurrentWecomContext();
       if (native.entry !== "single_chat_tools" || native.externalUserId !== snapshot.externalUserId) throw new Error("WECOM_CHAT_CONTEXT_REQUIRED");

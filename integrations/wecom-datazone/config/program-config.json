@@ -36,9 +36,10 @@
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "member_userid", "external_userid", "operation_id", "model_ability_id", "messages"],
+            "required": ["action", "member_userid", "external_userid", "operation_id", "model_ability_id", "messages", "knowledge_revision"],
             "properties": {
               "action": { "const": "start_analysis" },
+              "knowledge_revision": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
               "member_userid": { "type": "string", "maxLength": 128 },
               "external_userid": { "type": "string", "maxLength": 128 },
               "operation_id": { "type": "string", "maxLength": 128 },
@@ -97,12 +98,51 @@
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "jobid", "member_userid", "external_userid"],
+            "required": ["action", "jobid", "member_userid", "external_userid", "knowledge_revision"],
             "properties": {
               "action": { "const": "get_analysis" },
+              "knowledge_revision": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
               "jobid": { "type": "string", "maxLength": 256 },
               "member_userid": { "type": "string", "maxLength": 128 },
               "external_userid": { "type": "string", "maxLength": 128 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "ability_id_suggestion": "marketclaw_knowledge_sync_v1",
+      "purpose": "Reconcile only this verified corp/app runtime knowledge copy. No conversation input or output.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": [
+              "action",
+              "knowledge_revision",
+              "empty"
+            ],
+            "properties": {
+              "action": {
+                "const": "sync_knowledge"
+              },
+              "knowledge_revision": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "empty": {
+                "type": "boolean"
+              },
+              "file_media_id": {
+                "type": "string",
+                "maxLength": 1024
+              }
             },
             "additionalProperties": false
           }
@@ -120,6 +160,11 @@
     "sync_msg",
     "create_ww_model_task",
     "get_ww_model_result",
-    "spec_notify_app"
+    "spec_notify_app",
+    "knowledge_base_list",
+    "knowledge_base_create",
+    "knowledge_base_detail",
+    "knowledge_base_add_doc",
+    "knowledge_base_remove_doc"
   ]
 }

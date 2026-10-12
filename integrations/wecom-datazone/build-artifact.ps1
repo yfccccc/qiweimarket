@@ -12,7 +12,7 @@ if ((Test-Path -LiteralPath $output) -or (Test-Path -LiteralPath $manifestPath))
 }
 
 $version = 'v1.4.10-review'
-$sources = @('Dockerfile', 'requirements.lock', 'start.sh', 'src/core.py', 'src/program.py', 'config/program-config.json', 'config/model-prompt.md', 'vendor/wwspecapisdk.py312.so', 'tests/test_core.py', 'tests/test_event_retention.py', 'build-artifact.ps1')
+$sources = @('Dockerfile', 'requirements.lock', 'start.sh', 'src/core.py', 'src/knowledge_copy.py', 'src/program.py', 'config/program-config.json', 'config/model-prompt.md', 'vendor/wwspecapisdk.py312.so', 'tests/test_core.py', 'tests/test_knowledge_copy.py', 'tests/test_event_retention.py', 'build-artifact.ps1')
 $hashes = [ordered]@{}
 foreach ($source in $sources) { $hashes[$source] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $root $source)).Hash.ToLowerInvariant() }
 $sha256 = [System.Security.Cryptography.SHA256]::Create()

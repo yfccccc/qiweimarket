@@ -4,6 +4,7 @@ import { getCorpAccessToken, WecomProviderError } from "@/lib/wecom/provider-cli
 type Fetcher = typeof fetch;
 
 export const DATAZONE_ABILITIES = {
+  knowledge: "marketclaw_knowledge_sync_v1",
   prepare: "marketclaw_current_conversation_prepare_v1",
   start: "marketclaw_smart_reply_start_v1",
   result: "marketclaw_smart_reply_result_v1"
@@ -46,11 +47,11 @@ export function dataZoneConfiguration(corpId: string) {
   try { records = JSON.parse(requiredEnvironment("WECOM_DATAZONE_CORPS_JSON")); }
   catch (error) { if (error instanceof DataZoneError) throw error; throw new DataZoneError("DATAZONE_NOT_CONFIGURED"); }
   const item = records?.[corpId] as Record<string, unknown> | undefined;
-  if (!item || typeof item !== "object" || ["programId", "modelAbilityId", "knowledgeBaseId", "knowledgeSourceRevision"].some(key => typeof item[key] !== "string" || !(item[key] as string).trim())) {
+  if (!item || typeof item !== "object" || ["programId", "modelAbilityId"].some(key => typeof item[key] !== "string" || !(item[key] as string).trim())) {
     throw new DataZoneError("DATAZONE_NOT_CONFIGURED");
   }
   if (!item.privateKeys || typeof item.privateKeys !== "object" || !Object.values(item.privateKeys).some(key => typeof key === "string" && key.trim())) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
-  return item as { programId: string; modelAbilityId: string; knowledgeBaseId: string; knowledgeSourceRevision: string; modelId?: string; privateKeys: Record<string, string> };
+  return item as { programId: string; modelAbilityId: string; modelId?: string; privateKeys: Record<string, string> };
 }
 
 const permissionCache = new Map<string, number>();
@@ -83,6 +84,7 @@ function safeReply(value: unknown) {
   const errorOutput = output as Record<string, unknown>;
   if (errorOutput.status === "ERROR") {
     const allowed = ["KNOWLEDGE_CONTEXT_REQUIRED", "KNOWLEDGE_SOURCE_REQUIRED", "MESSAGE_BATCH_INCOMPLETE", "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED", "MODEL_START_UNKNOWN", "MODEL_START_FAILED", "MODEL_RESULT_FAILED", "INVALID_MESSAGE_CURSOR", "INVALID_MESSAGE_BATCH", "INVALID_MESSAGE_KEYS", "MESSAGE_SCOPE_FORBIDDEN", "STATE_UNAVAILABLE"];
+    allowed.push("KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
     throw new DataZoneError(typeof errorOutput.error_code === "string" && allowed.includes(errorOutput.error_code)
       ? `DATAZONE_${errorOutput.error_code}` : "DATAZONE_PROGRAM_FAILED");
   }
