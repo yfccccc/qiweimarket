@@ -208,7 +208,23 @@ function queryFragments(query: string) {
 }
 
 function paragraphs(text: string) {
-  return text.split(/\n\s*\n|\n+/).map(value => value.trim()).filter(Boolean);
+  const lines = text.split(/\n\s*\n|\n+/).map(value => value.trim()).filter(Boolean);
+  const parts: Array<{ paragraph: string; paragraphNumber: number; question?: string; faqNumber?: string }> = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const question = lines[index].match(/^(?:#{1,6}\s*)?(\d{1,3})[.．、]\s*.+[?？]$/);
+    if (!question) {
+      parts.push({ paragraph: lines[index], paragraphNumber: index + 1 });
+      continue;
+    }
+    const start = index;
+    const answer: string[] = [];
+    while (index + 1 < lines.length && !/^(?:(?:#{1,6}\s*)?\d{1,3}[.．、]\s*|#{1,6}\s|第[一二三四五六七八九十\d]+部分)/.test(lines[index + 1])) {
+      answer.push(lines[++index]);
+    }
+    // An unanswered FAQ heading is not evidence. Never borrow the next question's answer.
+    if (answer.length) parts.push({ paragraph: [lines[start], ...answer].join("\n"), paragraphNumber: start + 1, question: lines[start], faqNumber: question[1] });
+  }
+  return parts;
 }
 
 export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query: string): KnowledgeCitation[] {
@@ -220,13 +236,15 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
       .filter(fragment => loweredName.includes(fragment))
       .reduce((sum, fragment) => sum + fragment.length * 3, 0);
     const parts = paragraphs(row.normalizedText);
-    const ranked = parts.map((paragraph, index) => {
+    const ranked = parts.map(part => {
+      const { paragraph, paragraphNumber, question } = part;
       const lowered = paragraph.toLowerCase();
       const matches = fragments.filter(fragment => lowered.includes(fragment));
       const rawScore = matches.reduce((sum, fragment) => sum + fragment.length, 0);
-      const headingOnly = index === 0 && paragraph.length <= 80 && !/[。！？；]/.test(paragraph);
-      const score = /^适用问法[:：]/.test(paragraph) || headingOnly ? 0 : rawScore;
-      return { paragraph, paragraphNumber: index + 1, score };
+      const headingOnly = !question && paragraphNumber === 1 && paragraph.length <= 80 && !/[。！？；]/.test(paragraph);
+      const questionScore = question ? fragments.filter(fragment => question.toLowerCase().includes(fragment)).reduce((sum, fragment) => sum + fragment.length, 0) : 0;
+      const score = /^适用问法[:：]/.test(paragraph) || headingOnly ? 0 : rawScore + questionScore;
+      return { ...part, score };
     }).sort((left, right) => right.score - left.score || left.paragraphNumber - right.paragraphNumber)[0];
     const score = (ranked?.score ?? 0) + titleScore;
     return ranked && score > 0 ? {
@@ -234,8 +252,8 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
       name: row.name,
       type: row.type,
       contentHash: row.contentHash,
-      location: `第${ranked.paragraphNumber}段`,
-      excerpt: ranked.paragraph.slice(0, 280),
+      location: ranked.faqNumber ? `第${ranked.faqNumber}题（第${ranked.paragraphNumber}段）` : `第${ranked.paragraphNumber}段`,
+      excerpt: ranked.faqNumber ? ranked.paragraph : ranked.paragraph.slice(0, 280),
       score
     } : null;
   }).filter((item): item is KnowledgeCitation => Boolean(item)).sort((left, right) => right.score - left.score || left.name.localeCompare(right.name)).slice(0, KNOWLEDGE_MVP_MAXIMUM_CITATIONS);

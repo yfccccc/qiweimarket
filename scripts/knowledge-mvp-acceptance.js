@@ -127,7 +127,8 @@ function analysisFixture() {
   assert.equal(citations[0].location, "第2段");
   assert.match(citations[0].excerpt, /二阶稳定/);
   const grounded = knowledge.groundAnalysisWithKnowledge(analysisFixture(), citations);
-  assert.match(grounded.replies.standard, /^一阶选材、二阶稳定/);
+  // Citation attachment preserves actual generated replies; it must not invent replacements.
+  assert.deepEqual(grounded.replies, analysisFixture().replies);
   assert.doesNotMatch(grounded.replies.standard, /根据《|YF-|YAI-|风险边界|不得由\s*AI|system|prompt|context/i);
   assert.equal(grounded.knowledgeCitations[0].location, "第2段");
 

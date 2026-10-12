@@ -1361,7 +1361,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : signals.delayCauseQuestion
     ? "确认延误事项、原计划、当前节点和已核实记录，再说明可确认原因与下一步；核实前不归责"
     : signals.materialKnowledgeQuestion
-    ? (signals.materialQuestionType === "term_definition" ? "确认术语对应的产品、规格和正式资料，再按批准内容说明定义与适用范围" : "确认具体材种、用途和比较维度；一般知识与正式产品资料分开说明")
+    ? (signals.materialQuestionType === "term_definition" ? "由销售向企业产品负责人核对术语的正式定义、适用产品和范围，再准确回复客户；不要求客户提供企业内部资料" : "确认具体材种、用途和比较维度；一般知识与正式产品资料分开说明")
     : signals.enterpriseProfileQuestion
     ? "确认客户关注的产品、能力或价值场景，并核对经批准的正式资料；资料不足时先补资料再回复"
     : signals.commitmentConcern
@@ -1696,9 +1696,9 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     const comparesAshAndRedOak = /(?:白蜡木.*红橡|红橡.*白蜡木)/.test(communication);
     if (signals.materialQuestionType === "term_definition") {
       const term = communication.match(/精配料|配料|材种|木种/)?.[0] ?? "这个材料术语";
-      if (mode === "short") return `${recipient}“${term}”目前没有可核对的正式企业定义，我不能替公司自行创造；需要先确认对应产品或正式资料。`;
-      if (mode === "standard") return `${recipient}“${term}”目前没有可核对的正式企业定义，不能用行业习惯替公司下定义。请先确认对应产品、规格或正式资料，再依据批准内容准确说明。`;
-      return `${recipient}“${term}”目前没有对应的正式企业定义、规格或资料依据，因此不能把行业习惯或营销说法当成公司的正式解释。下一步先核对该术语对应的产品和正式资料，再按批准内容说明定义、范围和适用条件。`;
+      if (mode === "short") return `${recipient}“${term}”的准确含义我需要向产品负责人核实，确认后再给您说明。`;
+      if (mode === "standard") return `${recipient}“${term}”的准确含义我需要先向产品负责人核实，避免给您不准确的解释。我会核对它对应的产品和适用范围，再向您说明。`;
+      return `${recipient}“${term}”的准确含义目前还需要向产品负责人核实，不能直接套用行业里的通用说法。我会核对正式定义、对应的产品和适用范围，确认后再向您解释清楚。您如果有看到这个说法的产品名称或使用场景，也可以告诉我，方便我核对。`;
     }
     if (signals.materialQuestionType === "comparison") {
       const comparison = comparesAshAndRedOak
@@ -2148,14 +2148,18 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     && fastSalesResponseMode() === "fast";
   if (useFastSales) {
     const selectedArsenal = arsenal.filter(item => recommendedArsenalIds.includes(item.id));
+    // A complete retrieved FAQ supersedes generic rule drafts (e.g. "definition missing").
+    // Seed drafts with the unmodified answer; these are evidence, not generated reply levels.
+    const hasFaqAnswer = /^第\d+题（第\d+段）$/.test(knowledgeCitations[0]?.location ?? "");
+    const faqAnswer = hasFaqAnswer ? knowledgeCitations[0].excerpt.split("\n").slice(1).join("\n") : "";
     const prepared = prepareFastSalesContract({
       facts: signalAnalysis.meaning.understanding.evidenceSpans.map(item => item.textSpan),
       communication: input.communication,
       intent: semanticSignals.commercialIntent ?? localAnalysis.primaryIntent ?? "general",
-      nextAction: localAnalysis.recommendedAction,
-      replies: localAnalysis.replies,
+      nextAction: hasFaqAnswer ? "依据已确认问答回答当前问题；涉及具体订单时再核对产品、规格和适用条件。" : localAnalysis.recommendedAction,
+      replies: hasFaqAnswer ? { short: faqAnswer, standard: faqAnswer, detailed: faqAnswer } : localAnalysis.replies,
       judgment: localAnalysis.realNeed,
-      possibility: localAnalysis.possibility,
+      possibility: hasFaqAnswer ? "已有相关企业问答，按原文说明事实和适用条件。" : localAnalysis.possibility,
       risk: localAnalysis.risks[0] ?? "",
       approvedFacts: knowledgeCitations.map(item => ({ sourceId: item.sourceId, excerpt: item.excerpt })),
       materials: selectedArsenal.map(item => ({ title: item.title, reason: localAnalysis.recommendedArsenalReasons?.[item.id] ?? "" }))
