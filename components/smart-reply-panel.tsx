@@ -125,18 +125,18 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
 
   return <section className={`${styles.card} ${styles.smartReply}`} aria-labelledby="smart-reply-heading" aria-busy={status === "loading" || busy} data-analysis-session-id={result?.analysisSessionId || undefined} data-final-response-source={result?.generationMode === "RULE_FALLBACK" ? "RULE_FALLBACK" : result ? "ARK" : undefined} data-fallback-reason={result?.fallbackReason || undefined}>
     <div className={styles.sectionHeading}>
-      <div>{mode === "manual" ? <small>内部验收 · 手工客户</small> : null}<h2 id="smart-reply-heading">智能回复</h2></div>
+      <div>{mode === "manual" ? <small>主动输入</small> : null}<h2 id="smart-reply-heading">智能回复</h2></div>
     </div>
 
-    {(mode === "manual" || result) && <section className={styles.customerMessage} aria-labelledby="customer-message-heading">
+    <section className={styles.customerMessage} aria-labelledby="customer-message-heading">
       <h3 id="customer-message-heading">{mode === "wecom" ? "客户问题" : "客户消息"}</h3>
-      {mode === "manual" ? <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">请输入或粘贴客户刚刚说的话</label><textarea id="manual-customer-message" rows={6} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="例如：我现在有个急单，能不能三天交？" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>生成建议不会写入真实跟进记录。</small></div> : null}
+      <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">请输入或粘贴客户刚刚说的话</label><textarea id="manual-customer-message" rows={6} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="例如：我现在有个急单，能不能三天交？" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>仅提交您主动输入的文字；生成建议不会写入真实跟进记录。</small></div>
       {mode === "wecom" && result ? <p className={styles.muted}>{result.primaryQuestion ? `专区摘要：${result.primaryQuestion}` : "专区未返回可展示的问题摘要，不展示原始聊天。"}</p> : null}
-    </section>}
+    </section>
 
     {mode === "wecom" && status === "loading" && <div className={styles.chatReadStatus} role="status"><strong>正在分析客户最新消息…</strong><span>正在结合客户档案与企业知识生成回复。</span></div>}
     {mode === "wecom" && status === "waiting" && <div className={styles.chatReadStatus} role="status"><strong>当前批次没有可用的新消息</strong><span>已完成本批次检查；稍后可重新打开或刷新。</span></div>}
-    {mode === "wecom" && status === "disconnected" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>真实会话链路尚未接通</strong><span>尚未收到有效专区通知，不能判断为客户没有消息。</span></div>}
+    {mode === "wecom" && status === "disconnected" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>自动读取暂未就绪</strong><span>尚未收到有效会话通知。</span></div>}
     {mode === "wecom" && status === "blocked" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>当前会话暂时无法自动读取</strong><span>{errorCode === "BLOCKED_DATAZONE_PERMISSION" ? "当前企业尚未开通所需会话权限。" : "请从企业微信外部单聊工具栏打开，并确认当前客户身份可验证。"}</span></div>}
     {status === "error" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>智能回复暂时不可用</strong><span>已保留现有回复（如有），请稍后重试；系统不会自动发送。</span></div>}
 

@@ -80,7 +80,7 @@ test("actual reply component selects distinct values and blocks duplicate DataZo
   mod.require = request => request === "react" ? { ...React, useState: initial => [initial, () => {}], useRef: () => ({ current: null }), useEffect: () => {} } : request.endsWith(".module.css") ? {} : require(request);
   mod._compile(compiled, file);
   const changes = [];
-  const props = { status: "ready", mode: "wecom", reply: "标准内容", result: { analysisSessionId: "isolated-component-test", customerReply: { short: "简短内容", standard: "标准内容", detailed: "详细内容" }, analysis: {} }, materials: [], busy: false, onReplyChange: value => changes.push(value) };
+  const props = { status: "ready", mode: "wecom", manualMessage: "", reply: "标准内容", result: { analysisSessionId: "isolated-component-test", customerReply: { short: "简短内容", standard: "标准内容", detailed: "详细内容" }, analysis: {} }, materials: [], busy: false, onReplyChange: value => changes.push(value) };
   function nodes(node) { return Array.isArray(node) ? node.flatMap(nodes) : node && typeof node === "object" && node.props ? [node, ...nodes(node.props.children)] : []; }
   const distinct = nodes(mod.exports.SmartReplyPanel(props));
   const buttons = nodes(distinct.find(node => node.props["aria-label"] === "回复详细程度")).filter(node => node.type === "button");
@@ -111,11 +111,13 @@ test("native send capability is not registered and server send route is closed",
 
 test("analysis failure retains any visible reply and does not claim no message", () => {
   assert.match(panel, /已保留现有回复/);
-  assert.match(panel, /尚未收到有效专区通知，不能判断为客户没有消息/);
+  assert.match(panel, /尚未收到有效会话通知/);
 });
 
-test("manual paste is absent from the formal reply panel", () => {
-  assert.doesNotMatch(panel, /placeholder=.*粘贴|onSourceChange|id="communication"/);
+test("manual input is explicit and never populated from DataZone content", () => {
+  assert.match(panel, /value=\{manualMessage\}/);
+  assert.match(panel, /仅提交您主动输入的文字/);
+  assert.doesNotMatch(read("components/wecom-sales-workspace.tsx"), /setManualMessage\((?:result|normalized)\./);
 });
 
 test("message plaintext and decrypted keys are not persisted", () => {

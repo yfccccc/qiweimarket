@@ -90,6 +90,9 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const probing = useRef<Promise<boolean> | null>(null);
   const mounted = useRef(true);
   const activeAnalysisSession = useRef("");
+  const userOwnsReply = useRef(false);
+  const replyRequestVersion = useRef(0);
+  const [manualInputActive, setManualInputActive] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [manual, setManual] = useState(false);
   const [history, setHistory] = useState<History>({ pending: [], confirmed: [] });
@@ -115,6 +118,8 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const updateContext = useCallback((next: Context) => {
     currentRevision.current = revisions.current.advance();
     activeAnalysisSession.current = "";
+    userOwnsReply.current = false; setManualInputActive(false);
+    replyRequestVersion.current += 1;
     activeContext.current = next; setContext(next);
     setAnalysis(null); setMaterials([]); setReply(""); setManualMessage(""); setCurrentReply(null); setReplyStatus("loading"); setReplyError(""); setHistory({ pending: [], confirmed: [] });
     setCustomerRecommendation(null);
@@ -168,10 +173,13 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const loadCurrentReply = useCallback(async (regenerate = false) => {
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
-    if (snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId) return;
+    if (snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId || userOwnsReply.current) return;
+    const requestVersion = ++replyRequestVersion.current;
+    const requestIsCurrent = () => valid(revision) && !userOwnsReply.current && replyRequestVersion.current === requestVersion;
     setReplyStatus("loading"); setReplyError("");
     try {
       const native = await readCurrentWecomContext();
+      if (!requestIsCurrent()) return;
       if (native.entry !== "single_chat_tools" || native.externalUserId !== snapshot.externalUserId) throw new Error("WECOM_CHAT_CONTEXT_REQUIRED");
       for (let attempt = 0; attempt < 20; attempt += 1) {
         const result = await api("/api/sales/current-conversation-reply", {
@@ -179,7 +187,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
           externalUserId: snapshot.externalUserId,
           regenerate: regenerate && attempt === 0
         });
-        if (!valid(revision)) return;
+        if (!requestIsCurrent()) return;
         if (result.status === "READY") {
           const standard = result.analysis.recommendedReply;
           const analysisSessionId = result.analysisSessionId || result.messageId;
@@ -188,10 +196,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         }
         if (result.status === "WAITING_FOR_CUSTOMER_MESSAGE") { setReplyStatus("waiting"); return; }
         await wait(1200);
+        if (!requestIsCurrent()) return;
       }
       throw new Error("DATAZONE_UNAVAILABLE");
     } catch (caught) {
-      if (!valid(revision)) return;
+      if (!requestIsCurrent()) return;
       const code = caught instanceof Error ? caught.message : "DATAZONE_UNAVAILABLE";
       setReplyError(code);
       setReplyStatus(code === "BLOCKED_DATAZONE_PERMISSION" || code === "WECOM_CHAT_CONTEXT_REQUIRED" ? "blocked" : code === "DATAZONE_NO_NOTIFICATION" || code === "DATAZONE_NOT_CONFIGURED" ? "disconnected" : "error");
@@ -201,7 +210,8 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
     const communication = manualMessage.trim();
-    if (snapshot.status !== "MATCHED" || !snapshot.customerId || snapshot.externalUserId || !communication) return;
+    if (snapshot.status !== "MATCHED" || !snapshot.customerId || !communication) return;
+    userOwnsReply.current = true; setManualInputActive(true);
     const analysisSessionId = crypto.randomUUID();
     activeAnalysisSession.current = analysisSessionId;
     sessionStorage.removeItem(manualAnalysisStorageKey(snapshot.customerId));
@@ -209,6 +219,8 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     setBusy(true); setReplyStatus("loading"); setReplyError(""); setNotice("");
     const requestIsCurrent = () => valid(revision) && activeAnalysisSession.current === analysisSessionId;
     try {
+      // Verify the current customer, but never use DataZone output as manual text.
+      if (!await probe() || !requestIsCurrent()) return;
       const result = await api("/api/sales/analyze", {
         customerId: snapshot.customerId,
         communication,
@@ -240,7 +252,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       setMaterials(result.materials || []);
       setReply(result.smartReply.customerReply.standard);
       setCurrentReply(nextReply);
-      sessionStorage.setItem(manualAnalysisStorageKey(snapshot.customerId), JSON.stringify({ communication, analysis: result.analysis, materials: result.materials || [], currentReply: nextReply, reply: result.smartReply.customerReply.standard } satisfies PersistedManualAnalysis));
+      if (!snapshot.externalUserId) sessionStorage.setItem(manualAnalysisStorageKey(snapshot.customerId), JSON.stringify({ communication, analysis: result.analysis, materials: result.materials || [], currentReply: nextReply, reply: result.smartReply.customerReply.standard } satisfies PersistedManualAnalysis));
       setReplyStatus("ready");
       setWarning(result.warning || "");
       setNotice("推荐回复已生成，尚未形成真实跟进记录。");
@@ -251,7 +263,14 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     } finally {
       if (requestIsCurrent()) setBusy(false);
     }
-  }, [manualMessage, valid]);
+  }, [manualMessage, probe, valid]);
+  function editManualMessage(value: string) {
+    replyRequestVersion.current += 1;
+    userOwnsReply.current = true; setManualInputActive(true);
+    activeAnalysisSession.current = "";
+    setManualMessage(value); setBusy(false); setAnalysis(null); setMaterials([]);
+    setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError("");
+  }
   useEffect(() => {
     mounted.current = true; void probe();
     const foreground = () => { if (document.visibilityState === "visible") void probe(); };
@@ -331,7 +350,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   }
   async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
   const matched = context.status === "MATCHED";
-  const manualReplyMode = matched && !context.externalUserId;
+  const manualReplyMode = matched && (!context.externalUserId || manualInputActive);
   const recommendedMaterials = customerRecommendation?.weapons ?? (materials.length ? materials : []);
   const followupConversationContext = currentReply && analysis && currentReply.analysisSessionId
     ? [`客户问题：${currentReply.primaryQuestion}`, `AI判断：${analysis.summary}`, `下一步：${analysis.recommendedAction}`, `建议回复：${currentReply.customerReply.standard}`].filter(Boolean).join("\n")
@@ -382,19 +401,19 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     </div>}
     {matched && <>
       {tab === "reply" && <SmartReplyPanel
-        key={currentReply?.analysisSessionId || "empty-reply"}
+        key={context.customerId}
         status={replyStatus}
         reply={reply}
         result={currentReply}
         errorCode={replyError}
         busy={busy}
-        onReplyChange={setReply}
+        onReplyChange={value => { userOwnsReply.current = true; replyRequestVersion.current += 1; setReply(value); }}
         onRegenerate={() => void loadCurrentReply(true)}
-        onDiscard={() => { activeAnalysisSession.current = ""; if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); }}
+        onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) void loadCurrentReply(); }}
         onConfirmSend={() => void copy(reply)}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
-        onManualMessageChange={setManualMessage}
+        onManualMessageChange={editManualMessage}
         onGenerateManual={() => void loadManualReply()}
         onCopy={() => void copy(reply)}
         materials={materials}
