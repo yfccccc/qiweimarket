@@ -236,6 +236,20 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.16') return { version, baseline: 'b166bf4428b93c7ecc978d1554c2f8c3910e4696', application: '85a6e03c93feacfce399b0192277625d294e1ae7', files: [
+    ".github/workflows/v1-ci.yml",
+    ".github/workflows/v1-release-gate.yml",
+    "components/smart-reply-panel.tsx",
+    "components/wecom-sales-workspace.tsx",
+    "docs/acceptance/2026-10-13-manual-reply-real-ark.cjs",
+    "docs/acceptance/2026-10-13-manual-reply-real-ark.json",
+    "docs/version-history/2026-10-13-manual-wecom-reply.md",
+    "docs/version-history/INDEX.md",
+    "scripts/current-conversation-p0.test.js",
+    "scripts/manual-wecom-reply.test.js",
+    "scripts/wecom-p0-release-scope.js",
+    "scripts/wecom-p0-release-scope.test.js"
+].sort() };
   if (version === 'v1.4.15') return { version, baseline: 'c23548013c7e976440a9d3fe9e4c5870ca025399', application: 'fce1f2e0dadd0addc9ce7477437a425d399400e9', files: [
     ".github/workflows/v1-release-gate.yml",
     "app/api/sales/analyze/route.ts",

@@ -175,3 +175,12 @@ test('v1.4.14 freezes accepted real-page Ark runtime and excludes unrelated edit
 });
 
 test('v1.4.15 only corrects tenant-generic reply validation on the frozen page repair', () => { const p=profileForVersion('v1.4.15');assertScope(p.files,p.version,p.baseline);assert.equal(p.application,'fce1f2e0dadd0addc9ce7477437a425d399400e9');assert.equal(p.files.length,15);assert.notEqual(p.application,profileForVersion('v1.4.14').application); });
+
+test('v1.4.16 accepts only frozen manual reply fix and required release declarations', () => {
+ const p=profileForVersion('v1.4.16'); assert.equal(p.baseline,'b166bf4428b93c7ecc978d1554c2f8c3910e4696'); assert.equal(p.application,'85a6e03c93feacfce399b0192277625d294e1ae7'); assert.equal(p.files.length,12); assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['prisma/schema.prisma','lib/wecom/datazone-client.ts','.env.production','lib/auth/session.ts']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
+});
