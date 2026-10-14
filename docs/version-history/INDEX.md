@@ -131,3 +131,5 @@
 - 2026-09-23 18:25：官方重新核验整木智库现为管理员授权、可见5人，安装者可见且具有应用管理权限；基础版试用至9月27日21:01:11，真实OAuth待验收。以[同一Master最新节](2026-09-21-v113-production-release.md)覆盖此前当前状态判断。
 
 2026-09-24 补充：P0 唯一应用候选仍为 fbe7e71；PR59 增加精确版本范围与现有一键链整合，完整 shared-host 门禁在 93063ea 上 PASS_LOCAL；历史扫描/GitHub/真实入口仍阻塞，生产和企微配置不变。详见同一 Master 和 P0 记录。
+
+- 2026-10-14: [v1.4.17 runtime knowledge revision candidate](2026-10-14-datazone-runtime-v1417.md), local verified, not deployed.
