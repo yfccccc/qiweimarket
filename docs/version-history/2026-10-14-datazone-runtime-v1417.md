@@ -11,6 +11,7 @@
 - scripts/current-conversation-p0.test.js and scripts/datazone-protocol.test.js: reuse/update only the corresponding knowledge-boundary assertions and isolated task fixtures.
 - scripts/datazone-runtime-revision.test.js: direct execution of actual TypeScript services against isolated provider/storage doubles. Checks different enterprise revisions, start/result parameters and job identity, customer/tenant isolation, no duplicate start, denied permission, old-program rejection, disabled knowledge and concurrent revision changes.
 - Existing release scope/workflow version selectors: bind this candidate to v1.4.17 using the unchanged exact-scope mechanism. No gate relaxed, new workflow or deployment tool.
+- Reuse the prior a962919 CI fixes required by observed failures: full history only for the historical-source typecheck job, and disable optional Gitleaks artifact upload (scan/failure/job summary retained). Previous run explicitly reports no leaks and artifact quota exhaustion. No scanner exclusion, credentials, infrastructure or quota cleanup.
 - This release record and index only. Runtime files outside the three above remain identical to v1.4.16, including manual reply components, Ark path, API routes and authentication.
 - DATABASE_CHANGE=NONE. No schema, migration, permission, production configuration, Tencent artifact, SDK program, prompt, credential or shared-server change. No incidental refactoring.
 
