@@ -1,0 +1,214 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const path = require("node:path");
+const { randomBytes } = require("node:crypto");
+const { NextRequest } = require("next/server");
+const { loadTypescriptModule } = require("./typescript-module-loader");
+
+process.env.NODE_ENV = "production";
+process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString("base64url");
+const root = path.resolve(__dirname, "..");
+const suiteId = "suite-synthetic";
+const corpId = "corp-synthetic";
+const appOrigin = "https://test.marketclaw.invalid";
+let db, calls, sessionReply, exchangeCorp, failCommit, failExchange, authorized;
+const match = (row, where) => Object.entries(where).every(([key, expected]) => {
+  if (expected && typeof expected === "object" && !(expected instanceof Date)) {
+    return (!expected.in || expected.in.includes(row[key])) && (!expected.gt || row[key] > expected.gt);
+  }
+  return row[key] === expected;
+});
+function store(table, key) {
+  return {
+    findUnique: async ({ where }) => db[table].find(row => match(row, where)) || null,
+    findUniqueOrThrow: async ({ where }) => { const row = db[table].find(row => match(row, where)); assert.ok(row); return row; },
+    create: async ({ data }) => {
+      const row = { claimedAuthCodeHash: null, claimedAt: null, consumedAt: null, outcome: null, ...data };
+      db[table].push(row); return row;
+    },
+    upsert: async ({ where, create }) => {
+      let row = db[table].find(row => match(row, where));
+      if (!row) { row = { ...create }; db[table].push(row); } return row;
+    },
+    update: async ({ where, data }) => {
+      if (failCommit && data.status === "completed") throw new Error("SYNTHETIC_COMMIT_FAILURE");
+      const row = db[table].find(row => match(row, where)); assert.ok(row); Object.assign(row, data); return row;
+    },
+    updateMany: async ({ where, data }) => {
+      const rows = db[table].filter(row => match(row, where)); rows.forEach(row => Object.assign(row, data)); return { count: rows.length };
+    }
+  };
+}
+const forbiddenWrite = async () => { throw new Error("UNEXPECTED_BUSINESS_DATA_WRITE"); };
+const authorizationStore = {
+  findUnique: async ({ where }) => db.authorizations.find(row => match(row, where.suiteId_corpId)) || null,
+  findMany: async ({ where, take }) => db.authorizations.filter(row => match(row, where)).slice(0, take),
+  update: async ({ where, data }) => {
+    const row = db.authorizations.find(row => match(row, where.suiteId_corpId)); assert.ok(row); Object.assign(row, data); return row;
+  },
+  create: forbiddenWrite
+};
+const prisma = {
+  wecomSuiteCredential: { findUnique: async () => ({ suiteTicketCiphertext: "encrypted-ticket" }) },
+  wecomAuthorization: authorizationStore,
+  wecomAuthorizationAttempt: store("attempts"),
+  wecomTenantBindingIntent: store("intents"),
+  enterprise: { findUnique: async ({ where }) => db.enterprises.find(row => row.id === where.id), create: forbiddenWrite },
+  user: { create: forbiddenWrite }, wecomEmployeeBinding: { create: forbiddenWrite },
+  businessPack: { create: forbiddenWrite, findFirst: async () => ({ id: "existing-pack" }) },
+  $queryRaw: async () => [],
+  $transaction: async callback => {
+    const before = structuredClone(db);
+    try { return await callback(prisma); } catch (error) { db = before; throw error; }
+  }
+};
+class AuthenticationRequiredError extends Error {}
+const overrides = {
+  "@/lib/prisma": { prisma },
+  "@/lib/wecom/configuration": { configuredSuiteId: () => suiteId, thirdPartyConfiguration: () => ({ suiteId, suiteSecret: "synthetic", appOrigin }) },
+  "@/lib/wecom/secret-store": { encryptWecomCredential: value => `encrypted:${value}`, decryptWecomCredential: value => value.replace(/^encrypted:/, "") },
+  "@/lib/auth-mode": { AuthenticationRequiredError, requirePlatformImpersonationIdentity: async () => {
+    if (!authorized) throw new AuthenticationRequiredError();
+    return { identitySource: "platform_impersonation", enterpriseId: "tenant-a", platformAdminId: "admin-a", impersonationId: "impersonation-a" };
+  } }
+};
+const load = file => loadTypescriptModule(path.join(root, file), overrides);
+const provider = load("lib/wecom/provider-client.ts");
+const states = load("lib/wecom/browser-state.ts");
+const service = load("lib/wecom/authorization-service.ts");
+const entry = load("app/api/admin/wecom/connect/route.ts");
+const publicEntry = load("app/api/wecom/install/route.ts");
+const callback = load("app/api/wecom/install/callback/route.ts");
+global.fetch = async (url, options = {}) => {
+  const pathname = new URL(url).pathname;
+  const body = options.body ? JSON.parse(options.body) : null;
+  calls.push({ pathname, body });
+  if (pathname.endsWith("get_suite_token")) return Response.json({ suite_access_token: "synthetic-token", expires_in: 7200 });
+  if (pathname.endsWith("get_pre_auth_code")) return Response.json({ errcode: 0, pre_auth_code: "synthetic-preauth" });
+  if (pathname.endsWith("set_session_info")) return Response.json(sessionReply);
+  if (pathname.endsWith("get_permanent_code")) {
+    if (failExchange) return Response.json({ errcode: 40029 });
+    return Response.json({ errcode: 0, permanent_code: "synthetic-new-code", auth_corp_info: { corpid: exchangeCorp, corp_name: "Synthetic" }, auth_info: { agent: [{ agentid: 1 }] } });
+  }
+  throw new Error("UNEXPECTED_PROVIDER_CALL");
+};
+test.beforeEach(() => {
+  db = {
+    authorizations: [{ suiteId, corpId, enterpriseId: "tenant-a", permanentCodeCiphertext: "encrypted:old", authorizationStatus: "active", cancelledAt: null }],
+    enterprises: [{ id: "tenant-a", enterpriseStatus: "active" }], attempts: [], intents: [],
+    customers: Array.from({ length: 3 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
+    knowledge: Array.from({ length: 30 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
+    users: Array.from({ length: 4 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
+    bindings: Array.from({ length: 2 }, (_, id) => ({ id, enterpriseId: "tenant-a" }))
+  };
+  calls = []; sessionReply = { errcode: 0 }; exchangeCorp = corpId; failCommit = false; failExchange = false; authorized = true;
+  provider.clearWecomProviderCaches();
+});
+const request = suffix => new NextRequest(`${appOrigin}${suffix}`);
+async function begin() {
+  const response = await entry.GET(request("/api/admin/wecom/connect?auth_type=1"));
+  assert.equal(response.status, 302);
+  const state = new URL(response.headers.get("location")).searchParams.get("state");
+  return { response, state };
+}
+function callbackRequest(state, cookie = state, code = "synthetic-code") {
+  return new NextRequest(`${appOrigin}/api/wecom/install/callback?auth_code=${code}&state=${encodeURIComponent(state)}`, {
+    headers: { cookie: `${states.WECOM_INSTALL_STATE_COOKIE}=${cookie}` }
+  });
+}
+const businessData = () => JSON.stringify([db.enterprises, db.customers, db.knowledge, db.users, db.bindings]);
+
+test("test browser entry sets official session mode before redirect and pairs host-only secure cookie", async () => {
+  const redirect = await publicEntry.GET(request("/api/wecom/install?auth_type=1"));
+  assert.equal(redirect.headers.get("location"), `${appOrigin}/api/admin/wecom/connect?auth_type=1`);
+  assert.equal(calls.length, 0);
+  const { response, state } = await begin();
+  assert.deepEqual(calls.at(-1).body, { pre_auth_code: "synthetic-preauth", session_info: { auth_type: 1 } });
+  const cookie = response.headers.get("set-cookie");
+  for (const part of [state, "Path=/api/wecom/install/callback", "Max-Age=600", "Secure", "HttpOnly", "SameSite=lax"]) assert.ok(cookie.includes(part));
+  assert.doesNotMatch(cookie, /Domain=/i);
+  assert.deepEqual(states.verifiedWecomTestInstallBinding(state), { suiteId, corpId });
+});
+test("nonzero or missing session acknowledgement stops before intent, cookie and redirect", async () => {
+  for (const reply of [{ errcode: 48002 }, {}, { errcode: "0" }]) {
+    sessionReply = reply;
+    const result = await entry.GET(request("/api/admin/wecom/connect?auth_type=1"));
+    assert.equal(result.status, 503); assert.equal(result.headers.get("location"), null);
+    assert.equal(result.headers.get("set-cookie"), null); assert.equal(db.intents.length, 0);
+  }
+});
+test("formal entries retain their existing mode, while unsupported modes and unauthorized test entry stop", async () => {
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect"))).status, 302);
+  assert.equal((await publicEntry.GET(request("/api/wecom/install"))).status, 302);
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=0"))).status, 302);
+  assert.equal((await publicEntry.GET(request("/api/wecom/install?auth_type=0"))).status, 302);
+  assert.ok(!calls.some(call => call.pathname.endsWith("set_session_info")));
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=2"))).status, 503);
+  authorized = false;
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 401);
+});
+test("wrong origin or absent/ambiguous active installation cannot start test reauthorization", async () => {
+  assert.equal((await entry.GET(new NextRequest("https://other.invalid/api/admin/wecom/connect?auth_type=1"))).status, 503);
+  db.authorizations.push({ ...db.authorizations[0], corpId: "another" });
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 503);
+  db.authorizations = [];
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 503);
+  assert.equal(calls.length, 0);
+});
+test("wrong, tampered, expired and missing cookie states fail before exchange", async () => {
+  const { state } = await begin();
+  const expired = states.createWecomTestInstallState({ suiteId, corpId }, Date.now() - 601000);
+  for (const req of [callbackRequest(state, "wrong"), callbackRequest(`${state}x`), callbackRequest(expired), callbackRequest(state, "")]) {
+    assert.match((await callback.GET(req)).headers.get("location"), /INVALID_INSTALL/);
+  }
+  assert.equal(db.attempts.length, 0);
+  assert.ok(!calls.some(call => call.pathname.endsWith("get_permanent_code")));
+});
+test("same suite/corp updates in place, clears the exact cookie path, preserves business data and rejects replay", async () => {
+  const before = businessData();
+  const { state } = await begin();
+  const result = await callback.GET(callbackRequest(state));
+  assert.match(result.headers.get("location"), /AUTHORIZED_EXISTING_TENANT/);
+  assert.match(result.headers.get("set-cookie"), /Path=\/api\/wecom\/install\/callback/);
+  assert.match(result.headers.get("set-cookie"), /Max-Age=0/);
+  assert.equal(db.authorizations.length, 1);
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:synthetic-new-code");
+  assert.equal(db.authorizations[0].enterpriseId, "tenant-a"); assert.equal(businessData(), before);
+  await assert.rejects(service.installAuthorization("synthetic-code", { tenantBindingState: state }), /STATE_USED/);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+});
+test("wrong corp, wrong suite and changed tenant binding cannot overwrite or create authorization", async () => {
+  const { state } = await begin(); const before = structuredClone(db.authorizations);
+  exchangeCorp = "other-corp";
+  await assert.rejects(service.installAuthorization("wrong-corp", { tenantBindingState: state }), /TARGET_MISMATCH/);
+  assert.deepEqual(db.authorizations, before); assert.equal(db.enterprises.length, 1);
+  const wrongSuite = states.createWecomTestInstallState({ suiteId: "other-suite", corpId });
+  await assert.rejects(service.installAuthorization("wrong-suite", { tenantBindingState: wrongSuite }), /STATE_INVALID/);
+  const next = await begin(); exchangeCorp = corpId;
+  db.authorizations[0].enterpriseId = "other-tenant";
+  await assert.rejects(service.installAuthorization("changed-binding", { tenantBindingState: next.state }), /TARGET_MISMATCH/);
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+});
+test("exchange failure and transaction failure preserve the valid old authorization", async () => {
+  const before = structuredClone(db.authorizations); const businessBefore = businessData();
+  const first = await begin(); failExchange = true;
+  await assert.rejects(service.installAuthorization("exchange-failure", { tenantBindingState: first.state }), /EXCHANGE_FAILED/);
+  assert.deepEqual(db.authorizations, before);
+  const second = await begin(); failExchange = false; failCommit = true;
+  await assert.rejects(service.installAuthorization("commit-failure", { tenantBindingState: second.state }), /COMMIT_FAILED/);
+  assert.deepEqual(db.authorizations, before); assert.equal(businessData(), businessBefore);
+});
+
+test("expired server intent and concurrent state claims cannot exchange twice", async () => {
+  const expired = await begin();
+  db.intents[0].expiresAt = new Date(Date.now() - 1);
+  await assert.rejects(service.installAuthorization("expired-intent", { tenantBindingState: expired.state }), /STATE_EXPIRED/);
+  const next = await begin();
+  const results = await Promise.allSettled([
+    service.installAuthorization("concurrent", { tenantBindingState: next.state }),
+    service.installAuthorization("concurrent", { tenantBindingState: next.state })
+  ]);
+  assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter(result => result.status === "rejected" && /STATE_USED/.test(result.reason.message)).length, 1);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+});

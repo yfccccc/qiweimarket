@@ -1,13 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getPreAuthCode } from "@/lib/wecom/provider-client";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { createWecomBrowserState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const { suiteId, appOrigin } = thirdPartyConfiguration();
+    const authType = request.nextUrl.searchParams.get("auth_type");
+    if (authType !== null && authType !== "0") {
+      if (authType !== "1") throw new Error("WECOM_AUTH_TYPE_INVALID");
+      return NextResponse.redirect(`${appOrigin}/api/admin/wecom/connect?auth_type=1`, 302);
+    }
     const state = createWecomBrowserState("install");
     const preAuthCode = await getPreAuthCode();
     const redirectUri = `${appOrigin}/api/wecom/install/callback`;

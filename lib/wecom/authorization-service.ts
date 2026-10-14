@@ -4,6 +4,7 @@ import { configuredSuiteId } from "@/lib/wecom/configuration";
 import { decryptWecomCredential, encryptWecomCredential } from "@/lib/wecom/secret-store";
 import { clearWecomProviderCaches, exchangePermanentCode, getAuthInfo, type PermanentCodeExchange } from "@/lib/wecom/provider-client";
 import { claimWecomTenantBindingIntent, wecomTenantBindingStateHash } from "@/lib/wecom/tenant-binding-intent";
+import { verifiedWecomTestInstallBinding } from "@/lib/wecom/browser-state";
 
 export type WecomInstructionResult = "suite_ticket" | "create_auth" | "change_auth" | "cancel_auth" | "ignored";
 export type WecomAuthorizationFailurePhase = "exchange" | "stage" | "commit";
@@ -30,7 +31,8 @@ const TENANT_BINDING_ERROR_CODES = new Set([
   "WECOM_TENANT_BINDING_STATE_EXPIRED",
   "WECOM_TENANT_BINDING_STATE_USED",
   "WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE",
-  "WECOM_TARGET_ENTERPRISE_UNAVAILABLE"
+  "WECOM_TARGET_ENTERPRISE_UNAVAILABLE",
+  "WECOM_TEST_REAUTH_TARGET_MISMATCH"
 ]);
 
 export function wecomTenantBindingFailureCode(error: unknown) {
@@ -219,7 +221,7 @@ async function claimExchange(authCodeHash: string) {
   return null;
 }
 
-async function provisionAuthorization(authCodeHash: string, bindingStateHash?: string) {
+async function provisionAuthorization(authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }) {
   try {
     const result = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT "authCodeHash" FROM "WecomAuthorizationAttempt" WHERE "authCodeHash" = ${authCodeHash} FOR UPDATE`;
@@ -230,6 +232,19 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
         : null;
       if (bindingStateHash && (!bindingIntent || bindingIntent.suiteId !== attempt.suiteId || bindingIntent.claimedAuthCodeHash !== authCodeHash)) {
         throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
+      }
+      if (testBinding) {
+        const lockKey = createHash("sha256").update(`${testBinding.suiteId}\0${testBinding.corpId}`).digest("hex");
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "lockResult"`;
+        await tx.$queryRaw`SELECT "corpId" FROM "WecomAuthorization" WHERE "suiteId" = ${testBinding.suiteId} AND "corpId" = ${testBinding.corpId} FOR UPDATE`;
+        const existing = await tx.wecomAuthorization.findUnique({
+          where: { suiteId_corpId: testBinding }
+        });
+        if (!bindingIntent || attempt.suiteId !== testBinding.suiteId || attempt.corpId !== testBinding.corpId
+          || !existing || existing.enterpriseId !== bindingIntent.enterpriseId
+          || existing.authorizationStatus !== "active" || existing.cancelledAt) {
+          throw new Error("WECOM_TEST_REAUTH_TARGET_MISMATCH");
+        }
       }
       if (bindingIntent?.consumedAt && !["bound", "idempotent"].includes(bindingIntent.outcome || "")) {
         throw new Error("WECOM_TENANT_BINDING_STATE_USED");
@@ -349,23 +364,28 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
   }
 }
 
-async function persistAuthorization(authCode: string, authCodeHash: string, bindingStateHash?: string) {
+async function persistAuthorization(authCode: string, authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }) {
   await saveAuthorizationAttempt(authCode, authCodeHash);
   const claimToken = await claimExchange(authCodeHash);
   if (claimToken) await exchangeClaimedAttempt(authCodeHash, claimToken);
-  return provisionAuthorization(authCodeHash, bindingStateHash);
+  return provisionAuthorization(authCodeHash, bindingStateHash, testBinding);
 }
 
 export async function installAuthorization(authCode: string, options?: { tenantBindingState?: string }) {
   if (!authCode) throw new Error("WECOM_AUTH_CODE_MISSING");
   const authCodeHash = createHash("sha256").update(authCode).digest("hex");
+  const testInstall = options?.tenantBindingState?.startsWith("test_install.");
+  const testBinding = testInstall ? verifiedWecomTestInstallBinding(options!.tenantBindingState!) : null;
+  if (testInstall && (!testBinding || testBinding.suiteId !== configuredSuiteId())) {
+    throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
+  }
   const bindingStateHash = options?.tenantBindingState
     ? (await claimWecomTenantBindingIntent(options.tenantBindingState, authCodeHash)).stateHash
     : undefined;
   if (bindingStateHash && bindingStateHash !== wecomTenantBindingStateHash(options?.tenantBindingState || "")) {
     throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
   }
-  return persistAuthorization(authCode, authCodeHash, bindingStateHash);
+  return persistAuthorization(authCode, authCodeHash, bindingStateHash, testBinding || undefined);
 }
 
 export async function refreshAuthorization(message: string) {

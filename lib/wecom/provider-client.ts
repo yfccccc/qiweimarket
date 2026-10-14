@@ -87,6 +87,16 @@ export async function getPreAuthCode(fetcher: Fetcher = fetch) {
   return preAuthCode;
 }
 
+export async function setTestAuthorizationSession(preAuthCode: string, fetcher: Fetcher = fetch) {
+  if (!preAuthCode) throw new WecomProviderError("PRE_AUTH_CODE_MISSING");
+  const token = await getSuiteAccessToken(fetcher);
+  const reply = await post(`/cgi-bin/service/set_session_info?suite_access_token=${encodeURIComponent(token)}`, {
+    pre_auth_code: preAuthCode,
+    session_info: { auth_type: 1 }
+  }, fetcher);
+  if (reply.errcode !== 0) throw new WecomProviderError("TEST_AUTH_SESSION_NOT_CONFIRMED");
+}
+
 export type PermanentCodeExchange = {
   corpId: string;
   corpName: string;

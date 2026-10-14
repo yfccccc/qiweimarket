@@ -34,6 +34,10 @@ export async function claimWecomTenantBindingIntent(state: string, authCodeHash:
   const stateHash = wecomTenantBindingStateHash(state);
   const intent = await prisma.wecomTenantBindingIntent.findUnique({ where: { stateHash } });
   if (!intent || intent.suiteId !== configuredSuiteId()) throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
+  // Test reauthorization is a single browser attempt, including failed attempts.
+  if (state.startsWith("test_install.") && (intent.consumedAt || intent.claimedAuthCodeHash)) {
+    throw new Error("WECOM_TENANT_BINDING_STATE_USED");
+  }
   if (intent.consumedAt) {
     if (intent.claimedAuthCodeHash === authCodeHash && ["bound", "idempotent"].includes(intent.outcome || "")) return intent;
     throw new Error("WECOM_TENANT_BINDING_STATE_USED");

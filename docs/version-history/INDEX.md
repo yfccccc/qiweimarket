@@ -133,3 +133,5 @@
 2026-09-24 补充：P0 唯一应用候选仍为 fbe7e71；PR59 增加精确版本范围与现有一键链整合，完整 shared-host 门禁在 93063ea 上 PASS_LOCAL；历史扫描/GitHub/真实入口仍阻塞，生产和企微配置不变。详见同一 Master 和 P0 记录。
 
 - 2026-10-14: [v1.4.17 runtime knowledge revision candidate](2026-10-14-datazone-runtime-v1417.md), local verified, not deployed.
+
+- [2026-10-14 Test reauthorization candidate](2026-10-14-test-reauthorization-candidate.md): explicit test session, signed existing-installation binding; isolated validation only, not published.

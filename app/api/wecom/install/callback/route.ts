@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
-import { verifyWecomBrowserState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { verifyWecomBrowserState, verifiedWecomTestInstallBinding, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { installAuthorization, logWecomAuthorizationFailure, wecomAuthorizationRequiresReauthorization, wecomTenantBindingFailureCode } from "@/lib/wecom/authorization-service";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,8 @@ export async function GET(request: NextRequest) {
   const authCode = request.nextUrl.searchParams.get("auth_code") || "";
   const state = request.nextUrl.searchParams.get("state") || "";
   const cookieState = request.cookies.get(WECOM_INSTALL_STATE_COOKIE)?.value || "";
-  const tenantInstall = state.startsWith("tenant_install.") && verifyWecomBrowserState(state, "tenant_install");
+  const testInstall = state.startsWith("test_install.") ? verifiedWecomTestInstallBinding(state) : null;
+  const tenantInstall = !!testInstall || (state.startsWith("tenant_install.") && verifyWecomBrowserState(state, "tenant_install"));
   const legacyInstall = !tenantInstall && verifyWecomBrowserState(state, "install");
   if (!authCode || state !== cookieState || (!tenantInstall && !legacyInstall)) {
     return NextResponse.redirect(`${appOrigin}/wecom/status?code=INVALID_INSTALL`, 302);
@@ -28,6 +29,11 @@ export async function GET(request: NextRequest) {
     logWecomAuthorizationFailure({ correlationId: randomUUID(), route: "install_callback", operation: "install_authorization", instructionType: "browser_install", error });
   }
   const response = NextResponse.redirect(`${appOrigin}/wecom/status?code=${status}`, 302);
-  response.cookies.delete(WECOM_INSTALL_STATE_COOKIE);
+  if (testInstall) {
+    response.cookies.set(WECOM_INSTALL_STATE_COOKIE, "", {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
+      maxAge: 0, path: "/api/wecom/install/callback"
+    });
+  } else response.cookies.delete(WECOM_INSTALL_STATE_COOKIE);
   return response;
 }

@@ -1,18 +1,38 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { AuthenticationRequiredError, requirePlatformImpersonationIdentity } from "@/lib/auth-mode";
-import { getPreAuthCode } from "@/lib/wecom/provider-client";
+import { getPreAuthCode, setTestAuthorizationSession } from "@/lib/wecom/provider-client";
+import { prisma } from "@/lib/prisma";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
-import { createWecomBrowserState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { createWecomBrowserState, createWecomTestInstallState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { createWecomTenantBindingIntent } from "@/lib/wecom/tenant-binding-intent";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const identity = await requirePlatformImpersonationIdentity();
     const { suiteId, appOrigin } = thirdPartyConfiguration();
+    const authType = request.nextUrl.searchParams.get("auth_type");
+    if (authType !== null && authType !== "0" && authType !== "1") throw new Error("WECOM_AUTH_TYPE_INVALID");
+    const testInstall = authType === "1";
+    let state: string;
+    if (testInstall) {
+      // The callback cookie must return to the host that issued it.
+      if (request.nextUrl.origin !== new URL(appOrigin).origin
+        || (process.env.NODE_ENV === "production" && new URL(appOrigin).protocol !== "https:")) {
+        throw new Error("WECOM_INSTALL_ORIGIN_MISMATCH");
+      }
+      const authorizations = await prisma.wecomAuthorization.findMany({
+        where: { suiteId, enterpriseId: identity.enterpriseId, authorizationStatus: "active", cancelledAt: null },
+        select: { corpId: true }, take: 2
+      });
+      if (authorizations.length !== 1) throw new Error("WECOM_TEST_REAUTH_TARGET_REQUIRED");
+      state = createWecomTestInstallState({ suiteId, corpId: authorizations[0].corpId });
+    } else {
+      state = createWecomBrowserState("tenant_install");
+    }
     const preAuthCode = await getPreAuthCode();
-    const state = createWecomBrowserState("tenant_install");
+    if (testInstall) await setTestAuthorizationSession(preAuthCode);
     await createWecomTenantBindingIntent({ state, ...identity });
     const target = new URL("https://open.work.weixin.qq.com/3rdapp/install");
     target.searchParams.set("suite_id", suiteId);
