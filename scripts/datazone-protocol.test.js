@@ -81,7 +81,7 @@ test('real service code releases enterprise notifications for another customer a
       return {id:where.id,businessPackId:'bp'};
     }},
     wecomEmployeeBinding:{findMany:async ({where})=>[{suiteId:'suite-test',corpId:'test-corp',wecomUserId:`wecom-${where.userId}`}]},
-    wecomSmartReplyResult:{findFirst:async ({where})=>{resultScopes.push(where.conversationScope);return cached;},upsert:async()=>({id:'result',status:'queued',messageId:'m'}),updateMany:async({where,data})=>{resultStatus=data.status;return {count:where.status==='queued'?1:0};}},
+    wecomSmartReplyResult:{findFirst:async ({where})=>{resultScopes.push(where.conversationScope);return cached;},upsert:async({create})=>({id:'result',...create}),updateMany:async({where,data})=>{resultStatus=data.status;return {count:where.status==='queued'?1:0};}},
     wecomDataZoneNotification:{findFirst:async({where})=>{
       assert.equal(where.corpId,'test-corp'); assert.equal(where.enterpriseId,'tenant-test'); return notification;
     },updateMany:async({where,data})=>{
@@ -119,7 +119,7 @@ test('real service code releases enterprise notifications for another customer a
   await assert.rejects(()=>service.currentConversationReply(actor,{customerId:'b',externalUserId:'b'}));
   assert.equal(notificationStatus,'pending');
   assert.equal(resultStatus,'failed');
-  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({recommended_reply:'synthetic'})};
+  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({recommended_reply:'synthetic',knowledge_revision:'a'.repeat(64)})};
   prepared=[];
   assert.equal((await service.currentConversationReply(actor,{customerId:'a',externalUserId:'a'})).status,'READY');
   knowledgeChanged=true;

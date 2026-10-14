@@ -25,7 +25,15 @@ function publicAnalysis(id: string, messageId: string, analysis: DataZoneAnalysi
   };
 }
 
-function parseStored(value: string) {
+function taskKnowledgeRevision(value: string, current: string) {
+  let revision: unknown;
+  try { revision = JSON.parse(value).knowledge_revision; } catch { /* Legacy/unbound tasks fail closed. */ }
+  if (revision !== current) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");
+  return current;
+}
+
+function parseStored(value: string, current: string) {
+  taskKnowledgeRevision(value, current);
   const parsed = parseAnalysis({ status: "ANALYSIS_READY", analysis: JSON.parse(value) });
   if (parsed.status !== "ready") throw new DataZoneError("DATAZONE_RESULT_FAILED");
   return parsed.analysis;
@@ -54,20 +62,28 @@ export async function currentConversationReply(actor: Actor, input: { customerId
       await assertKnowledgeCurrent(actor.enterpriseId, knowledge.revision);
       return publicAnalysis(id, messageId, analysis, reused);
     };
-    const conversationScope = opaqueHash(JSON.stringify([actor.enterpriseId, actor.userId, binding.suiteId, binding.corpId, binding.wecomUserId, input.externalUserId, knowledge.revision]));
+    // Keep message identity stable across knowledge edits so an existing task cannot be duplicated.
+    const conversationScope = opaqueHash(JSON.stringify([actor.enterpriseId, actor.userId, binding.suiteId, binding.corpId, binding.wecomUserId, input.externalUserId]));
     const scope = { enterpriseId: actor.enterpriseId, customerId: customer.id, conversationScope };
     const zoneScope = { member_userid: binding.wecomUserId, external_userid: input.externalUserId };
     const latest = await prisma.wecomSmartReplyResult.findFirst({ where: scope, orderBy: [{ messageSentAt: "desc" }, { createdAt: "desc" }] });
     if (input.regenerate) throw new SalesFlowError("REGENERATE_UNAVAILABLE", 409, "本轮仅自动处理新消息，不重复提交已生成的模型任务");
     if (latest?.status === "pending") {
+      let taskRevision: string;
+      try { taskRevision = taskKnowledgeRevision(latest.analysisJson, knowledge.revision); }
+      catch (error) {
+        await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "failed" } });
+        throw error;
+      }
       if (Date.now() - latest.createdAt.getTime() >= WINDOW_MS) {
         await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "failed" } });
         throw new DataZoneError("DATAZONE_ANALYSIS_TIMEOUT");
       }
       if (!latest.jobId) return progress();
-      const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", knowledge_revision: knowledge.revision, jobid: latest.jobId, ...zoneScope }));
+      const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }));
       if (result.status === "pending") return progress();
-      await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "ready", analysisJson: JSON.stringify(result.analysis) } });
+      await assertKnowledgeCurrent(actor.enterpriseId, taskRevision);
+      await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "ready", analysisJson: JSON.stringify({ ...result.analysis, knowledge_revision: taskRevision }) } });
       return await publish(latest.id, latest.messageId, result.analysis, false);
     }
     // Recover only expired claims; preserve the original notification TTL.
@@ -80,7 +96,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
       orderBy: [{ claimedAt: { sort: "asc", nulls: "first" } }, { receivedAt: "desc" }]
     });
     if (!notification) {
-      if (latest?.status === "ready") return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson), true);
+      if (latest?.status === "ready") return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true);
       throw new DataZoneError(latest?.status === "failed" ? "DATAZONE_ANALYSIS_FAILED" : "DATAZONE_NO_NOTIFICATION");
     }
     const claimed = await prisma.wecomDataZoneNotification.updateMany({ where: { id: notification.id, status: "pending" }, data: { status: "processing", claimedAt: new Date(), errorCode: null } });
@@ -91,18 +107,19 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     if (raw.status === "SYNCING") return progress();
     const prepared = parsePreparedMessages(raw);
     if (!prepared.length) return latest?.status === "ready"
-      ? await publish(latest.id, latest.messageId, parseStored(latest.analysisJson), true)
+      ? await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true)
       : { status: "WAITING_FOR_CUSTOMER_MESSAGE" as const, autoChatReadStatus: "VERIFIED_BATCH_EMPTY", manualPasteRequired: false, autoSend: false };
     const newest = prepared[prepared.length - 1];
     if (latest?.status === "ready" && (latest.messageId === newest.msgid || (latest.messageSentAt && latest.messageSentAt.getTime() > newest.send_time * 1000))) {
-      return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson), true);
+      return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true);
     }
     const unique = { ...scope, messageId: newest.msgid };
     const result = await prisma.wecomSmartReplyResult.upsert({
       where: { enterpriseId_customerId_conversationScope_messageId: unique }, update: {},
-      create: { ...unique, messageSentAt: new Date(newest.send_time * 1000), status: "queued", analysisJson: "{}" }
+      create: { ...unique, messageSentAt: new Date(newest.send_time * 1000), status: "queued", analysisJson: JSON.stringify({ knowledge_revision: knowledge.revision }) }
     });
-    if (result.status === "ready") return await publish(result.id, result.messageId, parseStored(result.analysisJson), true);
+    taskKnowledgeRevision(result.analysisJson, knowledge.revision);
+    if (result.status === "ready") return await publish(result.id, result.messageId, parseStored(result.analysisJson, knowledge.revision), true);
     if (result.status === "failed") throw new DataZoneError("DATAZONE_ANALYSIS_FAILED");
     // CAS prevents duplicate tasks. Decrypted keys remain only in this request.
     const acquired = await prisma.wecomSmartReplyResult.updateMany({ where: { id: result.id, ...scope, status: "queued" }, data: { status: "pending" } });

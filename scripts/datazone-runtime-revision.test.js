@@ -12,7 +12,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
   const sources = ['A', 'B'].map(enterpriseId => ({ enterpriseId, id: 'source-' + enterpriseId,
     name: 'approved knowledge', normalizedText: 'Isolated approved content',
     contentHash: hash('Isolated approved content'), updatedAt: new Date('2026-10-14T00:00:00Z'), lifecycle: 'imported' }));
-  let permission = true, oldProgram = false, notifications = true, mutateResult = false;
+  let permission = true, oldProgram = false, notifications = true, mutateResult = false, messageId = 'same-message', messageTime = 1;
   const jobs = [], calls = [];
   const match = (row, where) => Object.entries(where).every(([key, value]) => row[key] === value);
   const prisma = {
@@ -22,7 +22,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
     wecomEmployeeBinding: { findMany: async ({ where }) => [{ suiteId: 'suite', corpId: where.enterpriseId, wecomUserId: where.userId }] },
     customer: { findFirst: async ({ where }) => where.id === where.enterpriseId + ':' + where.wecomExternalUserId ? { id: where.id } : null },
     wecomSmartReplyResult: {
-      findFirst: async ({ where }) => jobs.find(row => match(row, where)) || null,
+      findFirst: async ({ where }) => [...jobs].reverse().find(row => match(row, where)) || null,
       upsert: async ({ create }) => { const row = { id: 'result-' + jobs.length, createdAt: new Date(), ...create }; jobs.push(row); return row; },
       updateMany: async ({ where, data }) => { const rows = jobs.filter(row => match(row, where)); rows.forEach(row => Object.assign(row, data)); return { count: rows.length }; }
     },
@@ -44,7 +44,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
         if (oldProgram) throw new BoundaryError('DATAZONE_PROGRAM_FAILED');
         return { status: input.empty ? 'KNOWLEDGE_EMPTY' : 'KNOWLEDGE_READY', knowledge_revision: input.knowledge_revision, kb_id: 'kb-' + corp };
       }
-      if (ability === 'prepare') return [{ msgid: 'same-message', send_time: 1 }];
+      if (ability === 'prepare') return [{ msgid: messageId, send_time: messageTime }];
       if (ability === 'start') return { status: 'ANALYSIS_STARTED', jobid: 'job-' + jobs.length };
       if (ability === 'result') {
         if (mutateResult) sources.find(row => row.enterpriseId === corp).updatedAt = new Date('2026-10-14T00:00:02Z');
@@ -82,12 +82,17 @@ test('effective revision scopes start/result to tenant, customer and original ta
   await assert.rejects(invoke('A'), /BLOCKED_DATAZONE_PERMISSION/); assert.equal(calls.length, count);
   permission = true; oldProgram = true; count = jobs.length;
   await assert.rejects(invoke('A'), /DATAZONE_PROGRAM_FAILED/); assert.equal(jobs.length, count);
-  oldProgram = false; notifications = false; sources[0].updatedAt = new Date('2026-10-14T00:00:01Z');
-  count = calls.filter(call => call.ability === 'result').length;
-  await assert.rejects(invoke('A'), /DATAZONE_NO_NOTIFICATION/);
-  assert.equal(calls.filter(call => call.ability === 'result').length, count);
-  notifications = true; await invoke('A'); mutateResult = true;
+  oldProgram = false; sources[0].updatedAt = new Date('2026-10-14T00:00:01Z');
+  count = calls.filter(call => call.ability === 'start').length;
+  await assert.rejects(invoke('A', 'two'), /DATAZONE_KNOWLEDGE_REVISION_CHANGED/);
+  assert.equal(calls.filter(call => call.ability === 'start').length, count);
+  assert.equal(jobs.find(job => job.customerId === 'A:two').status, 'failed');
+  notifications = false;
   await assert.rejects(invoke('A'), /DATAZONE_KNOWLEDGE_REVISION_CHANGED/);
+  notifications = true; messageId = 'new-message'; messageTime = 2;
+  assert.equal((await invoke('A', 'two')).status, 'ANALYZING');
+  await invoke('A', 'three'); mutateResult = true;
+  await assert.rejects(invoke('A', 'three'), /DATAZONE_KNOWLEDGE_REVISION_CHANGED/);
   sources[1].lifecycle = 'disabled';
   await assert.rejects(invoke('B'), /DATAZONE_KNOWLEDGE_EMPTY/);
 });
