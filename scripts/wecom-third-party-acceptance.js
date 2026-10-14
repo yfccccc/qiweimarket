@@ -83,6 +83,7 @@ const attemptStore = {
 };
 
 const tx = {
+  wecomTenantBindingIntent: { findUnique: async () => null, findFirst: async () => null },
   $queryRaw: async () => [],
   wecomAuthorizationAttempt: attemptStore,
   wecomAuthorization: {

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId } from "@/lib/wecom/configuration";
+import { verifiedWecomTestInstallBinding } from "@/lib/wecom/browser-state";
 
 const BINDING_INTENT_TTL_MS = 10 * 60_000;
 
@@ -18,15 +19,27 @@ export async function createWecomTenantBindingIntent(input: {
   if (input.identitySource !== "platform_impersonation" || !input.platformAdminId || !input.impersonationId) {
     throw new Error("WECOM_TENANT_BINDING_PLATFORM_CONTEXT_REQUIRED");
   }
-  return prisma.wecomTenantBindingIntent.create({
-    data: {
+  const data = {
       stateHash: wecomTenantBindingStateHash(input.state),
       suiteId: configuredSuiteId(),
       enterpriseId: input.enterpriseId,
       platformAdminId: input.platformAdminId,
       impersonationId: input.impersonationId,
       expiresAt: new Date(now.getTime() + BINDING_INTENT_TTL_MS)
+  };
+  if (!input.state.startsWith("test_install.")) return prisma.wecomTenantBindingIntent.create({ data });
+  const binding = verifiedWecomTestInstallBinding(input.state, now.getTime());
+  if (!binding || binding.suiteId !== data.suiteId) throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
+  return prisma.$transaction(async tx => {
+    const lockKey = createHash("sha256").update(`${binding.suiteId}\0${binding.corpId}`).digest("hex");
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "lockResult"`;
+    const existing = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: binding } });
+    if (!existing || existing.enterpriseId !== input.enterpriseId || existing.authorizationStatus !== "active" || existing.cancelledAt) {
+      throw new Error("WECOM_TEST_REAUTH_TARGET_MISMATCH");
     }
+    // Retain this marker after expiry/completion: unbound notifications must not
+    // replace credentials for an installation selected for browser-only renewal.
+    return tx.wecomTenantBindingIntent.create({ data: { ...data, outcome: "test_pending" } });
   });
 }
 
@@ -49,7 +62,7 @@ export async function claimWecomTenantBindingIntent(state: string, authCodeHash:
   if (intent.expiresAt <= now) {
     await prisma.wecomTenantBindingIntent.updateMany({
       where: { stateHash, consumedAt: null, claimedAuthCodeHash: null },
-      data: { consumedAt: now, outcome: "expired" }
+      data: { consumedAt: now, outcome: state.startsWith("test_install.") ? "test_expired" : "expired" }
     });
     throw new Error("WECOM_TENANT_BINDING_STATE_EXPIRED");
   }

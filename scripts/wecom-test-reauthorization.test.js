@@ -11,15 +11,17 @@ const root = path.resolve(__dirname, "..");
 const suiteId = "suite-synthetic";
 const corpId = "corp-synthetic";
 const appOrigin = "https://test.marketclaw.invalid";
-let db, calls, sessionReply, exchangeCorp, failCommit, failExchange, authorized;
+let db, calls, sessionReply, exchangeCorp, failCommit, failExchange, authorized, redeemed;
 const match = (row, where) => Object.entries(where).every(([key, expected]) => {
   if (expected && typeof expected === "object" && !(expected instanceof Date)) {
-    return (!expected.in || expected.in.includes(row[key])) && (!expected.gt || row[key] > expected.gt);
+    return (!expected.in || expected.in.includes(row[key])) && (!expected.gt || row[key] > expected.gt)
+      && (!expected.startsWith || (typeof row[key] === "string" && row[key].startsWith(expected.startsWith)));
   }
   return row[key] === expected;
 });
 function store(table, key) {
   return {
+    findFirst: async ({ where }) => db[table].find(row => match(row, where)) || null,
     findUnique: async ({ where }) => db[table].find(row => match(row, where)) || null,
     findUniqueOrThrow: async ({ where }) => { const row = db[table].find(row => match(row, where)); assert.ok(row); return row; },
     create: async ({ data }) => {
@@ -45,6 +47,9 @@ const authorizationStore = {
   findMany: async ({ where, take }) => db.authorizations.filter(row => match(row, where)).slice(0, take),
   update: async ({ where, data }) => {
     const row = db.authorizations.find(row => match(row, where.suiteId_corpId)); assert.ok(row); Object.assign(row, data); return row;
+  },
+  updateMany: async ({ where, data }) => {
+    const rows = db.authorizations.filter(row => match(row, where)); rows.forEach(row => Object.assign(row, data)); return { count: rows.length };
   },
   create: forbiddenWrite
 };
@@ -87,9 +92,12 @@ global.fetch = async (url, options = {}) => {
   if (pathname.endsWith("get_pre_auth_code")) return Response.json({ errcode: 0, pre_auth_code: "synthetic-preauth" });
   if (pathname.endsWith("set_session_info")) return Response.json(sessionReply);
   if (pathname.endsWith("get_permanent_code")) {
+    if (redeemed.has(body.auth_code)) return Response.json({ errcode: 40029 });
     if (failExchange) return Response.json({ errcode: 40029 });
+    redeemed.add(body.auth_code);
     return Response.json({ errcode: 0, permanent_code: "synthetic-new-code", auth_corp_info: { corpid: exchangeCorp, corp_name: "Synthetic" }, auth_info: { agent: [{ agentid: 1 }] } });
   }
+  if (pathname.endsWith("get_auth_info")) return Response.json({ errcode: 0, auth_info: { agent: [{ agentid: 2 }] } });
   throw new Error("UNEXPECTED_PROVIDER_CALL");
 };
 test.beforeEach(() => {
@@ -101,7 +109,7 @@ test.beforeEach(() => {
     users: Array.from({ length: 4 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
     bindings: Array.from({ length: 2 }, (_, id) => ({ id, enterpriseId: "tenant-a" }))
   };
-  calls = []; sessionReply = { errcode: 0 }; exchangeCorp = corpId; failCommit = false; failExchange = false; authorized = true;
+  calls = []; redeemed = new Set(); sessionReply = { errcode: 0 }; exchangeCorp = corpId; failCommit = false; failExchange = false; authorized = true;
   provider.clearWecomProviderCaches();
 });
 const request = suffix => new NextRequest(`${appOrigin}${suffix}`);
@@ -197,6 +205,9 @@ test("exchange failure and transaction failure preserve the valid old authorizat
   const second = await begin(); failExchange = false; failCommit = true;
   await assert.rejects(service.installAuthorization("commit-failure", { tenantBindingState: second.state }), /COMMIT_FAILED/);
   assert.deepEqual(db.authorizations, before); assert.equal(businessData(), businessBefore);
+  failCommit = false;
+  await assert.rejects(notify("commit-failure"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.deepEqual(db.authorizations, before);
 });
 
 test("expired server intent and concurrent state claims cannot exchange twice", async () => {
@@ -211,4 +222,75 @@ test("expired server intent and concurrent state claims cannot exchange twice", 
   assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
   assert.equal(results.filter(result => result.status === "rejected" && /STATE_USED/.test(result.reason.message)).length, 1);
   assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+});
+
+const notify = code => service.handleWecomInstruction(`<xml><SuiteId>${suiteId}</SuiteId><InfoType>create_auth</InfoType><AuthCode>${code}</AuthCode></xml>`);
+function addIndependentEnterprise() {
+  db.enterprises.push({ id: "tenant-b", enterpriseStatus: "active" });
+  db.authorizations.push({ suiteId, corpId: "corp-b", enterpriseId: "tenant-b", permanentCodeCiphertext: "encrypted:b-old", authorizationStatus: "active", cancelledAt: null });
+}
+test("independent market authorization for another enterprise remains legitimate", async () => {
+  await begin(); addIndependentEnterprise(); exchangeCorp = "corp-b";
+  await notify("independent-market-code");
+  assert.equal(db.authorizations[1].permanentCodeCiphertext, "encrypted:synthetic-new-code");
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+  await notify("independent-market-code");
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+});
+test("unrelated notification cannot renew the protected installation; verified browser still can", async () => {
+  const { state } = await begin();
+  await assert.rejects(notify("unrelated-code"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+  const result = await callback.GET(callbackRequest(state, state, "website-code"));
+  assert.match(result.headers.get("location"), /AUTHORIZED_EXISTING_TENANT/);
+  db.authorizations[0].permanentCodeCiphertext = "encrypted:newer-valid-code";
+  await assert.rejects(notify("unrelated-code"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:newer-valid-code");
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 2);
+});
+test("rejected browser result cannot commit through another entry (fault injection, not claimed Tencent delivery)", async () => {
+  const { state } = await begin(); addIndependentEnterprise(); exchangeCorp = "corp-b";
+  await assert.rejects(service.installAuthorization("rejected-code", { tenantBindingState: state }), /TARGET_MISMATCH/);
+  await assert.rejects(notify("rejected-code"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.equal(db.authorizations[1].permanentCodeCiphertext, "encrypted:b-old");
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+});
+test("notification-first cannot write protected credentials; later verified browser commits staged result once", async () => {
+  const { state } = await begin(); const before = businessData();
+  await assert.rejects(notify("same-code"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+  await service.installAuthorization("same-code", { tenantBindingState: state });
+  await notify("same-code");
+  await assert.rejects(service.installAuthorization("same-code", { tenantBindingState: state }), /STATE_USED/);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+  assert.equal(businessData(), before);
+});
+test("expired/completed browser session does not lift notification protection", async () => {
+  const { state } = await begin(); db.intents[0].expiresAt = new Date(Date.now() - 1);
+  await assert.rejects(service.installAuthorization("expired", { tenantBindingState: state }), /STATE_EXPIRED/);
+  await assert.rejects(notify("delayed"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+});
+test("exchange finishing after session expiry cannot commit", async () => {
+  const { state } = await begin();
+  const fetcher = global.fetch;
+  global.fetch = async (...args) => {
+    const response = await fetcher(...args);
+    if (new URL(args[0]).pathname.endsWith("get_permanent_code")) db.intents[0].expiresAt = new Date(Date.now() - 1);
+    return response;
+  };
+  try { await assert.rejects(service.installAuthorization("slow-exchange", { tenantBindingState: state }), /STATE_EXPIRED/); }
+  finally { global.fetch = fetcher; }
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+});
+test("provider rejects a second redemption and wrong suite cannot reach exchange; change_auth remains independent", async () => {
+  await provider.exchangePermanentCode("one-use");
+  await assert.rejects(provider.exchangePermanentCode("one-use"), error => error.code === "WECOM_40029");
+  const before = calls.length;
+  await assert.rejects(service.handleWecomInstruction("<xml><SuiteId>wrong</SuiteId><InfoType>create_auth</InfoType><AuthCode>other</AuthCode></xml>"), /SUITE_MISMATCH/);
+  assert.equal(calls.length, before);
+  await begin();
+  await service.handleWecomInstruction(`<xml><SuiteId>${suiteId}</SuiteId><InfoType>change_auth</InfoType><AuthCorpId>${corpId}</AuthCorpId></xml>`);
+  assert.equal(db.authorizations[0].agentId, "2");
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
 });

@@ -135,3 +135,5 @@
 - 2026-10-14: [v1.4.17 runtime knowledge revision candidate](2026-10-14-datazone-runtime-v1417.md), local verified, not deployed.
 
 - [2026-10-14 Test reauthorization candidate](2026-10-14-test-reauthorization-candidate.md): explicit test session, signed existing-installation binding; isolated validation only, not published.
+
+- [2026-10-14 Test authorization contract fix](2026-10-14-test-authorization-contract-fix.md): separate website/market flows, protect selected credentials; local build and 28 isolated tests pass; not published.

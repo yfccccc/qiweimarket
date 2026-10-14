@@ -32,7 +32,8 @@ const TENANT_BINDING_ERROR_CODES = new Set([
   "WECOM_TENANT_BINDING_STATE_USED",
   "WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE",
   "WECOM_TARGET_ENTERPRISE_UNAVAILABLE",
-  "WECOM_TEST_REAUTH_TARGET_MISMATCH"
+  "WECOM_TEST_REAUTH_TARGET_MISMATCH",
+  "WECOM_BROWSER_AUTHORIZATION_REQUIRED"
 ]);
 
 export function wecomTenantBindingFailureCode(error: unknown) {
@@ -240,6 +241,7 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
         const existing = await tx.wecomAuthorization.findUnique({
           where: { suiteId_corpId: testBinding }
         });
+        if (bindingIntent && bindingIntent.expiresAt <= new Date()) throw new Error("WECOM_TENANT_BINDING_STATE_EXPIRED");
         if (!bindingIntent || attempt.suiteId !== testBinding.suiteId || attempt.corpId !== testBinding.corpId
           || !existing || existing.enterpriseId !== bindingIntent.enterpriseId
           || existing.authorizationStatus !== "active" || existing.cancelledAt) {
@@ -256,6 +258,10 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
       if (attempt.status !== "exchanged" || !attempt.corpId || !attempt.corpName || !attempt.permanentCodeCiphertext) {
         throw new Error(attempt.status === "reauthorization_required" ? "WECOM_REAUTHORIZATION_REQUIRED" : "WECOM_AUTHORIZATION_NOT_READY");
       }
+      if (!bindingStateHash) {
+        const claimedIntent = await tx.wecomTenantBindingIntent.findUnique({ where: { claimedAuthCodeHash: authCodeHash } });
+        if (claimedIntent) throw new Error("WECOM_BROWSER_AUTHORIZATION_REQUIRED");
+      }
       const now = new Date();
       const permanentCodeCiphertext = attempt.permanentCodeCiphertext;
       // Serialize first-time provisioning for the same official SuiteID + CorpID,
@@ -264,10 +270,17 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${authorizationLockKey}, 0))::text AS "lockResult"`;
       let authorization = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId: attempt.suiteId, corpId: attempt.corpId } } });
       const existingAuthorization = authorization;
+      if (authorization && !testBinding) {
+        const protectedInstallation = await tx.wecomTenantBindingIntent.findFirst({
+          where: { suiteId: attempt.suiteId, enterpriseId: authorization.enterpriseId, outcome: { startsWith: "test_" } },
+          select: { stateHash: true }
+        });
+        if (protectedInstallation) throw new Error("WECOM_BROWSER_AUTHORIZATION_REQUIRED");
+      }
       if (bindingIntent) {
         const targetEnterprise = await tx.enterprise.findUnique({ where: { id: bindingIntent.enterpriseId }, select: { id: true, enterpriseStatus: true } });
         if (!targetEnterprise || targetEnterprise.enterpriseStatus !== "active") {
-          await tx.wecomTenantBindingIntent.update({ where: { stateHash: bindingIntent.stateHash }, data: { consumedAt: now, outcome: "target_unavailable" } });
+          await tx.wecomTenantBindingIntent.update({ where: { stateHash: bindingIntent.stateHash }, data: { consumedAt: now, outcome: testBinding ? "test_target_unavailable" : "target_unavailable" } });
           await tx.wecomAuthorizationAttempt.update({
             where: { authCodeHash },
             data: { status: "reauthorization_required", permanentCodeCiphertext: null, lastErrorCode: "WECOM_TARGET_ENTERPRISE_UNAVAILABLE" }
@@ -275,7 +288,7 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           return { failure: "WECOM_TARGET_ENTERPRISE_UNAVAILABLE" } as const;
         }
         if (authorization && authorization.enterpriseId !== bindingIntent.enterpriseId) {
-          await tx.wecomTenantBindingIntent.update({ where: { stateHash: bindingIntent.stateHash }, data: { consumedAt: now, outcome: "conflict" } });
+          await tx.wecomTenantBindingIntent.update({ where: { stateHash: bindingIntent.stateHash }, data: { consumedAt: now, outcome: testBinding ? "test_conflict" : "conflict" } });
           await tx.wecomAuthorizationAttempt.update({
             where: { authCodeHash },
             data: { status: "reauthorization_required", permanentCodeCiphertext: null, lastErrorCode: "WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE" }
@@ -351,7 +364,7 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
       if (bindingIntent && !bindingIntent.consumedAt) {
         await tx.wecomTenantBindingIntent.update({
           where: { stateHash: bindingIntent.stateHash },
-          data: { consumedAt: now, outcome: existingAuthorization ? "idempotent" : "bound" }
+          data: { consumedAt: now, outcome: testBinding ? "test_completed" : existingAuthorization ? "idempotent" : "bound" }
         });
       }
       return active;
@@ -365,7 +378,8 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
 }
 
 async function persistAuthorization(authCode: string, authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }) {
-  await saveAuthorizationAttempt(authCode, authCodeHash);
+  const attempt = await saveAuthorizationAttempt(authCode, authCodeHash);
+  if (attempt.suiteId !== configuredSuiteId()) throw new Error("WECOM_SUITE_MISMATCH");
   const claimToken = await claimExchange(authCodeHash);
   if (claimToken) await exchangeClaimedAttempt(authCodeHash, claimToken);
   return provisionAuthorization(authCodeHash, bindingStateHash, testBinding);
