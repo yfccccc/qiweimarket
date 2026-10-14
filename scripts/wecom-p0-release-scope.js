@@ -244,6 +244,8 @@ function profileForVersion(version) {
   "lib/sales/current-conversation-reply.ts",
   "lib/wecom/datazone-client.ts",
   "lib/wecom/datazone-knowledge.ts",
+  "scripts/current-conversation-p0.test.js",
+  "scripts/datazone-protocol.test.js",
   "scripts/datazone-runtime-revision.test.js",
   "scripts/wecom-p0-release-scope.js",
   "scripts/wecom-p0-release-scope.test.js"

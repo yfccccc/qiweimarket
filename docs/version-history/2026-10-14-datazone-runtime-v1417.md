@@ -7,6 +7,7 @@
 ## CHANGE_SCOPE
 
 - lib/sales/current-conversation-reply.ts, lib/wecom/datazone-client.ts, lib/wecom/datazone-knowledge.ts: exact reuse from 6a3b310. Effective enterprise knowledge snapshot, existing lazy knowledge-copy handshake, start/result revision, revision-scoped job/cache and revalidation before returning results. No new synchronization mechanism.
+- scripts/current-conversation-p0.test.js and scripts/datazone-protocol.test.js: reuse the existing candidate assertions and knowledge-boundary double required by the changed runtime.
 - scripts/datazone-runtime-revision.test.js: direct execution of actual TypeScript services against isolated provider/storage doubles. Checks different enterprise revisions, start/result parameters and job identity, customer/tenant isolation, no duplicate start, denied permission, old-program rejection, disabled knowledge and concurrent revision changes.
 - Existing release scope/workflow version selectors: bind this candidate to v1.4.17 using the unchanged exact-scope mechanism. No gate relaxed, new workflow or deployment tool.
 - This release record and index only. Runtime files outside the three above remain identical to v1.4.16, including manual reply components, Ark path, API routes and authentication.

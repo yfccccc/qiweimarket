@@ -70,6 +70,7 @@ test('client reply length agrees with Python Unicode code points', () => {
 
 test('real service code releases enterprise notifications for another customer after empty selection or model failure', async () => {
   let prepared = [];
+  let cached = null, knowledgeChanged = false;
   let notificationStatus = 'pending';
   let resultStatus;
   const resultScopes = [];
@@ -80,7 +81,7 @@ test('real service code releases enterprise notifications for another customer a
       return {id:where.id,businessPackId:'bp'};
     }},
     wecomEmployeeBinding:{findMany:async ({where})=>[{suiteId:'suite-test',corpId:'test-corp',wecomUserId:`wecom-${where.userId}`}]},
-    wecomSmartReplyResult:{findFirst:async ({where})=>{resultScopes.push(where.conversationScope);return null;},upsert:async()=>({id:'result',status:'queued',messageId:'m'}),updateMany:async({where,data})=>{resultStatus=data.status;return {count:where.status==='queued'?1:0};}},
+    wecomSmartReplyResult:{findFirst:async ({where})=>{resultScopes.push(where.conversationScope);return cached;},upsert:async()=>({id:'result',status:'queued',messageId:'m'}),updateMany:async({where,data})=>{resultStatus=data.status;return {count:where.status==='queued'?1:0};}},
     wecomDataZoneNotification:{findFirst:async({where})=>{
       assert.equal(where.corpId,'test-corp'); assert.equal(where.enterpriseId,'tenant-test'); return notification;
     },updateMany:async({where,data})=>{
@@ -93,11 +94,13 @@ test('real service code releases enterprise notifications for another customer a
   class FixtureError extends Error {constructor(code){super(code);this.code=code;}}
   const service=loadTypescriptModule(file('lib/sales/current-conversation-reply.ts'), {
     '@/lib/prisma':{prisma},
+    '@/lib/wecom/datazone-knowledge':{ensureDataZoneKnowledge:async()=>({kbId:'kb',revision:'a'.repeat(64)}),assertKnowledgeCurrent:async()=>{if(knowledgeChanged)throw new FixtureError('DATAZONE_KNOWLEDGE_REVISION_CHANGED');}},
     '@/lib/wecom/configuration':{configuredSuiteId:()=> 'suite-test'},
     '@/lib/wecom/provider-client':{getVerifiedExternalContact:async()=>({name:'synthetic'})},
     '@/lib/wecom/secret-store':{decryptWecomCredential:()=> 'test-notify'},
     '@/lib/sales/api-error':{SalesFlowError:FixtureError},
     '@/lib/wecom/datazone-client':{
+      parseAnalysis:value=>({status:'ready',analysis:value.analysis}),
       DATAZONE_ABILITIES:{prepare:'prepare',start:'start',result:'result'},DataZoneError:FixtureError,
       assertDataZoneAvailable:async()=>{},dataZoneConfiguration:()=>({modelAbilityId:'model',knowledgeBaseId:'kb',privateKeys:{}}),
       opaqueHash:value=>crypto.createHash('sha256').update(value).digest('hex'),decryptDataZoneSecretKey:()=> 'synthetic-key',parsePreparedMessages:x=>x,
@@ -116,4 +119,9 @@ test('real service code releases enterprise notifications for another customer a
   await assert.rejects(()=>service.currentConversationReply(actor,{customerId:'b',externalUserId:'b'}));
   assert.equal(notificationStatus,'pending');
   assert.equal(resultStatus,'failed');
+  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({recommended_reply:'synthetic'})};
+  prepared=[];
+  assert.equal((await service.currentConversationReply(actor,{customerId:'a',externalUserId:'a'})).status,'READY');
+  knowledgeChanged=true;
+  await assert.rejects(()=>service.currentConversationReply(actor,{customerId:'a',externalUserId:'a'}));
 });

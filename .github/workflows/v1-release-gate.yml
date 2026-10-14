@@ -61,7 +61,7 @@ jobs:
       - run: node --test scripts/wecom-p0-release-scope.test.js
       - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
       - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-entry-recovery.test.js
-      - run: node --test scripts/datazone-protocol.test.js scripts/current-conversation-p0.test.js scripts/release-production.test.js scripts/knowledge-faq-model-input.test.js scripts/knowledge-faq-retrieval.test.js scripts/fast-sales-compound-question.test.js
+      - run: node --test scripts/datazone-runtime-revision.test.js scripts/datazone-protocol.test.js scripts/current-conversation-p0.test.js scripts/release-production.test.js scripts/knowledge-faq-model-input.test.js scripts/knowledge-faq-retrieval.test.js scripts/fast-sales-compound-question.test.js
       - run: node scripts/datazone-database-isolation.js
       - run: node scripts/platform-reset-dialog-test.js
       - run: npm run test:account-password-management

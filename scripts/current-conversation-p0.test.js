@@ -31,7 +31,7 @@ test("consecutive inbound messages are bounded and outbound messages are rejecte
 
 test("same or older message reuses scoped cached result without another model task", () => {
   assert.match(service, /latest\.messageId === newest\.msgid/);
-  assert.match(service, /publicAnalysis\(latest\.id, latest\.messageId, parseStored/);
+  assert.match(service, /publish\(latest\.id, latest\.messageId, parseStored/);
 });
 
 test("customer switching cannot cross-read another customer's result", () => {
@@ -109,7 +109,7 @@ test("native send capability is not registered and server send route is closed",
   assert.match(sendRoute, /SAFE_COPY_ONLY/);
 });
 
-test("analysis failure retains any visible reply and does not claim no message", () => {
+test("manual failure retains reply; DataZone failure explains knowledge block without claiming no message", () => {
   assert.match(panel, /已保留现有回复/);
   assert.match(panel, /尚未收到有效会话通知/);
 });
@@ -129,5 +129,7 @@ test("corp-specific configuration forbids global key and knowledge fallback", ()
   const zoneClient = read("lib/wecom/datazone-client.ts");
   assert.match(zoneClient, /WECOM_DATAZONE_CORPS_JSON/);
   assert.doesNotMatch(zoneClient, /WECOM_DATAZONE_PRIVATE_KEYS_JSON|WECOM_DATAZONE_PRIVATE_KEY\?\./);
-  assert.match(service, /configuration\.knowledgeBaseId/);
+  assert.match(service, /ensureDataZoneKnowledge\(actor\.enterpriseId, binding\.corpId\)/);
+  assert.match(service, /knowledge_base_id: knowledge\.kbId/);
+  assert.match(service, /assertKnowledgeCurrent\(actor\.enterpriseId, knowledge\.revision\)/);
 });
