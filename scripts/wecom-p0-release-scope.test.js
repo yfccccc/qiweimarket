@@ -184,3 +184,9 @@ test('v1.4.16 accepts only frozen manual reply fix and required release declarat
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
 });
+
+test('v1.4.17 only accepts the frozen knowledge runtime scope', () => {
+ const p=profileForVersion('v1.4.17'); assert.equal(p.application,'f32295382e8a0bf261f94b020eaf1ce5f0e69894'); assert.equal(p.baseline,'0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7'); assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['prisma/schema.prisma','components/smart-reply-panel.tsx','integrations/wecom-datazone/src/program.py','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+});
