@@ -236,7 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
-  if (version === 'v1.4.17') return { version, baseline: '0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7', application: 'f32295382e8a0bf261f94b020eaf1ce5f0e69894', files: [
+  if (version === 'v1.4.17') return { version, baseline: '0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7', application: '4d56b251de0cb3bf28304591ee1a8cd2e091340e', files: [
   ".github/workflows/v1-ci.yml",
   ".github/workflows/v1-release-gate.yml",
   "docs/version-history/2026-10-14-datazone-runtime-v1417.md",
