@@ -44,6 +44,12 @@ After authorized publication: health; old login/manual reply; browser test sessi
 
 ## Related original records
 
+### Authorized historical scan correction (2026-10-14)
+
+Starting from b567e163e0dab50357e6687c1b48d840d407499b, the owner authorized four exact historical Gitleaks fingerprints only. The SDK manifest hit is the SHA-256 of vendor/wwspecapisdk.py312.so. The two scope hits resolve to Git commit objects. The browser-test password belongs to a generated example.invalid fixture; its script rejects production and requires a loopback database, creates the synthetic user and cleans it up. None is a production credential in its verified use. Values are not reproduced here. Existing scan rules and dependency audit remain unchanged.
+
+Append those four fingerprints to the existing .gitleaksignore and add that one exact file to the v1.4.18 scope (17 cumulative paths), updating its existing assertion. No runtime, dependencies, database, permission, business data or deployment configuration changes. Reuse the 28 isolated tests and frozen application build evidence; run the existing mandatory cloud gates and require the dependency audit step to actually pass. Prepare one official artifact only after success. Production deployment and administrator authorization still require separate approval. A code/build result is not real-chat acceptance. Related records read: this contract correction, test-reauthorization-candidate and datazone-runtime-v1417; all preserve the frozen application and manual reply baseline.
+
 - 2026-10-14-test-reauthorization-candidate.md: preserve the explicit test-session and Cookie implementation; this record supersedes its incomplete command-path conclusion.
 - docs/acceptance/2026-10-14-test-reauth-source-audit.md: supersede the interpretation of both paths as a demonstrated Tencent delivery pattern; preserve its finding as a staged-result fault-injection regression.
 - 2026-10-14-datazone-runtime-v1417.md: stable runtime and production approval do not authorize this candidate's publication.

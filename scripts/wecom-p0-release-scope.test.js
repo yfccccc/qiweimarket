@@ -189,7 +189,7 @@ test('v1.4.18 binds the frozen authorization candidate and exact release declara
  const p=profileForVersion('v1.4.18');
  assert.equal(p.baseline,'d32201696066a2ffba7e26a86079f0f76ce8344c');
  assert.equal(p.application,'573fee70351d84777389b9817694174e4a5b2179');
- assert.equal(p.files.length,16); assertScope(p.files,p.version,p.baseline);
+ assert.equal(p.files.length,17); assert.ok(p.files.includes('.gitleaksignore')); assertScope(p.files,p.version,p.baseline);
  assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
  for(const extra of ['prisma/schema.prisma','components/smart-reply-panel.tsx','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
  const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');

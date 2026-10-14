@@ -237,6 +237,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
 ].sort();
 function profileForVersion(version) {
   if (version === 'v1.4.18') return { version, baseline: 'd32201696066a2ffba7e26a86079f0f76ce8344c', application: '573fee70351d84777389b9817694174e4a5b2179', files: [
+    '.gitleaksignore',
     '.github/workflows/v1-ci.yml',
     '.github/workflows/v1-release-gate.yml',
     'app/api/admin/wecom/connect/route.ts',
