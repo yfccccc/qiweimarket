@@ -34,6 +34,10 @@ The previous audit injected both delivery paths for one authorization. Under tha
 
 ## Release boundary
 
+### Existing release-version binding correction
+
+The subsequent release preparation identified missing v1.4.18 profile selection. The owner authorized only its minimal correction: the two existing workflow selectors now use v1.4.18; the existing exact-scope profile binds baseline d322016 to frozen application 573fee7 and its 16-path cumulative release scope; the existing scope regression checks omissions, unrelated paths and changed frozen runtime. The already-written authorization test is included in the existing Release Gate test command. No business/runtime files change relative to 573fee7, no gate is relaxed and no new workflow is added. The resulting child commit replaces 573fee7 as the release candidate while retaining its exact application source. Production deployment and Tencent authorization remain prohibited in this round.
+
 No push, formal tag, release build, production deployment, DataZone deployment or enterprise authorization submission is authorized or performed here. Proposed patch v1.4.18 must use the new fixed candidate; retain v1.4.17 as N-1 and follow the existing approval/release checks. Current production and rollback assets were not re-read during this source-only task.
 
 After authorized publication: health; old login/manual reply; browser test session; separately confirmed administrator Tencent authorization; original suite/corp/tenant update; actual DataZone permission; then verify 48002 and real chat. A working candidate or build is not real authorization/automatic-chat acceptance. Stop if Tencent requires uninstall or expanded permissions.
