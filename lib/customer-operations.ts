@@ -133,7 +133,7 @@ export function parseManualFollowupInput(value: unknown): ManualFollowupInput {
     content: bounded(input.content, 4_000, "本次跟进", true),
     summary: bounded(input.summary ?? input.content, 1_500, "沟通摘要", true),
     customerConcern: bounded(input.customerConcern ?? "", 1_500, "客户当前关注点"),
-    result: bounded(input.result ?? "", 1_500, "本次结果"),
+    result: bounded(input.result ?? "", 1_500, "本次实际结果", !input.adviceDraftId),
     actionTaken: bounded(input.actionTaken, 1_500, "实际动作"),
     nextAction: bounded(input.nextAction, 2_000, "下一步动作", true),
     followUpAt: bounded(input.followUpAt, 80, "下次跟进时间"),

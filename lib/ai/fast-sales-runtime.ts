@@ -29,6 +29,7 @@ export type FastSalesPreparedContract = {
   replyDrafts: Record<ReplyMode, string>;
   approvedFacts: Array<{ sourceId: string; excerpt: string }>;
   materials: FastSalesMaterial[];
+  unconfirmedDelivery: boolean;
 };
 
 type FastSalesProviderOutput = {
@@ -93,13 +94,13 @@ export const FAST_SALES_JSON_SCHEMA: Record<string, unknown> = {
 const FAST_SALES_SYSTEM_CONTRACT = [
   "只返回 schema 要求的 JSON，不要输出 Markdown 或额外说明。",
   "customer_reply 是唯一允许直接给客户看的内容；customer_judgment、next_action、internal_summary 和 citations 绝不能拼入 customer_reply。",
-  "customer_reply 的第一句话必须直接回答 primary_question，禁止先复述问题、描述客户意图、输出分析过程或知识来源。",
+  "customer_reply 先回应 primary_question；含义明确时直接回答，含义有歧义时简短核实，不替客户纠正原话或确定其意思。禁止输出分析过程或知识来源。",
   "short 用于微信快速回复：1—2句、通常20—50字，直接回答核心问题，最多追问一个最关键条件。",
-  "standard 是默认主回复：2—4句、通常60—120字，必须直接回答、说明必要条件，并自然推进一个明确下一步。",
+  "standard 是默认主回复：通常2—3句、40—90字，先回应，再问最必要的条件，最后给一个下一步；说清即可，不为凑字数加套话或重复追问。用自然、专业的业务口语。",
   "detailed 用于客户需要更多解释时：通常120—220字，必须说明原因、关键条件和下一步；简单事实问题可以更短，但信息必须明显多于 standard。",
   "三档必须分别生成语义完整的独立回复，共享同一事实和边界；禁止把一份长回复机械截断，也禁止只换同义词而没有信息密度差异。",
   "除非 customer_message 明确提到历史对话，否则禁止声称前面、此前或之前已经确认过需求、条件或结论；下一步必须紧扣本题。",
-  "事实只能来自 customer_message、approved_facts 和 safe_reply_drafts；资料不足时明确需要确认，不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
+  "事实只能来自 customer_message 的明确陈述和 approved_facts；safe_reply_drafts 只是措辞参考，不是事实证据。客户的疑问、估计、条件和含糊表达不能变成已确认事实。交期、价格、规格、数量、付款存在歧义时先问清；急单不等于明确交货期限，不能仅凭一个时间推断要完成的动作。不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
   "已有相关企业问答时，保持原文的概念类别和条件限定，不得为扩充详细档增加原文没有的分类依据或执行承诺。原文只支持说明区别时，直接解释区别，不另造上位定义；提供信息不等于已可安排生产。",
   "定义句和所属行业也必须由 approved_facts 明示，不得以行业常识补全或泛化企业问答；只解释当前租户知识明示的对象及差异，不宣称整个行业如何分类。客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
@@ -126,12 +127,14 @@ export function prepareFastSalesContract(input: {
   risk?: string;
   approvedFacts?: Array<{ sourceId: string; excerpt: string }>;
   materials?: FastSalesMaterial[];
+  unconfirmedDelivery?: boolean;
 }): FastSalesPreparedContract {
   const facts = unique(input.facts).slice(0, 8);
   return {
     facts: facts.length ? facts : [String(input.communication || "").trim()].filter(Boolean),
     primaryQuestion: String(input.communication || "").trim(),
     intent: String(input.intent || "general").trim() || "general",
+    unconfirmedDelivery: input.unconfirmedDelivery === true,
     nextAction: String(input.nextAction || "").trim(),
     customerJudgment: {
       intent: String(input.intent || "general").trim() || "general",
@@ -160,7 +163,8 @@ function firstSentenceMatchesQuestion(question: string, answer: string, approved
   const firstQuestion = firstSentence(question);
   if (/客户(?:询问|表示|当前)|当前判断|根据(?:知识库|资料)|建议优先|系统|分析|风险边界/i.test(first)) return false;
   const checks: Array<[RegExp, RegExp]> = [
-    [/急单|三天|交期|多久.*交/, /三天|交付|交期|排期|承诺|确认|可以先.{0,8}(?:看|评估)|能(?:不能|否)接/],
+    [/急单/, /急|确认|具体|哪(?:件|项)|您(?:说|指)的|交货|交付|交期|排期|承诺|可以先.{0,8}(?:看|评估)|能(?:不能|否)接/],
+    [/交期|多久.*交/, /交付|交期|排期|承诺|确认/],
     [/为什么.*贵|便宜很多|价格/, /价格|贵|便宜|优惠|折扣|单价|成本|差异|多花|值不值得|是否值得/],
     [/供应商/, /供应商|换|没有必要|没必要|补充选择/],
     [/二次烘干.*(?:用|作用|价值)/, /二次烘干|含水|稳定|变形|开裂/],
@@ -211,6 +215,12 @@ export function safeReply(value: unknown, mode: ReplyMode, prepared: FastSalesPr
   if (/YF-|YAI-|风险边界|不得由\s*AI|系统规则|客户询问|当前判断|分析过程|prompt|context|citation\s*id/i.test(reply)) return null;
   if (unsupportedStrongPromise(reply)) return null;
   if (unsupportedCompensationPromise(reply)) return null;
+  // Reuse the existing semantic clarification result: an urgent but unclear
+  // time request must not acquire a delivery meaning during model generation.
+  if (prepared.unconfirmedDelivery && (reply.match(/[^。！？!?]+[。！？!?]?/g) ?? []).some(sentence =>
+    /交货|交付|发货|到货|交期|排期/.test(sentence)
+    && !(/[？?]/.test(sentence) && /还是|是指|指的是|您(?:说|指)/.test(sentence))
+    && !/(?:不|未|不能|尚未).{0,12}(?:认定|当作|视为|定成|确定)/.test(sentence))) return null;
   if (!numericClaimsSupported(reply, prepared)) return null;
   if (internalMetadataLeaks(reply, context).length) return null;
   const formatted = formatHumanSendDraft(reply, prepared.nextAction, prepared.primaryQuestion);
@@ -291,6 +301,7 @@ export async function runFastSalesRuntime(input: {
       input: {
         customer_message: input.prepared.primaryQuestion,
         primary_question: input.prepared.primaryQuestion,
+        delivery_meaning_requires_clarification: input.prepared.unconfirmedDelivery,
         extracted_facts: input.prepared.facts,
         safe_reply_drafts: input.prepared.replyDrafts,
         approved_customer_judgment: {

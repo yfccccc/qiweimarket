@@ -17,15 +17,15 @@ export async function POST(request: Request) {
   try {
     const actor = await requireApplicationIdentity();
     const body = await salesRequest(request);
-    if (typeof body?.customerId !== "string" || typeof body?.communication !== "string" || !body.communication.trim() || body.communication.length > 4000) throw new SalesFlowError("INVALID_INPUT", 400, "请输入最多4000字的沟通内容");
+    if ((body?.customerId != null && (typeof body.customerId !== "string" || !body.customerId.trim())) || typeof body?.communication !== "string" || !body.communication.trim() || body.communication.length > 4000) throw new SalesFlowError("INVALID_INPUT", 400, "请输入最多4000字的沟通内容");
     const requestedSessionId = typeof body?.analysisSessionId === "string" ? body.analysisSessionId.trim() : "";
     if (requestedSessionId && !/^[a-zA-Z0-9-]{8,80}$/.test(requestedSessionId)) throw new SalesFlowError("INVALID_INPUT", 400, "分析会话标识无效");
     const analysisSessionId = requestedSessionId || randomUUID();
-    const customer = await salesCustomer(actor, body.customerId);
-    const history = await followupHistory(actor, customer.id);
+    const customer = body.customerId == null ? null : await salesCustomer(actor, body.customerId);
+    const history = customer ? await followupHistory(actor, customer.id) : { confirmed: [], previousRecords: [] };
     let knowledgeUnavailable = false;
     const confirmedHistory = [
-      customer.lastCommunication,
+      customer?.lastCommunication,
       ...history.confirmed.slice(0, 3).map(item => confirmedText(item.fields)),
       ...history.previousRecords.slice(0, 3).map(item => [item.originalCommunication, item.actionTaken, item.nextAction].filter(Boolean).join("；"))
     ].filter(Boolean).join("\n").slice(0, 12000);
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
         enterpriseId: actor.enterpriseId, memberId: actor.userId, memberName: actor.userName, memberRole: actor.role,
         feature: "smart_reply", operationSource: "enterprise", actualOperator: actor.userId
       }, async () => {
-        const input = { enterpriseId: actor.enterpriseId, customerId: customer.id, businessPackId: customer.businessPackId,
+        const input = { enterpriseId: actor.enterpriseId, customerId: customer?.id ?? null, businessPackId: customer?.businessPackId,
           communication: body.communication, confirmedHistory, onKnowledgeUnavailable: () => { knowledgeUnavailable = true; } };
         return {
           analysis: await analyzeCustomer(input),
@@ -45,9 +45,9 @@ export async function POST(request: Request) {
       });
     } catch { throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用"); }
     const generationMode = generated.generationMode;
-    const analysis = applySmartReplyStageContext(generated.analysis, customer.currentStage?.label || customer.stage);
+    const analysis = applySmartReplyStageContext(generated.analysis, customer?.currentStage?.label || customer?.stage || "");
     const materials = await prisma.arsenalItem.findMany({ where: { id: { in: analysis.recommendedArsenalIds },
-      enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, ...availableArsenalWhere() },
+      enterpriseId: actor.enterpriseId, businessPackId: customer?.businessPackId ?? analysis.grounding?.businessPackId, ...availableArsenalWhere() },
       select: { id: true, title: true, category: true, description: true, script: true, sourceAssetId: true, contentJson: true,
         relatedStage: { select: { value: true, label: true } } } });
     return NextResponse.json({ analysisSessionId, analysis, materials: materials.map(({ contentJson, script, relatedStage, ...item }) => ({ ...item, analysisSessionId,
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       customerReply: analysis.replies,
       customerJudgment: {
         intent: smartReplyIntentLabel(analysis),
-        stage: customer.currentStage?.label || customer.stage,
+        stage: customer?.currentStage?.label || customer?.stage || "身份待确认",
         mainIssue: analysis.realNeed,
         opportunity: analysis.possibility,
         risk: analysis.risks[0] ?? ""
@@ -86,7 +86,7 @@ export async function POST(request: Request) {
       citations: analysis.knowledgeCitations ?? [],
       intentLabel: smartReplyIntentLabel(analysis),
       judgment: smartReplyJudgment(analysis),
-      customerContext: smartReplyCustomerContext(customer),
+      customerContext: customer ? smartReplyCustomerContext(customer) : null,
       knowledgeSourceCount: analysis.knowledgeCitations?.length ?? 0,
       weaponCount: materials.length
     }, warning: knowledgeUnavailable ? "KNOWLEDGE_UNAVAILABLE" : null }, { headers: { "Cache-Control": "no-store" } });

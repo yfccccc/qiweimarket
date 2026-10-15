@@ -1471,7 +1471,8 @@ function statedFollowUpWindow(communication: string) {
 function specificSalesAction(communication: string, signals: SalesSignals, fallback: string) {
   if (signals.riskResponsibilityQuestion) return "先登记涉及的产品、订单批次、问题表现、数量和现场证据，再按合同与正式质量政策核对责任边界和可执行的处理方案";
   if (signals.existingSupplier) return "先问清客户对现供应商在品质、交付、补单或服务中哪一项存在实际缺口，再决定提供对比样品、补单方案还是继续保持联系";
-  if (/急单|(?:三天|3天).{0,8}(?:交|到|发)/.test(communication)) return "先问清木种、规格、数量和送货地点，再核对现有库存、生产排期与物流时间，回复最早可确认的交付节点";
+  if (signals.urgencyIntent && !signals.deliveryIntent) return "先确认客户希望加快的具体事项，以及所说时间对应的动作；未经确认不把它记为交货期限";
+  if (signals.deliveryIntent && /急单|(?:三天|3天).{0,8}(?:交|到|发)/.test(communication)) return "先问清木种、规格、数量和送货地点，再核对现有库存、生产排期与物流时间，回复最早可确认的交付节点";
   if (signals.sampleRequest && /少量|小批量|试单/.test(communication)) return "确认客户想试的产品、规格、数量、验收标准和期望时间，再核对可执行的小批量试单方案";
   if (signals.priceObjection) return "确认报价范围、材料规格、数量和客户当前比较口径，再按同一口径说明单价、损耗、品质责任与交付差异";
   if (/樱桃木|分色分级/.test(communication)) return "确认客户的应用项目、目标色板、纹理要求和验收方式，再按同一标准准备可核对的分色分级说明或样板";
@@ -1562,6 +1563,11 @@ function applyYuanpeiKnowledgeReplies(analysis: AdvisorAnalysis, communication: 
 function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
   const recipient = salutationPrefix(customer);
   const requirementKind = highRequirementKind(communication);
+  if (signals.urgencyIntent && !signals.deliveryIntent && signals.meaning?.understanding?.needDecision === "CLARIFY") {
+    if (mode === "short") return `${recipient}收到，您这边比较急。想先确认哪件事、什么时候办好？`;
+    if (mode === "standard") return `${recipient}收到，您这边比较急。想先确认哪件事、什么时候办好？我先问清楚，再核实能否安排。`;
+    return `${recipient}收到，您这边比较急。您说的时间是希望见面沟通、看样，还是完成其他事情？先确认具体事项和时间要求，我再核实能否安排，不先替您定成交货期限。`;
+  }
   if (signals.explicitPastColorIssue && signals.existingSupplier && signals.stabilityConcern) {
     if (mode === "short") return `${recipient}理解，之前的色差和交付问题让您担心稳定性。方便发一下涉及的材料和批次吗？我先核对，再和您确认处理建议。`;
     if (mode === "standard") return `${recipient}理解，之前其他供应商的色差和交付问题让您担心稳定性。方便提供涉及的材料、批次和现场照片吗？我先核对样板、使用条件和交付记录，再和您确认处理建议。`;
@@ -1618,7 +1624,7 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     if (mode === "standard") return `${recipient}可以先用样品或小批量试单验证您最关心的品质和配合能力，但具体最低数量、价格和交期还要按产品条件确认。您把产品、规格、数量和验收重点发我，我先核对可执行的试单方案。`;
     return `${recipient}可以先从样品或小批量试单开始，用较小范围验证品质、交付和沟通配合，再决定是否继续合作。具体最低数量、价格和固定交期目前不能直接承诺，需要结合产品、规格、数量和验收标准核对。您把想试的产品、规格、大概数量和期望时间发我，我先整理一份可执行的试单方案供您确认。`;
   }
-  if ((signals.deliveryIntent || signals.urgencyIntent) && /三天|3天/.test(communication)) {
+  if (signals.deliveryIntent && /三天|3天/.test(communication)) {
     if (mode === "short") return `${recipient}三天能不能交现在还不能直接承诺，但可以马上帮您确认。请把木种、规格、数量和送货地点发我。`;
     if (mode === "standard") return `${recipient}三天能不能交现在还不能直接承诺，但可以马上帮您确认。您把木种、规格、数量和送货地点发我，我会核对现有库存、生产排期和物流时间，再回复最早可确认的交付节点。`;
     return `${recipient}三天能不能交现在还不能直接承诺，但可以马上按订单条件核实。请把木种、规格、数量、品质要求和送货地点发我；我会分别核对现有库存、生产排期与物流时间，确认哪些条件可满足、哪些需要调整，再给您一个可执行的最早交付节点。`;
@@ -2086,13 +2092,21 @@ function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: strin
   return CNAS_DOMAIN_TERMS.filter(term => rendered.includes(term) && !communication.includes(term));
 }
 
-export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string; confirmedHistory?: string; onKnowledgeUnavailable?: () => void; providerMode?: "normal" | "rules_only" }) {
-  const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
+export async function analyzeCustomer(input: { enterpriseId: string; customerId: string | null; communication: string; businessPackId?: string; confirmedHistory?: string; onKnowledgeUnavailable?: () => void; providerMode?: "normal" | "rules_only" }) {
+  const businessPackId = input.customerId === null
+    ? (await prisma.businessPack.findFirst({ where: { enterpriseId: input.enterpriseId, enabled: true }, orderBy: { id: "asc" }, select: { id: true } }))?.id
+    : await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
+  if (!businessPackId) throw new BusinessPackUnavailableError();
   const packDomain = advisorDomainForBusinessPack(businessPackId);
-  const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
-  if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
-  const customer = toCustomer(row);
-  if (input.confirmedHistory !== undefined) customer.lastCommunication = input.confirmedHistory;
+  const row = input.customerId === null ? null : await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
+  if (input.customerId !== null && !row) throw new Error("客户不存在或不属于当前 BusinessPack");
+  // Unassigned replies have no persisted customer and never inherit history.
+  const customer: Customer = row ? toCustomer(row) : {
+    id: "", businessPackId, name: "", contact: "", enterprise: "", stage: "new",
+    coreNeed: "", obstacle: "", stakeholderRead: "", lastCommunication: "", risk: "", opportunity: "", nextAction: "",
+    nextFollowUpAt: "", lastFollowUpAt: "", currentStageId: "", stageLabel: "身份待确认", tags: []
+  };
+  if (row && input.confirmedHistory !== undefined) customer.lastCommunication = input.confirmedHistory;
   const signalAnalysis = analyzeSalesSignals(input.communication);
   const semanticSignals = signalAnalysis.signals;
   const domain = currentTurnAdvisorDomain(packDomain, input.communication, semanticSignals);
@@ -2126,7 +2140,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     businessPackId,
     customerId: customer.id,
     domain,
-    customerSource: "database",
+    customerSource: row ? "database" : "unassigned",
     template: domain === "cnas" ? "cnas-advisor-v1" : domain === "sales" ? "sales-advisor-v1" : "generic-sales-v1",
     fallback: domain === "cnas" ? "same-domain-generic-cnas" : "same-domain-generic-sales",
     replyPhraseIds: scopedPhrases.map(item => item.id),
@@ -2156,6 +2170,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       facts: signalAnalysis.meaning.understanding.evidenceSpans.map(item => item.textSpan),
       communication: input.communication,
       intent: semanticSignals.commercialIntent ?? localAnalysis.primaryIntent ?? "general",
+      unconfirmedDelivery: semanticSignals.urgencyIntent && !semanticSignals.deliveryIntent && signalAnalysis.meaning.understanding.needDecision === "CLARIFY",
       nextAction: hasFaqAnswer ? "依据已确认问答回答当前问题；涉及具体订单时再核对产品、规格和适用条件。" : localAnalysis.recommendedAction,
       replies: hasFaqAnswer ? { short: faqAnswer, standard: faqAnswer, detailed: faqAnswer } : localAnalysis.replies,
       judgment: localAnalysis.realNeed,

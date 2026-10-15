@@ -19,7 +19,7 @@ const intentLabels: Partial<Record<SalesIntent, string>> = {
   color_consistency: "批次色差",
   stability_concern: "稳定性顾虑",
   delivery_question: "交期安排",
-  urgency: "紧急交付",
+  urgency: "希望加快处理",
   case_request: "案例依据",
   service_complaint: "服务问题",
   negative_feedback: "负面反馈",
@@ -79,6 +79,9 @@ export function applySmartReplyStageContext(analysis: AdvisorAnalysis, stage: st
     || analysis.understanding?.needDecision === "CLARIFY"
   );
   if (!needsStageBridge) return analysis;
+  // A concrete clarification already provides the next step. Do not append a
+  // second generic stage question to a customer-ready reply.
+  if (/[？?]|(?:请|方便|想先|需要).{0,18}(?:确认|告诉|提供|发|核实)/.test(analysis.replies.standard)) return analysis;
   const suffix = stageReplySuffix(stage);
   const standard = `${analysis.replies.standard}${suffix}`;
   return { ...analysis, recommendedReply: standard, replies: { ...analysis.replies, standard } };

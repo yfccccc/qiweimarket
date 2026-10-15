@@ -162,7 +162,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
       </section>
 
       <section className={styles.replySection} aria-labelledby="customer-judgment-heading" data-analysis-session-id={result.analysisSessionId}>
-        <div className={styles.sectionHeading}><div><small>4 · 我怎么看这个客户</small><h3 id="customer-judgment-heading">客户判断</h3></div></div>
+        <div className={styles.sectionHeading}><div><small>4 · 我怎么看这个客户</small><h3 id="customer-judgment-heading">AI判断 · 待核实</h3></div></div>
         <dl className={styles.replyJudgmentGrid}>
           <div><dt>客户阶段</dt><dd>{customerStage || "待确认"}</dd></div>
           <div><dt>当前意图</dt><dd>{result.analysis.intentLabel}</dd></div>

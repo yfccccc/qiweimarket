@@ -20,10 +20,10 @@ function manualDraft(sourceText: string, currentStageId: string): FollowupDraft 
 function sessionKey(customerId: string, sessionId: string, sourceText: string) {
   let hash = 2166136261;
   for (const character of `${customerId}|${sessionId}|${sourceText}`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
-  return `marketclaw:followup-draft:${customerId}:${(hash >>> 0).toString(36)}`;
+  return `marketclaw:followup-draft:v2:${customerId}:${(hash >>> 0).toString(36)}`;
 }
 
-export function CustomerManualFollowupForm({ customerId, conversationContext = "", conversationSessionId = "", compact = false, onSaved }: { customerId: string; conversationContext?: string; conversationSessionId?: string; compact?: boolean; onSaved?: (result: ManualFollowupResult) => void | Promise<void> }) {
+export function CustomerManualFollowupForm({ customerId, conversationContext = "", conversationSessionId = "", customerMessage = "", compact = false, onSaved }: { customerId: string; conversationContext?: string; conversationSessionId?: string; customerMessage?: string; compact?: boolean; onSaved?: (result: ManualFollowupResult) => void | Promise<void> }) {
   const { data, loading, error, reload } = useCustomerProfile(customerId);
   const [sourceText, setSourceText] = useState("");
   const [draft, setDraft] = useState<FollowupDraft | null>(null);
@@ -54,6 +54,10 @@ export function CustomerManualFollowupForm({ customerId, conversationContext = "
     } else {
       nextDraft = result.draft;
       setMessage(result.draft.mode === "ai" ? "AI已根据本次沟通整理，请确认后保存。" : "AI整理暂不可用，可以直接人工记录。");
+    }
+    if (conversationContext && storageKeyOverride) {
+      nextDraft = { ...nextDraft, result: "", actionTaken: "", suggestedStageId: data?.customer.currentStage?.id || "" };
+      setMessage("已整理建议草稿。请填写实际沟通结果，未发送的建议不能记为已完成动作。");
     }
     setDraft(nextDraft);
     if (key) {
@@ -106,10 +110,11 @@ export function CustomerManualFollowupForm({ customerId, conversationContext = "
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!draft) return;
+    if (!draft.result.trim()) { setMessage("请填写本次实际沟通结果，再确认保存。"); return; }
     const form = new FormData(event.currentTarget);
     setSaving(true); setMessage("");
     const response = await fetch(`/api/customers/${encodeURIComponent(customerId)}/followups`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      content: sourceText,
+      content: customerMessage || sourceText,
       summary: draft.summary,
       customerConcern: draft.customerConcern,
       result: draft.result,
@@ -138,11 +143,12 @@ export function CustomerManualFollowupForm({ customerId, conversationContext = "
       <p className={styles.muted}>{compact ? "人工确认后才保存，不自动记录。" : "AI整理只生成可编辑草稿，不会新增正式跟进，也不会改变客户阶段。"}</p>
       <div className={styles.actions}><button className="primary-action" type="button" disabled={organizing || !sourceText.trim()} onClick={() => void organize()}>{organizing ? "正在整理…" : "AI整理"}</button><button className="secondary-action" type="button" disabled={!sourceText.trim()} onClick={() => { setDraft(manualDraft(sourceText.trim(), customer.currentStage?.id || "")); setMessage("已进入人工记录，可以直接填写并保存。"); }}>直接人工记录</button></div>
     </div> : <form key={`${customerId}-${formKey}`} className={styles.form} onSubmit={event => void save(event)}>
-      <p className={styles.muted}>{draft.mode === "ai" ? "AI整理草稿" : "人工记录草稿"} · 保存前可修改全部内容</p>
+      <p className={styles.muted}>当前客户：{customer.name} · {draft.mode === "ai" ? "AI整理草稿" : "人工记录草稿"} · 核实实际结果后保存</p>
+      {customerMessage && <details><summary>核对客户原话</summary><p>{customerMessage}</p></details>}
       <label>本次沟通摘要<textarea required rows={compact ? 3 : 4} maxLength={1500} value={draft.summary} onChange={event => update("summary", event.target.value)} /></label>
       <div className={styles.grid}>
         {!compact && <label>客户当前关注点<textarea rows={3} maxLength={1500} value={draft.customerConcern} onChange={event => update("customerConcern", event.target.value)} /></label>}
-        <label>本次结果<textarea rows={3} maxLength={1500} value={draft.result} onChange={event => update("result", event.target.value)} /></label>
+        <label>本次实际结果<textarea required rows={3} maxLength={1500} value={draft.result} onChange={event => update("result", event.target.value)} placeholder="例如：已回复，客户尚未确认；不要粘贴未发送的 AI 建议" /></label>
         {!compact && <label>实际动作<textarea rows={3} maxLength={1500} value={draft.actionTaken} onChange={event => update("actionTaken", event.target.value)} placeholder="只填写确实发生的动作" /></label>}
         {!compact && <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>}
         <label className={styles.wide}>下一步动作<textarea required rows={3} maxLength={2000} value={draft.nextAction} onChange={event => update("nextAction", event.target.value)} placeholder="写清谁在什么时候完成什么动作" /></label>
@@ -156,7 +162,7 @@ export function CustomerManualFollowupForm({ customerId, conversationContext = "
         <label>待确认事实<textarea rows={2} maxLength={1500} value={draft.pendingFacts} onChange={event => update("pendingFacts", event.target.value)} /></label>
         <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />
       </details> : <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />}
-      <div className={styles.actions}><button className="primary-action" type="submit" disabled={saving || organizing || !draft.summary.trim() || !draft.nextAction.trim()}>{saving ? "正在保存…" : "保存跟进记录"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => void organize(sourceText, draftStorageKey)}>{organizing ? "正在整理…" : "重新整理"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => { setDraft(null); setMessage(""); }}>返回修改原文</button></div>
+      <div className={styles.actions}><button className="primary-action" type="submit" disabled={saving || organizing || !draft.summary.trim() || !draft.result.trim() || !draft.nextAction.trim()}>{saving ? "正在保存…" : "保存跟进记录"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => void organize(sourceText, draftStorageKey)}>{organizing ? "正在整理…" : "重新整理"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => { setDraft(null); setMessage(""); }}>返回修改原文</button></div>
     </form>}
     {message ? <p role={message.startsWith("跟进记录已") || message.startsWith("AI已") || message.startsWith("AI正在") || message.startsWith("本会话") ? "status" : "alert"} className={`${styles.message} ${message.includes("暂不可用") ? styles.error : ""}`}>{message}</p> : null}
   </section>;

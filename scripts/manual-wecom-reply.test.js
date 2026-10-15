@@ -39,6 +39,8 @@ async function harness() {
     else if (url.startsWith('/api/sales/followups')) result = { pending: [], confirmed: [], customer: { id: native, name: native } };
     else if (url === '/api/sales/current-conversation-reply') result = automatic ? await automatic.promise : { code: 'DATAZONE_NO_NOTIFICATION' };
     else if (url === '/api/sales/analyze') result = manual ? await manual.promise : { code: 'AI_UNAVAILABLE' };
+    else if (url === '/api/sales/arsenal') result = { items: [], customerStages: [] };
+    else if (url.startsWith('/api/customers/')) result = { recommendation: { weapons: [{ id: 'history-material', title: 'history material' }] } };
     else throw Error('Unexpected transport: ' + url);
     return { ok: !result.code, status: result.code ? 503 : 200, json: async () => result };
   };
@@ -57,7 +59,9 @@ async function harness() {
     panel() { return nodes(tree).find(n => n.type === Panel).props; },
     autoPending() { automatic = deferred(); return automatic; },
     manualPending() { manual = deferred(); return manual; },
-    async switchCustomer() { native = 'external-b'; listeners.focus(); await settle(); }
+    nodes() { return nodes(tree); },
+    async switchCustomer(id = 'external-b') { native = id; listeners.focus(); await settle(); },
+    async tab(label) { nodes(tree).find(n => n.type === 'button' && Array.isArray(n.props.children) && n.props.children[0] === label).props.onClick(); await settle(); }
   };
 }
 function manualResult(request) {
@@ -67,6 +71,28 @@ function manualResult(request) {
 }
 module.exports = { harness };
 if (require.main === module) {
+test('unknown customer can generate without borrowing previous identity or saving followup', async () => {
+  const h = await harness();
+  await h.switchCustomer('');
+  assert.equal(h.panel().mode, 'manual');
+  h.panel().onManualMessageChange('unassigned question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  assert.equal(request.customerId, null);
+  response.resolve(manualResult(request)); await h.settle();
+  assert.equal(h.panel().status, 'ready'); assert.equal(h.storage.size, 0);
+  await h.tab('跟进记录');
+  assert.equal(h.nodes().some(n => n.type?.name === 'CustomerManualFollowupForm'), false);
+});
+test('current recommendation including empty result takes precedence over customer history', async () => {
+  const h = await harness(); h.panel().onManualMessageChange('current question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  response.resolve(manualResult(request)); await h.settle();
+  await h.tab('武器库');
+  assert.equal(h.nodes().some(n => n.props.items?.some(i => i.id === 'history-material')), false);
+  assert.ok(h.nodes().some(n => n.props.children === '本次暂无合适资料'));
+});
 test('WeCom disconnected panel exposes existing manual input and generation', () => {
   const { SmartReplyPanel } = load('components/smart-reply-panel.tsx', { react: { ...React, useState: x => [x,()=>{}], useRef: () => ({current:null}), useEffect() {} } });
   const tree = nodes(SmartReplyPanel({ mode:'wecom', status:'disconnected', manualMessage:'explicit user input', result:null, materials:[], onGenerateManual(){} }));

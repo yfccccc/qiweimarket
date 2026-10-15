@@ -500,7 +500,7 @@ export type AdvisorAnalysis = {
     businessPackId: string;
     customerId: string;
     domain: AdvisorDomain;
-    customerSource: "database";
+    customerSource: "database" | "unassigned";
     template: string;
     fallback: string;
     replyPhraseIds: string[];
