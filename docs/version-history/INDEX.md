@@ -1,3 +1,4 @@
+- [V1419_RELEASE](2026-10-15-v1419-release.md): approved origin fix, existing release selectors and exact scope; mandatory CI and fixed-artifact deployment pending.
 - [TEST_AUTHORIZATION_ORIGIN_FIX](2026-10-15-test-authorization-origin-fix.md): local proxy-origin compatibility fix; identity, tenant and callback checks preserved; no publication.
 
 - [Manual WeCom reply candidate v1.4.16](2026-10-13-manual-wecom-reply.md) — real Ark API/component verified; phone acceptance pending.

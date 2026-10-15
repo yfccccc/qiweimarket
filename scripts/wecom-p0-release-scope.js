@@ -236,6 +236,14 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.19') return { version, baseline: '979470d9e13091d7074d9e1965443231c1ae762a', application: 'fe832d1c6157a06716c13d35d9ea629fe938e0a8', files: [
+    '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'app/api/admin/wecom/connect/route.ts',
+    'docs/version-history/2026-10-15-test-authorization-origin-fix.md',
+    'docs/version-history/2026-10-15-v1419-release.md', 'docs/version-history/INDEX.md',
+    'scripts/platform-impersonation.test.js', 'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js', 'scripts/wecom-test-reauthorization.test.js'
+  ].sort() };
   if (version === 'v1.4.18') return { version, baseline: 'd32201696066a2ffba7e26a86079f0f76ce8344c', application: '573fee70351d84777389b9817694174e4a5b2179', files: [
     '.gitleaksignore',
     '.github/workflows/v1-ci.yml',
