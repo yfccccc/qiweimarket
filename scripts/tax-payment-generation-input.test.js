@@ -1,0 +1,7 @@
+// Delta contract check only; provider double is not real-model acceptance.
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {loadTypescriptModule}=require('./typescript-module-loader');
+const fast=loadTypescriptModule(path.resolve('lib/ai/fast-sales-runtime.ts'),{'@/lib/prisma':{prisma:{}}});
+async function capture(question){let request;const drafts={short:'generic-short',standard:'generic-standard',detailed:'generic-detailed'};const prepared=fast.prepareFastSalesContract({facts:[],communication:question,intent:'general',nextAction:'核对',replies:drafts});await fast.runFastSalesRuntime({prepared,businessPackId:'isolated',customerId:'',provider:{providerName:'isolated',modelId:'none',capabilities:()=>({structuredOutput:true}),invokeStructured:async r=>{request=r;return {status:'error',usage:{},safeErrorCode:'ISOLATED_NO_MODEL'};}}});return {request,drafts};}
+test('combined tax/payment question excludes contradictory rule drafts, preserves original question',async()=>{const {request}=await capture('这个价格含税吗，先付一部分行不行？');assert.equal(request.input.safe_reply_drafts,undefined);assert.equal(request.input.customer_message,'这个价格含税吗，先付一部分行不行？');assert.match(request.systemContract.at(-1),/已有知识支持/);});
+test('non-target questions retain existing generation inputs and system contract',async()=>{for(const q of ['三天可以见过吗？','这个价格太贵了','这款含税吗？']){const {request,drafts}=await capture(q);assert.deepEqual(request.input.safe_reply_drafts,drafts);assert.doesNotMatch(request.systemContract.at(-1),/当前问题已明确询问税费/);}});

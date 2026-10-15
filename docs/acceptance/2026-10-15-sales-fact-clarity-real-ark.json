@@ -454,6 +454,63 @@
           "totalTokens": 1924
         }
       ]
+    },
+    {
+      "date": "2026-10-15T16:32:00.303Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "这个价格含税吗，先付一部分行不行？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "您问的含税情况暂需核对，关于付款：超5000元可先付50%下单款，5000元及以内需全款。",
+            "standard": "当前还无法确认这个价格是否含税，需要和您核对对应产品信息后确认。关于付款，5000元及以内需全款下单，超5000元可先付50%下单款，余款付清后发货。我们会核对清楚后和您核对信息确认。",
+            "detailed": "关于您询问的两个问题，目前暂时无法确认这个报价是否含税，需要核对您对应订单或产品的具体信息后才能给您明确答复。关于付款条件，我们有明确规定：订单金额5000元以内（含5000元）需要全款下单；超过5000元的订单，可以先付50%的下单款，余款付清后再安排发货。我们会核对清楚后联系您确认对应产品信息，给出明确答复。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第3段",
+              "excerpt": "<strong>答：</strong>不可以，我们不做先货后款或账期。订单金额5000元以内，含5000元，全款下单；超过5000元，先付50%下单款，余款付清后发货。报价时会把付款金额和安排一起说明。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "这个价格含税吗，先付一部分行不行？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "approvedScope": "Tax/payment excerpts only, at most two sources/1200 chars each; no chats, customer identity, V8 or materials",
+      "knowledgeCount": 2,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8662,
+            "inputTokens": 1426,
+            "outputTokens": 505,
+            "totalTokens": 1931
+          },
+          "replies": {
+            "short": "您问的含税情况暂需核对，关于付款：超5000元可先付50%下单款，5000元及以内需全款。",
+            "standard": "当前还无法确认这个价格是否含税，需要和您核对对应产品信息后确认。关于付款，5000元及以内需全款下单，超5000元可先付50%下单款，余款付清后发货。我们会尽快和您核对信息确认。",
+            "detailed": "关于您询问的两个问题，目前暂时无法确认这个报价是否含税，需要核对您对应订单或产品的具体信息后才能给您明确答复。关于付款条件，我们有明确规定：订单金额5000元以内（含5000元）需要全款下单；超过5000元的订单，可以先付50%的下单款，余款付清后再安排发货。我们会尽快联系您确认对应产品信息，给出明确答复。"
+          }
+        }
+      ],
+      "availableMaterials": 0,
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 1,
+          "totalTokens": 1931
+        }
+      ],
+      "status": "REAL_MODEL_LOCAL_ROUTE_PASS"
     }
   ]
 }

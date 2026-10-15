@@ -291,19 +291,26 @@ export async function runFastSalesRuntime(input: {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FAST_SALES_HARD_LIMIT_MS);
   const startedAt = Date.now();
+  // Generic rule drafts misclassify combined tax/payment questions as business statements.
+  // Let retrieved facts answer the explicit conditions instead of repeating that draft.
+  const taxPaymentQuestion = /含税|税率|税费|开票/.test(input.prepared.primaryQuestion)
+    && /付款|预付|先付|定金|付一部分/.test(input.prepared.primaryQuestion)
+    && /[?？]|吗|能否|可否|行不行/.test(input.prepared.primaryQuestion);
   try {
     const result = await provider.invokeStructured<FastSalesProviderOutput>({
       operation: "FAST_SALES_RESPONSE",
       schemaName: "marketclaw_fast_sales_response",
       schemaVersion: FAST_SALES_SCHEMA_VERSION,
       jsonSchema: FAST_SALES_JSON_SCHEMA,
-      systemContract: FAST_SALES_SYSTEM_CONTRACT,
+      systemContract: taxPaymentQuestion ? [...FAST_SALES_SYSTEM_CONTRACT,
+        "当前问题已明确询问税费和付款条件，不要再问客户想确认什么。每档分别回应两项：已有知识支持的条件直接说明；没有依据的项目明确待核对。不要把内部客户判断或下一步动作改写成答复，不能用笼统索要产品信息代替已知政策。"
+      ] : FAST_SALES_SYSTEM_CONTRACT,
       input: {
         customer_message: input.prepared.primaryQuestion,
         primary_question: input.prepared.primaryQuestion,
         delivery_meaning_requires_clarification: input.prepared.unconfirmedDelivery,
         extracted_facts: input.prepared.facts,
-        safe_reply_drafts: input.prepared.replyDrafts,
+        safe_reply_drafts: taxPaymentQuestion ? undefined : input.prepared.replyDrafts,
         approved_customer_judgment: {
           intent: input.prepared.customerJudgment.intent,
           main_issue: input.prepared.customerJudgment.mainIssue,
