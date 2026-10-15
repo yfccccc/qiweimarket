@@ -1,5 +1,12 @@
 # Office knowledge import — proposed v1.4.20 local candidate
 
+## Release preparation update — owner accepted 2026-10-15
+
+- ACCEPTANCE_STATUS=APPROVED for b62768aa2c065b3106199e86103cdb07442bb209 and its eight formats/limitations. This supersedes the earlier pending owner acceptance below. Final production deployment approval remains absent.
+- CHANGE_SCOPE since accepted candidate: only existing CI/release-gate version values, exact v1.4.20 scope profile and its corresponding test, this record/index. Runtime, dependencies, database, security guards and DataZone remain identical. DATABASE_CHANGE=NONE. Reuse existing local acceptance; only new binding validation and existing mandatory cloud checks are run.
+- English PDF blocked reply: existing fast runtime throws the safe unavailable error; sales API returns HTTP503 with a safe unavailable message; smart-reply-panel shows an alert, retains existing replies and never sends automatically. Original filter unchanged.
+- Rollback target: v1.4.19/a9abb5229a4c05a76bcc709789df770761217877, registry digest sha256:3ea92cc7cba213f8fddf2608c4b25af3aceec754e9be0590bf191301fe8ba4e8. Current read-only artifact/runtime confirmation and cloud/image results are retained outside immutable source in release-artifacts. No production stages are authorized in this round.
+
 - Date/author: 2026-10-15 / Codex. Baseline: production v1.4.19, a9abb5229a4c05a76bcc709789df770761217877. Status: LOCAL_CORE_ACCEPTANCE_PASS; owner acceptance/release approval pending. No version tag, push, CI, image build or deployment performed.
 - UNIQUE_GOAL: office documents enter the existing tenant knowledge library through parse → preview → explicit confirmation, and are usable by existing AI replies. DataZone work is paused.
 

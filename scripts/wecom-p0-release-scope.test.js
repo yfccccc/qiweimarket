@@ -214,3 +214,12 @@ test('v1.4.17 only accepts the frozen knowledge runtime scope', () => {
  assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
  for(const extra of ['prisma/schema.prisma','components/smart-reply-panel.tsx','integrations/wecom-datazone/src/program.py','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
 });
+
+test('v1.4.20 binds accepted office import with unchanged runtime and exact release scope', () => {
+ const p=profileForVersion('v1.4.20'); assert.equal(p.baseline,'a9abb5229a4c05a76bcc709789df770761217877'); assert.equal(p.application,'b62768aa2c065b3106199e86103cdb07442bb209'); assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['prisma/schema.prisma','lib/wecom/datazone-client.ts','.env.production','lib/auth/session.ts']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/knowledge/document-import.ts'),p.version),/fixed application changed/);
+});
