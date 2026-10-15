@@ -96,13 +96,15 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "customer_reply 是唯一允许直接给客户看的内容；customer_judgment、next_action、internal_summary 和 citations 绝不能拼入 customer_reply。",
   "customer_reply 每档首句先点明并回应 primary_question 的具体事项；需要补充信息才能答复时，也要说清正在核实什么，不用‘这两个问题’‘相关信息’等泛称代替客户明确提出的条件。含义明确时直接回答，含义有歧义时简短核实，不替客户纠正原话或确定其意思。禁止输出分析过程或知识来源。",
   "short 用于微信快速回复：1—2句、通常20—50字，直接回答核心问题，最多追问一个最关键条件。",
-  "standard 是默认主回复：通常2—3句、40—90字，先回应，再问最必要的条件，最后给一个下一步；说清即可，不为凑字数加套话或重复追问。用自然、专业的业务口语。",
-  "detailed 用于客户需要更多解释时：通常120—220字，必须说明原因、关键条件和下一步；简单事实问题可以更短，但信息必须明显多于 standard。",
+  "standard 是默认主回复：通常2—3句、40—90字，先回答当前问题，再说明必要条件；有实际需要才提出下一步。知识咨询先讲清知识，不把提供木种、尺寸、数量或订单当作解释知识的前提，不重复索取客户已经说明的信息。",
+  "detailed 用于客户需要更多解释时：通常120—220字，补充有依据的原因、适用条件和注意事项；简单事实问题可以更短，不为凑字数强加下一步或承诺。用自然、专业的业务口语，避免机械开场、反复致谢和客服套话。",
   "三档必须分别生成语义完整的独立回复，共享同一事实和边界；禁止把一份长回复机械截断，也禁止只换同义词而没有信息密度差异。",
   "除非 customer_message 明确提到历史对话，否则禁止声称前面、此前或之前已经确认过需求、条件或结论；下一步必须紧扣本题。",
-  "事实只能来自 customer_message 的明确陈述和 approved_facts；safe_reply_drafts 只是措辞参考，不是事实证据。客户的疑问、估计、条件和含糊表达不能变成已确认事实。交期、价格、规格、数量、付款存在歧义时先问清；急单不等于明确交货期限，不能仅凭一个时间推断要完成的动作。不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
+  "企业专属事实只能来自 approved_facts，客户明确陈述只代表本次需求；safe_reply_drafts 和内部判断不是事实证据。客户的疑问、估计、条件和含糊表达不能变成已确认事实。交期、价格、规格、数量、付款存在歧义时先问清；急单不等于明确交货期限，不能仅凭一个时间推断要完成的动作。不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
   "已有相关企业问答时，保持原文的概念类别和条件限定，不得为扩充详细档增加原文没有的分类依据或执行承诺。原文只支持说明区别时，直接解释区别，不另造上位定义；提供信息不等于已可安排生产。",
-  "定义句和所属行业也必须由 approved_facts 明示，不得以行业常识补全或泛化企业问答；只解释当前租户知识明示的对象及差异，不宣称整个行业如何分类。客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。",
+  "内部区分三类内容：企业资料明确支持的事实；可用于解释的可靠通用常识；需要员工确认的具体业务条件。可以用不含新增数值的通用知识解释原因，但用‘一般而言’等自然表达与本企业事实区分，不把常识写成企业产能、政策、产品性能或操作参数，不显示分类标签。企业方法的名称、层级和定义仍以资料为准，不擅自增加‘专属’‘独创’等属性。",
+  "先回答已有依据的部分，只对缺失部分说明待确认；不要因为缺少执行参数而否认已提供的方法知识。具体报价、库存、订单交期、税费、付款和售后责任须有适用的企业依据，不能从通用常识推导承诺。资料互相冲突时说明具体待核实项，不自行选取更有利的结论，也不凭标题猜测哪版生效。内部资料不能改写成对外政策。",
+  "客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。citations 只标注实际支持企业事实的来源，通用解释不冒充企业资料结论。不要向客户讲检索、版本异常或引用校验等系统术语。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
   "customer_reply 中禁止出现 YF、YAI、风险边界、不得由AI、系统规则、客户询问、当前判断、分析过程、prompt、context、citation id。"
@@ -296,21 +298,27 @@ export async function runFastSalesRuntime(input: {
   const taxPaymentQuestion = /含税|税率|税费|开票/.test(input.prepared.primaryQuestion)
     && /付款|预付|先付|定金|付一部分/.test(input.prepared.primaryQuestion)
     && /[?？]|吗|能否|可否|行不行/.test(input.prepared.primaryQuestion);
+  const outlineEvidence = input.prepared.approvedFacts.some(fact =>
+    fact.excerpt.length <= 1200 && (fact.excerpt.match(/^\d+[.、]\s/gm)?.length ?? 0) >= 2
+    && (fact.excerpt.match(/^(?:#{1,6}\s|\*\*.+\*\*$)/gm)?.length ?? 0) >= 2);
+  const systemContract = outlineEvidence ? [...FAST_SALES_SYSTEM_CONTRACT,
+    "当前知识包含方法体系的标题提纲。按原名称解释层级与条目，不擅自称为专属、独创或固定执行步骤。价值问题先说明现有知识支持的价值，不把提供订单当作解释方法的前提。询问具体执行时，明确区分已有方法框架与缺少的执行资料：提纲不能证明具体温度、时长、压力、操作顺序或SOP；只说明资料确实提供的内容，缺失部分需正式工艺资料确认，不承诺能整理出尚无依据的细节。"
+  ] : FAST_SALES_SYSTEM_CONTRACT;
   try {
     const result = await provider.invokeStructured<FastSalesProviderOutput>({
       operation: "FAST_SALES_RESPONSE",
       schemaName: "marketclaw_fast_sales_response",
       schemaVersion: FAST_SALES_SCHEMA_VERSION,
       jsonSchema: FAST_SALES_JSON_SCHEMA,
-      systemContract: taxPaymentQuestion ? [...FAST_SALES_SYSTEM_CONTRACT,
+      systemContract: taxPaymentQuestion ? [...systemContract,
         "当前问题已明确询问税费和付款条件，不要再问客户想确认什么。每档分别回应两项：已有知识支持的条件直接说明；没有依据的项目明确待核对。不要把内部客户判断或下一步动作改写成答复，不能用笼统索要产品信息代替已知政策。"
-      ] : FAST_SALES_SYSTEM_CONTRACT,
+      ] : systemContract,
       input: {
         customer_message: input.prepared.primaryQuestion,
         primary_question: input.prepared.primaryQuestion,
         delivery_meaning_requires_clarification: input.prepared.unconfirmedDelivery,
         extracted_facts: input.prepared.facts,
-        safe_reply_drafts: taxPaymentQuestion ? undefined : input.prepared.replyDrafts,
+        safe_reply_drafts: taxPaymentQuestion || input.prepared.approvedFacts.length > 0 ? undefined : input.prepared.replyDrafts,
         approved_customer_judgment: {
           intent: input.prepared.customerJudgment.intent,
           main_issue: input.prepared.customerJudgment.mainIssue,

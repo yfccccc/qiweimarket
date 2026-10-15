@@ -183,7 +183,7 @@ export async function listKnowledgeSources(store: KnowledgeStore, enterpriseId: 
   });
 }
 
-const COMMON_QUERY_FRAGMENTS = new Set(["你们", "我们", "什么", "为什么", "怎么", "如何", "是否", "可以", "这个", "那个"]);
+const COMMON_QUERY_FRAGMENTS = new Set(["你们", "我们", "们的", "什么", "为什么", "怎么", "如何", "是否", "可以", "这个", "那个", "哪里", "在哪", "分别", "指什"]);
 
 function queryFragments(query: string) {
   const normalized = query.toLowerCase();
@@ -204,6 +204,8 @@ function queryFragments(query: string) {
     fragments.add("时长");
     fragments.add("参数");
   }
+  if (/先付|付一部分|分期|付钱/.test(normalized)) fragments.add("付款");
+  if (/含税|开票|税费/.test(normalized)) fragments.add("含税");
   if (/(?:别的|普通|直接买的?)材料/.test(normalized) && /区别|相比|比较/.test(normalized)) {
     fragments.add("直接买材料");
     fragments.add("相比");
@@ -213,7 +215,16 @@ function queryFragments(query: string) {
 
 function paragraphs(text: string, structured = false) {
   const lines = text.split(/\n\s*\n|\n+/).map(value => value.trim()).filter(Boolean);
-  const parts: Array<{ paragraph: string; paragraphNumber: number; question?: string; faqNumber?: string }> = [];
+  // Detect structure through office-export markup while retaining original source text.
+  const structure = (line: string) => line.replace(/<a\b[^>]*>\s*<\/a>/gi, "").replace(/<\/?(?:strong|b)>/gi, "").replace(/\*\*/g, "").trim();
+  const parts: Array<{ paragraph: string; paragraphNumber: number; question?: string; faqNumber?: string; outline?: boolean }> = [];
+  // A short heading/list outline is one unit of knowledge, not isolated titles.
+  if (structured && text.length <= 1200
+    && lines.filter(line => /^(?:#{1,6}\s|\*\*.+\*\*$)/.test(line)).length >= 2
+    && lines.filter(line => /^\d+[.、]\s/.test(line)).length >= 2
+    && lines.every(line => /^(?:#{1,6}\s|\*\*.+\*\*$|\d+[.、]\s)/.test(line) && !/[?？]\**$/.test(line))) {
+    return [{ paragraph: lines.join("\n"), paragraphNumber: 1, outline: true }];
+  }
   let section = "";
   for (let index = 0; index < lines.length; index += 1) {
     if (structured && /^#{1,6}\s/.test(lines[index])) section = lines[index];
@@ -227,14 +238,14 @@ function paragraphs(text: string, structured = false) {
       }
       continue;
     }
-    const question = lines[index].match(/^(?:#{1,6}\s*)?(\d{1,3})[.．、]\s*.+[?？]$/);
+    const question = structure(lines[index]).match(/^(?:#{1,6}\s*)?(\d{1,3})[.．、]\s*.+[?？]$/);
     if (!question) {
       parts.push({ paragraph: lines[index], paragraphNumber: index + 1 });
       continue;
     }
     const start = index;
     const answer: string[] = [];
-    while (index + 1 < lines.length && !/^(?:(?:#{1,6}\s*)?\d{1,3}[.．、]\s*|#{1,6}\s|第[一二三四五六七八九十\d]+部分)/.test(lines[index + 1])) {
+    while (index + 1 < lines.length && !/^(?:(?:#{1,6}\s*)?\d{1,3}[.．、]\s*|#{1,6}\s|第[一二三四五六七八九十\d]+部分|附录[一二三四五六七八九十\d])/.test(structure(lines[index + 1]))) {
       answer.push(lines[++index]);
     }
     // An unanswered FAQ heading is not evidence. Never borrow the next question's answer.
@@ -268,22 +279,40 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
     return combined;
   }
   const fragments = queryFragments(query);
+  // Preserve explicit lists of single-character terms; do not broaden single-word queries.
+  const termList = query.trim().match(/^([\u3400-\u9fff](?:[、，,／/]\s*[\u3400-\u9fff]){1,5})(?:分别)?(?:是什么|指什么|有什么用)?[？?]?$/)?.[1];
+  const listedTerms = termList?.match(/[\u3400-\u9fff]/g) ?? [];
+  fragments.push(...listedTerms);
   if (!fragments.length) return [];
-  return rows.map(row => {
+  const exactOutlineTopics = rows.filter(row => row.normalizedText.length <= 1200)
+    .flatMap(row => paragraphs(row.normalizedText, ["docx", "xls", "xlsx", "csv", "pdf", "pptx"].includes(row.type)))
+    .filter(part => part.outline)
+    .flatMap(part => part.paragraph.split("\n").filter(line => /^(?:#{1,6}\s|\*\*.+\*\*$)/.test(line)))
+    .flatMap(line => line.replace(/[#*]/g, "").split(/[·｜|]/).slice(1).map(term => term.trim()))
+    .filter(term => term.length >= 3 && query.includes(term));
+  const scopedRows = exactOutlineTopics.length
+    ? rows.filter(row => exactOutlineTopics.some(topic => `${row.name}\n${row.normalizedText}`.includes(topic))) : rows;
+  return scopedRows.map(row => {
     const loweredName = row.name.toLowerCase();
     const titleScore = fragments
       .filter(fragment => loweredName.includes(fragment))
       .reduce((sum, fragment) => sum + fragment.length * 3, 0);
     const structured = ["docx", "xls", "xlsx", "csv", "pdf", "pptx"].includes(row.type);
-    const parts = paragraphs(row.normalizedText, structured);
+    const parts = paragraphs(row.normalizedText, structured)
+      .filter(part => !exactOutlineTopics.length || exactOutlineTopics.some(topic => part.paragraph.includes(topic)));
     const ranked = parts.map(part => {
       const { paragraph, paragraphNumber, question } = part;
       const lowered = paragraph.toLowerCase();
       const matches = fragments.filter(fragment => lowered.includes(fragment));
       const rawScore = matches.reduce((sum, fragment) => sum + fragment.length, 0);
-      const headingOnly = !question && paragraphNumber === 1 && paragraph.length <= 80 && !/[。！？；]/.test(paragraph);
+      const headingOnly = !part.outline && !question && paragraphNumber === 1 && paragraph.length <= 80 && !/[。！？；]/.test(paragraph);
+      const outlineTerms = paragraph.split("\n")
+        .filter(line => /^(?:#{1,6}\s|\*\*.+\*\*$)/.test(line))
+        .flatMap(line => line.replace(/[#*]/g, "").split(/[·｜|]/).map(term => term.trim()));
+      const outlineTopicMatch = part.outline && (exactOutlineTopics.some(term => paragraph.includes(term))
+        || (listedTerms.length >= 2 && listedTerms.every(term => outlineTerms.includes(term))));
       const questionScore = question ? fragments.filter(fragment => question.toLowerCase().includes(fragment)).reduce((sum, fragment) => sum + fragment.length, 0) : 0;
-      const score = /^适用问法[:：]/.test(paragraph) || headingOnly ? 0 : rawScore + questionScore;
+      const score = /^适用问法[:：]/.test(paragraph) || headingOnly ? 0 : rawScore + questionScore + (outlineTopicMatch ? 30 : 0);
       return { ...part, score };
     }).sort((left, right) => right.score - left.score || left.paragraphNumber - right.paragraphNumber)[0];
     const score = (ranked?.score ?? 0) + titleScore;

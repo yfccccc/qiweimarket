@@ -511,6 +511,163 @@
         }
       ],
       "status": "REAL_MODEL_LOCAL_ROUTE_PASS"
+    },
+    {
+      "date": "2026-10-15T16:48:06.733Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "什么是三阶九法？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "三阶九法是我们原配精材的工艺工法，分为选、稳、配三个阶段共九个步骤。请问您是想了解哪个环节？",
+            "standard": "三阶九法是我们原配精材的专属工艺工法，分为选、稳、配三个阶段共九个具体步骤。请问您是想针对哪类产品了解这项工艺？我整理相关细节后给您说明。",
+            "detailed": "三阶九法是我们原配精材的工艺工法体系，分为选、稳、配三个阶段：一阶“选”包含全球选材、分级分色、逐块筛料三步；二阶“稳”包含二次烘干稳性、无水压贴稳芯、高压拼接稳形三步；三阶“配”包含分色精配、纹理对配、数字排料三步，能帮您充分利用材料，减少加工投入。方便告诉我您关注的产品类型吗，我再给您针对性说明。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "name": "原配精材工艺介绍",
+              "location": "第1段",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第1段",
+              "excerpt": "<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "什么是三阶九法？"
+        },
+        {
+          "question": "三阶九法能给客户带来什么价值？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "我们需要结合真实订单来体现三阶九法的实际价值，您方便提供具体订单情况吗？",
+            "standard": "我们需要结合真实订单体现三阶九法的实际价值，可以从加工效率、成本控制等多方面展示实际效果。请问您方便提供具体的订单情况吗？我们可以为您展示实际结果。",
+            "detailed": "我们不会只做口头说明，需要结合您的真实订单来直观展现三阶九法带来的价值。您可以提供具体订单后，我们会从颜色尺寸适配性、加工便捷度、材料人工总成本、交货及售后配合多个维度展示实际结果，将实际效果清晰呈现，让您直观感受到价值所在。请告知您的订单相关情况。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "name": "原配精材工艺介绍",
+              "location": "第1段",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第2段",
+              "excerpt": "<strong>答：</strong>不是看我们怎么说，拿一张真实订单来，看我们怎么做、能给您带来什么价值。颜色和尺寸合不合适，拿回去加工省不省事，材料、人工一共花了多少钱，交货和售后配合得怎么样，这些都能看得到。把实际结果摆出来，哪些地方做得好、哪些还要改，您心里自然有数。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "三阶九法能给客户带来什么价值？"
+        },
+        {
+          "question": "三阶九法具体工艺如何执行？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "您好，我们已有原配精材的三阶九法框架，麻烦您告知具体想了解哪款产品的执行细节？",
+            "standard": "您好，我们已有原配精材“三阶九法”的工艺框架，请问您是想了解具体哪款产品的执行细节？补充后我为您整理对应的执行内容。",
+            "detailed": "您好，我们原配精材的“三阶九法”包含一阶选、二阶稳、三阶配三个阶段共九个工艺步骤，整体是围绕选材、稳定性处理与配料的标准化工艺体系。麻烦您补充说明您想了解哪款具体产品的落地执行细节，我整理后为您提供对应内容。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "name": "原配精材工艺介绍",
+              "location": "第1段",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第1段",
+              "excerpt": "<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "三阶九法具体工艺如何执行？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "approvedScope": "Three approved questions; uploaded outline and matching existing excerpts only; no chats/customer identity/V8/materials/production writes",
+      "knowledgeCount": 2,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8450,
+            "inputTokens": 1728,
+            "outputTokens": 515,
+            "totalTokens": 2243
+          },
+          "replies": {
+            "short": "三阶九法是我们原配精材的工艺工法，分为选、稳、配三个阶段共九个步骤。请问您是想了解哪个环节？",
+            "standard": "三阶九法是我们原配精材的专属工艺工法，分为选、稳、配三个阶段共九个具体步骤。请问您是想针对哪类产品了解这项工艺？我整理相关细节后给您说明。",
+            "detailed": "三阶九法是我们原配精材的工艺工法体系，分为选、稳、配三个阶段：一阶“选”包含全球选材、分级分色、逐块筛料三步；二阶“稳”包含二次烘干稳性、无水压贴稳芯、高压拼接稳形三步；三阶“配”包含分色精配、纹理对配、数字排料三步，能帮您充分利用材料，减少加工投入。方便告诉我您关注的产品类型吗，我再给您针对性说明。"
+          }
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 7222,
+            "inputTokens": 1654,
+            "outputTokens": 482,
+            "totalTokens": 2136
+          },
+          "replies": {
+            "short": "我们需要结合真实订单来体现三阶九法的实际价值，您方便提供具体订单情况吗？",
+            "standard": "我们需要结合真实订单体现三阶九法的实际价值，可以从加工效率、成本控制等多方面展示实际效果。请问您方便提供具体的订单情况吗？我们可以为您展示实际结果。",
+            "detailed": "我们不会只做口头说明，需要结合您的真实订单来直观展现三阶九法带来的价值。您可以提供具体订单后，我们会从颜色尺寸适配性、加工便捷度、材料人工总成本、交货及售后配合多个维度展示实际结果，将实际效果清晰呈现，让您直观感受到价值所在。请告知您的订单相关情况。"
+          }
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 7997,
+            "inputTokens": 1746,
+            "outputTokens": 473,
+            "totalTokens": 2219
+          },
+          "replies": {
+            "short": "您好，我们已有原配精材的三阶九法框架，麻烦您告知具体想了解哪款产品的执行细节？",
+            "standard": "您好，我们已有原配精材“三阶九法”的工艺框架，请问您是想了解具体哪款产品的执行细节？补充后我为您整理对应的执行内容。",
+            "detailed": "您好，我们原配精材的“三阶九法”包含一阶选、二阶稳、三阶配三个阶段共九个工艺步骤，整体是围绕选材、稳定性处理与配料的标准化工艺体系。麻烦您补充说明您想了解哪款具体产品的落地执行细节，我整理后为您提供对应内容。"
+          }
+        }
+      ],
+      "availableMaterials": 0,
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 2,
+          "totalTokens": 2243
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 2,
+          "totalTokens": 2136
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 2,
+          "totalTokens": 2219
+        }
+      ],
+      "status": "REAL_MODEL_LOCAL_ROUTE_PASS"
     }
   ]
 }

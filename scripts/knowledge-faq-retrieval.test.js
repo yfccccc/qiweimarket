@@ -46,6 +46,16 @@ test('ordinary knowledge keeps existing paragraph and excerpt boundaries', () =>
   assert.equal(result.location, '第2段');
 });
 
+test('office HTML anchors and bold FAQ retain answer, source position and hash',()=>{
+  const source={...row('目录\n<a id="q060"></a>**060．可以先发货后付款吗？**\n<strong>答：</strong>合成付款条件。\n<a id="q061"></a>**061．其他问题？**\n不得混入的下一题。'),type:'docx'};
+  const hit=rankKnowledgeSources([source],'先付一部分行不行？')[0];
+  assert.match(hit.excerpt,/合成付款条件/);assert.doesNotMatch(hit.excerpt,/不得混入/);assert.equal(hit.location,'第060题（第2段）');assert.equal(hit.contentHash,'test-hash');
+});
+test('generic pronouns and location words do not retrieve unrelated FAQ',()=>{
+  assert.deepEqual(rankKnowledgeSources([row('052. 你们的价格差别在哪里？\n这是价格解释。')],'你们的月球仓库在哪里？'),[]);
+});
+test('last office FAQ does not swallow internal appendix',()=>{const source={...row('<a id="q100"></a>**100．产品价值是什么？**\n<strong>答：</strong>有依据的解释。\n<a id="appendix1"></a>**附录一｜学习索引**\n仅供内部使用。'),type:'docx'};const hit=rankKnowledgeSources([source],'产品价值')[0];assert.match(hit.excerpt,/有依据的解释/);assert.doesNotMatch(hit.excerpt,/附录|仅供内部/);});
+
 test('existing tenant, imported lifecycle and disabled retrieval boundaries remain intact', async () => {
   const previous = process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
   try {
