@@ -274,6 +274,7 @@ function profileForVersion(version) {
     "scripts/knowledge-office-acceptance.js",
     "scripts/knowledge-office-model-acceptance.cjs",
     "scripts/knowledge-office-parser.test.js",
+    "scripts/security-patch-contract.test.js",
     "scripts/wecom-p0-release-scope.js",
     "scripts/wecom-p0-release-scope.test.js"
 ] };

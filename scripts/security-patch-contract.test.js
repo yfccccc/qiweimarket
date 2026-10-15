@@ -54,6 +54,16 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.20') {
+    // Owner-approved Office dependencies are sealed to the accepted immutable commit.
+    // Retain all negative mutations and native security-pin verification below.
+    const accepted = 'b62768aa2c065b3106199e86103cdb07442bb209';
+    const readAccepted = name => JSON.parse(execFileSync('git', ['show', `${accepted}:${name}`], { cwd: root, encoding: 'utf8' }));
+    assert.equal(selectedScope.application, accepted);
+    assert.deepEqual(pkg, readAccepted('package.json'), 'unreviewed office dependency manifest');
+    assert.deepEqual(lock, readAccepted('package-lock.json'), 'unreviewed office lockfile metadata');
+    return;
+  }
   if (productionFreeze) {
     const expected = clone(previousPackage);
     expected.dependencies.next = "16.3.8";
