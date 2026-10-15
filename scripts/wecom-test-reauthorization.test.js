@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, "..");
 const suiteId = "suite-synthetic";
 const corpId = "corp-synthetic";
 const appOrigin = "https://test.marketclaw.invalid";
+let configuredOrigin = appOrigin, identityTenant = "tenant-a";
 let db, calls, sessionReply, exchangeCorp, failCommit, failExchange, authorized, redeemed;
 const match = (row, where) => Object.entries(where).every(([key, expected]) => {
   if (expected && typeof expected === "object" && !(expected instanceof Date)) {
@@ -70,11 +71,11 @@ const prisma = {
 class AuthenticationRequiredError extends Error {}
 const overrides = {
   "@/lib/prisma": { prisma },
-  "@/lib/wecom/configuration": { configuredSuiteId: () => suiteId, thirdPartyConfiguration: () => ({ suiteId, suiteSecret: "synthetic", appOrigin }) },
+  "@/lib/wecom/configuration": { configuredSuiteId: () => suiteId, thirdPartyConfiguration: () => ({ suiteId, suiteSecret: "synthetic", appOrigin: configuredOrigin }) },
   "@/lib/wecom/secret-store": { encryptWecomCredential: value => `encrypted:${value}`, decryptWecomCredential: value => value.replace(/^encrypted:/, "") },
   "@/lib/auth-mode": { AuthenticationRequiredError, requirePlatformImpersonationIdentity: async () => {
     if (!authorized) throw new AuthenticationRequiredError();
-    return { identitySource: "platform_impersonation", enterpriseId: "tenant-a", platformAdminId: "admin-a", impersonationId: "impersonation-a" };
+    return { identitySource: "platform_impersonation", enterpriseId: identityTenant, platformAdminId: "admin-a", impersonationId: "impersonation-a" };
   } }
 };
 const load = file => loadTypescriptModule(path.join(root, file), overrides);
@@ -110,6 +111,7 @@ test.beforeEach(() => {
     bindings: Array.from({ length: 2 }, (_, id) => ({ id, enterpriseId: "tenant-a" }))
   };
   calls = []; redeemed = new Set(); sessionReply = { errcode: 0 }; exchangeCorp = corpId; failCommit = false; failExchange = false; authorized = true;
+  configuredOrigin = appOrigin; identityTenant = "tenant-a";
   provider.clearWecomProviderCaches();
 });
 const request = suffix => new NextRequest(`${appOrigin}${suffix}`);
@@ -155,13 +157,61 @@ test("formal entries retain their existing mode, while unsupported modes and una
   authorized = false;
   assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 401);
 });
-test("wrong origin or absent/ambiguous active installation cannot start test reauthorization", async () => {
-  assert.equal((await entry.GET(new NextRequest("https://other.invalid/api/admin/wecom/connect?auth_type=1"))).status, 503);
+test("absent/ambiguous active installation cannot start test reauthorization", async () => {
   db.authorizations.push({ ...db.authorizations[0], corpId: "another" });
   assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 503);
   db.authorizations = [];
   assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 503);
   assert.equal(calls.length, 0);
+});
+
+test("internal proxy origin and forged headers cannot select callback or enterprise", async () => {
+  for (const base of [appOrigin, "http://localhost:3000", "https://localhost:3000", "https://attacker.invalid"]) {
+    const response = await entry.GET(new NextRequest(`${base}/api/admin/wecom/connect?auth_type=1&enterpriseId=tenant-b&corpId=corp-b`, {
+      headers: { host: "attacker.invalid", "x-forwarded-host": "attacker.invalid", "x-forwarded-proto": "http", origin: "https://attacker.invalid" }
+    }));
+    assert.equal(response.status, 302);
+    const url = new URL(response.headers.get("location"));
+    assert.equal(url.origin, "https://open.work.weixin.qq.com");
+    assert.equal(url.searchParams.get("redirect_uri"), `${appOrigin}/api/wecom/install/callback`);
+    const state = url.searchParams.get("state");
+    assert.ok(state.startsWith("test_install."));
+    assert.deepEqual(states.verifiedWecomTestInstallBinding(state), { suiteId, corpId });
+    assert.equal(db.intents.at(-1).outcome, "test_pending");
+    assert.equal(db.intents.at(-1).enterpriseId, "tenant-a");
+    // A cookie from a direct/other host is not available at the configured callback.
+    assert.match((await callback.GET(callbackRequest(state, ""))).headers.get("location"), /INVALID_INSTALL/);
+  }
+  assert.equal(db.attempts.length, 0);
+});
+
+test("forged headers cannot grant platform identity or access another enterprise installation", async () => {
+  const req = new NextRequest("http://localhost:3000/api/admin/wecom/connect?auth_type=1&enterpriseId=tenant-a", {
+    headers: { host: "test.marketclaw.invalid", "x-forwarded-host": "test.marketclaw.invalid", "x-forwarded-proto": "https" }
+  });
+  authorized = false;
+  assert.equal((await entry.GET(req)).status, 401);
+  authorized = true; identityTenant = "tenant-b";
+  assert.equal((await entry.GET(req)).status, 503);
+  assert.equal(calls.length, 0); assert.equal(db.intents.length, 0);
+});
+
+test("production callback configuration rejects HTTP, local/IP hosts and URL decorations before provider calls", async () => {
+  for (const origin of ["http://test.marketclaw.invalid", "https://localhost", "https://127.0.0.1", "https://[::1]", "https://app.local", "https://app.internal", "https://u:p@test.marketclaw.invalid", `${appOrigin}/path`, `${appOrigin}?x=1`]) {
+    configuredOrigin = origin;
+    assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 503);
+  }
+  assert.equal(calls.length, 0); assert.equal(db.intents.length, 0);
+});
+
+test("entry diagnostics expose only phase, safe code and completion booleans", async () => {
+  const previous = console.error, logs = []; console.error = (...args) => logs.push(args);
+  try {
+    sessionReply = { errcode: 48002, errmsg: "synthetic-secret-must-not-be-logged" };
+    assert.equal((await entry.GET(request("/api/admin/wecom/connect?auth_type=1"))).status, 503);
+    assert.deepEqual(logs, [["wecom_connect_failure", { stage: "test_session", errorCode: "WECOM_48002", originValidated: true, testSessionConfigured: false, bindingIntentCreated: false }]]);
+    assert.doesNotMatch(JSON.stringify(logs), /synthetic|pre_auth_code|state|cookie|token|secret/i);
+  } finally { console.error = previous; }
 });
 test("wrong, tampered, expired and missing cookie states fail before exchange", async () => {
   const { state } = await begin();

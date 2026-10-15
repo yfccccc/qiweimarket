@@ -1,3 +1,5 @@
+- [TEST_AUTHORIZATION_ORIGIN_FIX](2026-10-15-test-authorization-origin-fix.md): local proxy-origin compatibility fix; identity, tenant and callback checks preserved; no publication.
+
 - [Manual WeCom reply candidate v1.4.16](2026-10-13-manual-wecom-reply.md) — real Ark API/component verified; phone acceptance pending.
 # MarketClaw Version History Index
 

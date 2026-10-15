@@ -78,6 +78,7 @@ test("keeps platform, enterprise and impersonation identities server-derived and
     });
     assert.equal((await auth.requirePlatformAdminIdentity()).role, "platform_admin");
     await assert.rejects(auth.requireAdminIdentity(), auth.AuthenticationRequiredError);
+    await assert.rejects(auth.requirePlatformImpersonationIdentity(), auth.AuthenticationRequiredError);
 
     session = { version: 3, email: "owner@example.invalid", subject: "platform_impersonation", impersonationId: "imp-1", enterpriseId: "tenant-a", impersonationStartedAt: 1_700_000_000_000, issuedAt: 1_700_000_000_000, expiresAt: 1_700_000_100_000 };
     const impersonated = await auth.requireAdminIdentity();
@@ -92,6 +93,7 @@ test("keeps platform, enterprise and impersonation identities server-derived and
     impersonationEnded = false;
 
     session = { version: 2, email: "admin-a@example.invalid", subject: "enterprise", authVersion: 0, issuedAt: 1, expiresAt: 2 };
+    await assert.rejects(auth.requirePlatformImpersonationIdentity(), auth.AuthenticationRequiredError);
     const enterpriseAdmin = await auth.requireAdminIdentity();
     assert.equal(enterpriseAdmin.identitySource, "enterprise");
     assert.equal(enterpriseAdmin.enterpriseId, "tenant-a");
