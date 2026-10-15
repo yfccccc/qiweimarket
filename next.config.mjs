@@ -3,6 +3,7 @@ const nextConfig = {
   distDir: process.env.MARKETCLAW_NEXT_DIST_DIR || ".next",
   agentRules: false,
   reactStrictMode: true,
+  serverExternalPackages: ["officeparser", "xlsx", "fflate", "pdfjs-dist"],
   turbopack: {
     root: process.cwd()
   },

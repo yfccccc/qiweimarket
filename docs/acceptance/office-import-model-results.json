@@ -1,0 +1,372 @@
+{
+  "previousRuns": [
+    {
+      "at": "2026-10-15T09:00:18.420Z",
+      "results": [
+        {
+          "format": "DOCX",
+          "question": "样本交期中，测试橡木A的交期是多少？",
+          "status": "PASS",
+          "replies": {
+            "short": "测试橡木A的样本交期是17个工作日，需要核实。请问您能提供产品规格和数量吗？",
+            "standard": "测试橡木A的样本交期是17个工作日，该结果需要人工最终确认。麻烦您提供产品规格和数量，我核对排期后给您最终答复。",
+            "detailed": "查询可知，测试橡木A的样本交期为17个工作日，该结果需要人工最终确认。麻烦您补充提供该样本的具体规格、数量和送货地点，我会核对当前库存、生产排期与物流时间，给您确认可执行的最终交付节点。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9b3n330018ufu4pbvlit3u",
+              "name": "浏览器Word表格验收",
+              "type": "docx",
+              "contentHash": "1bc50f64d511dd8bd797ed18469861b1db2fc4415f63e0e6ac22844daf270494",
+              "location": "第6段",
+              "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |",
+              "score": 12
+            },
+            {
+              "sourceId": "cmv9a7n8t000nufu4toxljmxw",
+              "name": "sample.docx",
+              "type": "docx",
+              "contentHash": "30af298e66b11135c5ec363e5c8817647bbe0efaa4cba516dd7b5733226d7b9f",
+              "location": "第6段",
+              "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |",
+              "score": 12
+            },
+            {
+              "sourceId": "cmv9a7nfy000zufu4m3jngjre",
+              "name": "sample.csv",
+              "type": "csv",
+              "contentHash": "d38d5b33baf0c8fc7c4f0405cad4c645b22f324dceb9cb1b33b50027276946cf",
+              "location": "第3段",
+              "excerpt": "工作表「Sheet1」第2行 | A（首行：产品）：测试橡木A | B（首行：测试包装数量）：18 | C（首行：备注）：仅样本,不承诺",
+              "score": 8
+            }
+          ]
+        },
+        {
+          "format": "XLSX",
+          "question": "测试物流工作表中，杭州的运输天数是多少？",
+          "status": "FAIL",
+          "error": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+        },
+        {
+          "format": "PDF",
+          "question": "Test Pine B warranty months?",
+          "status": "FAIL",
+          "error": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+        }
+      ],
+      "calls": [
+        {
+          "status": "success",
+          "usage": {
+            "latencyMs": 7441,
+            "inputTokens": 1505,
+            "outputTokens": 490,
+            "totalTokens": 1995
+          },
+          "facts": [
+            {
+              "sourceId": "cmv9b3n330018ufu4pbvlit3u",
+              "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |"
+            },
+            {
+              "sourceId": "cmv9a7n8t000nufu4toxljmxw",
+              "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |"
+            },
+            {
+              "sourceId": "cmv9a7nfy000zufu4m3jngjre",
+              "excerpt": "工作表「Sheet1」第2行 | A（首行：产品）：测试橡木A | B（首行：测试包装数量）：18 | C（首行：备注）：仅样本,不承诺"
+            }
+          ]
+        },
+        {
+          "status": "success",
+          "usage": {
+            "latencyMs": 6433,
+            "inputTokens": 1466,
+            "outputTokens": 353,
+            "totalTokens": 1819
+          },
+          "facts": [
+            {
+              "sourceId": "cmv9a7nac000qufu4dxltey0d",
+              "excerpt": "工作表「测试物流」第2行 | A（首行：目的地）：杭州 | B（首行：运输天数）：4 | C（首行：备注）：样本数据"
+            },
+            {
+              "sourceId": "cmv9a7nfy000zufu4m3jngjre",
+              "excerpt": "工作表「Sheet1」第1行 | A：产品 | B：测试包装数量 | C：备注"
+            },
+            {
+              "sourceId": "cmv9b3n330018ufu4pbvlit3u",
+              "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |"
+            }
+          ]
+        },
+        {
+          "status": "success",
+          "usage": {
+            "latencyMs": 6420,
+            "inputTokens": 1284,
+            "outputTokens": 410,
+            "totalTokens": 1694
+          },
+          "facts": [
+            {
+              "sourceId": "cmv9a7ncg000tufu4yw5wlkpu",
+              "excerpt": "## PDF第1页\n| Product | Warranty months |\n| Test Pine B | 12 |"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "at": "2026-10-15T09:05:12.747Z",
+      "results": [
+        {
+          "format": "XLSX",
+          "question": "测试物流工作表中，杭州的运输天数是多少？",
+          "status": "FAIL",
+          "error": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+          "cause": "FAST_RESPONSE_GUARD_SHORT_REPLY"
+        },
+        {
+          "format": "PDF",
+          "question": "Test Pine B warranty months?",
+          "status": "FAIL",
+          "error": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+          "cause": "FAST_RESPONSE_GUARD_SHORT_REPLY"
+        }
+      ],
+      "calls": [
+        {
+          "status": "success",
+          "usage": {
+            "latencyMs": 6927,
+            "inputTokens": 1466,
+            "outputTokens": 339,
+            "totalTokens": 1805
+          },
+          "output": {
+            "primary_question": "测试物流工作表中，杭州的运输天数是多少？",
+            "customer_reply": {
+              "short": "根据测试物流工作表，杭州的运输天数为4天，这是样本数据。",
+              "standard": "根据测试物流工作表记录，杭州的运输天数为4天，该数据标注为样本数据。若您需要确认实际业务运输天数，请告知具体订单信息。",
+              "detailed": "根据测试物流工作表中的记录，目的地杭州对应的运输天数为4天，该数据备注为样本数据，仅作测试使用。如果您需要确认实际业务对应杭州的运输天数，请补充告知具体订单或产品信息，我将为您核对准确内容。"
+            },
+            "customer_judgment": {
+              "intent": "general",
+              "main_issue": "理解客户陈述的经营事实、习惯与判断",
+              "opportunity": "这是一条可用于销售判断的经营陈述，即使不是标准问句，也不能视为信息不足。",
+              "risk": "已记录的风险：容易过早承诺周期或结果。"
+            },
+            "next_action": {
+              "action": "今天由销售向客户确认这项经营陈述对应的订单或产品、适用范围和条件，确认后再评估对当前合作的影响。",
+              "reason": "当前数据为样本测试数据，需要确认客户实际业务需求才能给出准确信息",
+              "suggested_time": "今天"
+            },
+            "recommended_assets": [],
+            "internal_summary": "客户询问测试物流工作表中杭州的运输天数，根据工作表记录，杭州对应运输天数为4天，数据为样本数据，需要确认客户是否为实际业务需求",
+            "citations": [
+              "cmv9a7nac000qufu4dxltey0d"
+            ]
+          },
+          "facts": [
+            {
+              "sourceId": "cmv9a7nac000qufu4dxltey0d",
+              "excerpt": "工作表「测试物流」第2行 | A（首行：目的地）：杭州 | B（首行：运输天数）：4 | C（首行：备注）：样本数据"
+            },
+            {
+              "sourceId": "cmv9a7nfy000zufu4m3jngjre",
+              "excerpt": "工作表「Sheet1」第1行 | A：产品 | B：测试包装数量 | C：备注"
+            },
+            {
+              "sourceId": "cmv9b3n330018ufu4pbvlit3u",
+              "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |"
+            }
+          ]
+        },
+        {
+          "status": "success",
+          "usage": {
+            "latencyMs": 7110,
+            "inputTokens": 1284,
+            "outputTokens": 404,
+            "totalTokens": 1688
+          },
+          "output": {
+            "primary_question": "Test Pine B warranty months?",
+            "customer_reply": {
+              "short": "Test Pine B has a 12-month warranty. Is there anything else you need to confirm?",
+              "standard": "Test Pine B has a 12-month warranty. This is the officially recorded warranty period for this product. Do you have any other questions about this product's warranty that you need to clarify?",
+              "detailed": "According to public product information, the warranty period of Test Pine B is 12 months. This is the current clear recorded warranty term for this product. If you need to confirm other warranty-related details such as warranty coverage or extension policies, you can provide more information and I will sort it out for you."
+            },
+            "customer_judgment": {
+              "intent": "general",
+              "main_issue": "当前输入未提供足够信息，具体诉求待澄清",
+              "opportunity": "当前信息不足，无法确认客户本轮意图、结论或推进状态。",
+              "risk": "已记录的风险：容易过早承诺周期或结果。"
+            },
+            "next_action": {
+              "action": "先追问本轮最想确认的问题、关键条件和期望下一步，不沿用既有需求记录代替当前诉求。",
+              "reason": "客户仅询问了产品保修时长，未说明更多具体诉求，需要确认是否有其他相关问题",
+              "suggested_time": "立即"
+            },
+            "recommended_assets": [],
+            "internal_summary": "客户询问Test Pine B的保修月数，根据已批准资料可知其保修时长为12个月，需要回复客户并确认是否有其他诉求",
+            "citations": [
+              "cmv9a7ncg000tufu4yw5wlkpu"
+            ]
+          },
+          "facts": [
+            {
+              "sourceId": "cmv9a7ncg000tufu4yw5wlkpu",
+              "excerpt": "## PDF第1页\n| Product | Warranty months |\n| Test Pine B | 12 |"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "at": "2026-10-15T09:08:34.101Z",
+  "boundary": "Real existing analyzeCustomer + local PostgreSQL imported synthetic documents + existing Ark model. No production writes, customer content, or sending.",
+  "results": [
+    {
+      "format": "XLSX",
+      "question": "测试物流工作表中，杭州的运输天数是多少？",
+      "status": "PASS",
+      "replies": {
+        "short": "测试物流工作表中，杭州的运输天数为4天。这个数据是样本数据，请问您是对应哪类订单使用？",
+        "standard": "测试物流工作表中，杭州的运输天数为4天。该数据是标注的样本数据，需要确认您查询这个信息对应哪款产品或具体订单，确认后我为您进一步核对。",
+        "detailed": "测试物流工作表中，目的地杭州对应的运输天数为4天，该数据标注为样本数据。如需对应实际订单或特定产品的运输天数，麻烦您补充说明对应的产品或订单信息，我会为您核对准确信息后反馈。"
+      },
+      "citations": [
+        {
+          "sourceId": "cmv9bg1j20005ufv4xnukhlph",
+          "name": "sample.xlsx",
+          "type": "xlsx",
+          "contentHash": "4c7c3182a9c5ff2a4dbc7eb93b8ed56ca65f805856d3f9ac3c40d66ead00dee9",
+          "location": "第7段",
+          "excerpt": "工作表「测试物流」第2行 | A（首行：目的地）：杭州 | B（首行：运输天数）：4（4天） | C（首行：备注）：样本数据",
+          "score": 18
+        }
+      ]
+    },
+    {
+      "format": "PDF",
+      "question": "测试橡木A质保期为多少个月？",
+      "status": "PASS",
+      "replies": {
+        "short": "测试橡木A的质保期为24个月。您是否还有其他产品相关问题需要确认？",
+        "standard": "测试橡木A的质保期为24个月。该信息来自现有产品验收记录，您可以结合实际合同条款核对确认。如果您还有其他产品细节需要了解，可以随时告知。",
+        "detailed": "根据已有的产品验收记录，测试橡木A的质保期为24个月。需要说明的是，当前仅为现有记录的信息核对，具体质保条款仍需要结合您签署的正式合同进行最终确认。如果您需要核对其他产品信息或者了解更多售后相关细节，可以进一步告知需求。"
+      },
+      "citations": [
+        {
+          "sourceId": "cmv9bg2qh000nufv45sldgfgl",
+          "name": "chinese.pdf",
+          "type": "pdf",
+          "contentHash": "4f85392cddd11958680e80196a7fb9098bc4c35d60dd666b0d6ea463a09a59fe",
+          "location": "第2段",
+          "excerpt": "合成中文验收：测试橡木A质保期为24个月。",
+          "score": 14
+        }
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "status": "success",
+      "usage": {
+        "latencyMs": 7716,
+        "inputTokens": 1471,
+        "outputTokens": 442,
+        "totalTokens": 1913
+      },
+      "output": {
+        "primary_question": "测试物流工作表中，杭州的运输天数是多少？",
+        "customer_reply": {
+          "short": "测试物流工作表中，杭州的运输天数为4天。这个数据是样本数据，请问您是对应哪类订单使用？",
+          "standard": "测试物流工作表中，杭州的运输天数为4天。该数据是标注的样本数据，需要确认您查询这个信息对应哪款产品或具体订单，确认后我为您进一步核对。",
+          "detailed": "测试物流工作表中，目的地杭州对应的运输天数为4天，该数据标注为样本数据。如需对应实际订单或特定产品的运输天数，麻烦您补充说明对应的产品或订单信息，我会为您核对准确信息后反馈。"
+        },
+        "customer_judgment": {
+          "intent": "general",
+          "main_issue": "理解客户陈述的经营事实、习惯与判断",
+          "opportunity": "这是一条可用于销售判断的经营陈述，即使不是标准问句，也不能视为信息不足。",
+          "risk": "已记录的风险：容易过早承诺周期或结果。"
+        },
+        "next_action": {
+          "action": "今天由销售向客户确认这项经营陈述对应的订单或产品、适用范围和条件，确认后再评估对当前合作的影响。",
+          "reason": "当前仅能获取测试物流工作表的样本数据，需要确认实际适用范围才能给出准确结论",
+          "suggested_time": "今天"
+        },
+        "recommended_assets": [],
+        "internal_summary": "客户询问测试物流工作表中杭州的运输天数，根据已核准信息，该工作表中杭州对应的运输天数为4天，属于样本数据，需要向客户确认查询对应的订单、产品及适用范围后再做进一步评估。",
+        "citations": [
+          "cmv9bg1j20005ufv4xnukhlph"
+        ]
+      },
+      "facts": [
+        {
+          "sourceId": "cmv9bg1j20005ufv4xnukhlph",
+          "excerpt": "工作表「测试物流」第2行 | A（首行：目的地）：杭州 | B（首行：运输天数）：4（4天） | C（首行：备注）：样本数据"
+        },
+        {
+          "sourceId": "cmv9bg22v000eufv4imfppx1l",
+          "excerpt": "工作表「Sheet1」第1行 | A：产品 | B：测试包装数量 | C：备注"
+        },
+        {
+          "sourceId": "cmv9b3n330018ufu4pbvlit3u",
+          "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |"
+        }
+      ]
+    },
+    {
+      "status": "success",
+      "usage": {
+        "latencyMs": 8192,
+        "inputTokens": 1560,
+        "outputTokens": 470,
+        "totalTokens": 2030
+      },
+      "output": {
+        "primary_question": "测试橡木A质保期为多少个月？",
+        "customer_reply": {
+          "short": "测试橡木A的质保期为24个月。您是否还有其他产品相关问题需要确认？",
+          "standard": "测试橡木A的质保期为24个月。该信息来自现有产品验收记录，您可以结合实际合同条款核对确认。如果您还有其他产品细节需要了解，可以随时告知。",
+          "detailed": "根据已有的产品验收记录，测试橡木A的质保期为24个月。需要说明的是，当前仅为现有记录的信息核对，具体质保条款仍需要结合您签署的正式合同进行最终确认。如果您需要核对其他产品信息或者了解更多售后相关细节，可以进一步告知需求。"
+        },
+        "customer_judgment": {
+          "intent": "warranty_coverage_question",
+          "main_issue": "所问风险是否属于质保或售后覆盖范围；具体产品、条件和正式政策待核对",
+          "opportunity": "客户本轮询问某类风险是否有保障，并未表示风险已经发生；具体产品、适用条件、排除项和正式质保或售后政策尚未确认，不能承诺覆盖、赔偿、更换或期限。",
+          "risk": "已记录的风险：容易过早承诺周期或结果。"
+        },
+        "next_action": {
+          "action": "确认具体产品和风险情形，核对正式质保、售后政策或合同条款后，再说明是否覆盖及适用条件。",
+          "reason": "已给出查询到的质保期，仍需提醒客户以正式合同条款为准",
+          "suggested_time": "即时回复后跟进确认"
+        },
+        "recommended_assets": [],
+        "internal_summary": "客户询问测试橡木A的质保期，根据已核准信息，测试橡木A质保期为24个月，已按要求生成不同长度的回复，需提醒客户以正式合同条款为准。",
+        "citations": [
+          "cmv9bg2qh000nufv45sldgfgl"
+        ]
+      },
+      "facts": [
+        {
+          "sourceId": "cmv9bg2qh000nufv45sldgfgl",
+          "excerpt": "合成中文验收：测试橡木A质保期为24个月。"
+        },
+        {
+          "sourceId": "cmv9b3n330018ufu4pbvlit3u",
+          "excerpt": "# 样本交期 {#样本交期}\n| 产品 | 交期 | 备注 |\n| 测试橡木A | 17个工作日 | 需人工确认 |"
+        },
+        {
+          "sourceId": "cmv9bg22v000eufv4imfppx1l",
+          "excerpt": "工作表「Sheet1」第2行 | A（首行：产品）：测试橡木A | B（首行：测试包装数量）：18 | C（首行：备注）：仅样本,不承诺"
+        }
+      ]
+    }
+  ]
+}

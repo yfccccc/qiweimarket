@@ -13,7 +13,7 @@ export class DuplicateKnowledgeSourceError extends Error {}
 
 export type PreparedKnowledgeSource = {
   name: string;
-  type: "text" | "markdown";
+  type: "text" | "markdown" | "docx" | "xls" | "xlsx" | "csv" | "pdf" | "pptx";
   normalizedText: string;
   contentHash: string;
   fileSizeBytes: number;
@@ -211,10 +211,22 @@ function queryFragments(query: string) {
   return [...fragments];
 }
 
-function paragraphs(text: string) {
+function paragraphs(text: string, structured = false) {
   const lines = text.split(/\n\s*\n|\n+/).map(value => value.trim()).filter(Boolean);
   const parts: Array<{ paragraph: string; paragraphNumber: number; question?: string; faqNumber?: string }> = [];
+  let section = "";
   for (let index = 0; index < lines.length; index += 1) {
+    if (structured && /^#{1,6}\s/.test(lines[index])) section = lines[index];
+    // Keep a table row with its header and nearest section, never retrieve a bare value.
+    if (structured && /^\|/.test(lines[index]) && /^\|[\s:|\-]+\|$/.test(lines[index + 1] || "")) {
+      const header = lines[index];
+      index++;
+      while (index + 1 < lines.length && /^\|/.test(lines[index + 1])) {
+        index++;
+        parts.push({ paragraph: [section, header, lines[index]].filter(Boolean).join("\n"), paragraphNumber: index + 1 });
+      }
+      continue;
+    }
     const question = lines[index].match(/^(?:#{1,6}\s*)?(\d{1,3})[.．、]\s*.+[?？]$/);
     if (!question) {
       parts.push({ paragraph: lines[index], paragraphNumber: index + 1 });
@@ -262,7 +274,8 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
     const titleScore = fragments
       .filter(fragment => loweredName.includes(fragment))
       .reduce((sum, fragment) => sum + fragment.length * 3, 0);
-    const parts = paragraphs(row.normalizedText);
+    const structured = ["docx", "xls", "xlsx", "csv", "pdf", "pptx"].includes(row.type);
+    const parts = paragraphs(row.normalizedText, structured);
     const ranked = parts.map(part => {
       const { paragraph, paragraphNumber, question } = part;
       const lowered = paragraph.toLowerCase();
@@ -280,7 +293,7 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
       type: row.type,
       contentHash: row.contentHash,
       location: ranked.faqNumber ? `第${ranked.faqNumber}题（第${ranked.paragraphNumber}段）` : `第${ranked.paragraphNumber}段`,
-      excerpt: ranked.faqNumber ? ranked.paragraph : ranked.paragraph.slice(0, 280),
+      excerpt: ranked.faqNumber || structured ? ranked.paragraph : ranked.paragraph.slice(0, 280),
       score
     } : null;
   }).filter((item): item is KnowledgeCitation => Boolean(item)).sort((left, right) => right.score - left.score || left.name.localeCompare(right.name)).slice(0, KNOWLEDGE_MVP_MAXIMUM_CITATIONS);

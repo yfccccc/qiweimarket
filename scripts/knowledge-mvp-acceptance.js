@@ -108,6 +108,8 @@ function analysisFixture() {
   });
   const uploadForm = new FormData();
   uploadForm.set("name", "原配精材工艺介绍");
+  uploadForm.set("action", "confirm");
+  uploadForm.set("confirmedHash", prepared.contentHash);
   uploadForm.set("file", new File([new TextEncoder().encode(sample)], "yuanpei.md", { type: "text/markdown" }));
   const uploadResponse = await route.POST(new Request("http://localhost/api/admin/knowledge", { method: "POST", body: uploadForm }));
   assert.equal(uploadResponse.status, 201);
@@ -171,7 +173,8 @@ function analysisFixture() {
   const battleSource = fs.readFileSync(path.join(root, "components", "battle-console.tsx"), "utf8");
   assert.match(routeSource, /identity\.enterpriseId/);
   assert.match(routeSource, /form\.has\("enterpriseId"\)/);
-  assert.match(adminSource, /accept="\.txt,\.md,text\/plain,text\/markdown"/);
+  assert.match(adminSource, /accept="\.doc,\.docx,\.xls,\.xlsx,\.csv,\.pdf,\.ppt,\.pptx,\.txt,\.md"/);
+  assert.match(adminSource, /确认内容并加入知识库/);
   assert.match(adminSource, /粘贴企业资料内容/);
   assert.match(battleSource, /引用来源/);
   assert.match(battleSource, /资料：《\{citation\.name\}》/);

@@ -6,12 +6,12 @@ import {
   DuplicateKnowledgeSourceError,
   KnowledgeInputError,
   KNOWLEDGE_CATEGORIES,
-  KNOWLEDGE_MVP_MAXIMUM_BYTES,
   knowledgeMvpEnabled,
   normalizeKnowledgeCategory,
   prepareKnowledgeSource,
   type KnowledgeStore
 } from "@/lib/knowledge/knowledge-mvp";
+import { KNOWLEDGE_UPLOAD_MAXIMUM_BYTES, prepareKnowledgeDocument } from "@/lib/knowledge/document-import";
 import { PLATFORM_IMPERSONATION_ACTIONS, recordPlatformImpersonationOperation } from "@/lib/platform/impersonation";
 
 export const runtime = "nodejs";
@@ -23,6 +23,28 @@ function unavailable() {
 
 function accessError(error: unknown) {
   return error instanceof AuthorizationRequiredError || error instanceof AuthenticationRequiredError;
+}
+
+async function boundedUploadForm(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader) throw new KnowledgeInputError("上传内容不能为空");
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > KNOWLEDGE_UPLOAD_MAXIMUM_BYTES + 32 * 1024) {
+        await reader.cancel();
+        throw new KnowledgeInputError("单个上传文件不能超过10MB");
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  try {
+    return await new Response(Buffer.concat(chunks), { headers: { "Content-Type": request.headers.get("content-type") || "" } }).formData();
+  } catch { throw new KnowledgeInputError("上传格式无效，请重新选择文件"); }
 }
 
 export async function GET() {
@@ -92,8 +114,8 @@ export async function POST(request: Request) {
   try {
     const identity = await requireAdminIdentity();
     const contentLength = Number(request.headers.get("content-length") || "0");
-    if (contentLength > KNOWLEDGE_MVP_MAXIMUM_BYTES + 32 * 1024) throw new KnowledgeInputError("单份资料不能超过 256KB");
-    const form = await request.formData();
+    if (contentLength > KNOWLEDGE_UPLOAD_MAXIMUM_BYTES + 32 * 1024) throw new KnowledgeInputError("单个上传文件不能超过10MB");
+    const form = await boundedUploadForm(request);
     if (form.has("enterpriseId")) throw new KnowledgeInputError("企业身份只能由服务端登录身份确定");
     const rawName = form.get("name");
     const rawText = form.get("text");
@@ -103,10 +125,19 @@ export async function POST(request: Request) {
     const name = rawName || "";
     const pastedText = rawText || "";
     const candidate = form.get("file");
-    const file = candidate instanceof File && candidate.name && candidate.size > 0 ? candidate : null;
-    const source = prepareKnowledgeSource(file
+    if (candidate !== null && !(candidate instanceof File)) throw new KnowledgeInputError("上传文件格式无效");
+    const file = candidate instanceof File ? candidate : null;
+    if (file && pastedText.trim()) throw new KnowledgeInputError("请使用粘贴文字或上传文件其中一种方式");
+    if (file && file.size > KNOWLEDGE_UPLOAD_MAXIMUM_BYTES) throw new KnowledgeInputError("单个上传文件不能超过10MB");
+    const { source, warnings } = await prepareKnowledgeDocument(file
       ? { name, bytes: new Uint8Array(await file.arrayBuffer()), fileName: file.name }
       : { name, text: pastedText });
+    if (form.get("action") === "preview") {
+      return NextResponse.json({ preview: { name: source.name, type: source.type, text: source.normalizedText, contentHash: source.contentHash, fileSizeBytes: source.fileSizeBytes, warnings } }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (form.get("action") !== "confirm" || form.get("confirmedHash") !== source.contentHash) {
+      throw new KnowledgeInputError("请先解析预览并确认当前内容；资料变化后需重新预览");
+    }
     const item = await createKnowledgeSource(prisma as unknown as KnowledgeStore, identity.enterpriseId, source, {
       category: rawCategory,
       createdByName: identity.userName

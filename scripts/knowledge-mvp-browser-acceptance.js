@@ -29,9 +29,10 @@ fs.writeFileSync(samplePath, "原配精材采用三阶九法：\n一阶选材、
     await page.getByTestId("enterprise-knowledge-panel").waitFor();
     await page.getByLabel("企业资料名称").fill("原配精材工艺介绍");
     await page.getByLabel("企业资料所属分类").selectOption("craft");
-    await page.getByLabel("上传 TXT 或 Markdown 企业资料").setInputFiles(samplePath);
-    await page.getByRole("button", { name: "保存并加入知识库" }).click();
-    await page.getByText("企业资料已上传，已经可以参与检索和引用。").waitFor();
+    await page.getByLabel("上传企业知识文件").setInputFiles(samplePath);
+    await page.getByRole("button", { name: "解析并预览" }).click();
+    await page.getByRole("button", { name: "确认内容并加入知识库" }).click();
+    await page.waitForURL(`${origin}/admin/knowledge`);
     await page.goto(`${origin}/admin/knowledge/documents`, { waitUntil: "domcontentloaded" });
     await page.getByRole("cell", { name: /原配精材工艺介绍/ }).waitFor();
     await page.setViewportSize({ width: 320, height: 760 });

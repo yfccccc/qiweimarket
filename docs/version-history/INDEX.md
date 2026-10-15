@@ -1,3 +1,4 @@
+- [KNOWLEDGE_OFFICE_IMPORT](2026-10-15-knowledge-office-import.md): v1.4.19-based local office import/preview/confirmation candidate; real core document and Ark acceptance; no release approval.
 - [V1419_RELEASE](2026-10-15-v1419-release.md): approved origin fix, existing release selectors and exact scope; mandatory CI and fixed-artifact deployment pending.
 - [TEST_AUTHORIZATION_ORIGIN_FIX](2026-10-15-test-authorization-origin-fix.md): local proxy-origin compatibility fix; identity, tenant and callback checks preserved; no publication.
 
