@@ -1,9 +1,416 @@
 {
-  "date": "2026-10-15T12:07:24.295Z",
-  "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
-  "results": [],
-  "stage": "READ_APPROVED_KNOWLEDGE",
-  "status": "STOPPED_FAILED",
-  "errorCode": "ACCEPTANCE_FAILED",
-  "failureCategory": "DETAIL_NOT_EXPOSED"
+  "runs": [
+    {
+      "date": "2026-10-15T15:42:36.103Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "我有个急单，三天可以见过吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "收到，您这边比较急。麻烦确认下您说的三天是要完成什么事项呀？",
+            "standard": "收到，了解您这边需求比较紧急。麻烦先确认下您说的“三天可以见过”具体是指见面沟通还是看样？确认后我马上帮您核实能否安排。",
+            "detailed": "收到，了解您这边需求比较紧急。目前不太明确您说的“三天可以见过”具体是希望三天内见面沟通、看样，还是完成其他事项，麻烦您先确认具体事项和时间对应的要求，我会根据您提供的信息，结合材料、产能、工艺等实际情况帮您核实能否安排，不会随意做出还需核对的承诺。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0ufuh8006rqf0qya1hx9pu",
+              "name": "[yuanpei.delivery.72-change-urgent-replenishment] 原配精材｜72变急单快补",
+              "location": "第2段"
+            },
+            {
+              "sourceId": "cmv0s9xif0049qf0qenpst9vf",
+              "name": "[yuanpei.delivery.urgent-order-boundary] 原配精材｜急单可行性评估边界",
+              "location": "第2段"
+            },
+            {
+              "sourceId": "cmv0uit1m006wqf0qtu2leq4q",
+              "name": "[yuanpei.delivery.urgent-replenishment-trial-process] 原配精材｜急单、补单、小批量与试单流程",
+              "location": "第2段"
+            }
+          ],
+          "customerSource": "unassigned",
+          "original": "我有个急单，三天可以见过吗？"
+        },
+        {
+          "question": "我有个急单，三天能交货吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "三天能不能交货目前无法直接承诺，我们可以马上帮您确认，请您提供木种、规格、数量和送货地点。",
+            "standard": "三天能不能交货目前无法直接承诺，我们可以马上帮您核实。请您把木种、规格、数量和送货地点发给我们，我们核对后会给您回复最早可确认的交付节点。",
+            "detailed": "三天能不能交货目前无法直接承诺，我们可以马上根据您的订单条件逐项核实。请您提供具体木种、规格、数量、品质要求和送货地点，我们会分别核对现有库存、生产排期与物流时间，确认后给您一个可执行的最早交付节点，不做未经核实的承诺。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0s9xif0049qf0qenpst9vf",
+              "name": "[yuanpei.delivery.urgent-order-boundary] 原配精材｜急单可行性评估边界",
+              "location": "第2段"
+            },
+            {
+              "sourceId": "cmv0ufuh8006rqf0qya1hx9pu",
+              "name": "[yuanpei.delivery.72-change-urgent-replenishment] 原配精材｜72变急单快补",
+              "location": "第2段"
+            },
+            {
+              "sourceId": "cmv0uit1m006wqf0qtu2leq4q",
+              "name": "[yuanpei.delivery.urgent-replenishment-trial-process] 原配精材｜急单、补单、小批量与试单流程",
+              "location": "第2段"
+            }
+          ],
+          "customerSource": "unassigned",
+          "original": "我有个急单，三天能交货吗？"
+        },
+        {
+          "question": "精配料是什么？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "我们通常说精配料分全精配和半精配，二者主要区别是长度是否按最终部件要求配置。请问您想问的是哪一种？",
+            "standard": "我们一般会将精配料分为全精配料和半精配料，二者的核心区别是长度是否按最终部件要求配置。半精配先处理宽厚，长度结合材料及加工需要安排；全精配按部件要求配置好长、宽、厚。请问您是想了解哪一种精配料的具体信息？",
+            "detailed": "行业内一般将精配料分为全精配料和半精配料，二者主要区别是长度是否按最终部件要求配置：半精配只预先处理宽厚，长度会结合材料属性和后续加工需求安排；全精配会直接按照最终部件的要求配置好长、宽、厚三个尺寸。使用全精配可以减少后续再次定尺配料的工作量，但需要您提前明确毛料尺寸、成品尺寸和加工余量。如果您有具体需求，可以告知我们您的工序要求。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+              "name": "原配精材百问百答第一版",
+              "location": "第024题（第53段）"
+            }
+          ],
+          "customerSource": "unassigned",
+          "original": "精配料是什么？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "knowledgeCount": 31,
+      "model": "doubao-seed-2-0-lite-260215",
+      "status": "STOPPED_FAILED",
+      "errorCode": "ACCEPTANCE_FAILED",
+      "failureCategory": "DETAIL_NOT_EXPOSED"
+    },
+    {
+      "date": "2026-10-15T15:45:42.389Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "这个价格含税吗，先付一部分行不行？",
+          "httpStatus": 503,
+          "errorCode": "AI_UNAVAILABLE"
+        },
+        {
+          "question": "我想了解你们的产品和工艺，有介绍资料吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "可以为您提供对应介绍，请问您主要关注哪类产品或是用于什么项目？",
+            "standard": "我们可以为您提供对应产品和工艺的介绍资料，请问您这边要做什么项目，主要关注哪类产品？我核对资料后给您发送相关说明。",
+            "detailed": "我们可以围绕您关注的具体产品提供对应的材料和工艺说明。麻烦告知您的项目是什么，以及关注的产品类型、具体要求，我会核对后给您发送匹配的产品与工艺介绍资料，目前完整的产品明细清单还在补充中，我会给您提供已有明确记录的相关内容。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0swgol005dqf0qf2xkshgq",
+              "name": "[yuanpei.product.catalog-governance] 原配精材｜产品目录、等级与适用场景规则",
+              "location": "第2段",
+              "excerpt": "原配精材产品按木种、产品形态、规格、等级和应用场景进行管理。对客户回答产品问题时，只能回答知识库中已有明确记录的产品。当前具体产品目录、完整等级和适用场景尚无正式清单，对应明细继续待补。"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第282段",
+              "excerpt": "| 客户说什么 | 查阅 | 现在做什么 | 做到哪一步 |\n| 想了解你们 | 001、021 | 先问做什么产品、现在怎样备料，再说明我们能接哪些工作。 | 约好看资料、看样板或发一张料单。 |"
+            },
+            {
+              "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+              "name": "原配精材百问百答第一版",
+              "location": "第019题（第41段）",
+              "excerpt": "019. 产品有了，但销售讲不清材料价值，原配精材能提供什么帮助？\n可以围绕具体产品提供材料和工艺说明，帮助销售把客户收益讲明白。例如分色配纹关系到整套产品的搭配，半精配关系到整根打型和长度利用，相应材料处理关系到加工前的状态控制。请先提供产品和客户常问的问题，我们按实际采用的工艺说明，不把某一种工艺套到所有产品上。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "我想了解你们的产品和工艺，有介绍资料吗？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "knowledgeCount": 31,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 7898,
+            "inputTokens": 1723,
+            "outputTokens": 430,
+            "totalTokens": 2153
+          },
+          "replies": {
+            "short": "麻烦您告知一下具体报价对应的材料和规格，我帮您确认含税情况和付款方案。",
+            "standard": "目前还没法直接确认价格是否含税和付款安排，请您告知这份报价对应的具体木种、规格和数量。确认清楚后我会马上给您准确答复。",
+            "detailed": "价格是否含税、能不能分期付款，需要结合您这份报价对应的具体木种、规格、数量和加工要求来确定。请您把对应的报价范围和具体参数都发给我，确认基础信息后，我会马上为您明确价格是否含税，同时给您说明可支持的付款方式，满足您的需求。"
+          }
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8600,
+            "inputTokens": 1691,
+            "outputTokens": 474,
+            "totalTokens": 2165
+          },
+          "replies": {
+            "short": "可以为您提供对应介绍，请问您主要关注哪类产品或是用于什么项目？",
+            "standard": "我们可以为您提供对应产品和工艺的介绍资料，请问您这边要做什么项目，主要关注哪类产品？我核对资料后给您发送相关说明。",
+            "detailed": "我们可以围绕您关注的具体产品提供对应的材料和工艺说明。麻烦告知您的项目是什么，以及关注的产品类型、具体要求，我会核对后给您发送匹配的产品与工艺介绍资料，目前完整的产品明细清单还在补充中，我会给您提供已有明确记录的相关内容。"
+          }
+        },
+        {
+          "operation": "FOLLOWUP_DRAFT",
+          "status": "success",
+          "usage": {
+            "latencyMs": 2544,
+            "inputTokens": 512,
+            "outputTokens": 97,
+            "totalTokens": 609
+          }
+        }
+      ],
+      "availableMaterials": 20,
+      "guardFailure": "FAST_RESPONSE_GUARD_SHORT_REPLY",
+      "status": "MODEL_RESPONSE_REJECTED",
+      "followup": {
+        "summary": "客户提出带有时间要求的相关需求，需核实需求细节",
+        "customerConcern": "客户有急单，询问三天是否可以完成相关事项，时间及具体事项含义不明确",
+        "result": "未完成沟通核实，客户需求细节不明确",
+        "actionTaken": "",
+        "suggestedStageId": "stage-a",
+        "nextAction": "向客户核实所说三天对应的具体事项",
+        "followUpAt": "",
+        "pendingFacts": "客户所说三天对应的具体事项尚未核实",
+        "mode": "ai",
+        "provider": "volcengine-ark",
+        "model": "doubao-seed-2-0-lite-260215"
+      },
+      "followupSaved": false,
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2153
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2165
+        }
+      ]
+    },
+    {
+      "date": "2026-10-15T15:47:43.047Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "这个价格含税吗，先付一部分行不行？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "您好，目前还没确认您的报价对应的具体范围，麻烦告知一下具体规格信息，我再给您明确回复。",
+            "standard": "您好，麻烦先告知您当前咨询报价对应的具体材料规格、数量范围，我确认后会明确给您答复含税情况和付款方式。",
+            "detailed": "您好，价格的含税情况以及付款方案需要结合您的具体订单规格、数量和报价范围来确认。麻烦您提供一下对应订单的材料规格、所需数量以及具体报价范围信息，我确认后会明确给您答复含税情况和可接受的付款方案，帮您推进对接流程。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0sin9o004oqf0qgnfk8nqh",
+              "name": "[yuanpei.sales.price-objection] 原配精材｜价格异议比较口径",
+              "location": "第2段",
+              "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+            }
+          ],
+          "materials": [
+            {
+              "id": "cmv1yyju0001hpa0rqak9ela9",
+              "title": "《报价价值拆解表》"
+            },
+            {
+              "id": "cmv1yyju0001jpa0r7k9em087",
+              "title": "《小批量试单清单》"
+            }
+          ],
+          "customerSource": "unassigned",
+          "original": "这个价格含税吗，先付一部分行不行？"
+        },
+        {
+          "question": "客户担心材料色差和开裂，有品质保障资料吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "我们有配套品质管控资料，麻烦您告知具体产品，我会为您对应说明。",
+            "standard": "理解您对色差和开裂的品质顾虑，我们有配套的品质管控相关资料。麻烦您告知具体产品信息，我核对对应政策后为您提供准确说明。",
+            "detailed": "理解您对材料色差和开裂问题的品质顾虑，天然材料无法口头保证绝对无差异，我们通过选材标准、养生处理、批次管控等流程将风险控制在可管理范围，有对应的品质管控记录资料。由于目前尚未明确具体产品、验收标准及相关约定，无法直接确认保障范围。请您告知具体产品和您的相关要求，我核对正式质保政策后为您准确说明。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0skx4z004tqf0q01d46531",
+              "name": "[yuanpei.quality.batch-validation] 原配精材｜品质与批次验证方法",
+              "location": "第2段",
+              "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+            }
+          ],
+          "materials": [
+            {
+              "id": "cmv1yyju0001bpa0rui4cn56x",
+              "title": "《为什么原木需要精配》"
+            }
+          ],
+          "customerSource": "unassigned",
+          "original": "客户担心材料色差和开裂，有品质保障资料吗？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "knowledgeCount": 31,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8446,
+            "inputTokens": 1723,
+            "outputTokens": 448,
+            "totalTokens": 2171
+          },
+          "replies": {
+            "short": "您好，目前还没确认您的报价对应的具体范围，麻烦告知一下具体规格信息，我再给您明确回复。",
+            "standard": "您好，麻烦先告知您当前咨询报价对应的具体材料规格、数量范围，我确认后会明确给您答复含税情况和付款方式。",
+            "detailed": "您好，价格的含税情况以及付款方案需要结合您的具体订单规格、数量和报价范围来确认。麻烦您提供一下对应订单的材料规格、所需数量以及具体报价范围信息，我确认后会明确给您答复含税情况和可接受的付款方案，帮您推进对接流程。"
+          }
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8661,
+            "inputTokens": 1949,
+            "outputTokens": 501,
+            "totalTokens": 2450
+          },
+          "replies": {
+            "short": "我们有配套品质管控资料，麻烦您告知具体产品，我会为您对应说明。",
+            "standard": "理解您对色差和开裂的品质顾虑，我们有配套的品质管控相关资料。麻烦您告知具体产品信息，我核对对应政策后为您提供准确说明。",
+            "detailed": "理解您对材料色差和开裂问题的品质顾虑，天然材料无法口头保证绝对无差异，我们通过选材标准、养生处理、批次管控等流程将风险控制在可管理范围，有对应的品质管控记录资料。由于目前尚未明确具体产品、验收标准及相关约定，无法直接确认保障范围。请您告知具体产品和您的相关要求，我核对正式质保政策后为您准确说明。"
+          }
+        }
+      ],
+      "availableMaterials": 20,
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2171
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2450
+        }
+      ],
+      "status": "REAL_MODEL_LOCAL_ROUTE_PASS"
+    },
+    {
+      "date": "2026-10-15T15:51:22.634Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "这个价格含税吗，先付一部分行不行？",
+          "httpStatus": 503,
+          "errorCode": "AI_UNAVAILABLE"
+        },
+        {
+          "question": "客户担心材料色差和开裂，有品质保障资料吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "我们有相关品质保障资料，麻烦您告知具体是哪款产品，我们为您准备对应资料。",
+            "standard": "理解您对材料色差和开裂的品质顾虑，我们有对应的品质保障资料。麻烦您告知具体产品信息，我们整理好对应资料后提供给您。",
+            "detailed": "理解您对材料色差和开裂的品质顾虑，天然材料目前无法口头保证完全零色差零开裂，我们通过选材、养生、精配等工艺将风险控制在可管理范围，也有对应的品质保障相关资料。麻烦您告知具体产品和当前场景，我们整理对应可核验的正式资料后提供给您核对。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0skx4z004tqf0q01d46531",
+              "name": "[yuanpei.quality.batch-validation] 原配精材｜品质与批次验证方法",
+              "location": "第2段",
+              "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+            }
+          ],
+          "materials": [
+            {
+              "id": "cmv1yyju0001epa0rir99fonk",
+              "title": "《品质稳定性证据包》"
+            },
+            {
+              "id": "cmv1yyju0001bpa0rui4cn56x",
+              "title": "《为什么原木需要精配》"
+            },
+            {
+              "id": "cmv1yyju0001mpa0rowfh61lk",
+              "title": "《批次品质复盘模板》"
+            }
+          ],
+          "customerSource": "unassigned",
+          "original": "客户担心材料色差和开裂，有品质保障资料吗？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "knowledgeCount": 31,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 6833,
+            "inputTokens": 1616,
+            "outputTokens": 393,
+            "totalTokens": 2009
+          },
+          "replies": {
+            "short": "您好，麻烦告知您咨询的是哪款产品，我帮您核对确认这两个问题。",
+            "standard": "您好，我需要确认您咨询的具体产品，才能给您准确答复。麻烦告知对应产品后，我整理好相关信息给您回复。",
+            "detailed": "您好，不同产品的报价规则和付款要求会有区别，麻烦您补充说明具体是哪款产品，以及涉及的订单信息，我核对含税情况和付款方案后，整理准确信息给您，再沟通后续安排。"
+          }
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8203,
+            "inputTokens": 2005,
+            "outputTokens": 497,
+            "totalTokens": 2502
+          },
+          "replies": {
+            "short": "我们有相关品质保障资料，麻烦您告知具体是哪款产品，我们为您准备对应资料。",
+            "standard": "理解您对材料色差和开裂的品质顾虑，我们有对应的品质保障资料。麻烦您告知具体产品信息，我们整理好对应资料后提供给您。",
+            "detailed": "理解您对材料色差和开裂的品质顾虑，天然材料目前无法口头保证完全零色差零开裂，我们通过选材、养生、精配等工艺将风险控制在可管理范围，也有对应的品质保障相关资料。麻烦您告知具体产品和当前场景，我们整理对应可核验的正式资料后提供给您核对。"
+          }
+        }
+      ],
+      "availableMaterials": 20,
+      "guardFailure": "FAST_RESPONSE_GUARD_SHORT_REPLY",
+      "status": "MODEL_RESPONSE_REJECTED",
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2009
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2502
+        }
+      ]
+    }
+  ]
 }

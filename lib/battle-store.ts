@@ -363,7 +363,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:价格|报价|费用|成本).{0,5}(?:高|贵).{0,6}(?:不是|并非).{0,4}(?:问题|重点|顾虑)/,
     /(?:不是|并非).{0,5}(?:价格问题|价格异议|嫌贵)/
   ]);
-  const priceObjection = !historicalLowPriceSensitivity && !discountRequest && !discountNegated && !priceObjectionNegated && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE") || competitorCheaperObjection || hasAny(text, [
+  const priceObjection = !historicalLowPriceSensitivity && !discountRequest && !discountNegated && !priceObjectionNegated && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE" && !/含税|税率|开票|付款|预付|先付/.test(text)) || competitorCheaperObjection || hasAny(text, [
     /(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/,
     /(?:太贵|有点贵|价格高|报价高)/
   ]));
@@ -1909,7 +1909,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
   return visibleSafeAnalysis;
 }
 
-type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script">;
+type RankableArsenal = Pick<ArsenalItem, "id" | "title" | "category" | "description" | "script" | "audience" | "useScenario">;
 
 type RankedArsenal = { id: string; score: number; reasons: string[]; index: number };
 
@@ -1977,7 +1977,7 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
   if (noRecommendation) return [];
 
   return arsenal.map((item, index) => {
-    const source = `${item.title} ${item.category} ${item.description} ${item.script}`.toLowerCase();
+    const source = `${item.title} ${item.category} ${item.description} ${item.script} ${item.audience || ""} ${item.useScenario || ""}`.toLowerCase();
     const identity = `${item.title} ${item.category}`.toLowerCase();
     let score = 0;
     const reasons: string[] = [];
@@ -1997,7 +1997,7 @@ function rankSalesArsenal(arsenal: RankableArsenal[], signals: SalesSignals): Ra
     add(signals.warrantyCoverageQuestion && /质保|保修|售后政策|保障范围|保障政策|合同条款/.test(source), 14, "warranty question + approved policy metadata");
     add(signals.riskResponsibilityQuestion && /责任|售后|质量政策|保修|质保|合同条款/.test(identity), 14, "responsibility question + approved policy metadata");
     add(signals.colorConsistency && /色差|颜色|样板|批次一致|颜色确认/.test(source), 12, "客户明确提到色差或批次一致性问题，可用于核对颜色标准与复核方式。");
-    add(signals.qualityConcern && signals.semantic.groundingRequirement !== "GENERAL_KNOWLEDGE_ALLOWED" && !signals.colorConsistency && !signals.crackingConcern && /品质|质量|品控|验收|复核/.test(identity), 12, "客户明确提到品质问题，可用于核对品质标准与检查方式。");
+    add(signals.qualityConcern && signals.semantic.groundingRequirement !== "GENERAL_KNOWLEDGE_ALLOWED" && /品质|质量|品控|验收|复核/.test(identity), 12, "客户明确提到品质问题，可用于核对品质标准与检查方式。");
     add(signals.crackingConcern && /开裂|裂纹|裂缝/.test(source), 12, "客户明确提到开裂问题，可用于支持问题信息收集和逐项排查。");
     add((signals.confirmedCustomerFacts.length > 0 || signals.customerCommitments.length > 0) && /样品|首批|复核表|问题批次|批次.{0,6}复核/.test(source), 12, "客户已描述批次问题或承诺提供资料，可用于收到资料后的样品或问题批次复核。");
     add(signals.selfSupplyComparison && /自备料|供料|整单成本|材料责任/.test(source), 12, "supply comparison + comparison metadata");
@@ -2123,7 +2123,8 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       return [];
     })
   ]);
-  const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain));
+  const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain))
+    .map(item => ({ ...item, ...parseArsenalSolutionContent(item.contentJson) }));
   markAiUsageKnowledge(knowledgeCitations.length);
   const recommendedArsenalIds = rankArsenalForSignals(currentTurnArsenal, retrievalSignals, scenario, domain);
   const phrasePriority = domain === "cnas"
