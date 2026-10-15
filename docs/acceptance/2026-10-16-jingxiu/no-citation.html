@@ -1,0 +1,328 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JINGXIU组件呈现验收</title><style>:root {
+  color-scheme: light;
+  --ink: #1D1D1F;
+  --muted: #626268;
+  --line: #e3e3e8;
+  --paper: #F5F5F7;
+  --panel: #ffffff;
+  --brand: #007AFF;
+  --brand-2: #0065d1;
+  --accent: #007AFF;
+  --soft: #edf5ff;
+  --warn: #fff5dc;
+  --danger: #a12a22;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--paper);
+}
+button, textarea, select, input { font: inherit; letter-spacing: 0; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+
+.w_workspace {
+  max-width: 1080px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 20px;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.w_header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-right: 0;
+}
+.w_header h1 { margin: 3px 0 0; font-size: 22px; letter-spacing: -0.02em; }
+.w_eyebrow, .w_muted, .w_workspace small { color: var(--muted); font-size: 13px; }
+.w_header a, .w_workspace a { color: var(--brand-2); text-underline-offset: 3px; }
+
+.w_context, .w_card {
+  margin-bottom: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.w_context { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; }
+.w_context > small { grid-column: 1; }
+.w_contextIdentity { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.w_contextIdentity > small { margin: 0; }
+.w_contextIdentity strong { overflow-wrap: anywhere; font-size: 20px; letter-spacing: -0.02em; }
+.w_contextIdentity span { padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--brand-2); font-size: 12px; font-weight: 700; }
+.w_contextProgress { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 24px; margin: 0; }
+.w_contextProgress div { padding-left: 12px; border-left: 2px solid var(--line); }
+.w_contextProgress dt { color: var(--muted); font-size: 11px; font-weight: 700; }
+.w_contextProgress dd { max-width: 260px; margin: 3px 0 0; overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+
+.w_tabs {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 92%, white);
+}
+.w_workspace button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--brand);
+  border-radius: 9px;
+  color: #fff;
+  background: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.w_workspace button:disabled { opacity: .55; cursor: wait; }
+.w_tabs button { border-color: transparent; color: var(--muted); background: transparent; padding: 9px 4px; }
+.w_tabs button[aria-current] { color: var(--brand-2); background: var(--panel); box-shadow: 0 1px 4px #1d1d1f12; }
+.w_workspace .w_secondary { border-color: var(--line); color: var(--ink); background: var(--panel); }
+
+.w_workspace label { display: block; margin-bottom: 10px; font-weight: 600; }
+.w_workspace textarea, .w_workspace select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: inherit;
+  background: #fafafa;
+  font: inherit;
+}
+.w_workspace textarea { resize: vertical; }
+.w_workspace :is(button,a,input,select,textarea,summary):focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.w_workspace h2 { margin: 0 0 14px; font-size: 20px; letter-spacing: -0.02em; }
+.w_workspace h3 { margin: 0 0 10px; font-size: 16px; }
+.w_workspace p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.w_workspace summary { cursor: pointer; }
+
+.w_actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.w_replyChoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.w_replyChoices article, .w_material, .w_draft { margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.w_srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.w_smartReply { display: grid; gap: 16px; }
+.w_smartReply > .w_sectionHeading { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.w_smartReply > label { margin-bottom: -8px; }
+.w_chatReadStatus { display: grid; gap: 3px; padding: 12px 14px; border-left: 3px solid var(--brand); background: var(--soft); }
+.w_chatReadStatus strong { font-size: 14px; }
+.w_chatReadStatus span { color: var(--muted); font-size: 12px; }
+.w_manualReplyInput { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.w_manualReplyInput label { margin: 0; font-size: 15px; }
+.w_manualReplyInput textarea { min-height: 80px; margin: 0; background: #fff; }
+.w_manualReplyInput button { justify-self: start; min-width: 180px; }
+.w_manualReplyInput small { color: var(--muted); }
+.w_smartReplyResult { display: grid; gap: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
+.w_customerMessage { display: grid; gap: 10px; }
+.w_replyPrimary { padding: 16px; border: 2px solid var(--brand); border-radius: 10px; background: var(--panel); }
+.w_replyPrimary .w_sectionHeading { margin-bottom: 10px; }
+.w_replyPrimary textarea { min-height: 96px; background: #fff; }
+.w_replyPrimary > small { display: block; margin-top: 10px; }
+.w_replyModeTabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; margin: 8px 0; }
+.w_replyModeTabs button { display: flex; justify-content: center; align-items: center; min-height: 44px; gap: 6px; padding: 6px 10px; }
+.w_replyModeTabs button small { color: inherit; opacity: .78; }
+.w_activeReplyMode { border-color: var(--brand-2) !important; color: #fff; background: var(--brand-2) !important; }
+.w_replySection { padding: 18px 0 2px; border-top: 1px solid var(--line); }
+.w_replyMaterials { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.w_replyMaterials article { padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.w_replyMaterials p { margin: 6px 0; color: var(--muted); font-size: 13px; }
+.w_replyJudgmentGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 18px; margin: 0; }
+.w_replyJudgmentGrid div { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.w_replyJudgmentGrid div:last-child { grid-column: 1 / -1; }
+.w_replyJudgmentGrid dt { color: var(--muted); font-size: 12px; }
+.w_replyJudgmentGrid dd { color: var(--ink); line-height: 1.5; }
+.w_nextAction p, .w_advisorPriority p { margin: 8px 0 0; padding: 14px; border-left: 3px solid var(--brand); background: var(--soft); font-size: 16px; font-weight: 650; }
+.w_replyAlternatives, .w_replyGrounding { border-top: 1px solid var(--line); }
+.w_replyAlternatives > summary, .w_replyGrounding > summary { padding: 12px 0; color: var(--brand-2); font-weight: 700; }
+.w_replyAlternatives > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.w_replyAlternatives article { padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.w_replyAlternatives article p { min-height: 72px; }
+.w_replyGrounding p, .w_replyGrounding ul { margin-block: 8px; }
+.w_citationList { display: grid; gap: 8px; padding: 0; list-style: none; }
+.w_workspace .w_citationLink { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; gap: 14px; padding: 10px 12px; border-color: var(--line); color: var(--ink); background: var(--panel); text-align: left; }
+.w_citationLink span { overflow-wrap: anywhere; }
+.w_citationLink small { flex: 0 0 auto; color: var(--brand-2); font-weight: 700; }
+.w_citationBackdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: #15151580; }
+.w_citationReader { display: grid; grid-template-rows: auto minmax(0,1fr); width: min(920px,100%); max-height: min(820px,calc(100dvh - 48px)); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 24px 80px #0003; }
+.w_citationReader > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.w_citationReader > header h2 { margin: 3px 0 0; font-size: 22px; }
+.w_citationReader > header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.w_citationReaderStatus, .w_citationReaderError { min-height: 260px; padding: 28px 22px; }
+.w_citationReaderError { color: var(--danger); }
+.w_citationReaderBody { min-height: 0; overflow-y: auto; padding: 0 22px 22px; }
+.w_citationReaderNotice { position: sticky; top: 0; z-index: 1; margin: 0 -2px 16px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: var(--muted); background: var(--panel); font-size: 13px; }
+.w_citationDocument { margin: 0; padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); line-height: 1.85; overflow-wrap: anywhere; white-space: pre-wrap; }
+.w_citationDocument mark { margin-inline: -2px; padding: 2px; color: inherit; background: #ffe58f; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.w_citationReaderBody footer { display: flex; justify-content: space-between; gap: 16px; padding-top: 14px; color: var(--muted); font-size: 12px; }
+.w_smartReplyEmpty { margin: 0; padding: 14px; color: var(--muted); background: var(--paper); }
+.w_error { padding: 12px; border-left: 4px solid var(--danger); background: #fff0ec; }
+.w_error > strong, .w_error > span { display: block; }
+.w_error > strong { margin-bottom: 4px; }
+.w_notice { padding: 12px; border-radius: 8px; background: var(--soft); }
+.w_workspace dl > div { margin: 12px 0; }
+.w_workspace dt { font-weight: 600; }
+.w_workspace dd { margin: 4px 0; color: var(--muted); }
+
+.w_sectionHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.w_sectionHeading > div > small { display: block; margin: 0 0 4px; }
+.w_sectionHeading > span { color: var(--muted); font-size: 12px; }
+.w_customerOperations { display: grid; gap: 18px; }
+.w_customerOperations > section { margin-bottom: 0; }
+.w_recentFollowup .w_sectionHeading { align-items: center; margin-bottom: 12px; }
+.w_recentFollowupBody { display: grid; gap: 0; border-top: 1px solid var(--line); }
+.w_recentFollowupBody p { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 16px; margin: 0; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.w_recentFollowupBody p strong { color: var(--muted); font-size: 12px; }
+.w_recentFollowupBody > small { margin-top: 12px; }
+.w_advisorSuggestion { border-style: dashed; }
+.w_advisorCompactGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 0; }
+.w_advisorCompactGrid div { margin: 0 !important; padding: 12px; background: var(--paper); }
+.w_advisorReasons { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+.w_advisorHow { display: grid; gap: 0; margin: 0; }
+.w_advisorHow div { display: grid; grid-template-columns: 110px minmax(0,1fr); gap: 14px; margin: 0 !important; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.w_advisorDetails { padding: 0; overflow: hidden; }
+.w_advisorDetails > summary { padding: 18px 20px; color: var(--brand-2); font-weight: 700; }
+.w_advisorDetailsBody { display: grid; gap: 16px; padding: 0 20px 20px; }
+.w_advisorDetailsBody section { margin-bottom: 0; }
+
+.w_weaponPage { min-width: 0; display: grid; gap: 18px; }
+.w_weaponHero { min-width: 0; margin-bottom: 0; padding: 24px 22px 20px; border-top: 2px solid var(--ink); background: var(--panel); }
+.w_weaponHero > div:first-child { max-width: 720px; }
+.w_weaponHero h2 { margin: 5px 0 8px; font-size: clamp(24px, 4vw, 34px); line-height: 1.25; }
+.w_weaponHero p { margin: 0; color: var(--muted); }
+.w_currentStage { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+.w_currentStage small { margin: 0; }
+.w_currentStage strong { padding: 4px 9px; border-radius: 999px; color: var(--brand-2); background: var(--soft); font-size: 13px; }
+.w_stagePath { display: flex; max-width: 100%; gap: 4px; margin: 20px 0 0; padding: 14px 0 0; overflow-x: auto; border-top: 1px solid var(--line); list-style: none; }
+.w_stagePath li { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 7px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.w_stagePath li span { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 50%; background: var(--paper); font-size: 10px; }
+.w_stagePath li[aria-current="step"] { color: var(--brand-2); background: var(--soft); font-weight: 700; }
+.w_stagePath li[aria-current="step"] span { color: #fff; background: var(--brand); }
+.w_weaponCatalog { min-width: 0; margin-bottom: 0; }
+.w_weaponCatalog .w_sectionHeading { margin-bottom: 8px; }
+.w_weaponJudgment { display: grid; gap: 5px; margin: 12px 0 14px; padding: 12px 14px; border-left: 3px solid var(--brand); background: var(--soft); }
+.w_weaponJudgment small, .w_weaponJudgment span { color: var(--muted); font-size: 12px; }
+.w_weaponJudgment strong { line-height: 1.5; }
+.w_weaponFilters { display: grid; gap: 12px; padding: 12px 0 16px; border-top: 1px solid var(--line); }
+.w_sceneFilters { display: flex; flex-wrap: wrap; gap: 6px; }
+.w_sceneFilters button { min-height: 36px; padding: 7px 10px; }
+.w_activeFilter { color: #fff; background: var(--brand); }
+.w_selectFilters { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 10px; }
+.w_selectFilters label { display: grid; gap: 5px; margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; }
+.w_selectFilters select { min-height: 42px; }
+.w_weaponList { display: grid; border-top: 1px solid var(--line); }
+.w_weaponCard { border-bottom: 1px solid var(--line); }
+.w_weaponCard summary { position: relative; display: grid; gap: 6px; padding: 18px 128px 18px 0; list-style: none; }
+.w_weaponCard summary::-webkit-details-marker { display: none; }
+.w_weaponCard summary h3 { margin: 0; font-size: 17px; }
+.w_weaponCard summary p { margin: 0; color: var(--muted); }
+.w_weaponCard summary p strong { color: var(--ink); }
+.w_weaponMeta { width: fit-content; margin: 0; color: var(--brand-2) !important; font-size: 11px !important; font-weight: 700; }
+.w_weaponReason { color: var(--brand-2) !important; font-size: 13px; font-weight: 700; }
+.w_weaponProblem { font-size: 13px; }
+.w_weaponOpen { position: absolute; top: 50%; right: 0; translate: 0 -50%; color: var(--brand-2); font-size: 13px; font-weight: 700; }
+.w_weaponOpen::after { margin-left: 6px; content: "↓"; }
+.w_weaponCard[open] .w_weaponOpen::after { content: "↑"; }
+.w_weaponDetails { display: grid; gap: 0; margin-bottom: 12px; padding: 4px 16px 14px; border-left: 3px solid var(--brand); background: var(--paper); }
+.w_weaponDetails > p { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.w_weaponDetails > p strong { color: var(--muted); font-size: 12px; }
+.w_weaponActions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; }
+.w_weaponActions a { min-height: 44px; display: inline-flex; align-items: center; padding: 9px 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--panel); font-weight: 600; text-decoration: none; }
+.w_weaponEmpty { margin: 12px 0 0; padding: 14px; background: var(--soft); color: var(--muted); }
+.w_weaponEmpty p { margin: 0 0 10px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .w_workspace button:hover { background: var(--brand-2); }
+  .w_workspace .w_secondary:hover, .w_weaponActions a:hover { background: var(--paper); }
+  .w_weaponCard summary:hover h3 { color: var(--brand-2); }
+}
+
+@media (max-width: 760px) {
+  .w_workspace { padding: 12px; }
+  .w_header { padding-right: 0; margin-bottom: 8px; gap: 8px; }
+  .w_header h1 { font-size: 16px; }
+  .w_context { grid-template-columns: minmax(0, 1fr); padding: 12px; margin-bottom: 12px; }
+  .w_contextIdentity > small { width: auto; }
+  .w_contextIdentity strong { font-size: 17px; }
+  .w_contextProgress { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr) auto; padding-top: 10px; border-top: 1px solid var(--line); }
+  .w_context > small { grid-column: 1; }
+  .w_card { padding: 14px; margin-bottom: 12px; }
+  .w_workspace > section { margin-bottom: 12px; }
+  .w_workspace h2 { font-size: 18px; margin-bottom: 8px; }
+  .w_tabs { margin-bottom: 12px; }
+  .w_smartReply, .w_smartReplyResult, .w_customerOperations { gap: 12px; }
+  .w_smartReply > .w_sectionHeading { padding-bottom: 0; border-bottom: 0; }
+  .w_customerMessage { gap: 4px; }
+  .w_customerMessage h3, .w_customerMessage p { margin: 0; }
+  .w_replyPrimary { padding: 12px; border-width: 1px; }
+  .w_replyPrimary .w_sectionHeading { flex-direction: row; gap: 8px; }
+  .w_replyPrimary .w_sectionHeading h3 { margin-bottom: 0; }
+  .w_weaponPage { gap: 12px; }
+  .w_card > summary { min-height: 44px; align-content: center; font-weight: 600; }
+  .w_replyChoices { grid-template-columns: 1fr; }
+  .w_replyAlternatives > div { grid-template-columns: 1fr; }
+  .w_replyMaterials, .w_advisorCompactGrid { grid-template-columns: 1fr; }
+  .w_replyJudgmentGrid { grid-template-columns: 1fr; }
+  .w_replyJudgmentGrid div:last-child { grid-column: auto; }
+  .w_stagePath { margin-inline: -4px; padding-inline: 4px; }
+}
+
+@media (max-width: 520px) {
+  .w_tabs button { padding-inline: 2px; font-size: 13px; }
+  .w_contextProgress { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .w_contextProgress dd { max-width: none; white-space: normal; }
+  .w_selectFilters { grid-template-columns: minmax(0, 1fr); }
+  .w_sectionHeading { align-items: stretch; flex-direction: column; }
+  .w_recentFollowup .w_sectionHeading button { width: 100%; }
+  .w_recentFollowupBody p, .w_weaponDetails > p { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .w_weaponHero { padding: 20px 16px 16px; }
+  .w_weaponHero h2 { font-size: 25px; }
+  .w_weaponCard summary { padding: 16px 0 48px; }
+  .w_weaponOpen { top: auto; right: auto; bottom: 16px; left: 0; translate: 0; }
+  .w_weaponDetails { padding: 4px 12px 12px; }
+  .w_weaponActions, .w_weaponActions button, .w_weaponActions a { width: 100%; }
+  .w_weaponActions a { justify-content: center; }
+  .w_replyPrimary .w_actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .w_replyPrimary .w_actions button { width: 100%; padding-inline: 4px; }
+  .w_replyPrimary .w_actions button:first-child { grid-column: 1 / -1; }
+  .w_replyModeTabs button small { display: none; }
+  .w_replyModeTabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .w_advisorHow div { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  .w_manualReplyInput button { width: 100%; }
+  .w_citationBackdrop { align-items: end; padding: 0; }
+  .w_citationReader { width: 100vw; max-height: 94dvh; border-radius: 14px 14px 0 0; }
+  .w_citationReader > header { padding: 16px; }
+  .w_citationReaderBody { padding: 0 16px 18px; }
+  .w_citationReaderBody footer { flex-direction: column; gap: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w_workspace * { scroll-behavior: auto; }
+}
+
+/* Keep identity visible while removing the duplicate customer-selection row. */
+.w_context > label { grid-column: 2; grid-row: 1 / span 2; width: 240px; margin: 0; }
+.w_context > label select { margin-bottom: 0; }
+.w_context > small { margin: 0; }
+@media (max-width: 760px) {
+  .w_context > label { grid-column: 1; grid-row: auto; width: 100%; }
+  .w_context > label select { margin-top: 4px; }
+  .w_manualReplyInput { padding: 12px; gap: 8px; }
+}</style><body><p>真实组件 / 合成数据 / 仅呈现验收，无业务请求</p><main class="w_workspace"><section class="w_card w_smartReply" aria-labelledby="smart-reply-heading" aria-busy="false" data-analysis-session-id="jingxiu-fixture" data-final-response-source="ARK"><div class="w_sectionHeading"><div><small>主动输入</small><h2 id="smart-reply-heading">智能回复</h2></div></div><section class="w_customerMessage" aria-labelledby="customer-message-heading"><h3 id="customer-message-heading">客户消息</h3><div class="w_manualReplyInput"><label for="manual-customer-message">输入或粘贴客户原话</label><textarea id="manual-customer-message" rows="3" maxLength="4000" placeholder="保留原话，不确定的意思可以先核实。">请问有哪些规格？</textarea><button type="button">生成推荐回复</button><small>仅提交输入的文字，不自动记入跟进。</small></div></section><div class="w_smartReplyResult" data-analysis-session-id="jingxiu-fixture"><section class="w_replyPrimary" aria-labelledby="recommended-reply-heading" data-analysis-session-id="jingxiu-fixture"><div class="w_sectionHeading"><h3 id="recommended-reply-heading">推荐回复</h3><span>可直接编辑</span></div><div class="w_replyModeTabs" role="group" aria-label="回复详细程度"><button type="button" class="w_secondary" aria-pressed="false"><strong>简短</strong><small>快速回应</small></button><button type="button" class="w_activeReplyMode" aria-pressed="true"><strong>标准</strong><small>信息完整</small></button><button type="button" class="w_secondary" aria-pressed="false"><strong>详细</strong><small>解释更充分</small></button></div><label class="w_srOnly" for="reply-draft">可编辑的推荐回复</label><textarea id="reply-draft" rows="3" maxLength="1400">请确认所需规格，我核对资料后再回复。</textarea><div class="w_actions"><button>复制回复</button><button class="w_secondary" type="button">修改</button><button class="w_secondary" type="button">重新生成</button><button class="w_secondary" type="button">放弃</button></div><small>核对后手动发送，系统不会自动发送。</small></section><section class="w_replySection" aria-labelledby="best-material-heading" data-analysis-session-id="jingxiu-fixture"><div class="w_sectionHeading"><div><small>3 · 要不要顺手发资料</small><h3 id="best-material-heading">最佳推荐资料</h3></div><span>0 条</span></div><p class="w_smartReplyEmpty">本次暂无合适资料</p></section><section class="w_replySection" aria-labelledby="customer-judgment-heading" data-analysis-session-id="jingxiu-fixture"><div class="w_sectionHeading"><div><small>4 · 我怎么看这个客户</small><h3 id="customer-judgment-heading">AI判断 · 待核实</h3></div></div><dl class="w_replyJudgmentGrid"><div><dt>客户阶段</dt><dd>待确认</dd></div><div><dt>当前意图</dt><dd>产品咨询</dd></div><div><dt>主要问题</dt><dd>需确认规格。</dd></div><div><dt>成交判断</dt><dd>信息不足，暂不下结论</dd></div><div><dt>风险 / 机会</dt><dd>尚未确认</dd></div></dl></section><section class="w_replySection w_nextAction" aria-labelledby="next-action-heading" data-analysis-session-id="jingxiu-fixture"><div class="w_sectionHeading"><div><small>5 · 下一步到底干什么</small><h3 id="next-action-heading">下一步行动</h3></div></div><p>核对规格</p></section><details class="w_replyGrounding" data-analysis-session-id="jingxiu-fixture"><summary>6 · 查看判断依据与知识引用</summary><p><strong>客户意图：</strong>产品咨询</p><p><strong>当前判断：</strong>需确认规格。</p><p><strong>风险：</strong>尚未确认</p><p>本次回复暂无可核验的知识引用，请结合企业资料核对后再使用。</p></details></div></section></main></body></html>

@@ -1,3 +1,4 @@
+- [SALES_FACT_CLARITY_JINGXIU](2026-10-15-sales-fact-clarity.md): 2026-10-16 local UI/browser closeout; one approved tax/payment real-model call rejected; no production release.
 - [KNOWLEDGE_OFFICE_IMPORT](2026-10-15-knowledge-office-import.md): v1.4.20 office import; owner acceptance approved, release preparation authorized, final deployment approval pending.
 - [V1419_RELEASE](2026-10-15-v1419-release.md): approved origin fix, existing release selectors and exact scope; mandatory CI and fixed-artifact deployment pending.
 - [TEST_AUTHORIZATION_ORIGIN_FIX](2026-10-15-test-authorization-origin-fix.md): local proxy-origin compatibility fix; identity, tenant and callback checks preserved; no publication.

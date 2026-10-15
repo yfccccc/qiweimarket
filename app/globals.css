@@ -1077,3 +1077,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   .conversation-analysis-grid article, .group-card, .candidate-list > article { padding: 16px; }
   .group-card dl { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Sales workspace account controls stay in document flow, away from sticky tabs. */
+.session-actions.sales-session-actions {
+  position: static;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 8px 20px 0;
+}
+.sales-session-actions a, .sales-session-actions button { min-height: 44px; }
+@media (max-width: 760px) {
+  .session-actions.sales-session-actions { padding: 4px 12px 0; }
+}

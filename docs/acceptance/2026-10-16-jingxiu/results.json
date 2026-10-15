@@ -1,0 +1,218 @@
+{
+  "status": "PASS_ISOLATED_COMPONENT_BROWSER",
+  "productionAcceptance": false,
+  "realModel": false,
+  "evidence": [
+    {
+      "width": 390,
+      "tab": "reply",
+      "before": true,
+      "overflow": false,
+      "context": 183.78125,
+      "copyTop": 1133.140625,
+      "input": 170
+    },
+    {
+      "width": 390,
+      "tab": "advisor",
+      "before": true,
+      "overflow": false,
+      "context": 183.78125
+    },
+    {
+      "width": 390,
+      "tab": "arsenal",
+      "before": true,
+      "overflow": false,
+      "context": 183.78125
+    },
+    {
+      "width": 390,
+      "tab": "followup",
+      "before": true,
+      "overflow": false,
+      "context": 183.78125
+    },
+    {
+      "width": 390,
+      "tab": "reply",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125,
+      "copyTop": 951.546875,
+      "input": 98
+    },
+    {
+      "width": 390,
+      "tab": "advisor",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125
+    },
+    {
+      "width": 390,
+      "tab": "arsenal",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125
+    },
+    {
+      "width": 390,
+      "tab": "followup",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125
+    },
+    {
+      "width": 1440,
+      "tab": "reply",
+      "before": true,
+      "overflow": false,
+      "context": 204.59375,
+      "copyTop": 1243.953125,
+      "input": 170
+    },
+    {
+      "width": 1440,
+      "tab": "advisor",
+      "before": true,
+      "overflow": false,
+      "context": 204.59375
+    },
+    {
+      "width": 1440,
+      "tab": "arsenal",
+      "before": true,
+      "overflow": false,
+      "context": 204.59375
+    },
+    {
+      "width": 1440,
+      "tab": "followup",
+      "before": true,
+      "overflow": false,
+      "context": 204.59375
+    },
+    {
+      "width": 1440,
+      "tab": "reply",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875,
+      "copyTop": 1018.359375,
+      "input": 98
+    },
+    {
+      "width": 1440,
+      "tab": "advisor",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 1440,
+      "tab": "arsenal",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 1440,
+      "tab": "followup",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 320,
+      "tab": "reply",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125,
+      "copyTop": 951.546875,
+      "input": 98
+    },
+    {
+      "width": 320,
+      "tab": "advisor",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125
+    },
+    {
+      "width": 320,
+      "tab": "arsenal",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125
+    },
+    {
+      "width": 320,
+      "tab": "followup",
+      "before": false,
+      "overflow": false,
+      "context": 159.78125
+    },
+    {
+      "width": 768,
+      "tab": "reply",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875,
+      "copyTop": 1018.359375,
+      "input": 98
+    },
+    {
+      "width": 768,
+      "tab": "advisor",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 768,
+      "tab": "arsenal",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 768,
+      "tab": "followup",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 1024,
+      "tab": "reply",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875,
+      "copyTop": 1018.359375,
+      "input": 98
+    },
+    {
+      "width": 1024,
+      "tab": "advisor",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 1024,
+      "tab": "arsenal",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    },
+    {
+      "width": 1024,
+      "tab": "followup",
+      "before": false,
+      "overflow": false,
+      "context": 113.796875
+    }
+  ],
+  "errors": []
+}

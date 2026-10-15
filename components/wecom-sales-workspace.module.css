@@ -13,16 +13,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 18px;
-  padding-right: 90px;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-right: 0;
 }
 .header h1 { margin: 3px 0 0; font-size: 22px; letter-spacing: -0.02em; }
 .eyebrow, .muted, .workspace small { color: var(--muted); font-size: 13px; }
 .header a, .workspace a { color: var(--brand-2); text-underline-offset: 3px; }
 
 .context, .card {
-  margin-bottom: 18px;
+  margin-bottom: 12px;
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -31,7 +31,7 @@
 .context { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 24px; }
 .context > small { grid-column: 1; }
 .contextIdentity { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.contextIdentity > small { width: 100%; margin: 0; }
+.contextIdentity > small { margin: 0; }
 .contextIdentity strong { overflow-wrap: anywhere; font-size: 20px; letter-spacing: -0.02em; }
 .contextIdentity span { padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--brand-2); font-size: 12px; font-weight: 700; }
 .contextProgress { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: minmax(180px, 1fr) auto; gap: 24px; margin: 0; }
@@ -100,17 +100,17 @@
 .chatReadStatus span { color: var(--muted); font-size: 12px; }
 .manualReplyInput { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .manualReplyInput label { margin: 0; font-size: 15px; }
-.manualReplyInput textarea { min-height: 148px; margin: 0; background: #fff; }
+.manualReplyInput textarea { min-height: 80px; margin: 0; background: #fff; }
 .manualReplyInput button { justify-self: start; min-width: 180px; }
 .manualReplyInput small { color: var(--muted); }
 .smartReplyResult { display: grid; gap: 16px; padding-top: 2px; border-top: 1px solid var(--line); }
 .customerMessage { display: grid; gap: 10px; }
-.replyPrimary { padding: 20px; border: 2px solid var(--brand); border-radius: 10px; background: var(--panel); }
+.replyPrimary { padding: 16px; border: 2px solid var(--brand); border-radius: 10px; background: var(--panel); }
 .replyPrimary .sectionHeading { margin-bottom: 10px; }
-.replyPrimary textarea { min-height: 132px; background: #fff; }
+.replyPrimary textarea { min-height: 96px; background: #fff; }
 .replyPrimary > small { display: block; margin-top: 10px; }
-.replyModeTabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
-.replyModeTabs button { display: grid; min-height: 58px; gap: 2px; padding: 8px 10px; }
+.replyModeTabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; margin: 8px 0; }
+.replyModeTabs button { display: flex; justify-content: center; align-items: center; min-height: 44px; gap: 6px; padding: 6px 10px; }
 .replyModeTabs button small { color: inherit; opacity: .78; }
 .activeReplyMode { border-color: var(--brand-2) !important; color: #fff; background: var(--brand-2) !important; }
 .replySection { padding: 18px 0 2px; border-top: 1px solid var(--line); }
@@ -213,7 +213,7 @@
 .weaponOpen { position: absolute; top: 50%; right: 0; translate: 0 -50%; color: var(--brand-2); font-size: 13px; font-weight: 700; }
 .weaponOpen::after { margin-left: 6px; content: "↓"; }
 .weaponCard[open] .weaponOpen::after { content: "↑"; }
-.weaponDetails { display: grid; gap: 0; margin-bottom: 18px; padding: 4px 16px 14px; border-left: 3px solid var(--brand); background: var(--paper); }
+.weaponDetails { display: grid; gap: 0; margin-bottom: 12px; padding: 4px 16px 14px; border-left: 3px solid var(--brand); background: var(--paper); }
 .weaponDetails > p { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .weaponDetails > p strong { color: var(--muted); font-size: 12px; }
 .weaponActions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; }
@@ -229,7 +229,7 @@
 
 @media (max-width: 760px) {
   .workspace { padding: 12px; }
-  .header { padding-right: 86px; margin-bottom: 8px; gap: 8px; }
+  .header { padding-right: 0; margin-bottom: 8px; gap: 8px; }
   .header h1 { font-size: 16px; }
   .context { grid-template-columns: minmax(0, 1fr); padding: 12px; margin-bottom: 12px; }
   .contextIdentity > small { width: auto; }
@@ -272,7 +272,10 @@
   .weaponDetails { padding: 4px 12px 12px; }
   .weaponActions, .weaponActions button, .weaponActions a { width: 100%; }
   .weaponActions a { justify-content: center; }
-  .replyPrimary .actions, .replyPrimary .actions button { width: 100%; }
+  .replyPrimary .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .replyPrimary .actions button { width: 100%; padding-inline: 4px; }
+  .replyPrimary .actions button:first-child { grid-column: 1 / -1; }
+  .replyModeTabs button small { display: none; }
   .replyModeTabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .advisorHow div { grid-template-columns: minmax(0,1fr); gap: 4px; }
   .manualReplyInput button { width: 100%; }
@@ -285,4 +288,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .workspace * { scroll-behavior: auto; }
+}
+
+/* Keep identity visible while removing the duplicate customer-selection row. */
+.context > label { grid-column: 2; grid-row: 1 / span 2; width: 240px; margin: 0; }
+.context > label select { margin-bottom: 0; }
+.context > small { margin: 0; }
+@media (max-width: 760px) {
+  .context > label { grid-column: 1; grid-row: auto; width: 100%; }
+  .context > label select { margin-top: 4px; }
+  .manualReplyInput { padding: 12px; gap: 8px; }
 }

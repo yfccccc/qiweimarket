@@ -411,6 +411,49 @@
           "totalTokens": 2502
         }
       ]
+    },
+    {
+      "date": "2026-10-15T16:12:36.524Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "这个价格含税吗，先付一部分行不行？",
+          "httpStatus": 503,
+          "errorCode": "AI_UNAVAILABLE"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "approvedScope": "Tax/payment excerpts only, at most two sources/1200 chars each; no chats, customer identity, V8 or materials",
+      "knowledgeCount": 2,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 7514,
+            "inputTokens": 1499,
+            "outputTokens": 425,
+            "totalTokens": 1924
+          },
+          "replies": {
+            "short": "您好，暂无法确定您询问的具体内容，请告知对应产品后我为您确认。",
+            "standard": "您好，我暂无法确认您询问的是哪款产品的价格和付款规则，请您告知对应的产品信息，我会整理清楚相关信息回复您。",
+            "detailed": "您好，我们的付款规则根据订单金额有明确要求：5000元及以内需要全款下单，超过5000元可先付50%下单款，余款付清后发货。但关于价格是否含税，需要您告知对应产品后，我才能为您核对确认，请您补充一下相关信息。"
+          }
+        }
+      ],
+      "availableMaterials": 0,
+      "guardFailure": "FAST_RESPONSE_GUARD_SHORT_REPLY",
+      "status": "MODEL_RESPONSE_REJECTED",
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 1,
+          "totalTokens": 1924
+        }
+      ]
     }
   ]
 }

@@ -2,11 +2,13 @@
 // reads, saved credentials, browser substitution or automatic message sending.
 const fs = require('node:fs'), cp = require('node:child_process'), path = require('node:path'), assert = require('node:assert/strict');
 const { loadTypescriptModule } = require('../../scripts/typescript-module-loader');
+const taxOnly=process.env.SALES_TAX_ONLY==='true';
 const remote = `const {PrismaClient}=require('@prisma/client');const db=new PrismaClient();
 (async()=>{const enterpriseId='cmuhz51bl0000ox0rj6jluaqv';
-const knowledge=await db.knowledgeSource.findMany({where:{enterpriseId,lifecycle:'imported'},select:{id:true,name:true,type:true,normalizedText:true,contentHash:true,category:true,fileSizeBytes:true}});
+let knowledge=await db.knowledgeSource.findMany({where:{enterpriseId,lifecycle:'imported'},select:{id:true,name:true,type:true,normalizedText:true,contentHash:true,category:true,fileSizeBytes:true}});
+if (${taxOnly}) knowledge=knowledge.map(k=>({...k,normalizedText:k.normalizedText.split(/\\n+/).filter(p=>/含税|税率|开票|付款|预付|定金/.test(p)).join("\\n").slice(0,1200)})).filter(k=>k.normalizedText).slice(0,2);
 const pack=await db.businessPack.findFirst({where:{enterpriseId,enabled:true},orderBy:{id:'asc'},select:{id:true}});
-const arsenal=pack?await db.arsenalItem.findMany({where:{enterpriseId,businessPackId:pack.id,status:'published',sourceAssetId:null},select:{id:true,title:true,category:true,description:true,script:true,contentJson:true}}):[];
+const arsenal=!${taxOnly}&&pack?await db.arsenalItem.findMany({where:{enterpriseId,businessPackId:pack.id,status:'published',sourceAssetId:null},select:{id:true,title:true,category:true,description:true,script:true,contentJson:true}}):[];
 const names=['ARK_API_KEY','MARKETCLAW_LLM_PROVIDER','MARKETCLAW_LLM_MODEL','MARKETCLAW_LLM_BASE_URL','MARKETCLAW_LLM_TIMEOUT_MS','MARKETCLAW_REASONING_ARCHITECTURE','MARKETCLAW_V3_CANDIDATE_VALIDATED','MARKETCLAW_SALES_RESPONSE_MODE','MARKETCLAW_KNOWLEDGE_V1_ENABLED'];
 console.log(JSON.stringify({knowledge,arsenal,config:Object.fromEntries(names.map(k=>[k,process.env[k]||'']))}));})().finally(()=>db.$disconnect());`;
 const report = { date: new Date().toISOString(), boundary: 'Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.', results: [] };
@@ -20,6 +22,7 @@ async function run() {
   report.stage='READ_APPROVED_KNOWLEDGE';
   const source = JSON.parse(cp.execFileSync('ssh', ['-T','-i','C:/Users/Administrator/.ssh/marketclaw_codex_v6_ed25519','-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no','root@123.60.14.103','docker exec -i marketclaw-v145-7dd942a-app-1 node -'], { input: remote, encoding: 'utf8', timeout: 30000, stdio: ['pipe','pipe','pipe'] }));
   assert.ok(source.knowledge.length); credential=source.config.ARK_API_KEY;
+  if(taxOnly){ assert.equal(source.config.MARKETCLAW_LLM_MODEL,'doubao-seed-2-0-lite-260215'); assert.equal(process.argv[2],'这个价格含税吗，先付一部分行不行？'); assert.equal(process.argv.length,3); assert.notEqual(process.env.SALES_FOLLOWUP_ACCEPTANCE,'true'); report.approvedScope='Tax/payment excerpts only, at most two sources/1200 chars each; no chats, customer identity, V8 or materials'; }
   report.stage='LOCAL_ROUTE_AND_MODEL';
   for (const [key,value] of Object.entries(source.config)) if (key !== 'ARK_API_KEY') process.env[key]=value;
   report.knowledgeCount = source.knowledge.length; report.model = source.config.MARKETCLAW_LLM_MODEL;
@@ -39,7 +42,7 @@ async function run() {
   const provider=providerModule.configuredProductionLLMProvider(source.config, (url,init)=>fetch(url,{...init,redirect:'error',cache:'no-store'})); assert.ok(provider);
   report.modelCalls=[];report.availableMaterials=source.arsenal.length;
   const invoke=provider.invokeStructured.bind(provider);
-  provider.invokeStructured=async(request,signal)=>{const response=await invoke(request,signal);report.modelCalls.push({operation:request.operation,status:response.status,errorCode:response.safeErrorCode,usage:response.usage,replies:response.output?.customer_reply});return response;};
+  provider.invokeStructured=async(request,signal)=>{if(taxOnly) assert.equal(report.modelCalls.length,0,'ONE_APPROVED_MODEL_CALL_ONLY');const response=await invoke(request,signal);report.modelCalls.push({operation:request.operation,status:response.status,errorCode:response.safeErrorCode,usage:response.usage,replies:response.output?.customer_reply});return response;};
   overrides['@/lib/ai/configured-production-llm-provider']={configuredProductionLLMProvider:()=>provider};
   const battle=loadTypescriptModule(path.resolve('lib/battle-store.ts'),overrides);
   overrides['@/lib/battle-store']={...battle,analyzeCustomer:async input=>{try{return await battle.analyzeCustomer(input);}catch(e){report.guardFailure=typeof e.cause==='string'&&/^[A-Z_]+$/.test(e.cause)?e.cause:'UNCLASSIFIED';throw e;}}};

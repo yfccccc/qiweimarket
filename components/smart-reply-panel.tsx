@@ -58,6 +58,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   customerNeed: string;
 }) {
   const replyRef = useRef<HTMLTextAreaElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
   const citationTriggerRef = useRef<HTMLButtonElement | null>(null);
   const citationCloseRef = useRef<HTMLButtonElement>(null);
   const citationRequestId = useRef(0);
@@ -68,6 +69,19 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const bestMaterials = materials.slice(0, 3);
   const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
   // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
+
+  useEffect(() => {
+    function fitEditors() {
+      for (const [editor, maximum] of [[messageRef.current, 240], [replyRef.current, 420]] as const) {
+        if (!editor) continue;
+        editor.style.height = "auto";
+        editor.style.height = `${Math.min(editor.scrollHeight + 2, maximum)}px`;
+      }
+    }
+    fitEditors();
+    window.addEventListener("resize", fitEditors);
+    return () => window.removeEventListener("resize", fitEditors);
+  }, [manualMessage, reply, result?.analysisSessionId]);
 
   useEffect(() => {
     if (result?.analysisSessionId) setReplyMode("standard");
@@ -130,7 +144,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
 
     <section className={styles.customerMessage} aria-labelledby="customer-message-heading">
       <h3 id="customer-message-heading">{mode === "wecom" ? "客户问题" : "客户消息"}</h3>
-      <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">请输入或粘贴客户刚刚说的话</label><textarea id="manual-customer-message" rows={6} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="例如：我现在有个急单，能不能三天交？" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>仅提交您主动输入的文字；生成建议不会写入真实跟进记录。</small></div>
+      <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">输入或粘贴客户原话</label><textarea ref={messageRef} id="manual-customer-message" rows={3} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="保留原话，不确定的意思可以先核实。" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>仅提交输入的文字，不自动记入跟进。</small></div>
       {mode === "wecom" && result ? <p className={styles.muted}>{result.primaryQuestion ? `专区摘要：${result.primaryQuestion}` : "专区未返回可展示的问题摘要，不展示原始聊天。"}</p> : null}
     </section>
 
@@ -146,7 +160,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
         <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度" aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
         {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前仅有一条专区建议，简短和详细版本尚未生成。</p> : null}
         <label className={styles.srOnly} htmlFor="reply-draft">可编辑的推荐回复</label>
-        <textarea ref={replyRef} id="reply-draft" rows={6} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
+        <textarea ref={replyRef} id="reply-draft" rows={3} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
         <div className={styles.actions}>
           <button disabled={busy || !reply.trim()} onClick={mode === "wecom" ? onConfirmSend : onCopy}>复制回复</button>
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={() => replyRef.current?.focus()}>修改</button> : null}
@@ -182,7 +196,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
         {mode === "manual" ? <><p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>
         <p><strong>当前判断：</strong>{result.analysis.judgment}</p>
         <p><strong>风险：</strong>{result.analysis.risk}</p></> : null}
-        {result.analysis.knowledgeCitations?.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{result.analysis.knowledgeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本次模型契约不返回可核验引用，不能展示或伪造来源链接。</p>}
+        {result.analysis.knowledgeCitations?.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{result.analysis.knowledgeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本次回复暂无可核验的知识引用，请结合企业资料核对后再使用。</p>}
       </details>
     </div>}
 
