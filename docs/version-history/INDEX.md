@@ -1,3 +1,4 @@
+- [MARKETCLAW_V1421_UNIFIED_RELEASE](2026-10-16-v1421-release.md): owner-authorized integration of frozen reply, UI and password candidate; exact scope and existing release gates, no application changes during release.
 - [PASSWORD_VISIBILITY_LOCAL_DELTA](2026-10-16-password-visibility.md): shared show/hide control across existing password forms; local component interactions and existing password checks pass; included in the current unreleased candidate, no build or release.
 - [SALES_FACT_CLARITY_JINGXIU](2026-10-15-sales-fact-clarity.md): 2026-10-16 final offline coordination after 13 saved real calls: internal action inputs isolated, evidence roles preserved; 13 targeted checks pass, no new model calls; production unchanged, candidate not release ready.
 - [KNOWLEDGE_OFFICE_IMPORT](2026-10-15-knowledge-office-import.md): v1.4.20 office import; owner acceptance approved, release preparation authorized, final deployment approval pending.

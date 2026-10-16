@@ -223,3 +223,15 @@ test('v1.4.20 binds accepted office import with unchanged runtime and exact rele
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/knowledge/document-import.ts'),p.version),/fixed application changed/);
 });
+
+test('v1.4.21 integrates the accepted reply, UI and password candidate without runtime drift', () => {
+ const p=profileForVersion('v1.4.21');
+ assert.equal(p.baseline,'c298444173631ccfeeebc3f75bb47fc525c3db32');
+ assert.equal(p.application,'9ed124d26ade0b1dcbd988b052b04b63553d9784');
+ assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production','lib/auth/session.ts']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/ai/fast-sales-runtime.ts'),p.version),/fixed application changed/);
+});

@@ -20,7 +20,7 @@ test('latest failed outputs reveal category and action errors instead of silentl
  assert.equal(fast.replyQualityFailure(run.modelCalls[0].replies.standard,'standard',prepare(0)),'UNSUPPORTED_EXCLUSIVITY');
  assert.equal(fast.replyQualityFailure(run.modelCalls[0].replies.detailed,'detailed',prepare(0)),'METHOD_SEQUENCE');
  assert.equal(fast.replyQualityFailure(run.modelCalls[2].replies.short,'short',prepare(2)),'MECHANICAL_CLARIFICATION');
- assert.equal(fast.replyQualityFailure(run.modelCalls[3].replies.short,'short',prepare(3)),null);
+ assert.equal(fast.replyQualityFailure(run.modelCalls[3].replies.short,'short',prepare(3)),'UNSUPPORTED_ABSENCE');
 });
 test('evidence-limited uncertainty remains usable without a promise of action',()=>{
  const p=prepare(3);assert.ok(fast.safeReply('食品级认证尚未确认，需要核实具体产品的认证情况。','short',p,{businessPackId:'offline',customerId:''}));

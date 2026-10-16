@@ -54,6 +54,12 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.21') {
+    assert.equal(selectedScope.baseline, 'c298444173631ccfeeebc3f75bb47fc525c3db32');
+    assert.deepEqual(pkg, previousPackage, 'unreviewed dependency manifest');
+    assert.deepEqual(lock, previousLock, 'unreviewed dependency lockfile');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.20') {
     // Owner-approved Office dependencies are sealed to the accepted immutable commit.
     // Retain all negative mutations and native security-pin verification below.
