@@ -116,7 +116,9 @@ test("manual failure retains reply; DataZone failure explains knowledge block wi
 
 test("manual input is explicit and never populated from DataZone content", () => {
   assert.match(panel, /value=\{manualMessage\}/);
-  assert.match(panel, /仅提交您主动输入的文字/);
+  assert.match(panel, /输入或粘贴客户原话/);
+  assert.match(panel, /可补充已核实的进度和客户最新要求，未知状态请注明/);
+  assert.match(panel, /不自动记入跟进/);
   assert.doesNotMatch(read("components/wecom-sales-workspace.tsx"), /setManualMessage\((?:result|normalized)\./);
 });
 

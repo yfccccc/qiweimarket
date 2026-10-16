@@ -59,9 +59,16 @@ const sparse = analyze("再看看。");
 assert.match(sparse.replies.standard, /价格|方案|时间|问题|确认|考虑/, "sparse message must ask a safe clarifying question");
 assert.match(sparse.replies.standard, /[？?]/, "sparse message must include a clarification question");
 
-const early = smart.applySmartReplyStageContext(analyze("我再考虑一下吧。", { ...baseCustomer, stage: "new", stageLabel: "认识客户" }), "认识客户");
-const stalled = smart.applySmartReplyStageContext(analyze("我再考虑一下吧。", { ...baseCustomer, stage: "risk_or_stalled", stageLabel: "风险停滞" }), "风险停滞");
-assert.notEqual(early.replies.standard, stalled.replies.standard, "same message at different customer stages must produce different primary replies");
+const clarified = analyze("我再考虑一下吧。");
+assert.match(clarified.replies.standard, /[？?]/);
+for (const stage of ["认识客户", "风险停滞", ""]) {
+  assert.equal(smart.applySmartReplyStageContext(clarified, stage).replies.standard, clarified.replies.standard, "an existing concrete question must not receive a second generic stage prompt");
+}
+const needsBridge = { ...clarified, recommendedReply: "理解，您可以再考虑一下。", replies: { ...clarified.replies, standard: "理解，您可以再考虑一下。" } };
+const early = smart.applySmartReplyStageContext(needsBridge, "认识客户");
+const stalled = smart.applySmartReplyStageContext(needsBridge, "风险停滞");
+assert.equal(smart.applySmartReplyStageContext(needsBridge, "").replies.standard, needsBridge.replies.standard, "unknown customer stage must not be invented");
+assert.notEqual(early.replies.standard, stalled.replies.standard, "a missing next step should use the confirmed customer stage");
 assert.match(early.replies.standard, /使用场景|重点/);
 assert.match(stalled.replies.standard, /顾虑|未决条件/);
 
@@ -98,7 +105,7 @@ assert.match(route, /SalesFlowError\("AI_UNAVAILABLE", 503/);
 assert.match(storeSource, /input\.providerMode === "rules_only"/);
 assert.doesNotMatch(route, /while\s*\(|setInterval|Promise\.all\([^)]*analyzeCustomer/, "generation route must not retry or loop provider calls");
 
-for (const marker of ["客户消息", "推荐回复", "复制回复", "重新生成", "生成建议不会写入真实跟进记录"]) {
+for (const marker of ["客户消息", "推荐回复", "复制回复", "重新生成", "不自动记入跟进"]) {
   assert.match(panel, new RegExp(marker), `smart reply UI missing ${marker}`);
 }
 assert.match(panel, /onClick=\{mode === "wecom" \? onConfirmSend : onCopy\}/);

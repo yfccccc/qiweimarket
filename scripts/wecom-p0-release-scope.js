@@ -248,6 +248,7 @@ function profileForVersion(version) {
     'lib/ai/fast-sales-runtime.ts', 'lib/battle-store.ts', 'lib/customer-operations.ts',
     'lib/internal-metadata-guard.ts', 'lib/knowledge/knowledge-mvp.ts', 'lib/smart-reply.ts', 'lib/types.ts',
     // Existing targeted acceptance, with the obsolete absence assertion aligned to the accepted guard.
+    'scripts/current-conversation-p0.test.js', 'scripts/smart-reply-v131-acceptance.js',
     'scripts/followup-fact-boundary.test.js', 'scripts/knowledge-faq-model-input.test.js',
     'scripts/knowledge-faq-retrieval.test.js', 'scripts/knowledge-outline-retrieval.test.js',
     'scripts/manual-wecom-reply.test.js', 'scripts/price-clarification-real-output.test.js',
