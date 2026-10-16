@@ -2171,6 +2171,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       facts: signalAnalysis.meaning.understanding.evidenceSpans.map(item => item.textSpan),
       communication: input.communication,
       intent: semanticSignals.commercialIntent ?? localAnalysis.primaryIntent ?? "general",
+      customerHistory: customer.lastCommunication,
       unconfirmedDelivery: semanticSignals.urgencyIntent && !semanticSignals.deliveryIntent && signalAnalysis.meaning.understanding.needDecision === "CLARIFY",
       nextAction: hasFaqAnswer ? "依据已确认问答回答当前问题；涉及具体订单时再核对产品、规格和适用条件。" : localAnalysis.recommendedAction,
       replies: hasFaqAnswer ? { short: faqAnswer, standard: faqAnswer, detailed: faqAnswer } : localAnalysis.replies,

@@ -25,9 +25,14 @@ export async function POST(request: Request) {
     const history = customer ? await followupHistory(actor, customer.id) : { confirmed: [], previousRecords: [] };
     let knowledgeUnavailable = false;
     const confirmedHistory = [
-      customer?.lastCommunication,
-      ...history.confirmed.slice(0, 3).map(item => confirmedText(item.fields)),
-      ...history.previousRecords.slice(0, 3).map(item => [item.originalCommunication, item.actionTaken, item.nextAction].filter(Boolean).join("；"))
+      customer?.lastCommunication ? `客户最近沟通记录（含计划时不代表已执行）：${customer.lastCommunication}` : "",
+      ...history.confirmed.slice(0, 3).map(item => `人工确认跟进：${confirmedText(item.fields)}`),
+      ...history.previousRecords.slice(0, 3).map(item => [
+        `记录时间：${item.createdAt.toISOString()}`,
+        item.originalCommunication ? `当时沟通：${item.originalCommunication}` : "",
+        item.actionTaken ? `记录的实际动作：${item.actionTaken}` : "",
+        item.nextAction ? `当时下一步计划（不代表已执行）：${item.nextAction}` : ""
+      ].filter(Boolean).join("；"))
     ].filter(Boolean).join("\n").slice(0, 12000);
     let generated;
     try {

@@ -144,7 +144,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
 
     <section className={styles.customerMessage} aria-labelledby="customer-message-heading">
       <h3 id="customer-message-heading">{mode === "wecom" ? "客户问题" : "客户消息"}</h3>
-      <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">输入或粘贴客户原话</label><textarea ref={messageRef} id="manual-customer-message" rows={3} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="保留原话，不确定的意思可以先核实。" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>仅提交输入的文字，不自动记入跟进。</small></div>
+      <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">输入或粘贴客户原话</label><textarea ref={messageRef} id="manual-customer-message" rows={3} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="客户原话：保留本次问题。前文 / 当前情况：可补充已核实的进度和客户最新要求，未知状态请注明。" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>可在原话后补充前文和当前情况，不自动记入跟进。</small></div>
       {mode === "wecom" && result ? <p className={styles.muted}>{result.primaryQuestion ? `专区摘要：${result.primaryQuestion}` : "专区未返回可展示的问题摘要，不展示原始聊天。"}</p> : null}
     </section>
 

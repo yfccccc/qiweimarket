@@ -143,3 +143,4 @@
 
 - [2026-10-14 Test authorization contract fix](2026-10-14-test-authorization-contract-fix.md): frozen authorization candidate; four reviewed historical scan fingerprints only; mandatory gates and one artifact preparation pending, no production deployment.
 - [SALES_FACT_CLARITY](2026-10-15-sales-fact-clarity.md): local candidate; ambiguity, unassigned identity, current arsenal and confirmed followup boundaries tested; real UI/model acceptance blocked, not released.
+- [THREE_CUSTOMER_CASES_CONTEXT](2026-10-16-three-customer-cases.md): local history-to-model correction; five new offline checks pass, no Ark/chat export/production changes; effective glue knowledge and real-model acceptance unverified.
