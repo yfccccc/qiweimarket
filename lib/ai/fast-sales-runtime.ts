@@ -219,6 +219,23 @@ function hasMethodOutline(prepared: FastSalesPreparedContract) {
   return prepared.approvedFacts.some(fact => evidenceRole(fact.excerpt) === "outline");
 }
 
+function unsupportedServiceExecution(value: string, prepared: FastSalesPreparedContract) {
+  // Match asserted execution state, not an intention to help. Keep the actor
+  // and object when checking evidence; a policy/instruction is not an event.
+  const clauses = (text: string) => text.split(/[。！？!?，,；;\n]/).map(part => part.trim()).filter(Boolean);
+  const evidence = prepared.approvedFacts.filter(fact => evidenceRole(fact.excerpt) === "facts")
+    .flatMap(fact => clauses(fact.excerpt));
+  for (const clause of clauses(value)) {
+    const state = /(?:已经|已在|正在|已)(?:帮您|为您)?(?:安排|联系|对接|转交|派出|核实|处理|跟进)/.exec(clause);
+    if (!state) continue;
+    const prefix = clause.slice(0, state.index);
+    if (explicitlyNegated(clause, state.index) || /(?:如果|若|是否|请问|待确认)[^。！？!?，,]*$/.test(prefix)) continue;
+    if (!evidence.includes(clause)) return /^(?:正在|已在)/.test(state[0])
+      ? "UNCONFIRMED_ACTION_STATE" : "UNCONFIRMED_COMPLETED_ACTION";
+  }
+  return null;
+}
+
 export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: FastSalesPreparedContract): string | null {
   if (typeof value !== "string") return null; // Existing schema guard owns invalid types.
   const evidence = prepared.approvedFacts.map(fact => fact.excerpt).join("\n");
@@ -232,12 +249,8 @@ export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: F
   if (mode === "short" && /有.{0,6}(?:明确|分级|相关).{0,4}(?:规则|政策|规定)/.test(value)
     && /\d/.test(evidence) && !/\d/.test(value)) return "OMITTED_CONDITIONS";
   if (mode === "short" && /(?:无法|不能).{0,6}(?:回复|回答|答复).{0,6}(?:这个问题|您的问题)/.test(value)) return "GENERIC_NON_ANSWER";
-  // Willingness to coordinate is not a claim that an arrangement is complete.
-  const completedActions = /(?:已经|已)(?:为您|帮您)?(?:安排|联系|转交|派出|核实确认)[^。！？!?，,]*/g;
-  if (Array.from(value.matchAll(completedActions)).some(match =>
-    !explicitlyNegated(value, match.index ?? 0)
-    && !/(?:如果|若|是否)[^。！？!?，,]*$/.test(value.slice(0, match.index))
-    && !evidence.includes(match[0]))) return "UNCONFIRMED_COMPLETED_ACTION";
+  const executionFailure = unsupportedServiceExecution(value, prepared);
+  if (executionFailure) return executionFailure;
   if (prepared.approvedFacts.every(fact => evidenceRole(fact.excerpt) === "constraint")
     && Array.from(value.matchAll(/(?:会|将|可以).{0,12}(?:免费上门|安排上门|上门服务)/g)).some(match =>
       !explicitlyNegated(value, match.index ?? 0)

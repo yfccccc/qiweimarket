@@ -43,7 +43,13 @@ export async function POST(request: Request) {
           fallbackReason: null
         };
       });
-    } catch { throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用"); }
+    } catch (error) {
+      if (error instanceof Error && (error.cause === "FAST_RESPONSE_GUARD_UNCONFIRMED_COMPLETED_ACTION"
+        || error.cause === "FAST_RESPONSE_GUARD_UNCONFIRMED_ACTION_STATE")) {
+        throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI回复包含未经证实的已完成或正在执行的服务动作，本次未生成可发送回复。请先核实实际执行情况，客户档案和跟进记录仍可使用。");
+      }
+      throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用");
+    }
     const generationMode = generated.generationMode;
     const analysis = applySmartReplyStageContext(generated.analysis, customer?.currentStage?.label || customer?.stage || "");
     const materials = await prisma.arsenalItem.findMany({ where: { id: { in: analysis.recommendedArsenalIds },
