@@ -1,5 +1,7 @@
 "use client";
 
+import { PasswordInput } from "@/components/password-input";
+
 export type TemporaryCredentialMode = "generated" | "manual";
 
 export function TemporaryCredentialFields({
@@ -31,8 +33,8 @@ export function TemporaryCredentialFields({
       </select>
     </label>
     {mode === "manual" ? <>
-      <label>{labelPrefix}{passwordLabel}<input type="password" autoComplete="new-password" required minLength={12} maxLength={512} value={password} onChange={event => onPasswordChange(event.target.value)} /></label>
-      <label>{labelPrefix}{confirmationLabel}<input type="password" autoComplete="new-password" required minLength={12} maxLength={512} value={confirmation} onChange={event => onConfirmationChange(event.target.value)} /></label>
+      <PasswordInput label={`${labelPrefix}${passwordLabel}`} autoComplete="new-password" required minLength={12} maxLength={512} value={password} onChange={event => onPasswordChange(event.target.value)} />
+      <PasswordInput label={`${labelPrefix}${confirmationLabel}`} autoComplete="new-password" required minLength={12} maxLength={512} value={confirmation} onChange={event => onConfirmationChange(event.target.value)} />
     </> : null}
   </>;
 }

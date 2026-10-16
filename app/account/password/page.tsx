@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 
 type Account = { email: string; name: string; role: string; enterprise: string | null; mustChangePassword: boolean };
 
@@ -39,9 +40,9 @@ export default function AccountPasswordPage() {
     <p>{account?.mustChangePassword ? "完成设置前不能进入业务页面。新密码设置后，临时凭据和其他旧会话立即失效。" : "修改密码后需要重新登录，其他旧会话同时失效。"}</p>
     {account ? <dl className="account-summary"><div><dt>账号</dt><dd>{account.email}</dd></div><div><dt>角色</dt><dd>{account.role}</dd></div><div><dt>企业</dt><dd>{account.enterprise || "平台"}</dd></div></dl> : <p role="status">正在读取账号…</p>}
     <form className="auth-actions" onSubmit={event => void submit(event)}>
-      <label>{account?.mustChangePassword ? "临时凭据" : "当前密码"}<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={512} /></label>
-      <label>新密码<input name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={512} /></label>
-      <label>确认新密码<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={512} /></label>
+      <PasswordInput label={account?.mustChangePassword ? "临时凭据" : "当前密码"} name="currentPassword" autoComplete="current-password" required maxLength={512} />
+      <PasswordInput label="新密码" name="newPassword" autoComplete="new-password" required minLength={12} maxLength={512} />
+      <PasswordInput label="确认新密码" name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={512} />
       {error ? <p role="alert">{error}</p> : null}{message ? <p role="status">{message}</p> : null}
       <button className="primary-action" type="submit" disabled={busy || !account}>{busy ? "正在保存…" : "保存新密码"}</button>
     </form>

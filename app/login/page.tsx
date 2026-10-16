@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { loginTarget } from "@/lib/auth/login-target";
+import { PasswordInput } from "@/components/password-input";
 
 async function choose(identity: "test-sales" | "test-admin") {
   await fetch("/api/auth/test-session", {
@@ -83,7 +84,7 @@ export default function LoginPage() {
       <p>平台管理员进入平台总后台；企业管理员进入本企业后台；员工进入本企业销售助手。</p>
       <form className="auth-actions" onSubmit={event => void login(event)}>
         <label>邮箱<input name="email" type="email" autoComplete="username" required maxLength={320} /></label>
-        <label>密码<input name="password" type="password" autoComplete="current-password" required maxLength={512} /></label>
+        <PasswordInput label="密码" name="password" autoComplete="current-password" required maxLength={512} />
         {error ? <p role="alert">{error}</p> : null}
         <button className="primary-action" type="submit" disabled={submitting}>{submitting ? "正在登录…" : "登录"}</button>
       </form>

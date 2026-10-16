@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState("");
@@ -35,8 +36,8 @@ export default function ResetPasswordPage() {
     <h1>设置新密码</h1>
     <p>重置链接一次有效，申请后 30 分钟内使用。设置成功后需要重新登录。</p>
     {!token ? <p role="alert">重置链接无效，请返回登录页重新申请。</p> : <form className="auth-actions" onSubmit={event => void submit(event)}>
-      <label>新密码<input name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={512} /></label>
-      <label>确认新密码<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={512} /></label>
+      <PasswordInput label="新密码" name="newPassword" autoComplete="new-password" required minLength={12} maxLength={512} />
+      <PasswordInput label="确认新密码" name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={512} />
       {error ? <p role="alert">{error}</p> : null}{message ? <p role="status">{message}</p> : null}
       <button className="primary-action" type="submit" disabled={busy}>{busy ? "正在重设…" : "重设密码"}</button>
     </form>}
