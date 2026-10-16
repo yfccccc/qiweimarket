@@ -1,0 +1,176 @@
+{
+  "date": "2026-10-15T16:45:43.136Z",
+  "enabled": "true",
+  "count": 32,
+  "latest": [
+    {
+      "id": "cmv9rlc78000bpc0r4om0xwuf",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "原配精材工艺介绍",
+      "type": "docx",
+      "lifecycle": "imported",
+      "contentHash": "f0967596a3ccf3bec43c54113eefda50e50ea0c74ca20248aa96de378b69d512",
+      "createdAt": "2026-10-15T16:40:03.332Z",
+      "updatedAt": "2026-10-15T16:40:03.332Z",
+      "characters": 197
+    },
+    {
+      "id": "cmv9p6zxd0002pc0rwj2sveck",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "原配精材百问百答第二版",
+      "type": "docx",
+      "lifecycle": "imported",
+      "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+      "createdAt": "2026-10-15T15:32:55.009Z",
+      "updatedAt": "2026-10-15T15:32:55.009Z",
+      "characters": 24863
+    },
+    {
+      "id": "cmv4h6rsr0004pq0r7mcz9k0h",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "原配精材百问百答第一版",
+      "type": "text",
+      "lifecycle": "imported",
+      "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+      "createdAt": "2026-10-11T23:49:56.668Z",
+      "updatedAt": "2026-10-11T23:49:56.668Z",
+      "characters": 14506
+    },
+    {
+      "id": "cmv0v2ehb0080qf0qu9rwt6ha",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "[yuanpei.brand.wood-craft-research-institute-name] 原配精材｜原木工艺研究院",
+      "type": "text",
+      "lifecycle": "imported",
+      "contentHash": "a4e9e90de707eb3ae4cc48ba15dfa6a6f5e94a3cff17a6aaa391bfdb4da395e3",
+      "createdAt": "2026-10-09T11:07:22.704Z",
+      "updatedAt": "2026-10-09T11:07:22.704Z",
+      "characters": 107
+    }
+  ],
+  "matching": [
+    {
+      "id": "cmv9rlc78000bpc0r4om0xwuf",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "原配精材工艺介绍",
+      "type": "docx",
+      "lifecycle": "imported",
+      "contentHash": "f0967596a3ccf3bec43c54113eefda50e50ea0c74ca20248aa96de378b69d512",
+      "createdAt": "2026-10-15T16:40:03.332Z",
+      "updatedAt": "2026-10-15T16:40:03.332Z",
+      "characters": 197,
+      "shortDocument": "**原配精材工艺工法策划**\n\n**原配精材·三阶九法**\n\n**一阶·选**\n\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n\n**二阶·稳**\n\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n\n**三阶·配**\n\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**",
+      "relevantLines": [
+        "**原配精材·三阶九法**",
+        "**三阶·配**"
+      ]
+    },
+    {
+      "id": "cmv9p6zxd0002pc0rwj2sveck",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "原配精材百问百答第二版",
+      "type": "docx",
+      "lifecycle": "imported",
+      "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+      "createdAt": "2026-10-15T15:32:55.009Z",
+      "updatedAt": "2026-10-15T15:32:55.009Z",
+      "characters": 24863,
+      "relevantLines": [
+        "<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "query": "什么是三阶九法？",
+      "citations": [
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "type": "docx",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第51段",
+          "excerpt": "<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。",
+          "score": 6
+        },
+        {
+          "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+          "name": "原配精材工艺介绍",
+          "type": "docx",
+          "contentHash": "f0967596a3ccf3bec43c54113eefda50e50ea0c74ca20248aa96de378b69d512",
+          "location": "第2段",
+          "excerpt": "**原配精材·三阶九法**",
+          "score": 6
+        }
+      ]
+    },
+    {
+      "query": "三阶九法能给客户带来什么价值？",
+      "citations": [
+        {
+          "sourceId": "cmv0uuwz2007lqf0qdhy69ib3",
+          "name": "[yuanpei.customer.core-30-operation-policy] 原配精材｜30家核心客户经营",
+          "type": "text",
+          "contentHash": "ecfffe2c3372f4ebe0b805c4e960be5a7b1e5a5b45bc0e55b2598ace4fd2d34b",
+          "location": "第2段",
+          "excerpt": "核心客户按照贡献稳定性、增长潜力、协同意愿、交付适配和标杆价值进行评估。具体名单不得进入公共知识。对入选客户建立责任人、固定沟通节点、年度合作规划和批次复盘，并按照负责人确定的周期复核进入或退出。",
+          "score": 10
+        },
+        {
+          "sourceId": "cmv0sn6vd004yqf0qmroyj4t9",
+          "name": "[yuanpei.customer.stage-method] 原配精材｜客户七阶段现行配置",
+          "type": "text",
+          "contentHash": "19dc6723b563d67b561623c706d7d89330f71256e11757c71208a0818a7b83a4",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。",
+          "score": 10
+        },
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "type": "docx",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第259段",
+          "excerpt": "<strong>答：</strong>不是看我们怎么说，拿一张真实订单来，看我们怎么做、能给您带来什么价值。颜色和尺寸合不合适，拿回去加工省不省事，材料、人工一共花了多少钱，交货和售后配合得怎么样，这些都能看得到。把实际结果摆出来，哪些地方做得好、哪些还要改，您心里自然有数。",
+          "score": 10
+        }
+      ]
+    },
+    {
+      "query": "三阶九法具体工艺如何执行？",
+      "citations": [
+        {
+          "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+          "name": "原配精材工艺介绍",
+          "type": "docx",
+          "contentHash": "f0967596a3ccf3bec43c54113eefda50e50ea0c74ca20248aa96de378b69d512",
+          "location": "第2段",
+          "excerpt": "**原配精材·三阶九法**",
+          "score": 12
+        },
+        {
+          "sourceId": "cmv0v2ehb0080qf0qu9rwt6ha",
+          "name": "[yuanpei.brand.wood-craft-research-institute-name] 原配精材｜原木工艺研究院",
+          "type": "text",
+          "contentHash": "a4e9e90de707eb3ae4cc48ba15dfa6a6f5e94a3cff17a6aaa391bfdb4da395e3",
+          "location": "第2段",
+          "excerpt": "‘原木工艺研究院’允许作为当前品牌或业务项目名称记录。",
+          "score": 8
+        },
+        {
+          "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+          "name": "原配精材百问百答第一版",
+          "type": "text",
+          "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+          "location": "第041题（第91段）",
+          "excerpt": "041. 原配精材在材料处理上，具体做了哪些工作？\n主要是选料、相应的材料处理和按单精配三方面。先按等级、颜色、纹理和用途分选；再根据产品安排二次烘干、养生、热压拼板，相关三层产品采用无水压贴，部分材料涉及碳化；最后按订单配颜色、配纹理、配尺寸。不同产品的具体工艺不同，我们会说明本批材料实际采用的处理及交货状态。",
+          "score": 8
+        }
+      ]
+    },
+    {
+      "query": "选、稳、配",
+      "citations": []
+    }
+  ]
+}

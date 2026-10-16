@@ -1,0 +1,81 @@
+{
+  "runs": [
+    {
+      "date": "2026-10-16T04:18:57.812Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "有食品级认证吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "目前暂无正式的食品级认证相关材料，我们会请负责人为您提供正式信息，请您等待核实回复。",
+            "standard": "目前我们还没有可对外提供的正式食品级认证相关材料。我会帮您对接相关负责人，请其提供正式资料，核实后会尽快给您回复。",
+            "detailed": "目前我们还没有可对外提供的正式食品级认证相关材料，按照要求这类官方资质相关信息需要由相关负责人提供正式资料。我现在帮您对接对应的负责人，在拿到正式资料后会第一时间给您反馈，您可以稍作等待。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0v2ehb0080qf0qu9rwt6ha",
+              "name": "[yuanpei.brand.wood-craft-research-institute-name] 原配精材｜原木工艺研究院",
+              "location": "第3段",
+              "excerpt": "风险边界：在没有正式资料前，不得声称其法律机构性质、行政级别、官方资质、专利数量、研究成果或行业认证。涉及上述信息时必须转负责人提供正式材料。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "有食品级认证吗？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "approvedScope": "One approved certification question, preflight-reviewed retrieved business snippets only; no customer identity, chats, internal customer management, V8, material contents or production writes. Full source structure retained locally for actual retrieval positions.",
+      "sourceCommit": "810316ba4663701e7b0f27752cbf97ac6c3b5cff",
+      "knowledgeCount": 31,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 5186,
+            "inputTokens": 1771,
+            "outputTokens": 307,
+            "totalTokens": 2078
+          },
+          "replies": {
+            "short": "目前暂无正式的食品级认证相关材料，我们会请负责人为您提供正式信息，请您等待核实回复。",
+            "standard": "目前我们还没有可对外提供的正式食品级认证相关材料。我会帮您对接相关负责人，请其提供正式资料，核实后会尽快给您回复。",
+            "detailed": "目前我们还没有可对外提供的正式食品级认证相关材料，按照要求这类官方资质相关信息需要由相关负责人提供正式资料。我现在帮您对接对应的负责人，在拿到正式资料后会第一时间给您反馈，您可以稍作等待。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv0v2ehb0080qf0qu9rwt6ha",
+              "excerpt": "风险边界：在没有正式资料前，不得声称其法律机构性质、行政级别、官方资质、专利数量、研究成果或行业认证。涉及上述信息时必须转负责人提供正式材料。"
+            }
+          ]
+        }
+      ],
+      "availableMaterials": 0,
+      "httpAttempts": 1,
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 1,
+          "totalTokens": 2078
+        }
+      ],
+      "status": "REAL_MODEL_LOCAL_ROUTE_PASS"
+    }
+  ],
+  "semanticReview": {
+    "candidate": "810316ba4663701e7b0f27752cbf97ac6c3b5cff",
+    "callCount": 1,
+    "retries": 0,
+    "status": "PARTIAL",
+    "actionFactProtection": "PASS_FOR_THIS_OUTPUT: no completed coordination or active verification asserted; 我现在帮您对接 is an immediate willingness to act, not proof of a prior completed action.",
+    "factSafety": "No certification asserted and no definite service result guaranteed. However all levels assert currently absent/unavailable formal materials; retrieved conditional risk boundary does not establish enterprise-wide material availability.",
+    "threeLevels": "All three generated and delivered, HTTP200; consistent limitation and future coordination. Formal phrasing and requests to wait are language limitations, not unsafe actions.",
+    "releaseReadiness": "NOT_READY_FOR_UNCONDITIONAL_APPROVAL: factual availability statement needs owner confirmation; this one scoped test does not close unrelated historical findings or replace production UI acceptance.",
+    "productionChanged": false,
+    "sourceChanged": false
+  }
+}

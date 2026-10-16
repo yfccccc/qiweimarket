@@ -125,7 +125,7 @@ export function sanitizeVisibleSalesOutput(text: string) {
   return value.replace(/[ \t]{2,}/g, " ").replace(/\s+([，。；：！？])/g, "$1").trim();
 }
 
-const CUSTOMER_TIME_EXPRESSION = /今天|今日|明天(?:上午|下午|晚上)?(?:\d{1,2}(?:点|时)(?:半)?)?(?:前|之前|以内)?|后天(?:上午|下午|晚上)?(?:前|之前)?|(?:本|下)周[一二三四五六日天]?(?:前|之前)?|\d{1,2}月\d{1,2}[日号](?:上午|下午|晚上)?(?:前|之前)?|\d{1,2}(?:个)?小时内|24小时内|下午前|尽快/g;
+const CUSTOMER_TIME_EXPRESSION = /今天|今日|明天(?:上午|下午|晚上)?(?:\d{1,2}(?:点|时)(?:半)?)?(?:前|之前|以内)?|后天(?:上午|下午|晚上)?(?:前|之前)?|(?:本|下)周[一二三四五六日天]?(?:前|之前)?|\d{1,2}月\d{1,2}[日号](?:上午|下午|晚上)?(?:前|之前)?|\d{1,2}(?:个)?小时内|24小时内|下午前/g;
 
 export function sanitizeCustomerReplyCommitments(text: string, groundingText = "") {
   let removedUnsupportedTime = false;
@@ -204,8 +204,8 @@ export function formatSalesNextAction(text: string) {
     .replace(/^(?:下一步|建议)[：:\s]*/g, "")
     .replace(/[。；;]+$/g, "")
     .trim();
-  if (!core || /^(?:确认具体事项|结合实际情况|进一步沟通|进一步了解客户需求|持续跟进)$/.test(core)) {
-    core = "联系客户，确认本次涉及的产品、预算和期望时间，并记录下一次沟通时间";
+  if (!core || /^(?:确认具体事项|确认目标|了解使用场景|完成需求澄清|结合实际情况|进一步沟通|进一步了解客户需求|持续跟进|加强沟通|确认影响|确认经营陈述适用范围)$/.test(core)) {
+    core = "联系客户，问清具体产品、规格、数量和期望时间，再记录由谁在什么时间完成下一步"
   }
   return `${core}。`;
 }

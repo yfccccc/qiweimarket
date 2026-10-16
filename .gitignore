@@ -15,3 +15,6 @@ acceptance-artifacts/
 
 # Generated local UI review pages; never release source.
 /docs/acceptance/admin-console-v112-preview/
+
+# Temporary parser-only local verification dependencies.
+.local-parsers/

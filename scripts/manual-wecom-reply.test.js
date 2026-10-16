@@ -1,0 +1,157 @@
+// Isolated component/transport tests, NOT real Ark or phone acceptance.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const ts = require('typescript');
+const React = require('react');
+const root = path.resolve(__dirname, '..');
+function load(file, overrides) {
+  const compiled = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true
+  }}).outputText;
+  const mod = { exports: {} };
+  new Function('require', 'module', 'exports', compiled)(id => id in overrides ? overrides[id] : id.endsWith('.module.css') ? {} : require(id), mod, mod.exports);
+  return mod.exports;
+}
+function nodes(node) { return Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : []; }
+const deferred = () => { let resolve; const promise = new Promise(r => resolve = r); return { promise, resolve }; };
+async function harness() {
+  let cursor = 0, tree, pendingEffects = [], native = 'external-a';
+  const slots = [], requests = [], copies = [], listeners = {}, timers = [];
+  const hooks = { ...React,
+    useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; },
+    useRef(initial) { const i = cursor++; return slots[i] ||= { current: initial }; },
+    useCallback(fn, deps) { const i = cursor++; const old = slots[i]; if (!old || deps.some((v,n) => !Object.is(v,old.deps[n]))) slots[i] = { fn, deps }; return slots[i].fn; },
+    useEffect(fn, deps) { const i = cursor++; const old = slots[i]; if (!old || deps.some((v, n) => !Object.is(v, old[n]))) { slots[i] = deps; pendingEffects.push(fn); } }
+  };
+  const storage = new Map();
+  global.sessionStorage = { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) };
+  global.window = { addEventListener: (k,v) => { listeners[k] = v; }, removeEventListener() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval() {}, setTimeout };
+  global.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
+  Object.defineProperty(global, 'navigator', { configurable: true, value: { userAgent: 'wxwork', clipboard: { writeText: async text => { copies.push(text); } } } });
+  let automatic, manual;
+  global.fetch = async (url, options) => {
+    const body = options?.body ? JSON.parse(options.body) : null;
+    requests.push({ url, body });
+    let result;
+    if (url === '/api/sales/context') result = { status: 'MATCHED', customerId: body.externalUserId, externalUserId: body.externalUserId, customerName: body.externalUserId };
+    else if (url.startsWith('/api/sales/followups')) result = { pending: [], confirmed: [], customer: { id: native, name: native } };
+    else if (url === '/api/sales/current-conversation-reply') result = automatic ? await automatic.promise : { code: 'DATAZONE_NO_NOTIFICATION' };
+    else if (url === '/api/sales/analyze') result = manual ? await manual.promise : { code: 'AI_UNAVAILABLE' };
+    else if (url === '/api/sales/arsenal') result = { items: [], customerStages: [] };
+    else if (url.startsWith('/api/customers/')) result = { recommendation: { weapons: [{ id: 'history-material', title: 'history material' }] } };
+    else throw Error('Unexpected transport: ' + url);
+    return { ok: !result.code, status: result.code ? 503 : 200, json: async () => result };
+  };
+  const Panel = () => null;
+  const conversation = load('lib/sales/conversation.ts', {});
+  const { WecomSalesWorkspace } = load('components/wecom-sales-workspace.tsx', {
+    react: hooks, '@/lib/sales/conversation': conversation,
+    '@/lib/sales/wecom-context-client': { readCurrentExternalContact: async () => native, readCurrentWecomContext: async () => ({ entry: 'single_chat_tools', externalUserId: native }) },
+    '@/components/customer-operations/customer-manual-followup-form': { CustomerManualFollowupForm: () => null },
+    '@/lib/arsenal-recommendation': { SALES_SCENES: [] }, '@/components/smart-reply-panel': { SmartReplyPanel: Panel }
+  });
+  function render() { cursor = 0; pendingEffects = []; tree = WecomSalesWorkspace({ initialTab: 'reply', enterpriseName: 'Isolated tenant' }); }
+  async function settle() { for (let i = 0; i < 5; i++) { render(); const effects = pendingEffects; effects.forEach(fn => fn()); await new Promise(setImmediate); } render(); }
+  await settle();
+  return { requests, copies, storage, settle,
+    panel() { return nodes(tree).find(n => n.type === Panel).props; },
+    autoPending() { automatic = deferred(); return automatic; },
+    manualPending() { manual = deferred(); return manual; },
+    nodes() { return nodes(tree); },
+    async switchCustomer(id = 'external-b') { native = id; listeners.focus(); await settle(); },
+    async tab(label) { nodes(tree).find(n => n.type === 'button' && Array.isArray(n.props.children) && n.props.children[0] === label).props.onClick(); await settle(); }
+  };
+}
+function manualResult(request) {
+  const id = request.analysisSessionId;
+  return { analysisSessionId: id, analysis: { recommendedAction: 'fixture next', risks: [], knowledgeCitations: [{ sourceId: 'fixture-tenant-source' }] }, materials: [],
+    smartReply: { analysisSessionId: id, primaryQuestion: request.communication, sessionBindings: Object.fromEntries(Array.from({ length: 11 }, (_,i) => [i,id])), generationMode: 'STANDARD', customerReply: { short: 'fixture short', standard: 'fixture standard', detailed: 'fixture detailed' } } };
+}
+module.exports = { harness };
+if (require.main === module) {
+test('unknown customer can generate without borrowing previous identity or saving followup', async () => {
+  const h = await harness();
+  await h.switchCustomer('');
+  assert.equal(h.panel().mode, 'manual');
+  h.panel().onManualMessageChange('unassigned question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  assert.equal(request.customerId, null);
+  response.resolve(manualResult(request)); await h.settle();
+  assert.equal(h.panel().status, 'ready'); assert.equal(h.storage.size, 0);
+  await h.tab('跟进记录');
+  assert.equal(h.nodes().some(n => n.type?.name === 'CustomerManualFollowupForm'), false);
+});
+test('current recommendation including empty result takes precedence over customer history', async () => {
+  const h = await harness(); h.panel().onManualMessageChange('current question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  response.resolve(manualResult(request)); await h.settle();
+  await h.tab('武器库');
+  assert.equal(h.nodes().some(n => n.props.items?.some(i => i.id === 'history-material')), false);
+  assert.ok(h.nodes().some(n => n.props.children === '本次暂无合适资料'));
+});
+test('WeCom disconnected panel exposes existing manual input and generation', () => {
+  const { SmartReplyPanel } = load('components/smart-reply-panel.tsx', { react: { ...React, useState: x => [x,()=>{}], useRef: () => ({current:null}), useEffect() {} } });
+  const tree = nodes(SmartReplyPanel({ mode:'wecom', status:'disconnected', manualMessage:'explicit user input', result:null, materials:[], onGenerateManual(){} }));
+  assert.ok(tree.find(n => n.type === 'textarea' && n.props.id === 'manual-customer-message'));
+  assert.equal(tree.find(n => n.type === 'button' && n.props.children === '生成推荐回复').props.disabled, false);
+});
+test('explicit input submits for WeCom customer; edit and copy reuse current result (transport double)', async () => {
+  const h = await harness(); assert.equal(h.panel().status, 'disconnected');
+  h.panel().onManualMessageChange('explicit pasted question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  assert.equal(request.customerId, 'external-a'); assert.equal(request.communication, 'explicit pasted question');
+  response.resolve(manualResult(request)); await h.settle();
+  assert.equal(h.panel().status, 'ready'); assert.equal(h.panel().mode, 'manual');
+  h.panel().onReplyChange('sales edited reply'); await h.settle(); h.panel().onCopy(); await h.settle();
+  assert.deepEqual(h.copies, ['sales edited reply']); assert.equal(h.storage.size, 0);
+  assert.equal(h.requests.some(r => /send/.test(r.url)), false);
+});
+test('late automatic result cannot overwrite manually entered text or become manual request text', async () => {
+  const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
+  h.panel().onManualMessageChange('my draft'); await h.settle();
+  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'restricted summary' } }); await h.settle();
+  assert.equal(h.panel().manualMessage, 'my draft'); assert.equal(h.panel().result, null);
+  assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
+});
+test('automatic success remains automatic without manual action', async () => {
+  const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
+  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
+  assert.equal(h.panel().reply, 'zone reply'); assert.equal(h.panel().mode, 'wecom'); assert.equal(h.panel().manualMessage, '');
+  assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
+});
+test('customer switch clears manual content and rejects late previous-customer result', async () => {
+  const h = await harness(); h.panel().onManualMessageChange('customer A draft'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  await h.switchCustomer(); response.resolve(manualResult(request)); await h.settle();
+  assert.equal(h.panel().manualMessage, ''); assert.equal(h.panel().result, null); assert.equal(h.panel().reply, '');
+});
+test('manual AI failure preserves input and never fabricates a recommendation', async () => {
+  const h = await harness(); h.panel().onManualMessageChange('question'); await h.settle();
+  h.panel().onGenerateManual(); await h.settle();
+  assert.equal(h.panel().status, 'error'); assert.equal(h.panel().errorCode, 'AI_UNAVAILABLE');
+  assert.equal(h.panel().manualMessage, 'question'); assert.equal(h.panel().result, null);
+});
+test('editing a question during generation rejects the obsolete manual response', async () => {
+  const h = await harness(); h.panel().onManualMessageChange('first question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  const request = h.requests.find(r => r.url === '/api/sales/analyze').body;
+  h.panel().onManualMessageChange('updated question'); await h.settle();
+  response.resolve(manualResult(request)); await h.settle();
+  assert.equal(h.panel().manualMessage, 'updated question'); assert.equal(h.panel().result, null); assert.equal(h.panel().busy, false);
+});
+test('late automatic failure does not replace successful manual result or edited reply', async () => {
+  const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
+  h.panel().onManualMessageChange('manual question'); await h.settle();
+  const response = h.manualPending(); h.panel().onGenerateManual(); await h.settle();
+  response.resolve(manualResult(h.requests.find(r => r.url === '/api/sales/analyze').body)); await h.settle();
+  h.panel().onReplyChange('edited manual reply'); await h.settle();
+  auto.resolve({code:'DATAZONE_KNOWLEDGE_NOT_READY'}); await h.settle();
+  assert.equal(h.panel().status, 'ready'); assert.equal(h.panel().reply, 'edited manual reply');
+});
+}

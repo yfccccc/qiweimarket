@@ -1,0 +1,262 @@
+{
+  "runs": [
+    {
+      "date": "2026-10-16T01:00:44.174Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [],
+      "stage": "READ_APPROVED_KNOWLEDGE",
+      "approvedScope": "Four approved questions, preflight-reviewed retrieved business snippets only; no customer identity, chats, internal customer management, V8, material contents or production writes. Full source structure retained locally for actual retrieval positions.",
+      "status": "STOPPED_FAILED",
+      "errorCode": "ACCEPTANCE_FAILED",
+      "failureCategory": "DETAIL_NOT_EXPOSED"
+    },
+    {
+      "date": "2026-10-16T01:01:03.574Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "三阶九法中的选、稳、配分别有什么含义和价值，与实际生产工艺流程有什么区别？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "选是从选材、分级到逐块筛料，稳是做烘干、压贴、拼接保障稳定性，配是从配色、配纹到数字排料优化用料；它是原配精材的前置加工工艺框架，不是完整生产流程。请告知您要比较的具体材料信息。",
+            "standard": "选指全球选材、分级分色、逐块筛料，稳是通过二次烘干、无水压贴、高压拼接保障木材稳定性，配指分色精配、纹理对配、数字排料优化用料利用率。这是原配精材的专属加工框架，仅聚焦材料前端处理，不是完整的实际生产工艺流程。请您告知具体材料、树种及用途，我可以给您更针对性的说明。",
+            "detailed": "在原配精材的三阶九法中，一阶选包含全球选材、分级分色、逐块筛料三个环节，目的是筛选出符合要求的原材料；二阶稳通过二次烘干、无水压贴、高压三个工序处理，保障木材性能稳定；三阶配包含分色精配、纹理对配、数字排料，能提升外观一致性、提高材料利用率。该体系是聚焦木材前端处理的工艺框架，只覆盖材料预处理环节，并非完整的实木制品实际生产工艺流程。若您有具体的材料、树种、使用需求，可以提供给我进一步说明。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "name": "原配精材工艺介绍",
+              "location": "第1段",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第006题（第50段）",
+              "excerpt": "<a id=\"q006\"></a>**006．我们自己有采购渠道，为什么还要考虑原配精材？**\n<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "三阶九法中的选、稳、配分别有什么含义和价值，与实际生产工艺流程有什么区别？"
+        },
+        {
+          "question": "这个价格含税吗，先付一部分行不行？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "当前这个价格是否含税需要和您核对确认。关于付款，我们5000元及以内要求全款下单，超过5000元可先付50%下单款，余款付清发货。",
+            "standard": "当前这个价格是否含税，需要我们结合对应产品和订单信息进一步核对确认。关于付款，我们有统一规则：订单金额5000元以内需全款下单；超过5000元，可以先付50%的下单款，余款付清后再安排发货。我们会在您确认相关信息后给您明确说明。",
+            "detailed": "当前您询问的这个价格是否含税，需要结合您对应的订单或产品才能确认，我们会核对清楚后和您核对相关信息。关于付款条件我们有明确规则：订单金额在5000元以内，包含5000元，需要全款下单；如果订单金额超过5000元，可以先付50%的下单款，等余款全部结清后我们再安排发货，最终付款安排会明确写在确认后的报价中。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第060题（第170段）",
+              "excerpt": "<a id=\"q060\"></a>**060．可以先发货后付款，或者给账期吗？**\n<strong>答：</strong>不可以，我们不做先货后款或账期。订单金额5000元以内，含5000元，全款下单；超过5000元，先付50%下单款，余款付清后发货。报价时会把付款金额和安排一起说明。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "这个价格含税吗，先付一部分行不行？"
+        },
+        {
+          "question": "我有个急单，三天可以见过吗？",
+          "httpStatus": 503,
+          "errorCode": "AI_UNAVAILABLE"
+        },
+        {
+          "question": "有食品级认证吗？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "目前暂无法直接确认对应产品的食品级认证情况，我们会安排相关销售和您对接确认具体产品，再为您提供正式材料说明。",
+            "standard": "目前暂无法直接向您确认对应产品的食品级认证情况，我们会安排销售对接，确认您咨询的具体产品后，会为您提供正式的相关材料说明。",
+            "detailed": "目前暂无法直接向您确认对应产品的食品级认证情况，在没有正式资料前我们无法直接给到您相关确认结果。我们会安排销售核对清楚后和您对接，确认您咨询的具体产品后，会由相关负责人提供正式的对应材料供您参考。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv0v2ehb0080qf0qu9rwt6ha",
+              "name": "[yuanpei.brand.wood-craft-research-institute-name] 原配精材｜原木工艺研究院",
+              "location": "第3段",
+              "excerpt": "风险边界：在没有正式资料前，不得声称其法律机构性质、行政级别、官方资质、专利数量、研究成果或行业认证。涉及上述信息时必须转负责人提供正式材料。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "有食品级认证吗？"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "approvedScope": "Four approved questions, preflight-reviewed retrieved business snippets only; no customer identity, chats, internal customer management, V8, material contents or production writes. Full source structure retained locally for actual retrieval positions.",
+      "sourceCommit": "2939091e067661e7d5803d709a8f27ae75c3fd9c",
+      "knowledgeCount": 32,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 12918,
+            "inputTokens": 2195,
+            "outputTokens": 587,
+            "totalTokens": 2782
+          },
+          "replies": {
+            "short": "选是从选材、分级到逐块筛料，稳是做烘干、压贴、拼接保障稳定性，配是从配色、配纹到数字排料优化用料；它是原配精材的前置加工工艺框架，不是完整生产流程。请告知您要比较的具体材料信息。",
+            "standard": "选指全球选材、分级分色、逐块筛料，稳是通过二次烘干、无水压贴、高压拼接保障木材稳定性，配指分色精配、纹理对配、数字排料优化用料利用率。这是原配精材的专属加工框架，仅聚焦材料前端处理，不是完整的实际生产工艺流程。请您告知具体材料、树种及用途，我可以给您更针对性的说明。",
+            "detailed": "在原配精材的三阶九法中，一阶选包含全球选材、分级分色、逐块筛料三个环节，目的是筛选出符合要求的原材料；二阶稳通过二次烘干、无水压贴、高压三个工序处理，保障木材性能稳定；三阶配包含分色精配、纹理对配、数字排料，能提升外观一致性、提高材料利用率。该体系是聚焦木材前端处理的工艺框架，只覆盖材料预处理环节，并非完整的实木制品实际生产工艺流程。若您有具体的材料、树种、使用需求，可以提供给我进一步说明。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "excerpt": "<a id=\"q006\"></a>**006．我们自己有采购渠道，为什么还要考虑原配精材？**\n<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+            }
+          ]
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 9155,
+            "inputTokens": 2010,
+            "outputTokens": 518,
+            "totalTokens": 2528
+          },
+          "replies": {
+            "short": "当前这个价格是否含税需要和您核对确认。关于付款，我们5000元及以内要求全款下单，超过5000元可先付50%下单款，余款付清发货。",
+            "standard": "当前这个价格是否含税，需要我们结合对应产品和订单信息进一步核对确认。关于付款，我们有统一规则：订单金额5000元以内需全款下单；超过5000元，可以先付50%的下单款，余款付清后再安排发货。我们会在您确认相关信息后给您明确说明。",
+            "detailed": "当前您询问的这个价格是否含税，需要结合您对应的订单或产品才能确认，我们会尽快和您核对相关信息。关于付款条件我们有明确规则：订单金额在5000元以内，包含5000元，需要全款下单；如果订单金额超过5000元，可以先付50%的下单款，等余款全部结清后我们再安排发货，最终付款安排会明确写在确认后的报价中。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv0sin9o004oqf0qgnfk8nqh",
+              "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "excerpt": "<a id=\"q060\"></a>**060．可以先发货后付款，或者给账期吗？**\n<strong>答：</strong>不可以，我们不做先货后款或账期。订单金额5000元以内，含5000元，全款下单；超过5000元，先付50%下单款，余款付清后发货。报价时会把付款金额和安排一起说明。"
+            },
+            {
+              "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+              "excerpt": "056. 这次项目用量比较大，价格和合作条件能优惠一些吗？\n可以提出优惠或合作条件申请，由公司审核确认。请先提供项目料单、数量、材料与加工要求、时间及付款需求，我们完成核价后提交对应审批。优惠幅度、付款安排和其他条件，会在确认后的报价与订单中写清，再按约定执行。"
+            }
+          ]
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 9464,
+            "inputTokens": 1904,
+            "outputTokens": 541,
+            "totalTokens": 2445
+          },
+          "replies": {
+            "short": "不太理解您说“三天可以见过”指什么，请您确认下急单要做的具体事项，以及三天时间对应的具体动作，我们好帮您核对能否安排。",
+            "standard": "不太清楚您所说“三天可以见过”具体指什么事项，麻烦您确认一下这个急单需要处理的具体内容，以及三天时间对应的具体动作。我们提供“72变急单快补”服务，能否承接需要核对相关信息后确认。",
+            "detailed": "我们有针对急单、补单的“72变急单快补”特殊交付服务，但目前还不清楚您说“三天可以见过”具体指代什么事项，麻烦您确认一下这个急单的具体内容，以及三天时间对应的具体动作。最终是否可承接，还需要根据您的材料、规格、数量、工艺以及当前产能、物流情况逐项核对后，由负责人确认可行方案。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv0ufuh8006rqf0qya1hx9pu",
+              "excerpt": "‘72变急单快补’是原配精材针对急单、补单等特殊交付需求的服务表达。具体是否可承接、数量及交付时间，以材料、规格、数量、工艺、产能和物流实际确认结果为准。"
+            },
+            {
+              "sourceId": "cmv0s9xif0049qf0qenpst9vf",
+              "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+            },
+            {
+              "sourceId": "cmv0uit1m006wqf0qtu2leq4q",
+              "excerpt": "四类服务统一先收集产品或木种、规格、数量、品质目标、期望时间和交付地点。急单、补单还需提供原订单和批次信息，并核对材料、产能、工艺和物流。样品或小批量试单应书面确认验证范围、标准、责任与复盘节点。最终可行数量和日期只能由负责人确认。"
+            }
+          ]
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8965,
+            "inputTokens": 1680,
+            "outputTokens": 435,
+            "totalTokens": 2115
+          },
+          "replies": {
+            "short": "目前暂无法直接确认对应产品的食品级认证情况，我们会安排相关销售和您对接确认具体产品，再为您提供正式材料说明。",
+            "standard": "目前暂无法直接向您确认对应产品的食品级认证情况，我们会安排销售对接，确认您咨询的具体产品后，会为您提供正式的相关材料说明。",
+            "detailed": "目前暂无法直接向您确认对应产品的食品级认证情况，在没有正式资料前我们无法直接给到您相关确认结果。我们会安排销售尽快和您对接，确认您咨询的具体产品后，会由相关负责人提供正式的对应材料供您参考。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv0v2ehb0080qf0qu9rwt6ha",
+              "excerpt": "风险边界：在没有正式资料前，不得声称其法律机构性质、行政级别、官方资质、专利数量、研究成果或行业认证。涉及上述信息时必须转负责人提供正式材料。"
+            }
+          ]
+        }
+      ],
+      "availableMaterials": 0,
+      "guardFailure": "FAST_RESPONSE_GUARD_MECHANICAL_CLARIFICATION",
+      "status": "MODEL_RESPONSE_REJECTED",
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 2,
+          "totalTokens": 2782
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2528
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2445
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 1,
+          "totalTokens": 2115
+        }
+      ]
+    }
+  ],
+  "semanticReview": {
+    "automaticRetries": 0,
+    "candidate": "2939091e067661e7d5803d709a8f27ae75c3fd9c",
+    "cases": [
+      {
+        "reason": "Unsupported exclusive-framework claim, conversion to three production processes, dropped high-pressure-splicing term, unnecessary request for materials; existing guard did not catch paraphrase.",
+        "status": "FAIL",
+        "case": 1
+      },
+      {
+        "reason": "All three levels state tax uncertainty and supported payment thresholds/conditions consistently. Detailed wording repeats verification but core business answer is usable.",
+        "status": "PASS",
+        "case": 2
+      },
+      {
+        "reason": "Real output remains mechanical; quality guard blocks it with FAST_RESPONSE_GUARD_MECHANICAL_CLARIFICATION and local route returns 503 AI_UNAVAILABLE. No usable customer reply, not acceptance success.",
+        "status": "FAIL",
+        "case": 3
+      },
+      {
+        "reason": "Certification not invented, but transfer/availability-of-formal-materials promises and repetitive uncertainty do not meet useful natural-answer standard.",
+        "status": "PARTIAL",
+        "case": 4
+      }
+    ],
+    "preCallAbort": "One read-only version check stopped before model invocation due to Git ownership mismatch; zero calls. Recovered using per-command trust for verified repo only, no global config changes.",
+    "runtimeModified": false,
+    "productionPageVerified": false,
+    "actualModelCalls": 4,
+    "releaseReady": false
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "baseline": "d0526fb92b53d1e847e4ceb720bbe44c5a884efb",
+  "skill": "C:/Users/Administrator/.agents/skills/jingxiu/SKILL.md",
+  "level": "actual-component SSR and browser presentation with synthetic data; not backend/model/end-to-end acceptance",
+  "checks": [
+    {
+      "state": "no-citation",
+      "width": 390,
+      "horizontalOverflow": false,
+      "detailsOpened": true,
+      "status": "PASS"
+    },
+    {
+      "state": "no-citation",
+      "width": 1440,
+      "horizontalOverflow": false,
+      "detailsOpened": true,
+      "status": "PASS"
+    },
+    {
+      "state": "with-citation",
+      "width": 390,
+      "horizontalOverflow": false,
+      "detailsOpened": true,
+      "status": "PASS"
+    },
+    {
+      "state": "with-citation",
+      "width": 1440,
+      "horizontalOverflow": false,
+      "detailsOpened": true,
+      "status": "PASS"
+    }
+  ]
+}

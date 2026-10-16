@@ -1,0 +1,130 @@
+{
+  "status": "PASS",
+  "scope": "Local HTTP + PostgreSQL + real document bytes, not production or AI model acceptance",
+  "results": [
+    {
+      "name": "preview:sample.docx:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.xlsx:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.pdf:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.pptx:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.csv:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.txt:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.md:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:sample.xls:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "preview:chinese.pdf:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "DOCX heading/table",
+      "status": "PASS"
+    },
+    {
+      "name": "XLSX and XLS multiple sheets/headers/coordinates",
+      "status": "PASS"
+    },
+    {
+      "name": "PDF actual text and aligned table",
+      "status": "PASS"
+    },
+    {
+      "name": "PPTX slide text/table",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmation required and changed hash rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.docx:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.xlsx:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.pdf:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.pptx:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.csv:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.txt:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:sample.md:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "confirm:chinese.pdf:persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "duplicate content XLS rejected without overwriting XLSX",
+      "status": "PASS"
+    },
+    {
+      "name": "retrieval:测试橡木A交期是多少？",
+      "status": "PASS"
+    },
+    {
+      "name": "retrieval:杭州运输天数？",
+      "status": "PASS"
+    },
+    {
+      "name": "retrieval:Test Pine B warranty months?",
+      "status": "PASS"
+    },
+    {
+      "name": "reject:encrypted.pdf:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "reject:image-only.pdf:no-write",
+      "status": "PASS"
+    },
+    {
+      "name": "forged tenant rejected; other tenant unchanged",
+      "status": "PASS"
+    },
+    {
+      "name": "sales/default unauthenticated session cannot import",
+      "status": "PASS"
+    },
+    {
+      "name": "disabled and pending knowledge excluded; existing rows unchanged",
+      "status": "PASS"
+    }
+  ]
+}

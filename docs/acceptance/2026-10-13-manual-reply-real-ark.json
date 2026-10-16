@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-13T01:03:50.459Z",
+  "boundary": "Real API handler/retrieval/Ark with current authorized knowledge copied only in memory; synthetic identity/customer/history/in-memory database and React hook transport harness. NOT real browser, clipboard, phone or DataZone acceptance.",
+  "httpStatus": 200,
+  "knowledgeCount": 30,
+  "retrieval": [
+    {
+      "tenant": "isolated-manual-reply",
+      "count": 30
+    }
+  ],
+  "usage": [
+    {
+      "enterpriseId": "isolated-manual-reply",
+      "memberId": "isolated-sales",
+      "memberName": "Isolated tester",
+      "memberRole": "sales",
+      "feature": "smart_reply",
+      "provider": "volcengine-ark",
+      "model": "doubao-seed-2-0-lite-260215",
+      "inputTokens": 1706,
+      "outputTokens": 420,
+      "totalTokens": 2126,
+      "tokenStatus": "AVAILABLE",
+      "estimatedCost": "0.00253560",
+      "currency": "CNY",
+      "inputUnitPricePer1M": "0.600000",
+      "outputUnitPricePer1M": "3.600000",
+      "pricingEffectiveFrom": "2026-09-27T00:00:00.000Z",
+      "latencyMs": 9578,
+      "status": "success",
+      "knowledgeUsed": true,
+      "knowledgeCount": 3,
+      "operationSource": "enterprise",
+      "actualOperator": "isolated-sales"
+    }
+  ],
+  "model": "doubao-seed-2-0-lite-260215",
+  "result": "REAL_ARK_API_AND_COMPONENT_FLOW_PASS_PHONE_PENDING",
+  "replies": {
+    "short": "你询问的精配料一般分为全精配与半精配，二者核心区别是长度是否按最终部件要求配置。你可告知后续工序需求，我帮你确认选择。",
+    "standard": "精配料一般分为全精配和半精配两种，二者主要区别是长度是否按最终部件要求配置。半精配先处理宽厚，长度结合材料及加工需要安排；全精配按部件要求配置长宽厚。若你需要全精配，请提供毛料尺寸、成品尺寸和加工余量。",
+    "detailed": "精配料一般分为全精配与半精配两类，二者核心区别在于长度是否按最终部件要求配置，不属于不同等级的材料，要按后续工序需求选择。半精配只预先处理宽厚，长度结合材料特性及加工需求安排；全精配会直接按照最终部件要求配置好长、宽、厚，可以减少后续再次定尺配料的工作量。如果您需要定制全精配，请提前告知毛料尺寸、成品尺寸和加工余量。"
+  },
+  "citations": [
+    {
+      "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+      "name": "原配精材百问百答第一版",
+      "type": "text",
+      "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+      "location": "第024题（第53段）",
+      "excerpt": "024. 全精配料与半精配料的主要区别是什么？\n主要区别是长度是否按最终部件要求配置。半精配先处理宽厚，长度结合材料及加工需要安排；全精配则按部件要求配置长、宽、厚。全精配可以减少再次定尺配料的工作，但毛料尺寸、成品尺寸和加工余量必须先说清。应按后续工序选择，不把两者理解为材料等级高低。",
+      "score": 12
+    }
+  ],
+  "editCopyHandlerPass": true
+}

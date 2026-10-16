@@ -87,6 +87,16 @@ export async function getPreAuthCode(fetcher: Fetcher = fetch) {
   return preAuthCode;
 }
 
+export async function setTestAuthorizationSession(preAuthCode: string, fetcher: Fetcher = fetch) {
+  if (!preAuthCode) throw new WecomProviderError("PRE_AUTH_CODE_MISSING");
+  const token = await getSuiteAccessToken(fetcher);
+  const reply = await post(`/cgi-bin/service/set_session_info?suite_access_token=${encodeURIComponent(token)}`, {
+    pre_auth_code: preAuthCode,
+    session_info: { auth_type: 1 }
+  }, fetcher);
+  if (reply.errcode !== 0) throw new WecomProviderError("TEST_AUTH_SESSION_NOT_CONFIRMED");
+}
+
 export type PermanentCodeExchange = {
   corpId: string;
   corpName: string;
@@ -194,4 +204,32 @@ export async function createJsSdkSignature(corpId: string, url: string, type: "c
 export function clearWecomProviderCaches() {
   tokenCache.clear();
   pending.clear();
+}
+
+// Only enable automatic sales access for members explicitly returned by the
+// application's official customer-contact scope. An OAuth identity alone is not scope proof.
+export async function isAuthorizedSalesMember(corpId: string, userId: string, fetcher: Fetcher = fetch) {
+  const boundedFetch: Fetcher = (url, init) => fetcher(url, { ...init, signal: AbortSignal.timeout(10_000) });
+  const token = await getCorpAccessToken(corpId, boundedFetch);
+  const reply = await get(`/cgi-bin/externalcontact/get_follow_user_list?access_token=${encodeURIComponent(token)}`, boundedFetch);
+  return Array.isArray(reply.follow_user) && reply.follow_user.some(id => typeof id === "string" && id === userId);
+}
+
+// Read only the name and verify that this bound member follows the contact. Never return provider credentials.
+export async function getVerifiedExternalContact(corpId: string, memberId: string, externalId: string, fetcher: Fetcher = fetch) {
+  const boundedFetch: Fetcher = (url, init) => fetcher(url, { ...init, signal: AbortSignal.timeout(10_000) });
+  const token = await getCorpAccessToken(corpId, boundedFetch);
+  let cursor = "";
+  const seen = new Set<string>();
+  for (let page = 0; page < 20; page++) {
+    const reply = await get(`/cgi-bin/externalcontact/get?access_token=${encodeURIComponent(token)}&external_userid=${encodeURIComponent(externalId)}&cursor=${encodeURIComponent(cursor)}`, boundedFetch);
+    const contact = reply.external_contact as Record<string, unknown> | undefined;
+    if (!contact || contact.external_userid !== externalId) throw new WecomProviderError("CONTACT_INVALID");
+    const followers = Array.isArray(reply.follow_user) ? reply.follow_user : [];
+    if (followers.some(member => member && typeof member === "object" && (member as Record<string, unknown>).userid === memberId)) return { name: typeof contact.name === "string" ? contact.name.trim().slice(0, 120) : "" };
+    cursor = stringValue(reply.next_cursor);
+    if (!cursor || seen.has(cursor)) break;
+    seen.add(cursor);
+  }
+  throw new WecomProviderError("CONTACT_MEMBER_FORBIDDEN");
 }
