@@ -227,7 +227,7 @@ test('v1.4.20 binds accepted office import with unchanged runtime and exact rele
 test('v1.4.21 integrates the accepted reply, UI and password candidate without runtime drift', () => {
  const p=profileForVersion('v1.4.21');
  assert.equal(p.baseline,'c298444173631ccfeeebc3f75bb47fc525c3db32');
- assert.equal(p.application,'9ed124d26ade0b1dcbd988b052b04b63553d9784');
+ assert.equal(p.application,'6fa41ee10f1c40384757835e6fb26ff97374f54b');
  assertScope(p.files,p.version,p.baseline);
  assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
  for(const extra of ['prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production','lib/auth/session.ts']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);

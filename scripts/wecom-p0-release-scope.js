@@ -236,7 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
-  if (version === 'v1.4.21') return { version, baseline: 'c298444173631ccfeeebc3f75bb47fc525c3db32', application: '9ed124d26ade0b1dcbd988b052b04b63553d9784', files: [
+  if (version === 'v1.4.21') return { version, baseline: 'c298444173631ccfeeebc3f75bb47fc525c3db32', application: '6fa41ee10f1c40384757835e6fb26ff97374f54b', files: [
     // Accepted shared reply/context, evidence boundaries, UI and password inputs.
     'app/account/password/page.tsx', 'app/account/reset-password/page.tsx',
     'app/api/sales/analyze/route.ts', 'app/globals.css', 'app/login/page.tsx',
@@ -251,6 +251,7 @@ function profileForVersion(version) {
     'scripts/current-conversation-p0.test.js', 'scripts/smart-reply-v131-acceptance.js',
     'scripts/followup-fact-boundary.test.js', 'scripts/knowledge-faq-model-input.test.js',
     'scripts/knowledge-faq-retrieval.test.js', 'scripts/knowledge-outline-retrieval.test.js',
+    'scripts/knowledge-relevance-ranking.test.js',
     'scripts/manual-wecom-reply.test.js', 'scripts/price-clarification-real-output.test.js',
     'scripts/reply-action-facts.test.js', 'scripts/reply-business-reasoning.test.js',
     'scripts/reply-customer-context.test.js', 'scripts/reply-input-boundary.test.js',
@@ -261,6 +262,9 @@ function profileForVersion(version) {
     // Existing source-linked evidence; raw customer screenshots are not repository inputs.
     'docs/acceptance/2026-10-15-sales-fact-clarity-real-ark.cjs',
     'docs/acceptance/2026-10-15-sales-fact-clarity-real-ark.json',
+    'docs/acceptance/2026-10-16-knowledge-ranking-live.cjs',
+    'docs/acceptance/2026-10-16-knowledge-ranking-readonly.json',
+    'docs/version-history/2026-10-16-knowledge-relevance-ranking.md',
     'docs/acceptance/2026-10-16-jingxiu/.gitignore',
     'docs/acceptance/2026-10-16-jingxiu/after-1440-advisor.png',
     'docs/acceptance/2026-10-16-jingxiu/after-1440-arsenal.png',
