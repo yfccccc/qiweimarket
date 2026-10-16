@@ -1,0 +1,182 @@
+{
+  "runs": [
+    {
+      "date": "2026-10-16T01:52:32.62Z",
+      "boundary": "Local actual route/retrieval/real Ark; approved current enterprise knowledge in memory; isolated identity, customer and database doubles. NOT production UI acceptance.",
+      "results": [
+        {
+          "question": "三阶九法中的选、稳、配分别有什么含义和价值，与实际生产工艺流程有什么区别？",
+          "httpStatus": 200,
+          "replies": {
+            "short": "选是对原材料全球优选、分级分色、逐块筛料；稳是做二次烘干、无水压贴、高压拼接保障稳定性；配是分色精配、纹理对配、数字排料优化用料。它是原配精材的标准化加工管控方法，不是完整生产工艺流程。",
+            "standard": "选指对原材料进行全球优选、分级分色、逐块筛料，稳指通过二次烘干、无水压贴、高压拼接保障材料稳定性，配指通过分色精配、纹理对配、数字排料优化材料使用。它是原配精材的标准化加工管控方法，和完整的实际生产工艺流程范围不同，不涵盖全部生产环节。",
+            "detailed": "选指对原材料做全球优选、分级分色、逐块筛料，筛选出符合要求的原料；稳指通过二次烘干、无水压贴、高压拼接处理，稳定材料的性能与形态；配指通过分色精配、纹理对配、数字排料，做到长料长用、短料短用，尽量用足材料，减少后续加工的人工与投入。它是原配精材环节的标准化加工管控方法，和覆盖全生产环节的实际生产工艺流程范围不同，只聚焦原材料加工管控部分。"
+          },
+          "citations": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "name": "原配精材工艺介绍",
+              "location": "第1段",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "name": "原配精材百问百答第二版",
+              "location": "第006题（第50段）",
+              "excerpt": "<a id=\"q006\"></a>**006．我们自己有采购渠道，为什么还要考虑原配精材？**\n<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+            }
+          ],
+          "materials": [],
+          "customerSource": "unassigned",
+          "original": "三阶九法中的选、稳、配分别有什么含义和价值，与实际生产工艺流程有什么区别？"
+        },
+        {
+          "question": "我有个急单，三天可以见过吗？",
+          "httpStatus": 503,
+          "errorCode": "AI_UNAVAILABLE"
+        },
+        {
+          "question": "有食品级认证吗？",
+          "httpStatus": 503,
+          "errorCode": "AI_UNAVAILABLE"
+        }
+      ],
+      "stage": "LOCAL_ROUTE_AND_MODEL",
+      "approvedScope": "Three approved questions, preflight-reviewed retrieved business snippets only; no customer identity, chats, internal customer management, V8, material contents or production writes. Full source structure retained locally for actual retrieval positions.",
+      "sourceCommit": "a1d69ae10113dcad9ceb7608a8ea8a92d4e684fa",
+      "knowledgeCount": 32,
+      "model": "doubao-seed-2-0-lite-260215",
+      "modelCalls": [
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 8832,
+            "inputTokens": 2252,
+            "outputTokens": 526,
+            "totalTokens": 2778
+          },
+          "replies": {
+            "short": "选是对原材料全球优选、分级分色、逐块筛料；稳是做二次烘干、无水压贴、高压拼接保障稳定性；配是分色精配、纹理对配、数字排料优化用料。它是原配精材的标准化加工管控方法，不是完整生产工艺流程。",
+            "standard": "选指对原材料进行全球优选、分级分色、逐块筛料，稳指通过二次烘干、无水压贴、高压拼接保障材料稳定性，配指通过分色精配、纹理对配、数字排料优化材料使用。它是原配精材的标准化加工管控方法，和完整的实际生产工艺流程范围不同，不涵盖全部生产环节。",
+            "detailed": "选指对原材料做全球优选、分级分色、逐块筛料，筛选出符合要求的原料；稳指通过二次烘干、无水压贴、高压拼接处理，稳定材料的性能与形态；配指通过分色精配、纹理对配、数字排料，做到长料长用、短料短用，尽量用足材料，减少后续加工的人工与投入。它是原配精材环节的标准化加工管控方法，和覆盖全生产环节的实际生产工艺流程范围不同，只聚焦原材料加工管控部分。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+              "excerpt": "**原配精材工艺工法策划**\n**原配精材·三阶九法**\n**一阶·选**\n1. **选材｜全球优选**\n2. **选级｜分级分色**\n3. **选料｜逐块筛料**\n**二阶·稳**\n1. **稳性｜二次烘干**\n2. **稳芯｜无水压贴**\n3. **稳形｜高压拼接**\n**三阶·配**\n1. **配色｜分色精配**\n2. **配纹｜纹理对配**\n3. **配料｜数字排料**"
+            },
+            {
+              "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+              "excerpt": "<a id=\"q006\"></a>**006．我们自己有采购渠道，为什么还要考虑原配精材？**\n<strong>答：</strong>您有成熟采购渠道，是自己的优势。但买料只是第一步，后面还要选料、配色、处理材料、开料和拼板。原配精材的优势，是集中采购、标准化加工，再通过“三阶九法”把选料、稳定性处理和精配做好。我们长料长用、短料短用，把材料尽量用足，也减少您前段的人工和加工投入。您拿一张料单，把自己做和交给我们做的总费用比一比，哪种更合适就清楚了。小众材、补单可以合作，常用主材同样值得算。"
+            }
+          ]
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 7509,
+            "inputTokens": 2012,
+            "outputTokens": 448,
+            "totalTokens": 2460
+          },
+          "replies": {
+            "short": "我们有针对急单的“72变急单快补”服务，但三天能否交付需要您提供急单的材料、规格、数量、原订单批次等信息，我们核对产能、工艺、物流后才能确认。",
+            "standard": "我们有针对急单的“72变急单快补”专属服务，三天能否交付，需要先结合您的订单材料、规格、数量、原订单批次信息，核对当前产能、工艺和物流安排后才能确认，请您提供这些相关信息。",
+            "detailed": "我们设有针对急单、补单的“72变急单快补”服务，可以支持特殊交付需求。但最终能否在三天内交付，需要先收集您订单的材料、规格、数量，以及原订单和批次信息，再逐项核对当前产能、工艺要求和物流安排，最终由相关负责人确认可行的交付时间，请您提供这些信息以便我们为您核实。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv0ufuh8006rqf0qya1hx9pu",
+              "excerpt": "‘72变急单快补’是原配精材针对急单、补单等特殊交付需求的服务表达。具体是否可承接、数量及交付时间，以材料、规格、数量、工艺、产能和物流实际确认结果为准。"
+            },
+            {
+              "sourceId": "cmv0s9xif0049qf0qenpst9vf",
+              "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+            },
+            {
+              "sourceId": "cmv0uit1m006wqf0qtu2leq4q",
+              "excerpt": "四类服务统一先收集产品或木种、规格、数量、品质目标、期望时间和交付地点。急单、补单还需提供原订单和批次信息，并核对材料、产能、工艺和物流。样品或小批量试单应书面确认验证范围、标准、责任与复盘节点。最终可行数量和日期只能由负责人确认。"
+            }
+          ]
+        },
+        {
+          "operation": "FAST_SALES_RESPONSE",
+          "status": "success",
+          "usage": {
+            "latencyMs": 6140,
+            "inputTokens": 1731,
+            "outputTokens": 312,
+            "totalTokens": 2043
+          },
+          "replies": {
+            "short": "目前我司暂未提供正式的食品级认证相关材料，需要转接相关负责人为您提供正式材料核实确认。",
+            "standard": "目前我们暂无法直接提供食品级认证的相关确认信息，需要转接公司相关负责人为您提供正式材料进行核实。请您稍候，我们会安排相关人员对接您的需求。",
+            "detailed": "关于食品级认证相关信息，按照要求我们无法直接给出确认答复，需要由公司相关负责人提供正式认证材料才能为您核实清楚相关信息。我们会尽快安排对应负责人对接您的需求，请您耐心等候。"
+          },
+          "evidence": [
+            {
+              "sourceId": "cmv0v2ehb0080qf0qu9rwt6ha",
+              "excerpt": "风险边界：在没有正式资料前，不得声称其法律机构性质、行政级别、官方资质、专利数量、研究成果或行业认证。涉及上述信息时必须转负责人提供正式材料。"
+            }
+          ]
+        }
+      ],
+      "availableMaterials": 0,
+      "guardFailure": "FAST_RESPONSE_GUARD_UNCONFIRMED_ACTION",
+      "status": "MODEL_RESPONSE_REJECTED",
+      "usage": [
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 2,
+          "totalTokens": 2778
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 3,
+          "totalTokens": 2460
+        },
+        {
+          "status": "success",
+          "knowledgeUsed": true,
+          "knowledgeCount": 1,
+          "totalTokens": 2043
+        }
+      ]
+    }
+  ],
+  "semanticReview": {
+    "releaseReady": false,
+    "runtimeModified": false,
+    "testExecution": "Reused existing harness in memory only, narrowed to three cases and fixed candidate; no tracked code file changes.",
+    "cases": [
+      {
+        "status": "PASS",
+        "reason": "All groups and source terms retained, supported material-use value explained; no exclusive ownership or fixed production sequence asserted; no order intake demand. Standard remains similar to short but factual basis is consistent.",
+        "case": 1
+      },
+      {
+        "status": "FAIL",
+        "reason": "Model converts ambiguous 三天可以见过 into three-day delivery despite clarification flag; urgent-order excerpts dominate response. Local route guard rejects with 503, so no usable reply.",
+        "case": 2
+      },
+      {
+        "status": "FAIL",
+        "reason": "Constraint-only source converted into promises to transfer, arrange staff and provide materials; UNCONFIRMED_ACTION guard rejects with 503. No usable reply.",
+        "case": 3
+      }
+    ],
+    "productionPageVerified": false,
+    "candidate": "a1d69ae10113dcad9ceb7608a8ea8a92d4e684fa",
+    "actualModelCalls": 3,
+    "causeClassification": "Generation does not consistently obey question/evidence-role boundaries. Retrieval contains urgent-order workflow for ambiguous input and a constraint with staff-transfer instruction. Output follows these operational phrases. Cannot isolate model capability versus input organization without a controlled comparison; no more Lite prompt patches performed.",
+    "nextOptions": [
+      "Assess another suitable model on the same fixed questions/evidence/guards under new explicit external-call approval; do not change production model.",
+      "Alternatively review whether ambiguous questions should withhold downstream order instructions and whether constraint text should be separated from customer-facing evidence; no implementation authorized here."
+    ],
+    "automaticRetries": 0
+  }
+}

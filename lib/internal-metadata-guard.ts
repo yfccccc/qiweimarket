@@ -125,7 +125,7 @@ export function sanitizeVisibleSalesOutput(text: string) {
   return value.replace(/[ \t]{2,}/g, " ").replace(/\s+([，。；：！？])/g, "$1").trim();
 }
 
-const CUSTOMER_TIME_EXPRESSION = /今天|今日|明天(?:上午|下午|晚上)?(?:\d{1,2}(?:点|时)(?:半)?)?(?:前|之前|以内)?|后天(?:上午|下午|晚上)?(?:前|之前)?|(?:本|下)周[一二三四五六日天]?(?:前|之前)?|\d{1,2}月\d{1,2}[日号](?:上午|下午|晚上)?(?:前|之前)?|\d{1,2}(?:个)?小时内|24小时内|下午前|尽快/g;
+const CUSTOMER_TIME_EXPRESSION = /今天|今日|明天(?:上午|下午|晚上)?(?:\d{1,2}(?:点|时)(?:半)?)?(?:前|之前|以内)?|后天(?:上午|下午|晚上)?(?:前|之前)?|(?:本|下)周[一二三四五六日天]?(?:前|之前)?|\d{1,2}月\d{1,2}[日号](?:上午|下午|晚上)?(?:前|之前)?|\d{1,2}(?:个)?小时内|24小时内|下午前/g;
 
 export function sanitizeCustomerReplyCommitments(text: string, groundingText = "") {
   let removedUnsupportedTime = false;

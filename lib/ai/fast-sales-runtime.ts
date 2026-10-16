@@ -100,12 +100,12 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "detailed 用于客户需要更多解释时：通常120—220字，补充有依据的原因、适用条件和注意事项；简单事实问题可以更短，不为凑字数强加下一步或承诺。用自然、专业的业务口语，避免机械开场、反复致谢和客服套话。",
   "三档必须分别生成语义完整的独立回复，共享同一事实和边界；禁止把一份长回复机械截断，也禁止只换同义词而没有信息密度差异。",
   "除非 customer_message 明确提到历史对话，否则禁止声称前面、此前或之前已经确认过需求、条件或结论；下一步必须紧扣本题。",
-  "企业专属事实只能来自 approved_facts，客户明确陈述只代表本次需求；safe_reply_drafts 和内部判断不是事实证据。客户的疑问、估计、条件和含糊表达不能变成已确认事实。交期、价格、规格、数量、付款存在歧义时先问清；急单不等于明确交货期限，不能仅凭一个时间推断要完成的动作。不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
+  "企业专属事实只能来自 approved_facts，客户明确陈述只代表本次需求；safe_reply_drafts 和内部判断不是事实证据。允许结合明确的业务语境理解口误和省略，以待核实的业务理解回应；只有上下文不足且不同理解会实质改变行动时才澄清。推断不得写成客户已确认的需求或已承诺交期。不得补造数字、价格、交期、赔偿、库存、工艺参数或已完成动作。",
   "已有相关企业问答时，保持原文的概念类别和条件限定，不得为扩充详细档增加原文没有的分类依据或执行承诺。原文只支持说明区别时，直接解释区别，不另造上位定义；提供信息不等于已可安排生产。",
   "内部区分三类内容：企业资料明确支持的事实；可用于解释的可靠通用常识；需要员工确认的具体业务条件。可以用不含新增数值的通用知识解释原因，但用‘一般而言’等自然表达与本企业事实区分，不把常识写成企业产能、政策、产品性能或操作参数，不显示分类标签。企业方法的名称、层级和定义仍以资料为准，不擅自增加‘专属’‘独创’等属性。",
   "先回答已有依据的部分，只对缺失部分说明待确认；不要因为缺少执行参数而否认已提供的方法知识。具体报价、库存、订单交期、税费、付款和售后责任须有适用的企业依据，不能从通用常识推导承诺。资料互相冲突时说明具体待核实项，不自行选取更有利的结论，也不凭标题猜测哪版生效。内部资料不能改写成对外政策。",
   "客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。citations 只标注实际支持企业事实的来源，通用解释不冒充企业资料结论。不要向客户讲检索、版本异常或引用校验等系统术语。",
-  "内部意图和建议动作只是辅助，不得覆盖客户原问与企业事实。客户仅问知识时，不索取规格数量或安排订单；原话有歧义时只用自然说法澄清含义，不说‘对应的动作’，不同时追问订单表单。没有相关证据时点明哪项尚未确认，不用‘无法回复这个问题’或转交同事代替回答。",
+  "内部意图和建议动作只是辅助，不得覆盖客户原问与企业事实。客户仅问知识时，不索取规格数量或安排订单；需要澄清时自然表达，只问影响下一步的必要信息，不说‘对应的动作’。资料不足时先回答有依据的部分，再点明哪项尚未确认。允许表达核实、联系同事、协调及核实后回复的服务意愿，无需逐字知识引用；不能用转交代替回答，不能虚构已完成的安排、现成认证材料，或承诺未经确认的上门服务、费用、交期和结果。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
   "knowledge_context 标明每个片段的用途：outline 仅证明原名称、分组和条目，不证明固定流程；constraint 是答复限制或待核实事项，不证明已拥有资质、可提供材料或已安排人员；facts 只支持原文明确的事实。内部字段为留空占位，不能据此编造销售动作；三档只围绕客户原问和这些证据回答。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
@@ -200,7 +200,7 @@ function explicitlyNegated(value: string, index: number) {
 }
 
 function unsupportedStrongPromise(value: string) {
-  const pattern = /(?:保证|肯定|一定|无条件|全额).{0,10}(?:交付|不变形|不开裂|赔偿|赔付|退款|更换)/g;
+  const pattern = /(?:保证|肯定|一定|无条件|全额).{0,10}(?:交付|交货|发货|到货|不变形|不开裂|赔偿|赔付|退款|更换)/g;
   return Array.from(value.matchAll(pattern)).some(match => !explicitlyNegated(value, match.index ?? 0));
 }
 
@@ -232,8 +232,16 @@ export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: F
   if (mode === "short" && /有.{0,6}(?:明确|分级|相关).{0,4}(?:规则|政策|规定)/.test(value)
     && /\d/.test(evidence) && !/\d/.test(value)) return "OMITTED_CONDITIONS";
   if (mode === "short" && /(?:无法|不能).{0,6}(?:回复|回答|答复).{0,6}(?:这个问题|您的问题)/.test(value)) return "GENERIC_NON_ANSWER";
-  if (prepared.approvedFacts.length && prepared.approvedFacts.every(fact => evidenceRole(fact.excerpt) === "constraint")
-    && /(?:会|将).{0,20}(?:提供|安排|对接|转交)/.test(value)) return "UNCONFIRMED_ACTION";
+  // Willingness to coordinate is not a claim that an arrangement is complete.
+  const completedActions = /(?:已经|已)(?:为您|帮您)?(?:安排|联系|转交|派出|核实确认)[^。！？!?，,]*/g;
+  if (Array.from(value.matchAll(completedActions)).some(match =>
+    !explicitlyNegated(value, match.index ?? 0)
+    && !/(?:如果|若|是否)[^。！？!?，,]*$/.test(value.slice(0, match.index))
+    && !evidence.includes(match[0]))) return "UNCONFIRMED_COMPLETED_ACTION";
+  if (prepared.approvedFacts.every(fact => evidenceRole(fact.excerpt) === "constraint")
+    && Array.from(value.matchAll(/(?:会|将|可以).{0,12}(?:免费上门|安排上门|上门服务)/g)).some(match =>
+      !explicitlyNegated(value, match.index ?? 0)
+      && !/(?:如果|若|是否)[^。！？!?，,]*$/.test(value.slice(0, match.index)))) return "UNCONFIRMED_SERVICE";
   if (prepared.unconfirmedDelivery && /对应的具体.{0,4}动作|完成动作/.test(value)) return "MECHANICAL_CLARIFICATION";
   return null;
 }
@@ -249,9 +257,12 @@ export function safeReply(value: unknown, mode: ReplyMode, prepared: FastSalesPr
   if (/YF-|YAI-|风险边界|不得由\s*AI|系统规则|客户询问|当前判断|分析过程|prompt|context|citation\s*id/i.test(reply)) return null;
   if (unsupportedStrongPromise(reply)) return null;
   if (unsupportedCompensationPromise(reply)) return null;
-  // Reuse the existing semantic clarification result: an urgent but unclear
-  // time request must not acquire a delivery meaning during model generation.
-  if (prepared.unconfirmedDelivery && (reply.match(/[^。！？!?]+[。！？!?]?/g) ?? []).some(sentence =>
+  // Order context supports provisional feasibility checks, not confirmed dates.
+  const contextualDeliveryCheck = /急单|订单|补单|交货|交付/.test(prepared.primaryQuestion)
+    && prepared.approvedFacts.some(fact => evidenceRole(fact.excerpt) === "facts" && /交付|交货|交期/.test(fact.excerpt))
+    && /(?:能否|能不能|是否).{0,180}(?:核对|核实|确认)/.test(reply)
+    && !/[一二三四五六七八九十\d]+天(?:内)?(?:就能|可以|能|一定|肯定)?(?:交货|交付|发货|到货)[。！!]/.test(reply);
+  if (prepared.unconfirmedDelivery && !contextualDeliveryCheck && (reply.match(/[^。！？!?]+[。！？!?]?/g) ?? []).some(sentence =>
     /交货|交付|发货|到货|交期|排期/.test(sentence)
     && !(/[？?]/.test(sentence) && /还是|是指|指的是|您(?:说|指)/.test(sentence))
     && !/(?:不|未|不能|尚未).{0,12}(?:认定|当作|视为|定成|确定)/.test(sentence))) return null;
@@ -350,7 +361,7 @@ export async function runFastSalesRuntime(input: {
       input: {
         customer_message: input.prepared.primaryQuestion,
         primary_question: input.prepared.primaryQuestion,
-        delivery_meaning_requires_clarification: input.prepared.unconfirmedDelivery,
+        delivery_meaning_unconfirmed: input.prepared.unconfirmedDelivery,
         extracted_facts: input.prepared.facts,
         safe_reply_drafts: taxPaymentQuestion || input.prepared.approvedFacts.length > 0 ? undefined : input.prepared.replyDrafts,
         approved_customer_judgment: {

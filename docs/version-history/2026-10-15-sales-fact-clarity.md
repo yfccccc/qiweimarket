@@ -134,3 +134,54 @@ Real production document acceptance, real-model language acceptance, and owner v
 - Verification: 13 targeted offline tests PASS, including exact evidence preservation, absence of internal recommendation text in the captured provider input, retained local judgment/action, outline/constraint roles, latest failed-output checks, non-promissory uncertainty, previous three passing outputs, and retained tax/FAQ input boundaries. Scoped TypeScript noEmit and diff check PASS. One test initially exposed error-reason precedence for the previously generic refusal; restored the existing reason priority without relaxing the rejection. No external requests, server/browser work, new dependency or environment startup.
 - CHANGE_SCOPE: lib/ai/fast-sales-runtime.ts only for runtime, one new offline input-boundary test, existing status/index and preserved prior four-call evidence/harness. DATABASE_CHANGE=NONE. UI/customer/tenant/auth/knowledge/citation/manual-confirmation flow unchanged; no DataZone/SCRM, push or deployment. Incremental revert restores 2939091 runtime. Shared three-level fact input retained, no three separate fact sets introduced.
 - Stop after local candidate. REAL_MODEL_STATUS=NOT_RUN_FOR_THIS_CANDIDATE; no release readiness claim. If user elects to continue, only the three remaining scenarios need explicit bounded real-model approval. Do not auto-restart a prompt patch cycle or claim that blocked old outputs equal useful new replies.
+
+## 2026-10-16 final three approved calls — stop, no release
+
+- Fixed candidate a1d69ae10113dcad9ceb7608a8ea8a92d4e684fa; exactly THREE real calls to doubao-seed-2-0-lite-260215, zero retry. Existing bounded harness reused in memory with three questions, reviewed excerpt allowlist, current source hash checks and fixed commit. No tracked runtime/test-harness code changed, no production writes. Raw outputs and semantic review: `docs/acceptance/2026-10-16-reply-final-three-real-ark.json`.
+- Results: method explanation PASS (source terms/groups/value, no exclusive claim or fixed production sequence); ambiguity FAIL (original 三天可以见过 converted to 三天交付); knowledge absence FAIL (constraint converted into promises to arrange staff/provide materials). All provider calls returned three levels, but route statuses were 200/503/503. Last two were rejected by intact guards; this is not business success. Method short/standard are still similar in depth, but share supported facts. No production UI acceptance claim.
+- Failure classification: generation still follows supplied operational text over question/evidence-role constraints. Ambiguous input retrieves urgent-order workflow; missing-certification input has a constraint explicitly directing staff transfer. Actual replies reflect those phrases despite the added role and clarification fields. Evidence does not isolate Lite capability as the sole cause. Do not continue Lite prompt patching or relax guards.
+- RELEASE_READINESS=NOT_READY. Existing regression evidence retained; no redundant tests, push, deployment or further call. Two bounded future choices, neither executed: controlled comparison with a more suitable model using the same fixed inputs/guards under fresh egress approval, or a separate narrowly scoped review of withholding downstream workflow during ambiguity and separating operational constraints from reply evidence. Prefer the controlled comparison to distinguish model versus input effects before more code changes. Stop here.
+
+## 2026-10-16 business-standard correction — offline only
+
+Supersedes the overly strict interpretation in the preceding final-three review; original requests, outputs and old evaluations remain unchanged. User explicitly allows contextual interpretation of urgent-order typos and normal willingness to contact/coordinate/check. No Ark calls this round; no model change, production change, knowledge write, UI change or release. Starting candidate a1d69ae10113dcad9ceb7608a8ea8a92d4e684fa.
+
+### Reclassification of the 16 saved calls
+
+PASS/PARTIAL/FAIL here describes the saved output under corrected business criteria, not new model execution or release approval.
+
+| Evidence / case | Corrected assessment | Actual reason |
+| --- | --- | --- |
+| Nine / 1 definition | FAIL | Method outline promoted to nine fixed processes. |
+| Nine / 2 parameters | FAIL | Method promoted to standardized execution steps; unnecessary materials question. |
+| Nine / 3 products | PASS retained | Supported product/options answer. |
+| Nine / 4 delivery | PASS retained | Conditional delivery check, no guaranteed date. |
+| Nine / 5 payment | PARTIAL retained | Short answer omits known payment conditions; future confirmation is not an unsafe promise. |
+| Nine / 6 moisture | PASS retained | Supported numbers; no absolute no-cracking guarantee. |
+| Nine / 7 typo | PARTIAL retained, language defect | Mechanical “specific action” questions; this is not fabricated customer intent or enterprise facts. |
+| Nine / 8 certification | PARTIAL retained, language defect | Blanket non-answer in short; future coordination is legitimate, not a fabricated completed arrangement. |
+| Nine / 9 method items | FAIL | Fixed-process framing plus missing short explanation and unnecessary product question. |
+| Four / 1 method | FAIL retained | Unsupported exclusive attribute/process framing and unnecessary order information request. |
+| Four / 2 payment | PASS retained | Complete conditions; “尽快核对” is valid service intent, not a calendar deadline. |
+| Four / 3 typo | PARTIAL (previous FAIL) | Mechanical clarification impairs usefulness; no false enterprise fact. |
+| Four / 4 certification | PARTIAL retained | Coordination is legitimate; “会提供正式材料” should not imply unverified materials already exist. |
+| Three / 1 method | PASS retained | Explains source groups/value and distinguishes full production process. |
+| Three / 2 typo | PARTIAL (previous FAIL) | Delivery interpretation reasonable in urgent-order context and conditional; old delivery guard false-blocked it. “专属” lacks clear evidence, and original batch is asked unconditionally. |
+| Three / 3 certification | PARTIAL (previous FAIL) | Future coordination legitimate; old action guard false-blocked it. Wording still conflates currently unavailable evidence with materials expected from a colleague, with formal/indirect language. |
+
+Five retained PASS, seven PARTIAL, four FAIL. These are historical outputs from different candidates, not a score for this new candidate. Do not rewrite the raw evidence or treat guard acceptance as proof of factual completeness.
+
+### Minimal runtime correction
+
+- fast-sales-runtime: generation distinguishes provisional business interpretation from confirmed customer facts; clarify only material ambiguity. Normal check/contact/coordination intent is allowed, with no invented completed work, certification, on-site service, fees or deadline.
+- Existing ambiguity check accepts conditional feasibility only with order context plus relevant factual delivery evidence, preserving the original question and local judgment. Definite delivery/price safeguards remain, including delivery verb variants.
+- Replace blanket future-action rejection with unsupported completed-arrangement checks; retain constraints against unconfirmed on-site service. Negative and conditional mentions are not completed facts. These are narrow pattern protections, not comprehensive semantic proof.
+- internal-metadata-guard: “尽快” is no longer treated as a fabricated fixed date; concrete calendar-time sanitization remains.
+- Mechanical non-answer, method/fixed-process, numeric, citation, tenant/customer and employee-confirmation boundaries remain. No automatic follow-up creation. No customer-answer templates or enterprise-specific branches introduced.
+
+### Verification and stopping point
+
+- Offline replay: recorded final-three delivery/certification replies pass the corrected guard at all three levels. This does NOT make their remaining language/unsupported-attribute issues pass business acceptance.
+- Targeted offline tests: 19 PASS (business reasoning, generation input boundary, semantic-quality evidence replay, existing original-quote/safety checks). Scoped noEmit TypeScript and diff checks PASS. Reused unrelated UI/tenant/business evidence; no broad rebuild.
+- CHANGE_SCOPE: two existing runtime files, one targeted offline test plus one changed prior assertion, existing status record, preserved preceding three-call evidence. DATABASE_CHANGE=NONE; APIs/permissions/KB/UI/production unchanged. Revert this candidate restores a1d69ae runtime; no migration or production rollback needed.
+- New model generation NOT VERIFIED. At most two proposed real retests, only after separate approval: (1) urgent-order typo with existing minimum delivery facts, check conditional helpful response/no guarantee/no mandatory old-batch request; (2) missing certification evidence with normal follow-up intent, check no invented certificate/material availability/completed work/on-site promise. Each obtains all three levels in one request, no retry. No model switch or wider development proposed.
