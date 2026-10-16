@@ -72,6 +72,9 @@ function stageReplySuffix(stage: string) {
 }
 
 export function applySmartReplyStageContext(analysis: AdvisorAnalysis, stage: string) {
+  // An unidentified customer has no confirmed stage. Do not append a guessed
+  // stage transition to an already generated reply.
+  if (!stage.trim()) return analysis;
   const needsStageBridge = Boolean(
     analysis.semanticSignals?.genericFallbackTriggered
     || analysis.semanticSignals?.deferralIntent
