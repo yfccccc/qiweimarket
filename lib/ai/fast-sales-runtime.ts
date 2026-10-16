@@ -107,6 +107,7 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。citations 只标注实际支持企业事实的来源，通用解释不冒充企业资料结论。不要向客户讲检索、版本异常或引用校验等系统术语。",
   "内部意图和建议动作只是辅助，不得覆盖客户原问与企业事实。客户仅问知识时，不索取规格数量或安排订单；原话有歧义时只用自然说法澄清含义，不说‘对应的动作’，不同时追问订单表单。没有相关证据时点明哪项尚未确认，不用‘无法回复这个问题’或转交同事代替回答。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
+  "knowledge_context 标明每个片段的用途：outline 仅证明原名称、分组和条目，不证明固定流程；constraint 是答复限制或待核实事项，不证明已拥有资质、可提供材料或已安排人员；facts 只支持原文明确的事实。内部字段为留空占位，不能据此编造销售动作；三档只围绕客户原问和这些证据回答。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
   "customer_reply 中禁止出现 YF、YAI、风险边界、不得由AI、系统规则、客户询问、当前判断、分析过程、prompt、context、citation id。"
 ];
@@ -208,10 +209,14 @@ function unsupportedCompensationPromise(value: string) {
   return Array.from(value.matchAll(pattern)).some(match => !explicitlyNegated(value, match.index ?? 0));
 }
 
+function evidenceRole(excerpt: string): "outline" | "constraint" | "facts" {
+  if (/^(?:风险边界|不适用|下一步)[:：]/.test(excerpt.trim())) return "constraint";
+  return excerpt.length <= 1200 && (excerpt.match(/^\d+[.、]\s/gm)?.length ?? 0) >= 2
+    && (excerpt.match(/^(?:#{1,6}\s|\*\*.+\*\*$)/gm)?.length ?? 0) >= 2 ? "outline" : "facts";
+}
+
 function hasMethodOutline(prepared: FastSalesPreparedContract) {
-  return prepared.approvedFacts.some(fact => fact.excerpt.length <= 1200
-    && (fact.excerpt.match(/^\d+[.、]\s/gm)?.length ?? 0) >= 2
-    && (fact.excerpt.match(/^(?:#{1,6}\s|\*\*.+\*\*$)/gm)?.length ?? 0) >= 2);
+  return prepared.approvedFacts.some(fact => evidenceRole(fact.excerpt) === "outline");
 }
 
 export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: FastSalesPreparedContract): string | null {
@@ -220,12 +225,15 @@ export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: F
   // A list is not evidence of a fixed sequence. Do not rewrite an unsafe claim
   // into a fabricated answer; reject it through the existing unavailable path.
   if (hasMethodOutline(prepared) && !/(?:生产流程|操作步骤|加工步骤)[：:]/.test(evidence)) {
-    const claims = /(?:[一二两三四五六七八九十\d]+(?:道工序|个(?:标准化)?(?:操作|加工)?步骤)|(?:核心工序阶段|[一二两三四五六七八九十\d]+个工序阶段|核心流程))/g;
+    const claims = /(?:[一二两三四五六七八九十\d]+(?:[道个]工序|个(?:标准化)?(?:操作|加工)?步骤)|(?:核心工序阶段|[一二两三四五六七八九十\d]+个工序阶段|核心流程))/g;
     if (Array.from(value.matchAll(claims)).some(match => !explicitlyNegated(value, match.index ?? 0))) return "METHOD_SEQUENCE";
+    if (!evidence.includes("专属") && Array.from(value.matchAll(/专属/g)).some(match => !explicitlyNegated(value, match.index ?? 0))) return "UNSUPPORTED_EXCLUSIVITY";
   }
   if (mode === "short" && /有.{0,6}(?:明确|分级|相关).{0,4}(?:规则|政策|规定)/.test(value)
     && /\d/.test(evidence) && !/\d/.test(value)) return "OMITTED_CONDITIONS";
   if (mode === "short" && /(?:无法|不能).{0,6}(?:回复|回答|答复).{0,6}(?:这个问题|您的问题)/.test(value)) return "GENERIC_NON_ANSWER";
+  if (prepared.approvedFacts.length && prepared.approvedFacts.every(fact => evidenceRole(fact.excerpt) === "constraint")
+    && /(?:会|将).{0,20}(?:提供|安排|对接|转交)/.test(value)) return "UNCONFIRMED_ACTION";
   if (prepared.unconfirmedDelivery && /对应的具体.{0,4}动作|完成动作/.test(value)) return "MECHANICAL_CLARIFICATION";
   return null;
 }
@@ -346,13 +354,16 @@ export async function runFastSalesRuntime(input: {
         extracted_facts: input.prepared.facts,
         safe_reply_drafts: taxPaymentQuestion || input.prepared.approvedFacts.length > 0 ? undefined : input.prepared.replyDrafts,
         approved_customer_judgment: {
-          intent: input.prepared.customerJudgment.intent,
-          main_issue: input.prepared.customerJudgment.mainIssue,
-          opportunity: input.prepared.customerJudgment.opportunity,
-          risk: input.prepared.customerJudgment.risk
+          intent: "",
+          main_issue: "",
+          opportunity: "",
+          risk: ""
         },
-        approved_next_action: input.prepared.nextAction,
+        // Internal rule recommendations are not approved customer-facing facts.
+        // Existing result fields still use prepared judgment/action locally.
+        approved_next_action: "",
         approved_facts: input.prepared.approvedFacts,
+        knowledge_context: input.prepared.approvedFacts.map(fact => ({ sourceId: fact.sourceId, role: evidenceRole(fact.excerpt) })),
         approved_materials: input.prepared.materials
       },
       temperature: 0,

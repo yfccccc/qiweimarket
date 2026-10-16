@@ -4,8 +4,10 @@ const fs = require('node:fs'), cp = require('node:child_process'), path = requir
 const { loadTypescriptModule } = require('../../scripts/typescript-module-loader');
 const outlineOnly=process.env.SALES_OUTLINE_ONLY==='true';
 const taxOnly=process.env.SALES_TAX_ONLY==='true';
-const mechanismOnly=process.env.SALES_MECHANISM_ONLY==='true';
+const finalFour=process.env.SALES_FINAL_FOUR==='true';
+const mechanismOnly=finalFour||process.env.SALES_MECHANISM_ONLY==='true';
 const preflight=mechanismOnly?JSON.parse(fs.readFileSync('docs/acceptance/2026-10-16-reply-mechanism-preflight.json','utf8')):null;
+if(finalFour){const selected=[preflight[0],preflight[4],preflight[6],preflight[7]];selected[0]={...selected[0],question:'三阶九法中的选、稳、配分别有什么含义和价值，与实际生产工艺流程有什么区别？'};preflight.splice(0,preflight.length,...selected);}
 const remote = `const {PrismaClient}=require('@prisma/client');const db=new PrismaClient();
 (async()=>{const enterpriseId='cmuhz51bl0000ox0rj6jluaqv';
 let knowledge=await db.knowledgeSource.findMany({where:{enterpriseId,lifecycle:'imported'},orderBy:{createdAt:'desc'},take:100,select:{id:true,name:true,type:true,normalizedText:true,contentHash:true,category:true,fileSizeBytes:true}});
@@ -22,7 +24,8 @@ function safeReport(value, secret) {
   return text;
 }
 async function run() {
-  if(mechanismOnly){assert.equal(process.env.SALES_MECHANISM_APPROVED,'true');assert.deepEqual(process.argv.slice(2),preflight.map(p=>p.question));assert.equal(preflight.length,9);assert.equal(taxOnly||outlineOnly,false);assert.notEqual(process.env.SALES_FOLLOWUP_ACCEPTANCE,'true');}
+  if(mechanismOnly){assert.equal(process.env.SALES_MECHANISM_APPROVED,'true');assert.deepEqual(process.argv.slice(2),preflight.map(p=>p.question));assert.equal(preflight.length,finalFour?4:9);assert.equal(taxOnly||outlineOnly,false);assert.notEqual(process.env.SALES_FOLLOWUP_ACCEPTANCE,'true');}
+  if(finalFour && fs.existsSync('docs/acceptance/2026-10-16-reply-final-four-real-ark.json')) assert.ok(JSON.parse(fs.readFileSync('docs/acceptance/2026-10-16-reply-final-four-real-ark.json','utf8')).runs.every(r=>r.stage==='READ_APPROVED_KNOWLEDGE'&&!r.modelCalls),'FINAL_FOUR_ALREADY_EXECUTED');
   report.stage='READ_APPROVED_KNOWLEDGE';
   const source = JSON.parse(cp.execFileSync('ssh', ['-T','-i','C:/Users/Administrator/.ssh/marketclaw_codex_v6_ed25519','-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no','root@123.60.14.103','docker exec -i marketclaw-v145-7dd942a-app-1 node -'], { input: remote, encoding: 'utf8', timeout: 30000, stdio: ['pipe','pipe','pipe'] }));
   assert.ok(source.knowledge.length); credential=source.config.ARK_API_KEY;
@@ -41,6 +44,7 @@ async function run() {
     assert.ok(source.knowledge.some(r=>r.id==='cmv9rlc78000bpc0r4om0xwuf'));
     report.approvedScope='Three approved questions; uploaded outline and matching existing excerpts only; no chats/customer identity/V8/materials/production writes';
   }
+  if(finalFour){report.approvedScope=report.approvedScope.replace('Nine approved','Four approved');report.sourceCommit=cp.execFileSync('git',['-c','safe.directory=C:/Users/Administrator/Documents/New project 14/marketclaw-knowledge-office','rev-parse','HEAD'],{encoding:'utf8'}).trim();assert.equal(report.sourceCommit,'2939091e067661e7d5803d709a8f27ae75c3fd9c');}
   report.stage='LOCAL_ROUTE_AND_MODEL';
   for (const [key,value] of Object.entries(source.config)) if (key !== 'ARK_API_KEY') process.env[key]=value;
   report.knowledgeCount = source.knowledge.length; report.model = source.config.MARKETCLAW_LLM_MODEL;
@@ -64,7 +68,7 @@ async function run() {
     if(taxOnly) assert.equal(report.modelCalls.length,0,'ONE_APPROVED_MODEL_CALL_ONLY');
     if(outlineOnly) assert.ok(report.modelCalls.length<3,'THREE_APPROVED_CALLS_ONLY');
     if(mechanismOnly){
-      assert.ok(report.modelCalls.length<9,'NINE_APPROVED_CALLS_ONLY');
+      assert.ok(report.modelCalls.length<(finalFour?4:9),'APPROVED_CALL_LIMIT');
       assert.equal(request.operation,'FAST_SALES_RESPONSE');
       const allowed=preflight.find(p=>p.question===request.input.customer_message);assert.ok(allowed);
       assert.deepEqual(request.input.approved_materials,[]);
@@ -105,7 +109,7 @@ if(require.main===module) run().catch(error=>{
 }).finally(()=>{
   try {
     const text=safeReport(report,credential);
-    const file=mechanismOnly?'docs/acceptance/2026-10-16-reply-mechanism-real-ark.json':'docs/acceptance/2026-10-15-sales-fact-clarity-real-ark.json';
+    const file=finalFour?'docs/acceptance/2026-10-16-reply-final-four-real-ark.json':mechanismOnly?'docs/acceptance/2026-10-16-reply-mechanism-real-ark.json':'docs/acceptance/2026-10-15-sales-fact-clarity-real-ark.json';
     const prior=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null;
     fs.writeFileSync(file,safeReport({runs:[...(prior?(prior.runs||[prior]):[]),report]},credential));
     console.log(text);
