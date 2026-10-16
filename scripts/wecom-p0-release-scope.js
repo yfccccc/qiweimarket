@@ -236,7 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
-  if (version === 'v1.4.21') return { version, baseline: 'c298444173631ccfeeebc3f75bb47fc525c3db32', application: '6fa41ee10f1c40384757835e6fb26ff97374f54b', files: [
+  if (version === 'v1.4.21') return { version, baseline: 'c298444173631ccfeeebc3f75bb47fc525c3db32', application: 'c4cf73a06e0e67a4a9e8a799b7cc69474a7c7e4a', files: [
     // Accepted shared reply/context, evidence boundaries, UI and password inputs.
     'app/account/password/page.tsx', 'app/account/reset-password/page.tsx',
     'app/api/sales/analyze/route.ts', 'app/globals.css', 'app/login/page.tsx',
@@ -254,7 +254,7 @@ function profileForVersion(version) {
     'scripts/knowledge-relevance-ranking.test.js',
     'scripts/manual-wecom-reply.test.js', 'scripts/price-clarification-real-output.test.js',
     'scripts/reply-action-facts.test.js', 'scripts/reply-business-reasoning.test.js',
-    'scripts/reply-customer-context.test.js', 'scripts/reply-input-boundary.test.js',
+    'scripts/reply-customer-context.test.js', 'scripts/reply-input-boundary.test.js', 'scripts/reply-fact-fidelity.test.js',
     'scripts/reply-knowledge-absence.test.js', 'scripts/reply-semantic-quality.test.js',
     'scripts/sales-fact-clarity.test.js', 'scripts/smart-reply-recorded-output.test.js',
     'scripts/tax-payment-generation-input.test.js', 'scripts/unassigned-sales-isolation.test.js',
@@ -307,6 +307,7 @@ function profileForVersion(version) {
     'docs/acceptance/2026-10-16-three-stage-retrieval-after.json',
     'docs/version-history/2026-10-15-sales-fact-clarity.md',
     'docs/version-history/2026-10-16-password-visibility.md',
+    'docs/version-history/2026-10-16-reply-fact-fidelity.md',
     'docs/version-history/2026-10-16-three-customer-cases.md',
     // Fixed release binding only; no runtime, migration or dependency changes.
     '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',

@@ -1,7 +1,7 @@
 # REPLY_FACT_FIDELITY_V1421
 
 - Date: 2026-10-16
-- Status: two shared generation constraints added; 21 focused offline checks pass; three-call live business acceptance FAILED. Release stopped without another repair cycle.
+- Status: three-call live factual fidelity remains NOT FULLY PASSED; owner explicitly accepted the residual risk for v1.4.21 with human review/edit/confirmation and no automatic sending. Further repair and model calls stopped.
 - Author: Codex, under the owner's explicit fidelity-only repair and three-call Ark authorization.
 - Base candidate: a553f13e3b76ce193735a4899e2b98bd407ed952. Production remains v1.4.20.
 - Goal: preserve enterprise facts and their logical relationships across all three reply lengths, then release only if the bounded business acceptance and necessary gates pass.
@@ -30,6 +30,10 @@ The three owner-authorized calls were executed once each on application commit `
 Business acceptance still failed: the product-list detailed reply generalized a specifically supported made-to-list capability into customization support across unspecified products. The source excerpt supports that capability for the named product form, not an unqualified wider enterprise capability. This is an unsupported scope generalization, not a new retrieval failure. The alternative wording was preserved explicitly in standard/detailed and as a slash in short; that shorthand is not claimed to prove universal logical fidelity.
 
 MODEL_CALLS: 3/3; no retry, no extra model call, no customer data, no knowledge/database/configuration write. Existing CI/Release Gate belongs to a553f13; it is not a pass for this new runtime. New CI, release binding, merge, official image and production deployment were not started after the business failure. Production remains v1.4.20. The local metadata-only evidence is `../release-artifacts/v1421-dee4ce9/second-edition-three-call-506e3f65-status.json`; raw knowledge and replies are not persisted there. Preserve the candidate and stop this round.
+
+## Owner release decision after the failed bounded round
+
+The owner explicitly accepts the remaining occasional unsupported wording as a conditional v1.4.21 release risk and authorizes delivery from `c4cf73a06e0e67a4a9e8a799b7cc69474a7c7e4a`. This decision supersedes the preceding release stop, not the factual result: semantic fidelity is still not fully passed. Replies require human review, editing where necessary, and explicit confirmation; automatic sending remains prohibited. No additional prompt change, model call or application change is authorized for this release. Existing security, tenant isolation, data integrity, core interaction and rollback gates remain mandatory. Nonblocking issues await consolidated owner review after actual use.
 
 ## Related Versions and original records read
 
