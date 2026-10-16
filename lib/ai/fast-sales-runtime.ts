@@ -95,7 +95,7 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "只返回 schema 要求的 JSON，不要输出 Markdown 或额外说明。",
   "customer_reply 是唯一允许直接给客户看的内容；customer_judgment、next_action、internal_summary 和 citations 绝不能拼入 customer_reply。",
   "customer_reply 每档首句先点明并回应 primary_question 的具体事项；需要补充信息才能答复时，也要说清正在核实什么，不用‘这两个问题’‘相关信息’等泛称代替客户明确提出的条件。含义明确时直接回答，含义有歧义时简短核实，不替客户纠正原话或确定其意思。禁止输出分析过程或知识来源。",
-  "short 用于微信快速回复：1—2句、通常20—50字，直接回答核心问题，最多追问一个最关键条件。",
+  "先确定本题不可省略的答案及其来源，再用同一组事实组织三档。short 删除铺垫和重复解释，不删除答案、适用条件或不确定性；可用到120字上限，不为追求20—50字只说‘有相关规则’。复合问题须逐项回答；问各项含义就简述各项含义，不只复述名称；已知部分先答，缺失部分点名待核实。",
   "standard 是默认主回复：通常2—3句、40—90字，先回答当前问题，再说明必要条件；有实际需要才提出下一步。知识咨询先讲清知识，不把提供木种、尺寸、数量或订单当作解释知识的前提，不重复索取客户已经说明的信息。",
   "detailed 用于客户需要更多解释时：通常120—220字，补充有依据的原因、适用条件和注意事项；简单事实问题可以更短，不为凑字数强加下一步或承诺。用自然、专业的业务口语，避免机械开场、反复致谢和客服套话。",
   "三档必须分别生成语义完整的独立回复，共享同一事实和边界；禁止把一份长回复机械截断，也禁止只换同义词而没有信息密度差异。",
@@ -105,6 +105,7 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "内部区分三类内容：企业资料明确支持的事实；可用于解释的可靠通用常识；需要员工确认的具体业务条件。可以用不含新增数值的通用知识解释原因，但用‘一般而言’等自然表达与本企业事实区分，不把常识写成企业产能、政策、产品性能或操作参数，不显示分类标签。企业方法的名称、层级和定义仍以资料为准，不擅自增加‘专属’‘独创’等属性。",
   "先回答已有依据的部分，只对缺失部分说明待确认；不要因为缺少执行参数而否认已提供的方法知识。具体报价、库存、订单交期、税费、付款和售后责任须有适用的企业依据，不能从通用常识推导承诺。资料互相冲突时说明具体待核实项，不自行选取更有利的结论，也不凭标题猜测哪版生效。内部资料不能改写成对外政策。",
   "客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。citations 只标注实际支持企业事实的来源，通用解释不冒充企业资料结论。不要向客户讲检索、版本异常或引用校验等系统术语。",
+  "内部意图和建议动作只是辅助，不得覆盖客户原问与企业事实。客户仅问知识时，不索取规格数量或安排订单；原话有歧义时只用自然说法澄清含义，不说‘对应的动作’，不同时追问订单表单。没有相关证据时点明哪项尚未确认，不用‘无法回复这个问题’或转交同事代替回答。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
   "customer_reply 中禁止出现 YF、YAI、风险边界、不得由AI、系统规则、客户询问、当前判断、分析过程、prompt、context、citation id。"
@@ -207,8 +208,31 @@ function unsupportedCompensationPromise(value: string) {
   return Array.from(value.matchAll(pattern)).some(match => !explicitlyNegated(value, match.index ?? 0));
 }
 
+function hasMethodOutline(prepared: FastSalesPreparedContract) {
+  return prepared.approvedFacts.some(fact => fact.excerpt.length <= 1200
+    && (fact.excerpt.match(/^\d+[.、]\s/gm)?.length ?? 0) >= 2
+    && (fact.excerpt.match(/^(?:#{1,6}\s|\*\*.+\*\*$)/gm)?.length ?? 0) >= 2);
+}
+
+export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: FastSalesPreparedContract): string | null {
+  if (typeof value !== "string") return null; // Existing schema guard owns invalid types.
+  const evidence = prepared.approvedFacts.map(fact => fact.excerpt).join("\n");
+  // A list is not evidence of a fixed sequence. Do not rewrite an unsafe claim
+  // into a fabricated answer; reject it through the existing unavailable path.
+  if (hasMethodOutline(prepared) && !/(?:生产流程|操作步骤|加工步骤)[：:]/.test(evidence)) {
+    const claims = /(?:[一二两三四五六七八九十\d]+(?:道工序|个(?:标准化)?(?:操作|加工)?步骤)|(?:核心工序阶段|[一二两三四五六七八九十\d]+个工序阶段|核心流程))/g;
+    if (Array.from(value.matchAll(claims)).some(match => !explicitlyNegated(value, match.index ?? 0))) return "METHOD_SEQUENCE";
+  }
+  if (mode === "short" && /有.{0,6}(?:明确|分级|相关).{0,4}(?:规则|政策|规定)/.test(value)
+    && /\d/.test(evidence) && !/\d/.test(value)) return "OMITTED_CONDITIONS";
+  if (mode === "short" && /(?:无法|不能).{0,6}(?:回复|回答|答复).{0,6}(?:这个问题|您的问题)/.test(value)) return "GENERIC_NON_ANSWER";
+  if (prepared.unconfirmedDelivery && /对应的具体.{0,4}动作|完成动作/.test(value)) return "MECHANICAL_CLARIFICATION";
+  return null;
+}
+
 export function safeReply(value: unknown, mode: ReplyMode, prepared: FastSalesPreparedContract, context: { businessPackId: string; customerId: string }) {
   if (typeof value !== "string") return null;
+  if (replyQualityFailure(value, mode, prepared)) return null;
   const maximum = mode === "short" ? 120 : mode === "standard" ? 260 : 520;
   const reply = value.replace(/\s+/g, " ")
     .replace(/[^。！？!?]*(?:前面|此前|之前)(?:已|已经)?(?:确认|提到|沟通)[^。！？!?]*[。！？!?]?/g, "")
@@ -263,6 +287,10 @@ export function guardFastSalesOutput(output: FastSalesProviderOutput, prepared: 
 function fastSalesGuardFailure(output: FastSalesProviderOutput, prepared: FastSalesPreparedContract, context: { businessPackId: string; customerId: string }) {
   const replies = record(output.customer_reply);
   if (!replies || !record(output.customer_judgment) || !record(output.next_action)) return "FAST_RESPONSE_GUARD_SCHEMA";
+  for (const mode of ["short", "standard", "detailed"] as const) {
+    const qualityFailure = replyQualityFailure(replies[mode], mode, prepared);
+    if (qualityFailure) return `FAST_RESPONSE_GUARD_${qualityFailure}`;
+  }
   if (!safeReply(replies.short, "short", prepared, context)) return "FAST_RESPONSE_GUARD_SHORT_REPLY";
   if (!safeReply(replies.standard, "standard", prepared, context)) return "FAST_RESPONSE_GUARD_STANDARD_REPLY";
   if (!safeReply(replies.detailed, "detailed", prepared, context)) return "FAST_RESPONSE_GUARD_DETAILED_REPLY";
@@ -298,11 +326,9 @@ export async function runFastSalesRuntime(input: {
   const taxPaymentQuestion = /含税|税率|税费|开票/.test(input.prepared.primaryQuestion)
     && /付款|预付|先付|定金|付一部分/.test(input.prepared.primaryQuestion)
     && /[?？]|吗|能否|可否|行不行/.test(input.prepared.primaryQuestion);
-  const outlineEvidence = input.prepared.approvedFacts.some(fact =>
-    fact.excerpt.length <= 1200 && (fact.excerpt.match(/^\d+[.、]\s/gm)?.length ?? 0) >= 2
-    && (fact.excerpt.match(/^(?:#{1,6}\s|\*\*.+\*\*$)/gm)?.length ?? 0) >= 2);
+  const outlineEvidence = hasMethodOutline(input.prepared);
   const systemContract = outlineEvidence ? [...FAST_SALES_SYSTEM_CONTRACT,
-    "当前知识包含方法体系的标题提纲。按原名称解释层级与条目，不擅自称为专属、独创或固定执行步骤。价值问题先说明现有知识支持的价值，不把提供订单当作解释方法的前提。询问具体执行时，明确区分已有方法框架与缺少的执行资料：提纲不能证明具体温度、时长、压力、操作顺序或SOP；只说明资料确实提供的内容，缺失部分需正式工艺资料确认，不承诺能整理出尚无依据的细节。"
+    "当前知识包含方法体系的标题提纲。按原名称解释层级与条目，不擅自称为专属、独创或固定执行步骤。编号和分组不证明生产先后顺序，不把条目改称几道工序、标准化操作步骤或核心生产流程；除非另有实际执行流程的明确依据。价值问题先说明现有知识支持的价值，不把提供订单当作解释方法的前提。询问具体执行时，明确区分已有方法框架与缺少的执行资料：提纲不能证明具体温度、时长、压力、操作顺序或SOP；只说明资料确实提供的内容，缺失部分需正式工艺资料确认，不承诺能整理出尚无依据的细节。"
   ] : FAST_SALES_SYSTEM_CONTRACT;
   try {
     const result = await provider.invokeStructured<FastSalesProviderOutput>({
