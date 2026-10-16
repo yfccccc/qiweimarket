@@ -254,6 +254,11 @@ function paragraphs(text: string, structured = false) {
   return parts;
 }
 
+function asksOfferingRange(text: string) {
+  const plain = text.replace(/<[^>]*>|[*#]/g, "").trim().replace(/[？?。！!]+$/, "");
+  return /(?:(?:主营|主打|主要)(?:的)?(?:产品|业务)|(?:有哪些|有什么|包括哪些)(?:主要)?(?:产品|业务)|(?:产品|业务)(?:主要)?(?:有哪些|有什么)|(?:主要|主营)(?:是)?做什么)$/.test(plain);
+}
+
 export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query: string): KnowledgeCitation[] {
   const questions = query.split(/[？?\n]+/).map(value => value.trim()).filter(Boolean);
   if (questions.length > 1) {
@@ -279,6 +284,7 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
     return combined;
   }
   const fragments = queryFragments(query);
+  const offeringRange = asksOfferingRange(query);
   // Preserve explicit lists of single-character terms; do not broaden single-word queries.
   const termList = query.trim().match(/^([\u3400-\u9fff](?:[、，,／/]\s*[\u3400-\u9fff]){1,5})(?:分别)?(?:是什么|指什么|有什么用)?[？?]?$/)?.[1];
   const listedTerms = termList?.match(/[\u3400-\u9fff]/g) ?? [];
@@ -312,10 +318,20 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
       const outlineTopicMatch = part.outline && (exactOutlineTopics.some(term => paragraph.includes(term))
         || (listedTerms.length >= 2 && listedTerms.every(term => outlineTerms.includes(term))));
       const questionScore = question ? fragments.filter(fragment => question.toLowerCase().includes(fragment)).reduce((sum, fragment) => sum + fragment.length, 0) : 0;
-      const score = /^适用问法[:：]/.test(paragraph) || headingOnly ? 0 : rawScore + questionScore + (outlineTopicMatch ? 30 : 0);
+      const directOfferingAnswer = offeringRange && (question ? asksOfferingRange(question)
+        : /(?:主营|主要(?:提供|生产|经营)|(?:产品|业务)(?:包括|涵盖))/.test(paragraph.split(/[。！？?]/)[0]));
+      const placeholder = /待补(?:充|齐|全|录入)?|尚无正式(?:清单|目录)|暂无(?:完整)?(?:目录|清单)|占位/.test(paragraph)
+        && !/待补|尚无|暂无|缺失|缺少|占位/.test(query);
+      const incidentalMatch = fragments.length > 1 && rawScore <= 2 && questionScore === 0 && titleScore === 0
+        && !outlineTopicMatch && !directOfferingAnswer;
+      // Only matching content earns a bounded title bonus. Empty headings and
+      // usage keywords must never become evidence through the document name.
+      const contentScore = /^适用问法[:：]/.test(paragraph) || headingOnly || incidentalMatch ? 0
+        : rawScore + questionScore + (outlineTopicMatch ? 30 : 0) + (directOfferingAnswer ? 20 : 0);
+      const score = contentScore > 0 ? (placeholder ? Math.min(contentScore, 1) : contentScore + Math.min(titleScore, 2)) : 0;
       return { ...part, score };
     }).sort((left, right) => right.score - left.score || left.paragraphNumber - right.paragraphNumber)[0];
-    const score = (ranked?.score ?? 0) + titleScore;
+    const score = ranked?.score ?? 0;
     return ranked && score > 0 ? {
       sourceId: row.id,
       name: row.name,
@@ -325,7 +341,12 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
       excerpt: ranked.faqNumber || structured ? ranked.paragraph : ranked.paragraph.slice(0, 280),
       score
     } : null;
-  }).filter((item): item is KnowledgeCitation => Boolean(item)).sort((left, right) => right.score - left.score || left.name.localeCompare(right.name)).slice(0, KNOWLEDGE_MVP_MAXIMUM_CITATIONS);
+  // Stable ties retain the existing newest-first retrieval order.
+  }).filter((item): item is KnowledgeCitation => Boolean(item)).sort((left, right) => right.score - left.score)
+    // Once a direct offering answer is available, do not fill spare citation
+    // slots with incidental product mentions or missing-catalog placeholders.
+    .filter((item, _index, ranked) => !offeringRange || ranked[0].score < 20 || item.score >= 20)
+    .slice(0, KNOWLEDGE_MVP_MAXIMUM_CITATIONS);
 }
 
 export async function retrieveKnowledgeSources(store: KnowledgeStore, enterpriseId: string, query: string) {

@@ -1,0 +1,114 @@
+{
+  "sourceHash": "4e8720fd6096133357c112e376762697b61c131c5d8950837a63d87342c5bb4b",
+  "tenant": "cmuhz51bl0000ox0rj6jluaqv",
+  "results": [
+    {
+      "query": "请介绍一下你们的主营产品。",
+      "hits": [
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第021题（第86段）",
+          "score": 24
+        },
+        {
+          "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+          "name": "原配精材百问百答第一版",
+          "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+          "location": "第021题（第47段）",
+          "score": 24
+        }
+      ]
+    },
+    {
+      "query": "你们主要做什么？",
+      "hits": [
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第001题（第40段）",
+          "score": 32
+        },
+        {
+          "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+          "name": "原配精材百问百答第一版",
+          "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+          "location": "第001题（第3段）",
+          "score": 32
+        }
+      ]
+    },
+    {
+      "query": "你们有哪些产品？",
+      "hits": [
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第021题（第86段）",
+          "score": 32
+        },
+        {
+          "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+          "name": "原配精材百问百答第一版",
+          "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+          "location": "第021题（第47段）",
+          "score": 32
+        }
+      ]
+    },
+    {
+      "query": "三阶九法是什么？",
+      "hits": [
+        {
+          "sourceId": "cmv9rlc78000bpc0r4om0xwuf",
+          "name": "原配精材工艺介绍",
+          "contentHash": "f0967596a3ccf3bec43c54113eefda50e50ea0c74ca20248aa96de378b69d512",
+          "location": "第1段",
+          "score": 36
+        },
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第006题（第50段）",
+          "score": 6
+        }
+      ]
+    },
+    {
+      "query": "无水压贴是什么？",
+      "hits": [
+        {
+          "sourceId": "cmv9p6zxd0002pc0rwj2sveck",
+          "name": "原配精材百问百答第二版",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "location": "第046题（第140段）",
+          "score": 12
+        },
+        {
+          "sourceId": "cmv4h6rsr0004pq0r7mcz9k0h",
+          "name": "原配精材百问百答第一版",
+          "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+          "location": "第046题（第101段）",
+          "score": 12
+        },
+        {
+          "sourceId": "cmv0u1t5o0062qf0q8g0w3wwo",
+          "name": "[yuanpei.craft.waterless-pressing] 原配精材｜无水压贴",
+          "contentHash": "e6cc1431e2582fcedd0bb948b036c782e89b417a90bb941a3a8487f1ed1f5e02",
+          "location": "第2段",
+          "score": 10
+        }
+      ]
+    },
+    {
+      "query": "月球仓库XYZ在哪里？",
+      "hits": []
+    }
+  ],
+  "readOnly": true,
+  "modelCalls": 0
+}
