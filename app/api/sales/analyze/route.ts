@@ -44,6 +44,9 @@ export async function POST(request: Request) {
         };
       });
     } catch (error) {
+      if (error instanceof Error && error.cause === "FAST_RESPONSE_GUARD_UNSUPPORTED_ABSENCE") {
+        throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI回复将尚未确认的信息表述为企业没有相关资料或资质，本次未生成可发送回复。请保留待核实状态，不据此判断企业实际情况。");
+      }
       if (error instanceof Error && (error.cause === "FAST_RESPONSE_GUARD_UNCONFIRMED_COMPLETED_ACTION"
         || error.cause === "FAST_RESPONSE_GUARD_UNCONFIRMED_ACTION_STATE")) {
         throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI回复包含未经证实的已完成或正在执行的服务动作，本次未生成可发送回复。请先核实实际执行情况，客户档案和跟进记录仍可使用。");

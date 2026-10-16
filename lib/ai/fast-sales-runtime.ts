@@ -106,6 +106,7 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "先回答已有依据的部分，只对缺失部分说明待确认；不要因为缺少执行参数而否认已提供的方法知识。具体报价、库存、订单交期、税费、付款和售后责任须有适用的企业依据，不能从通用常识推导承诺。资料互相冲突时说明具体待核实项，不自行选取更有利的结论，也不凭标题猜测哪版生效。内部资料不能改写成对外政策。",
   "客户一次问多个问题时，各档都要覆盖每个问题，不能只回答第一问；比较对象不明确时说明已知差异并询问具体材料，不推断对方材料的性能。citations 只标注实际支持企业事实的来源，通用解释不冒充企业资料结论。不要向客户讲检索、版本异常或引用校验等系统术语。",
   "内部意图和建议动作只是辅助，不得覆盖客户原问与企业事实。客户仅问知识时，不索取规格数量或安排订单；需要澄清时自然表达，只问影响下一步的必要信息，不说‘对应的动作’。资料不足时先回答有依据的部分，再点明哪项尚未确认。允许表达核实、联系同事、协调及核实后回复的服务意愿，无需逐字知识引用；不能用转交代替回答，不能虚构已完成的安排、现成认证材料，或承诺未经确认的上门服务、费用、交期和结果。",
+  "未检索到知识只说明当前依据不足，不证明企业没有、不具备或无法提供相关资料或资质。只有有效企业事实明确支持时才能作出此类否定结论；条件性风险提示也不证明其条件已成立。缺少依据时自然说明具体事项尚待核实，可以表达进一步核实的服务意愿，不替企业断言实际状态，也不向客户解释检索机制。",
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
   "knowledge_context 标明每个片段的用途：outline 仅证明原名称、分组和条目，不证明固定流程；constraint 是答复限制或待核实事项，不证明已拥有资质、可提供材料或已安排人员；facts 只支持原文明确的事实。内部字段为留空占位，不能据此编造销售动作；三档只围绕客户原问和这些证据回答。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
@@ -219,6 +220,21 @@ function hasMethodOutline(prepared: FastSalesPreparedContract) {
   return prepared.approvedFacts.some(fact => evidenceRole(fact.excerpt) === "outline");
 }
 
+function unsupportedAbsenceClaim(value: string, prepared: FastSalesPreparedContract) {
+  const clauses = (text: string) => text.split(/[。！？!?，,；;\n]/).map(part => part.trim()).filter(Boolean);
+  const evidence = prepared.approvedFacts.filter(fact => evidenceRole(fact.excerpt) === "facts")
+    .flatMap(fact => clauses(fact.excerpt));
+  return clauses(value).some(clause => {
+    const negative = /(?:没有|暂无|不存在|不具备|未取得|未持有|无法提供)/.exec(clause);
+    if (!negative || !/(?:资料|材料|认证|证书|资质|文档|记录|报告|证明)/.test(clause)) return false;
+    const prefix = clause.slice(0, negative.index);
+    // Questions, conditions and an explicitly unknown state are not denials.
+    if (/(?:如果|若|是否|不代表|不意味着|不能认定|无法认定|不能确认|无法确认|尚未确认)/.test(prefix)) return false;
+    if (/^(?:没有|暂无)(?:查到|找到|检索到|确认|核实)/.test(clause.slice(negative.index))) return false;
+    return !evidence.includes(clause);
+  });
+}
+
 function unsupportedServiceExecution(value: string, prepared: FastSalesPreparedContract) {
   // Match asserted execution state, not an intention to help. Keep the actor
   // and object when checking evidence; a policy/instruction is not an event.
@@ -251,6 +267,7 @@ export function replyQualityFailure(value: unknown, mode: ReplyMode, prepared: F
   if (mode === "short" && /(?:无法|不能).{0,6}(?:回复|回答|答复).{0,6}(?:这个问题|您的问题)/.test(value)) return "GENERIC_NON_ANSWER";
   const executionFailure = unsupportedServiceExecution(value, prepared);
   if (executionFailure) return executionFailure;
+  if (unsupportedAbsenceClaim(value, prepared)) return "UNSUPPORTED_ABSENCE";
   if (prepared.approvedFacts.every(fact => evidenceRole(fact.excerpt) === "constraint")
     && Array.from(value.matchAll(/(?:会|将|可以).{0,12}(?:免费上门|安排上门|上门服务)/g)).some(match =>
       !explicitlyNegated(value, match.index ?? 0)
