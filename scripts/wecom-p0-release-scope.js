@@ -236,6 +236,17 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.22') return { version, baseline: '82598a04b20add3eccda1e642342a73661d9ba5f', application: 'c9fe87af14b55220fc6d8780c4b935bb21fc5d21', files: [
+    '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'app/api/account/route.ts', 'app/api/wecom/oauth/callback/route.ts',
+    'lib/auth-mode.ts', 'lib/auth/session.ts', 'lib/wecom/authorization-service.ts',
+    'lib/wecom/employee-onboarding.ts', 'lib/wecom/member-identity.ts',
+    'scripts/identity-entry.test.js', 'scripts/wecom-third-party-acceptance.js',
+    'scripts/wecom-session-context.test.js', 'scripts/wecom-unified-identity-database.js',
+    'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
+    'docs/acceptance/2026-10-22-wecom-unified-identity.json',
+    'docs/version-history/2026-10-22-wecom-unified-identity-v1422.md', 'docs/version-history/INDEX.md'
+  ].sort() };
   if (version === 'v1.4.21') return { version, baseline: 'c298444173631ccfeeebc3f75bb47fc525c3db32', application: 'c4cf73a06e0e67a4a9e8a799b7cc69474a7c7e4a', files: [
     // Accepted shared reply/context, evidence boundaries, UI and password inputs.
     'app/account/password/page.tsx', 'app/account/reset-password/page.tsx',

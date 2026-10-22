@@ -235,3 +235,15 @@ test('v1.4.21 integrates the accepted reply, UI and password candidate without r
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/ai/fast-sales-runtime.ts'),p.version),/fixed application changed/);
 });
+
+test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or data migration', () => {
+ const p=profileForVersion('v1.4.22');
+ assert.equal(p.baseline,'82598a04b20add3eccda1e642342a73661d9ba5f');
+ assert.equal(p.application,'c9fe87af14b55220fc6d8780c4b935bb21fc5d21');
+ assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/ai/fast-sales-runtime.ts','lib/knowledge/knowledge-mvp.ts','prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/auth-mode.ts'),p.version),/fixed application changed/);
+});
