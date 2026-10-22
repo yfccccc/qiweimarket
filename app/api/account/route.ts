@@ -3,10 +3,15 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashUserPassword, MAXIMUM_USER_PASSWORD_LENGTH, MINIMUM_USER_PASSWORD_LENGTH, verifyUserPassword } from "@/lib/auth/production-credentials";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
+import { AuthenticationRequiredError, requireApplicationIdentity } from "@/lib/auth-mode";
 
 async function currentAccount() {
   const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
   if (!session) return null;
+  if (session.wecom) {
+    try { await requireApplicationIdentity(); }
+    catch (error) { if (error instanceof AuthenticationRequiredError) return null; throw error; }
+  }
   const identity = await prisma.unifiedUser.findUnique({
     where: { email: session.email },
     include: {

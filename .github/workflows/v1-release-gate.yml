@@ -32,7 +32,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.21
+      GATE_RELEASE_TAG: v1.4.22
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -51,6 +51,8 @@ jobs:
       - run: npx prisma validate
       - run: npx prisma generate
       - run: npx prisma migrate deploy
+      - name: Verify WeCom unified identity and tenant-scoped revocation
+        run: node scripts/wecom-unified-identity-database.js
       - run: npm run test:database-tenant-attack
       - run: npm run test:rc-multi-tenant-isolation
       - run: npm run test:wecom-third-party
@@ -72,7 +74,7 @@ jobs:
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
-      - run: node --test scripts/identity-entry.test.js
+      - run: node --test scripts/identity-entry.test.js scripts/wecom-session-context.test.js
       - run: npm run test:auth-mode
       - run: npm run test:customer-context
       - run: npm run test:weapon-scenario:recommendation

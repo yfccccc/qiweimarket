@@ -5,6 +5,7 @@ import { decryptWecomCredential, encryptWecomCredential } from "@/lib/wecom/secr
 import { clearWecomProviderCaches, exchangePermanentCode, getAuthInfo, type PermanentCodeExchange } from "@/lib/wecom/provider-client";
 import { claimWecomTenantBindingIntent, wecomTenantBindingStateHash } from "@/lib/wecom/tenant-binding-intent";
 import { verifiedWecomTestInstallBinding } from "@/lib/wecom/browser-state";
+import { ensureWecomMemberIdentity } from "@/lib/wecom/member-identity";
 
 export type WecomInstructionResult = "suite_ticket" | "create_auth" | "change_auth" | "cancel_auth" | "ignored";
 export type WecomAuthorizationFailurePhase = "exchange" | "stage" | "commit";
@@ -334,6 +335,7 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
               enabled: true
             }
           });
+          if (!await ensureWecomMemberIdentity(tx, user.id, enterprise.id)) throw new Error("WECOM_MEMBER_IDENTITY_UNAVAILABLE");
           await tx.wecomEmployeeBinding.create({
             data: { suiteId: attempt.suiteId, corpId: attempt.corpId, enterpriseId: enterprise.id, wecomUserId: attempt.authUserId, userId: user.id }
           });

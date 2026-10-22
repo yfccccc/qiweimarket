@@ -54,6 +54,12 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.22') {
+    assert.equal(selectedScope.baseline, '82598a04b20add3eccda1e642342a73661d9ba5f');
+    assert.deepEqual(pkg, previousPackage, 'unreviewed dependency manifest');
+    assert.deepEqual(lock, previousLock, 'unreviewed dependency lockfile');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.21') {
     assert.equal(selectedScope.baseline, 'c298444173631ccfeeebc3f75bb47fc525c3db32');
     assert.deepEqual(pkg, previousPackage, 'unreviewed dependency manifest');

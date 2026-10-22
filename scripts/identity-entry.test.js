@@ -72,9 +72,12 @@ test('real identity functions and page boundary retain subject, enabled, role, a
     session={subject:'platform',email:'synthetic-platform@example.invalid'};await assert.rejects(workspace('/'),e=>e===error);await assert.rejects(platformLayout({children:null}),e=>e===error);
   }finally{if(saved===undefined)delete process.env.AUTH_MODE;else process.env.AUTH_MODE=saved;}
 });
-test('session architecture stays unchanged while enterprise lifecycle and WeCom OAuth entry checks remain enforced',()=>{
+test('website/platform sessions and enterprise lifecycle remain protected with scoped WeCom revocation',()=>{
   const originalSession=execFileSync('git',['show',lifecycleBaseline+':lib/auth/session.ts'],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');
-  assert.equal(read('lib/auth/session.ts').replace(/\r\n/g,'\n'),originalSession);
+  const session=read('lib/auth/session.ts').replace(/\r\n/g,'\n');
+  const unchangedBoundary='export async function createPlatformImpersonationSession';
+  assert.equal(session.slice(session.indexOf(unchangedBoundary)),originalSession.slice(originalSession.indexOf(unchangedBoundary)));
+  assert.match(session,/const SESSION_MAX_AGE_SECONDS = 8 \* 60 \* 60/);
   const proxy=read('proxy.ts');
   assert.match(proxy,/const wecomTarget = wecomOAuthTargetForDestination\(pathname\)/);
   assert.match(proxy,/wecomTarget && !oauthReturn && \(!session \|\| isWecomClient\(request\)\)/);
