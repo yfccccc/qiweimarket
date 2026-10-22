@@ -13,7 +13,8 @@
   "productionDataUsedInTests": false,
   "realWecomEntry": "PENDING_OWNER_ACCEPTANCE",
   "legacySessionRollout": "REQUIRE_LAST_LEGACY_ISSUANCE_OLDER_THAN_8_HOURS",
-  "fullTypecheck": "PENDING_COMPLETE_DEPENDENCY_CI",
+  "fullTypecheck": "PASS_CI_F6069E5_RUNTIME_C9FE87A",
+  "firstCandidateGate": "DEPENDENCY_SCOPE_SELECTOR_MISSING_V1422_EXACT_BASELINE",
   "historicalUnifiedAccountTextAssertion": "PRE_EXISTING_REMOVED_LOGIN_COPY_NOT_CHANGED",
   "screenshotEmployeeAttribution": "NOT_UNIQUELY_PROVEN"
 }

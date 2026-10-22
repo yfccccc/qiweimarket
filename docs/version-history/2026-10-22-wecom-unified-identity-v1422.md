@@ -29,6 +29,8 @@ DATABASE_CHANGE: no schema/migration. Normal authorized login may add UnifiedUse
 
 ## Release and rollback
 
+First exact candidate `f6069e580202bd9b61051f72576b562d41b35451`, PR #83: CI full typecheck/build/security scan/database tenant isolation pass. Release Gate also passes the new PostgreSQL identity scenarios, then both gates stop on the dependency-contract selector: v1.4.22 fell through to an old security-upgrade lock hash. Package files are byte-identical to production. Add only an exact v1.4.22 production-baseline equality branch; retain all negative mutations and registry/native checks. Runtime stays frozen at `c9fe87af14b55220fc6d8780c4b935bb21fc5d21`; the successor gate-only commit needs fresh gates. No merge/image/deployment occurred on this failure.
+
 Use new immutable v1.4.22 and existing formal-slot workflow after exact-candidate CI/Release Gate. Retain v1.4.21 artifact/configuration and verified backup. Stop or roll back on login, isolation, revocation or real-entry failure. Do not touch other projects.
 
 Legacy WeCom cookies lack provider scope and cannot be distinguished from website cookies. Their eight-hour lifetime must have elapsed before deployment: verify the last legacy issuance from retained production callback logs. Do not claim new scoped revocation can identify those old cookies or invalidate other tenants' website sessions as a workaround.

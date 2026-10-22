@@ -243,6 +243,7 @@ function profileForVersion(version) {
     'lib/wecom/employee-onboarding.ts', 'lib/wecom/member-identity.ts',
     'scripts/identity-entry.test.js', 'scripts/wecom-third-party-acceptance.js',
     'scripts/wecom-session-context.test.js', 'scripts/wecom-unified-identity-database.js',
+    'scripts/security-patch-contract.test.js',
     'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
     'docs/acceptance/2026-10-22-wecom-unified-identity.json',
     'docs/version-history/2026-10-22-wecom-unified-identity-v1422.md', 'docs/version-history/INDEX.md'
