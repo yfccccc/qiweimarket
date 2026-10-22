@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MyCustomers } from "./customer-operations/my-customers";
 import type { TodayBattleCustomer, TodayBattleResult } from "@/lib/today-battle";
 
 function readableDate(value: string) {
@@ -62,7 +63,7 @@ export function TodayBattleBoard({ initial }: { initial: TodayBattleResult }) {
   const visible = result.customers.length ? result.customers : result.suggestions;
   return <section className="today-battle" aria-labelledby="today-battle-title" aria-busy={refreshing}>
     <div className="today-battle-heading">
-      <div><small>先跟谁 · 为什么 · 干什么</small><h2 id="today-battle-title">今日作战</h2></div>
+      <div><small>先跟谁 · 为什么 · 干什么</small><h2 id="today-battle-title">今日作战 · 我负责的客户</h2></div>
       <button className="secondary-action" type="button" disabled={refreshing} onClick={() => void refresh()}>{refreshing ? "正在刷新…" : "刷新最新状态"}</button>
     </div>
     {result.customers.length ? <p className="today-battle-summary">已按到期计划、机会、风险与最近推进情况选出 {result.customers.length} 位客户。</p> : <div className="today-battle-empty">
@@ -71,5 +72,6 @@ export function TodayBattleBoard({ initial }: { initial: TodayBattleResult }) {
     </div>}
     {visible.length ? <div className="today-battle-list">{visible.map(customer => <BattleCustomerCard key={customer.customerId} customer={customer} />)}</div> : null}
     <p className="today-battle-status" role="status" aria-live="polite">{message || "列表只读取现有业务状态，不会批量调用 AI。"}</p>
+    <MyCustomers />
   </section>;
 }

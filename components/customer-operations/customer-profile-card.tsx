@@ -1,5 +1,7 @@
 "use client";
 
+import { CustomerAssignment } from "./customer-assignment";
+import { CustomerHistory } from "./customer-history";
 import { FormEvent, useEffect, useState } from "react";
 import { useCustomerProfile } from "./use-customer-profile";
 import { CustomerWeaponLibrary } from "./customer-weapon-library";
@@ -19,8 +21,9 @@ function readableDate(value: string) {
   return value ? new Date(value).toLocaleString("zh-CN") : "未设置";
 }
 
-export function CustomerProfileCard({ customerId, onUpdated }: {
+export function CustomerProfileCard({ customerId, onUpdated, showAdvice = true }: {
   customerId: string;
+  showAdvice?: boolean;
   onUpdated?: (customer: CustomerProfile) => void;
 }) {
   const { data, setData, loading, error, reload } = useCustomerProfile(customerId);
@@ -77,6 +80,7 @@ export function CustomerProfileCard({ customerId, onUpdated }: {
       <div><p className={styles.muted}>客户经营</p><div className={styles.customerTitle}><h2 id={`customer-profile-${customer.id}`}>{customer.name}</h2><span className={styles.stageBadge}>{customer.currentStage?.label || "阶段待确认"}</span></div><p className={styles.customerContact}>{customer.contact || "联系人待补充"}</p></div>
       <button className="secondary-action" type="button" onClick={() => { setEditing(true); setMessage(""); }}>编辑档案</button>
     </div>
+    <CustomerAssignment key={`assignment-${customer.id}`} customerId={customer.id} />
     <div className={styles.customerFocus}>
       <div className={styles.nextAction}><small>下一步动作</small><strong>{customer.nextAction || "尚未设置下一步动作"}</strong></div>
       <dl className={styles.followUpFacts}>
@@ -88,7 +92,7 @@ export function CustomerProfileCard({ customerId, onUpdated }: {
       <div><small>核心需求</small><p>{customer.coreNeed || "待确认"}</p></div>
       <div><small>客户标签</small><div className={styles.tags}>{customer.tags.length ? customer.tags.map(tag => <span className={styles.tag} key={tag.id}>{tag.name}{tag.enabled ? "" : " · 已停用"}</span>) : <span className={styles.muted}>暂无标签</span>}</div></div>
     </div>
-    <CustomerAiAdvice
+    {showAdvice && <CustomerAiAdvice
       customerId={customer.id}
       fingerprint={data.adviceFingerprint}
       ruleAdvice={data.ruleAdvice}
@@ -98,8 +102,9 @@ export function CustomerProfileCard({ customerId, onUpdated }: {
         const updated = await reload();
         if (updated?.customer) onUpdated?.(updated.customer);
       }}
-    />
-    <CustomerWeaponLibrary recommendation={data.recommendation} />
+    />}
+    {showAdvice && <CustomerWeaponLibrary recommendation={data.recommendation} />}
+    <details><summary>查看正式沟通历史</summary><CustomerHistory key={`history-${customer.id}`} customerId={customer.id} /></details>
     {message ? <p role="status" className={styles.message}>{message}</p> : null}
   </section>;
 

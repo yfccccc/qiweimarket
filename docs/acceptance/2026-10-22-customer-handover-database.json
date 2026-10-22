@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "scenarios": [
+    "new owner distinct from creator",
+    "legacy unassigned",
+    "manual and pasted persistence",
+    "same-enterprise admin only",
+    "cross-enterprise denial",
+    "same-key concurrent retry deduplication",
+    "stale version conflict",
+    "competing administrators",
+    "transaction rollback",
+    "original deadline preserved",
+    "my today followups transfer",
+    "author snapshot preserved after rename/disable",
+    "private AI draft unchanged",
+    "generated proposal preserves confirmed customer fields",
+    "formal record overwrite rejected"
+  ],
+  "productionChanged": false
+}

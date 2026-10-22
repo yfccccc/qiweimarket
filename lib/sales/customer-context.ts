@@ -33,7 +33,7 @@ export async function externalCustomerContext(actor: Actor, externalUserId: stri
         enterpriseId_wecomExternalUserId: { enterpriseId: actor.enterpriseId, wecomExternalUserId: externalUserId }
       }, update: {}, create: {
         enterpriseId: actor.enterpriseId, businessPackId, currentStageId: firstStage?.id ?? null, wecomExternalUserId: externalUserId,
-        source: "wecom", createdAt: new Date(), createdByUserId: actor.userId,
+        source: "wecom", createdAt: new Date(), createdByUserId: actor.userId, ownerUserId: actor.userId,
         name: contact.name || "企微客户（姓名暂不可用）", contact: contact.name || "待确认", stage: firstStage?.value ?? "new", coreNeed: "待确认", obstacle: "待确认",
         stakeholderRead: "待确认", lastCommunication: "", risk: "待确认", opportunity: "待确认", nextAction: "完成首次沟通"
       }, include: { businessPack: { select: { enabled: true } } } });

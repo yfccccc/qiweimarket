@@ -224,7 +224,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       select: { id: true, status: true, fieldsJson: true, recordId: true, createdAt: true, resolvedAt: true }
     }),
     prisma.battleRecord.findFirst({
-      where: { customerId, customer: { enterpriseId } },
+      where: { customerId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } },
       orderBy: { createdAt: "desc" },
       select: { id: true, originalCommunication: true, actionTaken: true, nextAction: true, createdAt: true }
     })
@@ -403,6 +403,7 @@ export async function createCustomer(actor: CustomerActor, input: {
         source: input.wecomExternalUserId ? "wecom" : input.customerSource ? `manual:${input.customerSource}` : "manual",
         createdAt: new Date(),
         createdByUserId: actor.userId,
+        ownerUserId: actor.userId,
         name: input.name,
         contact: input.contact,
         stage: firstStage?.value ?? "new",
@@ -426,7 +427,7 @@ export async function updateLegacyCustomerSummary(enterpriseId: string, customer
   commitments: string;
 }) {
   await prisma.$transaction(async tx => {
-    const customer = await tx.customer.findFirst({ where: { id: customerId, enterpriseId }, select: { id: true } });
+    const customer = await tx.customer.findFirst({ where: { id: customerId, enterpriseId, businessPack: { enabled: true } }, select: { id: true } });
     if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不属于当前企业");
     await tx.customer.update({ where: { id: customer.id }, data: {
       lastCommunication: input.facts,
@@ -442,7 +443,7 @@ export async function updateCustomerProfile(enterpriseId: string, customerId: st
   const nextFollowUpAt = optionalDate(input.nextFollowUpAt, "下次跟进时间");
   await prisma.$transaction(async tx => {
     const customer = await tx.customer.findFirst({
-      where: { id: customerId, enterpriseId },
+      where: { id: customerId, enterpriseId, businessPack: { enabled: true } },
       select: { id: true, currentStageId: true }
     });
     if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不属于当前企业");
@@ -558,6 +559,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       customerId: customer.id,
       businessPackId: customer.businessPackId,
       operator: actor.userName,
+      operatorUserId: actor.userId,
       originalCommunication: content,
       analysisJson: JSON.stringify({
         ...analysis,

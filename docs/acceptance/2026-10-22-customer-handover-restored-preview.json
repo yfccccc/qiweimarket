@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "runtime": "16.3.8",
+  "results": [
+    {
+      "role": "admin",
+      "login": "PASS",
+      "customerHistoryAssignmentReads": "PASS",
+      "ownerRendered": "PASS"
+    },
+    {
+      "role": "sales",
+      "login": "PASS",
+      "customerHistoryAssignmentReads": "PASS",
+      "ownerRendered": "PASS"
+    }
+  ],
+  "scope": "read-only customer smoke; unchanged login against isolated local fixture; no assignment or record writes"
+}

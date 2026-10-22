@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "scenarios": [
+    "real password login",
+    "admin UI handover and return",
+    "manual input and multiline persistence",
+    "refresh and separate login persistence",
+    "historical author and new author",
+    "ordinary member cannot assign",
+    "cross-enterprise API and AI context denial",
+    "disabled member stale submission rejected",
+    "my customers follows owner",
+    "private pending draft not shared",
+    "AI suggestion excluded from history and latest execution",
+    "history second page and search",
+    "390px handover and no horizontal overflow"
+  ],
+  "realWecomCalls": 0
+}

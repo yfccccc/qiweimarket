@@ -12,7 +12,7 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
   const safeContextUnavailable = query?.context === "unavailable";
   const [context, todayBattle] = await Promise.all([
     resolveBattleContext({ enterpriseId: identity.enterpriseId, businessPackId: safeContextUnavailable ? undefined : query?.businessPackId, customerId: safeContextUnavailable ? undefined : query?.customerId, autoSelectSingleCustomer: false, recordLimit: query?.customerId ? undefined : 20 }),
-    query?.customerId ? Promise.resolve(null) : readTodayBattle(identity.enterpriseId)
+    query?.customerId ? Promise.resolve(null) : readTodayBattle(identity.enterpriseId, new Date(), identity.userId)
   ]);
   if (!safeContextUnavailable && context.failure) notFound();
   const renderedFailure = safeContextUnavailable ? "invalid_business_pack" : context.failure;
