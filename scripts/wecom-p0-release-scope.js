@@ -275,6 +275,7 @@ function profileForVersion(version) {
   "scripts/customer-handover-browser.js",
   "scripts/customer-handover-database.js",
   "scripts/customer-operations-database.js",
+  "scripts/manual-wecom-reply.test.js",
   "scripts/security-patch-contract.test.js",
   "scripts/wecom-p0-release-scope.js",
   "scripts/wecom-p0-release-scope.test.js"

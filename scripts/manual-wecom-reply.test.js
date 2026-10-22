@@ -48,6 +48,8 @@ async function harness() {
   const conversation = load('lib/sales/conversation.ts', {});
   const { WecomSalesWorkspace } = load('components/wecom-sales-workspace.tsx', {
     react: hooks, '@/lib/sales/conversation': conversation,
+    './customer-operations/customer-profile-card': { CustomerProfileCard: () => null },
+    './customer-operations/customer-history': { CustomerHistory: () => null },
     '@/lib/sales/wecom-context-client': { readCurrentExternalContact: async () => native, readCurrentWecomContext: async () => ({ entry: 'single_chat_tools', externalUserId: native }) },
     '@/components/customer-operations/customer-manual-followup-form': { CustomerManualFollowupForm: () => null },
     '@/lib/arsenal-recommendation': { SALES_SCENES: [] }, '@/components/smart-reply-panel': { SmartReplyPanel: Panel }
