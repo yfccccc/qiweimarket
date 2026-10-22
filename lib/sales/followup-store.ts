@@ -50,9 +50,9 @@ export async function followupHistory(actor: Actor, customerId: string) {
   const [pending, confirmed, previousRecords] = await Promise.all([
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, userId: actor.userId, status: "pending" }, orderBy: { createdAt: "desc" }, take: 30 }),
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed" }, orderBy: { resolvedAt: "desc" }, take: 30,
-      include: { user: { select: { name: true } } } }),
+      include: { user: { select: { name: true } }, record: { select: { operator: true } } } }),
     prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null,
-      NOT: { actionTaken: { startsWith: "已生成建议" } } },
+      NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } },
       orderBy: { createdAt: "desc" }, take: 30, select: { id: true, operator: true, originalCommunication: true, arsenalIdsJson: true, actionTaken: true, nextAction: true, createdAt: true } })
   ]);
   const arsenalIds = Array.from(new Set(previousRecords.flatMap(record => {
@@ -69,7 +69,7 @@ export async function followupHistory(actor: Actor, customerId: string) {
       return { ...record, usedWeapons: ids.map(id => weapons.find(weapon => weapon.id === id)).filter((weapon): weapon is { id: string; title: string } => Boolean(weapon)) };
     }),
     pending: pending.map(d => ({ id: d.id, status: d.status, fields: JSON.parse(d.fieldsJson), createdAt: d.createdAt })),
-    confirmed: confirmed.map(d => ({ id: d.id, fields: JSON.parse(d.fieldsJson), confirmedBy: d.user.name,
+    confirmed: confirmed.map(d => ({ id: d.id, fields: JSON.parse(d.fieldsJson), confirmedBy: d.record?.operator ?? d.user.name,
       confirmedAt: d.resolvedAt, source: "销售提供的沟通内容", sourceReference: d.id, recordId: d.recordId }))
   };
 }
@@ -95,7 +95,7 @@ export async function resolveFollowup(actor: Actor, input: { id: string; custome
     if (!fields) throw new Error("INVALID_FIELDS");
     const analysis = emptyFollowupAnalysis(fields);
     const record = await tx.battleRecord.create({ data: { customerId: customer.id, businessPackId: customer.businessPackId,
-      operator: actor.userName, originalCommunication: draft.sourceText,
+      operator: actor.userName, operatorUserId: actor.userId, originalCommunication: draft.sourceText,
       analysisJson: JSON.stringify({ ...analysis, confirmedFollowup: { fields, confirmerId: actor.userId, confirmedAt: now.toISOString(), sourceReference: draft.id } }),
       finalReply: "", arsenalIdsJson: "[]", actionTaken: "销售确认跟进信息", nextAction: fields.nextAction, createdAt: now } });
     await tx.salesFollowupDraft.update({ where: { id: draft.id }, data: { status: "confirmed", fieldsJson: JSON.stringify(fields), resolvedAt: now, recordId: record.id } });

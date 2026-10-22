@@ -206,7 +206,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
       orderBy: { name: "asc" }
     }),
     prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { actionTaken: { startsWith: "已生成建议" } } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
   ]);
   return {
     enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },
@@ -2219,6 +2219,7 @@ export async function saveBattleRecord(input: {
   businessPackId?: string;
   customerId: string;
   operator: string;
+  operatorUserId?: string;
   originalCommunication: string;
   finalReply: string;
   arsenalIds: string[];
@@ -2252,6 +2253,7 @@ export async function saveBattleRecord(input: {
       customerId: customer.id,
       businessPackId,
       operator: input.operator,
+      operatorUserId: input.operatorUserId,
       originalCommunication: input.originalCommunication,
       analysisJson: JSON.stringify(analysis),
       finalReply,
@@ -2266,7 +2268,7 @@ export async function saveBattleRecord(input: {
     const record = existing
       ? await tx.battleRecord.update({ where: { id: existing.id }, data })
       : await tx.battleRecord.create({ data });
-    await tx.customer.update({ where: { id: customer.id }, data: {
+    if (!sessionMarker) await tx.customer.update({ where: { id: customer.id }, data: {
       lastCommunication: input.originalCommunication,
       lastFollowUpAt: record.createdAt,
       nextAction,
@@ -2289,6 +2291,7 @@ export async function updateBattleRecord(input: {
   const existing = await prisma.battleRecord.findFirstOrThrow({
     where: { id: input.recordId, customerId: input.customerId, businessPackId, customer: { enterpriseId: input.enterpriseId } }
   });
+  if (!existing.actionTaken.includes("|analysis-session:")) throw new Error("正式记录不可覆盖，请新增补充更正记录");
   const finalReply = formatHumanSendDraft(input.finalReply || existing.finalReply, existing.nextAction, existing.originalCommunication);
   assertCustomerFacingContent(finalReply, { businessPackId, customerId: input.customerId }, "Action Log final reply");
   const existingArsenalIds = JSON.parse(existing.arsenalIdsJson) as string[];

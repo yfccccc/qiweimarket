@@ -354,3 +354,5 @@
   .weaponSection .heading { align-items: stretch; flex-direction: column; }
   .weaponCount { width: fit-content; }
 }
+.historyEntry { border-top: 1px solid var(--border, #e5e7eb); padding-block: 12px; overflow-wrap: anywhere; }
+.historyText { white-space: pre-wrap; }

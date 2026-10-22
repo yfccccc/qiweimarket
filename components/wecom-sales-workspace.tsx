@@ -1,4 +1,6 @@
 "use client";
+import { CustomerProfileCard } from "./customer-operations/customer-profile-card";
+import { CustomerHistory } from "./customer-operations/customer-history";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdvisorAnalysis } from "@/lib/types";
 import { ContextRevision, FOLLOWUP_LABELS, SALES_TABS, type FollowupFields, type SalesTab } from "@/lib/sales/conversation";
@@ -94,6 +96,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const replyRequestVersion = useRef(0);
   const [manualInputActive, setManualInputActive] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [manual, setManual] = useState(false);
   const [history, setHistory] = useState<History>({ pending: [], confirmed: [] });
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -421,21 +424,19 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         customerNeed={customer?.coreNeed || ""}
       />}
       {tab === "advisor" && <div className={styles.customerOperations} data-analysis-session-id={currentReply?.analysisSessionId || undefined}>
+        {matched && <CustomerProfileCard key={context.customerId} customerId={context.customerId} showAdvice={false} />}
         <section className={styles.card}><h2>AI判断 · 待核实</h2><p>{currentReply?.analysis.judgment || analysis?.realNeed || customer?.coreNeed || "暂无足够信息，待确认客户需求。"}</p></section>
         <section className={`${styles.card} ${styles.advisorPriority}`}><h2>优先行动</h2><p>{currentReply?.analysis.nextAction || analysis?.recommendedAction || customer?.nextAction || "先确认客户当前最关心的问题。"}</p></section>
       </div>}
       {tab === "followup" && !matched && <p role="status">请先明确选择客户，再记录实际沟通结果。当前回复未关联客户。</p>}
       {tab === "followup" && matched && <>
-        <CustomerManualFollowupForm compact key={`manual-${context.customerId}`} customerId={context.customerId} customerMessage={currentReply?.primaryQuestion || ""} conversationContext={followupConversationContext} conversationSessionId={currentReply?.analysisSessionId || ""} onSaved={() => refreshHistory(context.customerId, currentRevision.current)} />
+        <CustomerManualFollowupForm compact key={`manual-${context.customerId}`} customerId={context.customerId} customerMessage={currentReply?.primaryQuestion || ""} conversationContext={followupConversationContext} conversationSessionId={currentReply?.analysisSessionId || ""} onSaved={async () => { await refreshHistory(context.customerId, currentRevision.current); setHistoryRevision(value => value + 1); }} />
         {history.pending.length > 0 && <details className={styles.card}><summary>待确认信息 · {history.pending.length} 条</summary>
           {history.pending.map(draft => <article key={draft.id} className={styles.draft}><p className={styles.muted}>仅在核实后记入跟进。</p>{Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === draft.id ? { ...item, fields: { ...item.fields, [key]: event.target.value } } : item) }))} /></label>)}<div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim()} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div></article>)}
         </details>}
-        <details className={styles.card}><summary>已确认跟进 · {history.confirmed.length} 条</summary>
-          {history.confirmed.length ? history.confirmed.map(item => <article key={item.id} className={styles.material}><p>{item.fields.summary}</p>{Object.entries(item.fields).filter(([key, value]) => key !== "summary" && value).map(([key, value]) => <p key={key}><strong>{FOLLOWUP_LABELS[key as keyof FollowupFields]}：</strong>{value}</p>)}<small>{item.confirmedBy} · {new Date(item.confirmedAt).toLocaleString("zh-CN")} · 销售确认</small></article>) : <p>暂无已确认跟进。</p>}
-          <a href="/">查看电脑版历史记录</a>
-        </details>
+        <CustomerHistory key={context.customerId} customerId={context.customerId} revision={historyRevision} />
       </>}
-      {tab === "followup" && Boolean(history.previousRecords?.length) && <details className={styles.card}><summary>历史作战记录 · {history.previousRecords?.length} 条</summary>{history.previousRecords?.map(record => <article key={record.id} className={styles.material}><p>{record.originalCommunication}</p><p>实际动作：{record.actionTaken.replace(/；?已人工引用武器/g, "")}</p>{record.actionTaken.includes("已人工引用武器") && record.usedWeapons.length ? <p>使用武器：{record.usedWeapons.map(weapon => weapon.title).join("、")}</p> : null}<p>下一步：{record.nextAction}</p><small>{record.operator} · {new Date(record.createdAt).toLocaleString("zh-CN")}</small></article>)}</details>}
+
     </>}
   </main>;
 }

@@ -188,6 +188,7 @@ model User {
   wecomBindings               WecomEmployeeBinding[]
   followupDrafts              SalesFollowupDraft[]
   createdCustomers            Customer[]             @relation("CustomerCreator")
+  ownedCustomers              Customer[]             @relation("CustomerOwner")
   ownedConversations          Conversation[]         @relation("ConversationOwner")
   reviewedKnowledgeCandidates KnowledgeCandidate[]   @relation("KnowledgeCandidateReviewer")
 
@@ -352,6 +353,10 @@ model Customer {
   source                      String?
   createdAt                   DateTime?
   createdByUserId             String?
+  ownerUserId                 String?
+  assignmentVersion           Int                          @default(0)
+  owner                       User?                        @relation("CustomerOwner", fields: [ownerUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  handovers                   CustomerHandover[]
   createdBy                   User?                        @relation("CustomerCreator", fields: [createdByUserId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   name                        String
   contact                     String
@@ -382,6 +387,29 @@ model Customer {
   @@index([businessPackId, enterpriseId])
   @@index([enterpriseId, currentStageId])
   @@index([enterpriseId, lastFollowUpAt])
+  @@index([enterpriseId, ownerUserId, nextFollowUpAt])
+}
+
+// Management events, never customer communication or AI evidence.
+model CustomerHandover {
+  id               String   @id @default(cuid())
+  enterpriseId     String
+  customerId       String
+  requestId        String
+  version          Int
+  fromUserId       String?
+  fromName         String
+  toUserId         String
+  toName           String
+  actorUserId      String
+  actorName        String
+  note             String
+  createdAt        DateTime @default(now())
+  customer         Customer @relation(fields: [customerId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([customerId, requestId])
+  @@unique([customerId, version])
+  @@index([enterpriseId, customerId, createdAt])
 }
 
 // Stores only operating state and structured analysis. Raw chat transcripts are not persisted.
@@ -549,6 +577,7 @@ model BattleRecord {
   customerId            String
   businessPackId        String
   operator              String
+  operatorUserId        String?
   originalCommunication String
   analysisJson          String
   finalReply            String

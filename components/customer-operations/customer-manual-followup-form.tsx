@@ -14,7 +14,7 @@ function localDateTime(value: string) {
 }
 
 function manualDraft(sourceText: string, currentStageId: string): FollowupDraft {
-  return { summary: sourceText, customerConcern: "", result: "", actionTaken: "", suggestedStageId: currentStageId, nextAction: "", followUpAt: "", pendingFacts: "", mode: "manual_fallback", provider: "", model: "" };
+  return { summary: sourceText.slice(0, 1500), customerConcern: "", result: "", actionTaken: "", suggestedStageId: currentStageId, nextAction: "", followUpAt: "", pendingFacts: "", mode: "manual_fallback", provider: "", model: "" };
 }
 
 function sessionKey(customerId: string, sessionId: string, sourceText: string) {
@@ -136,12 +136,18 @@ export function CustomerManualFollowupForm({ customerId, conversationContext = "
 
   const { customer, options } = data;
   const hasConversationContext = Boolean(conversationContext.trim() && conversationSessionId);
+  function beginManual() {
+    activeOrganizeKey.current = "";
+    setOrganizing(false);
+    setDraft(manualDraft((customerMessage || sourceText).trim(), customer.currentStage?.id || ""));
+    setMessage("已进入人工记录，可以直接填写并保存。原文单独保留。");
+  }
   return <section className={styles.panel}>
     <div className={styles.heading}><div>{!compact && <p className={styles.muted}>先整理草稿 · 确认后才正式保存</p>}<h2>记录本次跟进</h2></div></div>
-    {!draft ? hasConversationContext ? <div className={styles.form} aria-busy={organizing}><p className={styles.muted}>{organizing ? "AI正在根据当前会话整理跟进草稿…" : "本会话跟进已保存，无需重复整理。"}</p></div> : <div className={styles.form}>
+    {!draft ? hasConversationContext ? <div className={styles.form} aria-busy={organizing}><p className={styles.muted}>{organizing ? "AI正在根据当前会话整理跟进草稿…" : "本会话跟进已保存，无需重复整理。"}</p>{organizing && <button className="secondary-action" type="button" onClick={beginManual}>直接人工记录</button>}</div> : <div className={styles.form}>
       <label>{compact ? "已发生的沟通内容" : "输入或粘贴本次沟通内容"}<textarea aria-label={compact ? "已发生的沟通内容" : "输入或粘贴本次沟通内容"} rows={compact ? 4 : 7} maxLength={4000} value={sourceText} onChange={event => setSourceText(event.target.value)} placeholder="只记录真实沟通，不将 AI 建议记为事实" /></label>
       <p className={styles.muted}>{compact ? "人工确认后才保存，不自动记录。" : "AI整理只生成可编辑草稿，不会新增正式跟进，也不会改变客户阶段。"}</p>
-      <div className={styles.actions}><button className="primary-action" type="button" disabled={organizing || !sourceText.trim()} onClick={() => void organize()}>{organizing ? "正在整理…" : "AI整理"}</button><button className="secondary-action" type="button" disabled={!sourceText.trim()} onClick={() => { setDraft(manualDraft(sourceText.trim(), customer.currentStage?.id || "")); setMessage("已进入人工记录，可以直接填写并保存。"); }}>直接人工记录</button></div>
+      <div className={styles.actions}><button className="primary-action" type="button" disabled={organizing || !sourceText.trim()} onClick={() => void organize()}>{organizing ? "正在整理…" : "AI整理"}</button><button className="secondary-action" type="button" disabled={!sourceText.trim()} onClick={beginManual}>直接人工记录</button></div>
     </div> : <form key={`${customerId}-${formKey}`} className={styles.form} onSubmit={event => void save(event)}>
       <p className={styles.muted}>当前客户：{customer.name} · {draft.mode === "ai" ? "AI整理草稿" : "人工记录草稿"} · 核实实际结果后保存</p>
       {customerMessage && <details><summary>核对客户原话</summary><p>{customerMessage}</p></details>}

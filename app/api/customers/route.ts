@@ -10,22 +10,27 @@ function text(value: unknown, maximum: number) {
   return typeof value === "string" ? value.trim().slice(0, maximum) : "";
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const identity = await requireApplicationIdentity();
+    const params = new URL(request.url).searchParams;
+    const page = Math.max(1, Math.min(100000, Math.floor(Number(params.get("page")) || 1)));
     const customers = await prisma.customer.findMany({
-      where: { enterpriseId: identity.enterpriseId, businessPack: { enabled: true } },
+      where: { enterpriseId: identity.enterpriseId, businessPack: { enabled: true }, ...(new URL(request.url).searchParams.get("scope") === "mine" ? { ownerUserId: identity.userId } : {}) },
       include: {
+        owner: { select: { id: true, name: true, enabled: true } },
         currentStage: { select: { id: true, value: true, label: true, enabled: true } },
         tagAssignments: { include: { tag: { select: { id: true, name: true, enabled: true } } } }
       },
       orderBy: [{ lastFollowUpAt: "desc" }, { name: "asc" }],
-      take: 300
+      skip: (page - 1) * 50,
+      take: 51
     });
-    return NextResponse.json({ customers: customers.map(customer => ({
+    return NextResponse.json({ page, hasMore: customers.length > 50, customers: customers.slice(0, 50).map(customer => ({
       id: customer.id,
       name: customer.name,
       contact: customer.contact,
+      owner: customer.owner,
       currentStage: customer.currentStage,
       tags: customer.tagAssignments.map(item => item.tag).sort((a, b) => a.name.localeCompare(b.name, "zh-CN")),
       nextAction: customer.nextAction,

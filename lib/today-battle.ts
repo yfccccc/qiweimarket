@@ -165,10 +165,11 @@ export function buildTodayBattle(candidates: Candidate[], now = new Date()): Tod
   };
 }
 
-export async function readTodayBattle(enterpriseId: string, now = new Date()) {
+export async function readTodayBattle(enterpriseId: string, now = new Date(), ownerUserId?: string) {
   const candidates = await prisma.customer.findMany({
     where: {
       enterpriseId,
+      ...(ownerUserId ? { ownerUserId } : {}),
       NOT: { source: { startsWith: "internal_acceptance" } },
       businessPack: { enabled: true },
     },
@@ -179,9 +180,9 @@ export async function readTodayBattle(enterpriseId: string, now = new Date()) {
       stakeholderRead: true, lastCommunication: true, risk: true, opportunity: true, nextAction: true,
       nextFollowUpAt: true, lastFollowUpAt: true, createdAt: true,
       currentStage: { select: { value: true, label: true } },
-      records: { orderBy: { createdAt: "desc" }, take: 1, select: { nextAction: true, actionTaken: true, createdAt: true } },
+      records: { orderBy: { createdAt: "desc" }, take: 1, where: { NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } }, select: { nextAction: true, actionTaken: true, createdAt: true } },
       followupDrafts: {
-        where: { OR: [{ sourceHash: { startsWith: "customer-advice:" } }, { sourceHash: { startsWith: "conversation:" } }], status: { in: ["pending", "confirmed"] } },
+        where: { ...(ownerUserId ? { userId: ownerUserId } : {}), OR: [{ sourceHash: { startsWith: "customer-advice:" } }, { sourceHash: { startsWith: "conversation:" } }], status: { in: ["pending", "confirmed"] } },
         orderBy: { createdAt: "desc" }, take: 1,
         select: { sourceHash: true, status: true, fieldsJson: true, createdAt: true, resolvedAt: true }
       }

@@ -143,7 +143,7 @@ async function main() {
     });
     assert.equal(followup.record.customerId, createdCustomerId);
     assert.equal(await prisma.battleRecord.count({ where: { customerId: createdCustomerId } }), 1);
-    assert.equal(await prisma.salesFollowupDraft.count({ where: { customerId: createdCustomerId } }), 0, "manual follow-up must not create an AI draft");
+    assert.equal(await prisma.salesFollowupDraft.count({ where: { customerId: createdCustomerId, status: "pending" } }), 0, "manual follow-up must not create an unconfirmed AI draft");
     const afterFollowup = await prisma.customer.findUniqueOrThrow({ where: { id: createdCustomerId } });
     assert.equal(afterFollowup.currentStageId, ids.stageA2);
     assert.equal(afterFollowup.nextAction, "周五确认样品验收结论");

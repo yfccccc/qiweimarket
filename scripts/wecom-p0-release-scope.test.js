@@ -247,3 +247,14 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/auth-mode.ts'),p.version),/fixed application changed/);
 });
+
+ test('v1.4.23 binds only customer handover and additive migration to the frozen application', () => {
+ const p=profileForVersion('v1.4.23');
+ assert.equal(p.baseline,'96c2e64efe03e2f17b76beeb463fc4c346def64e'); assert.equal(p.application,'eb76a46ecdb224edfdbb49aa96f82ba176b2f49c');
+ assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/wecom/authorization-service.ts','package.json','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
+ });

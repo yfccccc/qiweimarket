@@ -1,0 +1,121 @@
+
+> marketclaw-core@0.1.0 build
+> next build
+
+▲ Next.js 16.3.8 (Turbopack)
+✓ Running next.config.mjs took 53ms
+- Experiments (use with caution):
+  · cpus: 1
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1924ms
+  Running TypeScript ...
+  Finished TypeScript in 15.8s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/35) ...
+  Generating static pages using 1 worker (8/35)
+  Generating static pages using 1 worker (17/35)
+  Generating static pages using 1 worker (26/35)
+✓ Generating static pages using 1 worker (35/35) in 760ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account/password
+├ ○ /account/reset-password
+├ ○ /admin
+├ ○ /admin/ai
+├ ○ /admin/knowledge
+├ ○ /admin/knowledge/documents
+├ ○ /admin/knowledge/new
+├ ○ /admin/materials
+├ ○ /admin/materials/arsenal
+├ ○ /admin/materials/customers
+├ ○ /admin/materials/rules
+├ ○ /admin/materials/stages
+├ ○ /admin/members
+├ ƒ /admin/wecom-toolbar
+├ ƒ /api/account
+├ ƒ /api/admin
+├ ƒ /api/admin/ai/status
+├ ƒ /api/admin/ai/usage
+├ ƒ /api/admin/knowledge
+├ ƒ /api/admin/operation-config
+├ ƒ /api/admin/wecom-bindings
+├ ƒ /api/admin/wecom/connect
+├ ƒ /api/arsenal/content-supply
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/password-reset/confirm
+├ ƒ /api/auth/password-reset/request
+├ ƒ /api/auth/test-session
+├ ƒ /api/battle/analyze
+├ ƒ /api/battle/record
+├ ƒ /api/build-info
+├ ƒ /api/channel/draft
+├ ƒ /api/channel/wecom-context
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/conversations/[id]/analyze
+├ ƒ /api/conversations/[id]/extract-actions
+├ ƒ /api/conversations/reply-queue
+├ ƒ /api/customers
+├ ƒ /api/customers/[id]
+├ ƒ /api/customers/[id]/advice
+├ ƒ /api/customers/[id]/advice/adopt
+├ ƒ /api/customers/[id]/assignment
+├ ƒ /api/customers/[id]/followups
+├ ƒ /api/customers/[id]/followups/draft
+├ ƒ /api/customers/[id]/memories
+├ ƒ /api/health
+├ ƒ /api/integrations/content-supply/v1/assets
+├ ƒ /api/knowledge/candidates
+├ ƒ /api/knowledge/candidates/[id]/approve
+├ ƒ /api/knowledge/candidates/[id]/merge
+├ ƒ /api/knowledge/candidates/[id]/reject
+├ ƒ /api/knowledge/citations/[sourceId]
+├ ƒ /api/platform/accounts
+├ ƒ /api/platform/enterprises
+├ ƒ /api/platform/impersonation
+├ ƒ /api/platform/impersonation/exit
+├ ƒ /api/sales/analyze
+├ ƒ /api/sales/arsenal
+├ ƒ /api/sales/context
+├ ƒ /api/sales/current-conversation-reply
+├ ƒ /api/sales/current-conversation-reply/send
+├ ƒ /api/sales/followups
+├ ƒ /api/sales/today-battle
+├ ƒ /api/state
+├ ƒ /api/wecom/command
+├ ƒ /api/wecom/events
+├ ƒ /api/wecom/install
+├ ƒ /api/wecom/install/callback
+├ ƒ /api/wecom/js-sdk-signature
+├ ƒ /api/wecom/oauth/callback
+├ ƒ /api/wecom/oauth/start
+├ ƒ /conversations
+├ ○ /customers/new
+├ ○ /login
+├ ƒ /platform
+├ ƒ /platform/accounts
+├ ƒ /platform/wecom-toolbar
+├ ƒ /wecom
+├ ƒ /wecom-sidebar/action-log
+├ ƒ /wecom-sidebar/advisor
+├ ƒ /wecom-sidebar/arsenal
+├ ƒ /wecom-sidebar/customer-sandbox
+├ ƒ /wecom-sidebar/reply
+└ ƒ /wecom/status
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+npm notice
+npm notice New minor version of npm available! 11.11.0 -> 11.21.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.1
+npm notice To update run: npm install -g npm@11.21.1
+npm notice

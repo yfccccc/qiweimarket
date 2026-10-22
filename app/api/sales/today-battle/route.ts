@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const identity = await requireApplicationIdentity();
-    const result = await readTodayBattle(identity.enterpriseId);
+    const result = await readTodayBattle(identity.enterpriseId, new Date(), identity.userId);
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     return salesError(error);
