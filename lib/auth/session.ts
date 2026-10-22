@@ -9,6 +9,14 @@ export const MARKETCLAW_SESSION_MAX_AGE_SECONDS = SESSION_MAX_AGE_SECONDS;
 
 export type MarketClawSessionSubject = "enterprise" | "platform" | "platform_impersonation";
 
+export type WecomSessionContext = {
+  suiteId: string;
+  corpId: string;
+  enterpriseId: string;
+  memberAuthVersion: number;
+  correlation: string;
+};
+
 export type MarketClawSessionClaims = {
   version: 1 | 2 | 3;
   email: string;
@@ -17,6 +25,7 @@ export type MarketClawSessionClaims = {
   expiresAt: number;
   authVersion?: number;
   mustChangePassword?: boolean;
+  wecom?: WecomSessionContext;
   impersonationId?: string;
   enterpriseId?: string;
   impersonationStartedAt?: number;
@@ -69,6 +78,11 @@ function validClaims(value: unknown, now: number): value is MarketClawSessionCla
     && Number.isSafeInteger(claims.impersonationStartedAt)
     && claims.impersonationStartedAt <= now + 60_000;
   return (standardSubject || impersonationSubject)
+    && (claims.wecom === undefined || (claims.version === SESSION_VERSION && claims.subject === "enterprise"
+      && claims.wecom !== null && typeof claims.wecom === "object"
+      && [claims.wecom.suiteId, claims.wecom.corpId, claims.wecom.enterpriseId].every(value => typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value))
+      && Number.isSafeInteger(claims.wecom.memberAuthVersion) && claims.wecom.memberAuthVersion >= 0
+      && typeof claims.wecom.correlation === "string" && /^[0-9a-f]{16}$/.test(claims.wecom.correlation)))
     && typeof claims.email === "string"
     && claims.email.length > 2
     && claims.email.length <= 320
@@ -92,7 +106,8 @@ export async function createMarketClawSession(
   subjectOrNow: Exclude<MarketClawSessionSubject, "platform_impersonation"> | number = "enterprise",
   requestedNow = Date.now(),
   authVersion = 0,
-  mustChangePassword = false
+  mustChangePassword = false,
+  wecom?: WecomSessionContext
 ) {
   const subject = typeof subjectOrNow === "number" ? "enterprise" : subjectOrNow;
   const now = typeof subjectOrNow === "number" ? subjectOrNow : requestedNow;
@@ -104,6 +119,7 @@ export async function createMarketClawSession(
     subject,
     authVersion,
     mustChangePassword,
+    ...(wecom ? { wecom } : {}),
     issuedAt: now,
     expiresAt: now + SESSION_MAX_AGE_SECONDS * 1000
   };

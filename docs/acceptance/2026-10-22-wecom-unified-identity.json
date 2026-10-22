@@ -1,0 +1,19 @@
+{
+  "baseline": "82598a04b20add3eccda1e642342a73661d9ba5f",
+  "targetVersion": "v1.4.22",
+  "localPostgresScenarioGroups": 11,
+  "localPostgresResult": "PASS",
+  "entryIdentityReauthorizationTests": 26,
+  "entryIdentityReauthorizationResult": "PASS",
+  "sessionContextTests": 3,
+  "sessionContextResult": "PASS",
+  "existingThirdPartyProtocol": "PASS_IN_MEMORY",
+  "accountPasswordManagement": "PASS",
+  "provider": "SIMULATED_OFFICIAL_RESPONSES",
+  "productionDataUsedInTests": false,
+  "realWecomEntry": "PENDING_OWNER_ACCEPTANCE",
+  "legacySessionRollout": "REQUIRE_LAST_LEGACY_ISSUANCE_OLDER_THAN_8_HOURS",
+  "fullTypecheck": "PENDING_COMPLETE_DEPENDENCY_CI",
+  "historicalUnifiedAccountTextAssertion": "PRE_EXISTING_REMOVED_LOGIN_COPY_NOT_CHANGED",
+  "screenshotEmployeeAttribution": "NOT_UNIQUELY_PROVEN"
+}

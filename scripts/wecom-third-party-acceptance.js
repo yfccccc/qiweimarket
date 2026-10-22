@@ -32,6 +32,7 @@ const attempts = new Map();
 const enterprises = [];
 const packs = [];
 const users = [];
+const identities = [];
 const bindings = [];
 let credentialUpdates = 0;
 let failNextBusinessPackCreate = false;
@@ -93,7 +94,7 @@ const tx = {
     update: async ({ where, data }) => { const k = key(where.suiteId_corpId.suiteId, where.suiteId_corpId.corpId); const value = { ...authorizations.get(k), ...data, updatedAt: new Date() }; authorizations.set(k, value); return value; },
     updateMany: async ({ where, data }) => { const k = key(where.suiteId, where.corpId); const current = authorizations.get(k); if (!current || current.authorizationStatus === "cancelled") return { count: 0 }; authorizations.set(k, { ...current, ...data }); return { count: 1 }; }
   },
-  enterprise: { create: async ({ data }) => { const value = { id: `enterprise-${enterprises.length + 1}`, ...data }; enterprises.push(value); return value; } },
+  enterprise: { create: async ({ data }) => { const value = { id: `enterprise-${enterprises.length + 1}`, enterpriseStatus: "active", ...data }; enterprises.push(value); return value; } },
   businessPack: {
     findFirst: async ({ where }) => packs.find(item => item.enterpriseId === where.enterpriseId) || null,
     create: async ({ data }) => {
@@ -109,6 +110,11 @@ const tx = {
     }
   },
   user: {
+    findUnique: async ({ where }) => {
+      const user = users.find(item => item.id === where.id);
+      return user ? { ...user, identity: identities.find(item => item.id === user.identityId) || null, enterprise: enterprises.find(item => item.id === user.enterpriseId) } : null;
+    },
+    update: async ({ where, data }) => { Object.assign(users.find(item => item.id === where.id), data); return tx.user.findUnique({ where }); },
     create: async ({ data }) => { const value = { id: `user-${users.length + 1}`, authVersion: 0, ...data }; users.push(value); return value; },
     updateMany: async ({ where, data }) => {
       const target = where.wecomBindings.some;
@@ -116,6 +122,10 @@ const tx = {
       for (const user of users.filter(u => ids.includes(u.id))) user.authVersion += data.authVersion.increment;
       return { count: ids.length };
     }
+  },
+  unifiedUser: {
+    findUnique: async ({ where }) => identities.find(item => item.email === where.email) || null,
+    create: async ({ data }) => { const identity = { id: `identity-${identities.length + 1}`, mustChangePassword: false, ...data }; identities.push(identity); return identity; }
   },
   wecomEmployeeBinding: { create: async ({ data }) => { bindings.push(data); return data; } }
 };
@@ -131,13 +141,13 @@ const prisma = {
   $transaction: async callback => {
     const authorizationSnapshot = new Map([...authorizations].map(([k, v]) => [k, { ...v }]));
     const attemptSnapshot = new Map([...attempts].map(([k, v]) => [k, { ...v }]));
-    const lengths = [enterprises.length, packs.length, users.length, bindings.length];
+    const lengths = [enterprises.length, packs.length, users.length, bindings.length, identities.length];
     try {
       return await callback(tx);
     } catch (error) {
       authorizations.clear(); for (const [k, v] of authorizationSnapshot) authorizations.set(k, v);
       attempts.clear(); for (const [k, v] of attemptSnapshot) attempts.set(k, v);
-      enterprises.length = lengths[0]; packs.length = lengths[1]; users.length = lengths[2]; bindings.length = lengths[3];
+      enterprises.length = lengths[0]; packs.length = lengths[1]; users.length = lengths[2]; bindings.length = lengths[3]; identities.length = lengths[4];
       throw error;
     }
   }
@@ -382,7 +392,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(instructionLogs[0].instructionType, "create_auth");
 
   let oauthAuthorization = { enterpriseId: "oauth-enterprise", authorizationStatus: "active", cancelledAt: null };
-  let oauthBinding = { enterpriseId: "oauth-enterprise", user: { enterpriseId: "oauth-enterprise", enabled: true, role: "admin", email: "oauth-user@example.invalid", authVersion: 7 } };
+  let oauthBinding = { userId: "oauth-member", enterpriseId: "oauth-enterprise", user: { id: "oauth-member", identityId: "oauth-identity", identity: { enabled: true, mustChangePassword: false, authVersion: 3 }, enterprise: { enterpriseStatus: "active" }, enterpriseId: "oauth-enterprise", enabled: true, role: "admin", email: "oauth-user@example.invalid", authVersion: 7 } };
   let cancelledBeforeIssuance = false;
   let issuedSessions = 0;
   let resolvedOAuthTarget = "reply";
@@ -394,10 +404,11 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
       $transaction: async callback => callback({
         $queryRaw: async () => [],
         wecomAuthorization: { findUnique: async () => cancelledBeforeIssuance ? { ...oauthAuthorization, authorizationStatus: "cancelled" } : oauthAuthorization },
-        wecomEmployeeBinding: { findUnique: async () => oauthBinding }
+        wecomEmployeeBinding: { findUnique: async () => oauthBinding },
+        user: { findUnique: async () => oauthBinding.user }
       })
     } },
-    "@/lib/auth/session": { createMarketClawSession: async (_email, subject, _now, version) => { issuedSessions++; assert.equal(subject, "enterprise"); assert.equal(version, 7); return "synthetic-signed-session"; }, MARKETCLAW_SESSION_COOKIE: "marketclaw_v1_session", MARKETCLAW_SESSION_MAX_AGE_SECONDS: 28_800 },
+    "@/lib/auth/session": { createMarketClawSession: async (_email, subject, _now, version, mustChange, wecom) => { issuedSessions++; assert.equal(subject, "enterprise"); assert.equal(version, 3); assert.equal(mustChange, false); assert.equal(wecom.memberAuthVersion, 7); assert.equal(wecom.enterpriseId, "oauth-enterprise"); return "synthetic-signed-session"; }, MARKETCLAW_SESSION_COOKIE: "marketclaw_v1_session", MARKETCLAW_SESSION_MAX_AGE_SECONDS: 28_800 },
     "@/lib/wecom/employee-onboarding": { onboardAuthorizedSalesMember: async () => null },
     "@/lib/wecom/configuration": { thirdPartyConfiguration: () => ({ suiteId: process.env.WECOM_SUITE_ID, appOrigin: process.env.WECOM_APP_ORIGIN }) },
     "@/lib/wecom/provider-client": { getTrustedEmployeeIdentity: async () => ({ corpId: "oauth-corp", userId: "oauth-user" }) },

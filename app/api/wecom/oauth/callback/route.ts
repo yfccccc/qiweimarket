@@ -7,6 +7,7 @@ import { onboardAuthorizedSalesMember } from "@/lib/wecom/employee-onboarding";
 import { verifiedWecomOAuthTarget, WECOM_OAUTH_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { logWecomOAuth, wecomOAuthCorrelation } from "@/lib/wecom/oauth-observability";
 import { wecomOAuthDestination } from "@/lib/wecom/oauth-entry";
+import { ensureWecomMemberIdentity } from "@/lib/wecom/member-identity";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,12 @@ export async function GET(request: NextRequest) {
         include: { user: true }
       });
       if (!member || member.enterpriseId !== current.enterpriseId || member.user.enterpriseId !== current.enterpriseId || !member.user.enabled || !["admin", "sales"].includes(member.user.role)) return { failure: "UNBOUND_EMPLOYEE" } as const;
-      return { session: await createMarketClawSession(member.user.email, "enterprise", Date.now(), member.user.authVersion) } as const;
+      const account = await ensureWecomMemberIdentity(tx, member.userId, current.enterpriseId);
+      if (!account?.identity?.enabled || account.identity.mustChangePassword) return { failure: "SESSION_IDENTITY_REJECTED" } as const;
+      logWecomOAuth("WECOM_MEMBER_IDENTITY_READY", { correlation, memberRef: await wecomOAuthCorrelation(account.id), tenantRef: await wecomOAuthCorrelation(account.enterpriseId) });
+      return { session: await createMarketClawSession(account.email, "enterprise", Date.now(), account.identity.authVersion, false, {
+        suiteId, corpId: trusted.corpId, enterpriseId: current.enterpriseId, memberAuthVersion: account.authVersion, correlation
+      }) } as const;
     });
     if (finalLogin.failure) {
       logWecomOAuth("WECOM_OAUTH_CALLBACK_REJECTED", { correlation, reason: finalLogin.failure });

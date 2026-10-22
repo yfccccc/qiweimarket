@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
 import { enterpriseIsUsable } from "@/lib/platform/enterprise-lifecycle-contract";
+import { logWecomOAuth } from "@/lib/wecom/oauth-observability";
 
 export type AuthenticationMode = "disabled" | "required" | "test";
 export type ApplicationRole = "sales" | "admin";
@@ -86,7 +87,23 @@ export async function requireApplicationIdentity() {
   if (mode === "required") {
     const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
     if (!session || session.subject !== "enterprise") throw new AuthenticationRequiredError();
-    return loadIdentityByEmail(session.email, mode, session.authVersion ?? 0);
+    try {
+      const identity = await loadIdentityByEmail(session.email, mode, session.authVersion ?? 0);
+      if (session.wecom) {
+        const binding = await prisma.wecomEmployeeBinding.findUnique({
+          where: { suiteId_corpId_userId: { suiteId: session.wecom.suiteId, corpId: session.wecom.corpId, userId: identity.userId } },
+          include: { authorization: true, user: true }
+        });
+        if (!binding || binding.enterpriseId !== identity.enterpriseId || session.wecom.enterpriseId !== identity.enterpriseId
+          || binding.authorization.enterpriseId !== identity.enterpriseId || binding.authorization.authorizationStatus !== "active"
+          || binding.authorization.cancelledAt || !binding.user.enabled || binding.user.authVersion !== session.wecom.memberAuthVersion) throw new AuthenticationRequiredError();
+        logWecomOAuth("WECOM_SESSION_IDENTITY_ACCEPTED", { correlation: session.wecom.correlation });
+      }
+      return identity;
+    } catch (error) {
+      if (session.wecom && error instanceof AuthenticationRequiredError) logWecomOAuth("WECOM_SESSION_IDENTITY_REJECTED", { correlation: session.wecom.correlation });
+      throw error;
+    }
   }
   if (mode === "test") {
     const selected = TEST_IDENTITIES[await testIdentityFromCookie()];

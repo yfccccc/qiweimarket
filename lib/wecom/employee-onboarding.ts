@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { isAuthorizedSalesMember } from "@/lib/wecom/provider-client";
+import { ensureWecomMemberIdentity } from "@/lib/wecom/member-identity";
 
 // Called only with the official OAuth response, never browser-supplied tenant/member IDs.
 export async function onboardAuthorizedSalesMember(suiteId: string, corpId: string, wecomUserId: string) {
@@ -12,9 +13,13 @@ export async function onboardAuthorizedSalesMember(suiteId: string, corpId: stri
     if (!authorization || authorization.authorizationStatus !== "active" || authorization.cancelledAt) return null;
     const where = { suiteId_corpId_wecomUserId: { suiteId, corpId, wecomUserId } };
     const existing = await tx.wecomEmployeeBinding.findUnique({ where, include: { user: true } });
-    if (existing) return existing; // Never re-enable, promote, rename or rebind an existing user.
+    if (existing) {
+      await ensureWecomMemberIdentity(tx, existing.userId, authorization.enterpriseId);
+      return existing; // Never re-enable, promote, rename or rebind an existing user.
+    }
     const emailId = createHash("sha256").update(`${suiteId}\0${corpId}\0${wecomUserId}`).digest("hex").slice(0, 32);
     const user = await tx.user.create({ data: { enterpriseId: authorization.enterpriseId, email: `wecom-${emailId}@marketclaw.local`, name: "企业成员", role: "sales", enabled: true } });
+    if (!await ensureWecomMemberIdentity(tx, user.id, authorization.enterpriseId)) throw new Error("WECOM_MEMBER_IDENTITY_UNAVAILABLE");
     return tx.wecomEmployeeBinding.create({ data: { suiteId, corpId, wecomUserId, enterpriseId: authorization.enterpriseId, userId: user.id }, include: { user: true } });
   });
 }
