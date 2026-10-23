@@ -240,6 +240,7 @@ function profileForVersion(version) {
     '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'app/api/sales/context/route.ts', 'app/api/wecom/js-sdk-signature/route.ts',
     'components/wecom-sales-page.tsx', 'components/wecom-sales-workspace.tsx',
+    'deployment/shared-host/READONLY_QUERY_AUTHORITY.properties', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
     'deployment/shared-host/scripts/common.sh', 'deployment/shared-host/scripts/release-formal-slot.sh',
     'docs/acceptance/2026-10-23-wecom-entry-1440.png', 'docs/acceptance/2026-10-23-wecom-entry-390.png',
     'docs/acceptance/2026-10-23-wecom-entry-sdk-fallback.png',
