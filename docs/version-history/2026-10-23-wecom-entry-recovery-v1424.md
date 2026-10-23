@@ -9,7 +9,7 @@
 
 The supplied employee is ChengDaoAo in 云木宝. Actual production OAuth events at 19:34–19:36 and the reopened session at 20:26–20:35 resolve to the same hashed member/tenant references. The exact bound enterprise and member are enabled, uniquely bound, and authorized. Official read-only `get_auth_info` returns one MarketClaw app, AgentID `1000002`; the bound encrypted employee is in its `allow_user` and in the customer-contact usage list, with official user status 1. No member role, binding, customer owner, permanent code or authorization scope was changed.
 
-The local authorization row has `agentId=null`. In the deployed signature route this deterministically reaches `403 / MEMBER_FORBIDDEN` before signature/provider calls. The UI incorrectly translates that shared code into no permission for the current customer. A separate origin/path rejection also returns an unclassified 403 that the old client mislabels. See [sanitized diagnosis](../acceptance/2026-10-23-wecom-entry-diagnosis.json).
+The production authorization row has `agentId=null`. In the deployed signature route this deterministically reaches `403 / MEMBER_FORBIDDEN` before signature/provider calls. The UI incorrectly translates that shared code into no permission for the current customer. A separate origin/path rejection also returns an unclassified 403 that the old client mislabels. See [sanitized diagnosis](../acceptance/2026-10-23-wecom-entry-diagnosis.json).
 
 Historical request HTTP/application/upstream codes were **not captured** by the old route. Current relevant proxy logs do not provide that request trace. The 403/code above is a reproduced source/data condition, not a fabricated historical HTTP capture. OAuth confirms the observed bound employee; plaintext ChengDaoAo to encrypted `open_userid` conversion was not independently queried. Actual customer follower relationship is unverified because no actual external customer ID was captured.
 
@@ -41,7 +41,7 @@ DATABASE_CHANGE: NONE for application schema or production data. No migration ne
 
 Latest authorized pre-pause capacity observation: 2026-10-23 20:24:04 +08, available 13,372,496 KiB (about 12.753 GiB), used 89%; both gates fail. Current production app remains healthy v1.4.23. No additional scans, cleanup or expansion after owner pause. Do not transfer a release archive or deploy while blocked.
 
-DEPLOY_STATUS=NOT_DEPLOYED; VERSION=v1.4.23 (unchanged production); ROLLBACK_READY=existing v1.4.22 assets retained; WECOM_BACKEND_CHANGED=false. No paid resources or real customer messages. Release eligibility still requires final CI/Release Gate and actual capacity compliance; do not claim the local repair has taken effect online.
+DEPLOY_STATUS=NOT_DEPLOYED; VERSION=v1.4.23 (unchanged production); ROLLBACK_READY=existing v1.4.22 assets retained; WECOM_BACKEND_CHANGED=false. No paid resources or real customer messages. Repair candidate: [PR #87](https://github.com/yinuocheng123-cloud/qiweimarket/pull/87), Draft; GitHub CI and Release Gate initiated for the committed candidate. PR #86 remains separate and unchanged. Release eligibility still requires final CI/Release Gate and actual capacity compliance; do not claim the local repair has taken effect online.
 
 ## Related Versions and retrieved originals
 
@@ -51,3 +51,7 @@ DEPLOY_STATUS=NOT_DEPLOYED; VERSION=v1.4.23 (unchanged production); ROLLBACK_REA
 - `2026-10-10-wecom-entry-recovery-v149.md`: preserve original OAuth entry, return/session recovery and server identity checks. The repair changes SDK/customer error handling, not the original auth/callback contract.
 
 These original records, AGENTS.md, the clean rebuild charter and release standard were read; the index was used only for locating them.
+
+## Round status
+
+UNIQUE_GOAL=actual WeCom employee customer entry repair. DEVIATION_VALUE=0; DEVIATION_STATUS=WITHIN_SCOPE. GOAL_PROGRESS=production cause condition and local repair verified; GitHub candidate submitted, online effect pending. PROGRESS_DELTA=actual employee correlation and official app/member scope reads completed; local login/history/write/isolation acceptance passed. 已完成=local repair, Next security upgrade, actual release capacity guard tests and independent PR. BLOCKER=production capacity fails; provider license credential unavailable; real WeCom post-fix acceptance not yet possible. NEXT_SINGLE_ACTION=complete candidate GitHub checks while preserving production unchanged. Required real-entry acceptance remains NOT_VERIFIED; no additional local owner-acceptance approval requested.
