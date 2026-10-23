@@ -236,6 +236,25 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.24') return { version, baseline: '35a7ab2882f7e35c57474b47bde467e2c6563c3f', application: '54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23', files: [
+    '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'app/api/sales/context/route.ts', 'app/api/wecom/js-sdk-signature/route.ts',
+    'components/wecom-sales-page.tsx', 'components/wecom-sales-workspace.tsx',
+    'deployment/shared-host/scripts/common.sh', 'deployment/shared-host/scripts/release-formal-slot.sh',
+    'docs/acceptance/2026-10-23-wecom-entry-1440.png', 'docs/acceptance/2026-10-23-wecom-entry-390.png',
+    'docs/acceptance/2026-10-23-wecom-entry-sdk-fallback.png',
+    'docs/acceptance/2026-10-23-wecom-entry-browser.json', 'docs/acceptance/2026-10-23-wecom-entry-diagnosis.json',
+    'docs/acceptance/2026-10-23-wecom-entry-build.txt', 'docs/acceptance/2026-10-23-wecom-entry-typecheck.txt',
+    'docs/acceptance/2026-10-23-wecom-entry-unit.txt', 'docs/acceptance/2026-10-23-wecom-entry-capacity-gate.txt',
+    'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md',
+    'docs/version-history/2026-10-23-wecom-entry-recovery-v1424.md', 'docs/version-history/INDEX.md',
+    'lib/sales/api-error.ts', 'lib/sales/customer-context.ts', 'lib/sales/wecom-context-client.ts', 'lib/wecom/provider-client.ts',
+    'package.json', 'package-lock.json',
+    'scripts/manual-wecom-reply.test.js', 'scripts/release-production.ps1', 'scripts/release-production.test.js',
+    'scripts/wecom-entry-recovery-browser.js', 'scripts/wecom-sales-p0-context.test.js',
+    'scripts/wecom-sales-p0-provider.test.js', 'scripts/wecom-sales-p0-signature.test.js', 'scripts/wecom-sales-p0-unit.test.js',
+    'scripts/security-patch-contract.test.js', 'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+  ].sort() };
   if (version === 'v1.4.23') return { version, baseline: '96c2e64efe03e2f17b76beeb463fc4c346def64e', application: 'eb76a46ecdb224edfdbb49aa96f82ba176b2f49c', files: [
   ".github/workflows/v1-ci.yml",
   ".github/workflows/v1-release-gate.yml",

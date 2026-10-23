@@ -54,6 +54,26 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.24') {
+    assert.equal(selectedScope.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+    const expected = clone(previousPackage); expected.dependencies.next = '16.4.2';
+    assert.deepEqual(pkg, expected, 'only the reviewed Next security upgrade may change the manifest');
+    assert.deepEqual(Object.keys(lock.packages).sort(), Object.keys(previousLock.packages).sort(), 'no package additions or removals');
+    for (const [location, before] of Object.entries(previousLock.packages)) {
+      const name = location.replace(/^node_modules\//, '');
+      const actual = lock.packages[location];
+      if (!location) { assert.deepEqual(actual, { ...before, dependencies: expected.dependencies }); continue; }
+      if (name === 'next' || name.startsWith('@next/')) {
+        assert.equal(actual.version, '16.4.2');
+        assert.equal(actual.resolved, `https://registry.npmjs.org/${name}/-/${name.split('/').pop()}-16.4.2.tgz`);
+        assert.match(actual.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+      } else assert.deepEqual(actual, before, `unrelated dependency drift: ${location}`);
+    }
+    // Hash of the reviewed official registry records, including Next metadata,
+    // transitive declarations and each integrity; negative mutations remain below.
+    assert.equal(createHash('sha256').update(JSON.stringify(lock)).digest('hex'), 'bd06ceabf2ac2a0f77fe69949be087f14821c3af61f3e01759b0ff4e51bb14b8', 'unreviewed security lockfile metadata');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.23') {
     assert.equal(selectedScope.baseline, '96c2e64efe03e2f17b76beeb463fc4c346def64e');
     assert.deepEqual(pkg, previousPackage, 'unreviewed dependency manifest');
@@ -183,7 +203,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
+  assert.equal(nextVersion, selectedScope?.version === 'v1.4.24' ? '16.4.2' : productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

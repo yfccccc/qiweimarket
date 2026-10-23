@@ -1,0 +1,61 @@
+{
+  "observedDate": "2026-10-23",
+  "production": {
+    "version": "v1.4.23",
+    "commit": "686d8a460a718087cdd92ffa78bf152c1742cb81",
+    "imageId": "sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777",
+    "health": "healthy",
+    "codeChanged": false
+  },
+  "reportedIncident": {
+    "enterprise": "云木宝",
+    "employee": "ChengDaoAo",
+    "time": "2026-10-23T19:36:00+08:00",
+    "entryType": "NOT_CONFIRMED_WORKBENCH_OR_CHAT"
+  },
+  "identity": {
+    "memberRef": "38d4a9ddd2be1205",
+    "tenantRef": "5bcdafd87091738b",
+    "oauthAt": "2026-10-23T19:35:50+08:00",
+    "reopenedSessionAt": "2026-10-23T20:26:58+08:00",
+    "reopenedSessionCorrelation": "30393342b48925a4",
+    "sameSessionAcceptedAgain": "2026-10-23T20:34:03+08:00",
+    "uniqueActiveBinding": true,
+    "memberEnabled": true,
+    "unifiedIdentityEnabled": true,
+    "enterpriseActive": true,
+    "authorizationActive": true,
+    "roleUnchanged": "admin",
+    "plaintextToEncryptedMemberConversion": "NOT_INDEPENDENTLY_VERIFIED; identity selected by actual OAuth correlation, not name"
+  },
+  "officialReadOnlyQueries": [
+    { "path": "/cgi-bin/service/get_suite_token", "http": 200, "result": "success; token not retained" },
+    { "path": "/cgi-bin/service/v2/get_auth_info", "http": 200, "errcode": 0, "agentCount": 1, "agentId": "1000002", "agentName": "MarketClaw", "boundMemberInAllowUser": true },
+    { "path": "/cgi-bin/service/get_corp_token", "http": 200, "result": "success; token not retained" },
+    { "path": "/cgi-bin/externalcontact/get_follow_user_list", "http": 200, "errcode": 0, "boundMemberInScope": true },
+    { "path": "/cgi-bin/user/get", "http": 200, "errcode": 0, "exactBoundEncryptedMemberMatch": true, "status": 1 }
+  ],
+  "rootCause": {
+    "localAgentId": null,
+    "officialAgentId": "1000002",
+    "sourceProvenFailurePath": "/api/wecom/js-sdk-signature",
+    "sourceProvenHttp": 403,
+    "sourceProvenCode": "MEMBER_FORBIDDEN",
+    "sourceProvenUpstreamCallReached": false,
+    "actualIncidentHttpCapture": "UNAVAILABLE: old route lacks error telemetry; current proxy logs do not capture these requests",
+    "explanation": "Missing application metadata is incorrectly categorized as a member/customer access denial; the UI translates the shared code to no permission for this customer."
+  },
+  "license": {
+    "status": "PENDING_VERIFICATION",
+    "reason": "The official license API requires provider_access_token. Existing app configuration provides suite/corporate credentials but no provider secret; these credentials are not interchangeable.",
+    "activationType": null,
+    "activeTime": null,
+    "expireTime": null,
+    "availableSeats": null,
+    "purchaseOrActivationPerformed": false
+  },
+  "externalCustomerRelationship": "NOT_VERIFIED: no actual external customer identifier captured; do not enumerate customer content",
+  "realWecomPostFixAcceptance": "NOT_VERIFIED_NOT_DEPLOYED",
+  "productionBindingOrRoleChanges": false,
+  "wecomBackendChanged": false
+}

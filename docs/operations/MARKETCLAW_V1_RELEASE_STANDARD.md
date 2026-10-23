@@ -10,6 +10,8 @@ The normal release chain is:
 
 After an owner approves an exact version and commit, the supported operator entry is `scripts/release-production.ps1`. It runs the local release gate, pushes the exact branch, waits for the existing pull-request gate, creates the immutable version tag, waits for the existing image workflow, verifies and transfers that workflow's offline artifact, then invokes the shared-host formal-slot runner. The runner performs a fresh backup with isolated restore, migration rehearsal, candidate checks, production activation, post-activation checks and MarketClaw-only application rollback on failure. Credentials and the root-readable production topology profile remain outside Git; the command never prints them.
 
+The formal shared-host chain calls the existing `common.sh` capacity gate: root available space must be at least 35 GiB **and** root use at most 70%. `release-production.ps1` checks the server before artifact download/transfer and immediately before scp; `release-formal-slot.sh` checks before backup/unpack and again before production migration and activation. A failed/unreadable capacity result stops subsequent operations. Copy the reviewed `common.sh` with the formal runner; do not substitute a historical runner or lower thresholds.
+
 Example shape (values must be the explicitly approved target and configured operator secrets):
 
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-production.ps1 -Version vX.Y.Z -Commit <40-hex-commit> -Branch codex/<approved-branch> -PullRequest <number> -ServerTarget <user@host> -SshIdentity <absolute-key-path>`

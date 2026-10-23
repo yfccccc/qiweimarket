@@ -258,3 +258,15 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
  });
+
+test('v1.4.24 permits only the reviewed entry/security/capacity repair and preserves runtime identity', () => {
+ const p=profileForVersion('v1.4.24');
+ assert.equal(p.baseline,'35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+ assert.equal(p.application,'54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23');
+ assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
+});
