@@ -13,8 +13,61 @@ test("one-click entry exposes the complete ordered plan without external writes"
   const declaration = psSource.match(/\$stages\s*=\s*@\(([^)]+)\)/);
   assert.ok(declaration, "ordered stage declaration missing");
   const stages = [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
-  assert.deepEqual(stages, ["local-gate", "push-branch", "github-pr-gate", "immutable-tag", "github-image", "artifact-verify", "server-backup-and-restore", "candidate", "production", "post-acceptance"]);
+  assert.deepEqual(stages, ["local-gate", "push-branch", "github-pr-gate", "immutable-tag", "github-image", "server-capacity-before-transfer", "artifact-verify", "server-backup-and-restore", "candidate", "production", "post-acceptance"]);
   assert.match(psSource, /if \(\$PlanOnly\) \{ Write-Output \('oneClickPlan=' \+ \(\$stages -join ' -> '\)\); exit 0 \}/);
+});
+
+test('formal entry actually rejects low capacity before any operation; exact thresholds continue', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-capacity-gate-'));
+  const shell = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/sh';
+  try {
+    const common = fs.readFileSync(path.join(root, 'deployment/shared-host/scripts/common.sh'), 'utf8').replace(/\r/g, '');
+    fs.writeFileSync(path.join(dir, 'common.sh'), common);
+    fs.writeFileSync(path.join(dir, 'release-formal-slot.sh'), remote.replace(/\r/g, ''));
+    const prefix = 'Filesystem 1024-blocks Used Available Capacity Mounted on\n';
+    function run(available, percent, failure = false) {
+      const script = `df() { printf '%s\\n' '${prefix}/dev/mock 200000000 100000000 ${available} ${percent}% /'; return ${failure ? 1 : 0}; }\n. ./release-formal-slot.sh\n`;
+      return spawnSync(shell, ['-c', script, './release-formal-slot.sh'], { cwd: dir, encoding: 'utf8' });
+    }
+    for (const [free, use, failure] of [[36700159, 70], [36700160, 71], [13377804, 89], ['bad', 60], [40000000, 60, true]]) {
+      const denied = run(free, use, failure);
+      assert.equal(denied.status, 1, denied.stderr); assert.match(denied.stderr, /capacityGate=FAIL/);
+      assert.doesNotMatch(denied.stderr, /usage:|missing release input/);
+    }
+    const accepted = run(36700160, 70);
+    assert.equal(accepted.status, 2, accepted.stderr); assert.match(accepted.stdout, /capacityGate=PASS/);
+    assert.match(accepted.stderr, /usage: release-formal-slot/);
+    for (const target of ['docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run', 'if ! docker compose --env-file "$release/.active.env"']) {
+      const at = remote.indexOf(target); assert.ok(at > 0); assert.ok(remote.slice(0, at).trimEnd().endsWith('capacity_gate'));
+      const guarded = remote.slice(remote.lastIndexOf('capacity_gate', at), at) + 'printf NEXT_OPERATION';
+      for (const [free, use, pass] of [[36700159, 70, false], [40000000, 71, false], [36700160, 70, true]]) {
+        const result = spawnSync(shell, ['-s'], { cwd: dir, input: `set -eu\n. ./common.sh\ndf() { printf '%s\\n' '${prefix}/dev/mock 200000000 100000000 ${free} ${use}% /'; }\n${guarded}`, encoding: 'utf8' });
+        assert.equal(result.status, pass ? 0 : 1); assert.equal(result.stdout.includes('NEXT_OPERATION'), pass);
+      }
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('PowerShell transport invokes the actual capacity preflight and halts downstream on rejection', () => {
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-transport-gate-'));
+  const pwsh = process.platform === 'win32' ? 'powershell.exe' : 'pwsh';
+  const shell = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/sh';
+  const func = psSource.slice(psSource.indexOf('function Assert-ServerCapacity {'), psSource.indexOf("Run npm.cmd @('ci')"));
+  assert.ok(psSource.indexOf('\nAssert-ServerCapacity\n') < psSource.indexOf("Run gh @('run','download'"));
+  assert.match(psSource, /Join-Path \$root 'deployment\/shared-host\/scripts\/common.sh'/);
+  assert.match(func, /StrictHostKeyChecking=yes/);
+  try {
+    for (const [free, use, pass] of [[13377804, 89, false], [40000000, 71, false], [36700160, 70, true]]) {
+      const mock = `df() { printf '%s\\n' 'Filesystem 1024-blocks Used Available Capacity Mounted on' '/dev/mock 200000000 100000000 ${free} ${use}% /'; }\n`;
+      const source = `$ErrorActionPreference='Stop'\n$root='${root.replace(/'/g,"''")}'\n$SshIdentity='mock'\n$ServerTarget='mock'\n` +
+        `function ssh { $script = ($input | Out-String); ('${mock.replace(/'/g,"''")}' + $script) | & '${shell}' -s; $global:LASTEXITCODE=$LASTEXITCODE }\n` + func + '\nAssert-ServerCapacity\nWrite-Output TRANSFER_ALLOWED\n';
+      const result = spawnSync(pwsh, ['-NoProfile', '-EncodedCommand', Buffer.from(source, 'utf16le').toString('base64')], { encoding: 'utf8', cwd: root });
+      assert.ifError(result.error); assert.equal(result.status === 0, pass, result.stderr);
+      assert.equal(result.stdout.includes('TRANSFER_ALLOWED'), pass, result.stdout);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("remote entry is fail-closed, restores backup, and rolls back only the MarketClaw app", () => {

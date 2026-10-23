@@ -11,7 +11,7 @@ export async function GET() {
     const identity = await requireApplicationIdentity();
     const customers = await prisma.customer.findMany({ where: { enterpriseId: identity.enterpriseId, businessPack: { enabled: true } }, select: { id: true, name: true }, orderBy: { name: "asc" }, take: 300 });
     return NextResponse.json({ customers }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) { return salesError(error); }
+  } catch (error) { return salesError(error, "manual_customer_list"); }
 }
 export async function POST(request: Request) {
   try {
@@ -21,5 +21,5 @@ export async function POST(request: Request) {
     const context = await externalCustomerContext(identity, body.externalUserId, body.action === "create");
     recordVerifiedCustomerContext(identity, body.action, context);
     return NextResponse.json(context, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) { return salesError(error); }
+  } catch (error) { return salesError(error, "customer_context"); }
 }

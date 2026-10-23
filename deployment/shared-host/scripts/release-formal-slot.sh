@@ -4,6 +4,11 @@
 set -eu
 umask 077
 
+# Use the same reviewed gate as the other shared-host entry points. Recheck
+# after transport, before backup/unpacking can add further disk usage.
+. "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/common.sh"
+capacity_gate
+
 [ "$#" -eq 6 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE SHA256_FILE SMOKE_SCRIPT' >&2; exit 2; }
 version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6
 profile=${MARKETCLAW_FORMAL_SLOT_PROFILE:-/opt/marketclaw/release-runner/production.env}
@@ -135,6 +140,7 @@ trap - EXIT HUP INT TERM
 sed -e "s|^MARKETCLAW_IMAGE=.*|MARKETCLAW_IMAGE=$image_id|" -e "s|^MARKETCLAW_RELEASE_ID=.*|MARKETCLAW_RELEASE_ID=$version|" "$MC_CANDIDATE_ENV" > "$release/.candidate.env"
 sed -e "s|^MARKETCLAW_IMAGE=.*|MARKETCLAW_IMAGE=$image_id|" -e "s|^MARKETCLAW_RELEASE_ID=.*|MARKETCLAW_RELEASE_ID=$version|" "$MC_ACTIVE_ENV" > "$release/.active.env"
 
+capacity_gate
 docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy
 printf '%s\n' 'databaseRestoreVerified=true' >> "$backup/manifest.txt"
 (cd "$backup" && sha256sum database.dump database-restore-list.txt storage.tar.gz deployment.tar.gz manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS && tar -tzf storage.tar.gz >/dev/null)
@@ -151,6 +157,7 @@ rollback() {
   curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
   printf 'applicationRollback=PASS version=%s commit=%s sourceDatabaseRestored=false\n' "$current_version" "$current_commit"
 }
+capacity_gate
 if ! docker compose --env-file "$release/.active.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy; then rollback; exit 1; fi
 if ! node "$smoke" "$MC_PUBLIC_URL" "$version" "$commit"; then rollback; exit 1; fi
 if ! test "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$image_id"; then rollback; exit 1; fi

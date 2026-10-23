@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $root
-$stages = @('local-gate','push-branch','github-pr-gate','immutable-tag','github-image','artifact-verify','server-backup-and-restore','candidate','production','post-acceptance')
+$stages = @('local-gate','push-branch','github-pr-gate','immutable-tag','github-image','server-capacity-before-transfer','artifact-verify','server-backup-and-restore','candidate','production','post-acceptance')
 if ($PlanOnly) { Write-Output ('oneClickPlan=' + ($stages -join ' -> ')); exit 0 }
 if ((git rev-parse HEAD).Trim() -ne $Commit) { throw 'HEAD does not match approved commit' }
 if (git diff --name-only HEAD) { throw 'tracked working tree must be clean' }
@@ -19,6 +19,13 @@ if (-not (Test-Path -LiteralPath $SshIdentity -PathType Leaf)) { throw 'SSH iden
 function Run([string]$File, [string[]]$Arguments) {
   & $File @Arguments
   if ($LASTEXITCODE -ne 0) { throw "$File failed with exit code $LASTEXITCODE" }
+}
+function Assert-ServerCapacity {
+  # Send only the reviewed shell functions over stdin, never a release package.
+  # SSH failure or either capacity threshold failure stops before mkdir/scp.
+  $capacityScript = (Get-Content -Raw -LiteralPath (Join-Path $root 'deployment/shared-host/scripts/common.sh')).Replace("`r", '') + "`ncapacity_gate`n"
+  $capacityScript | & ssh -T -i $SshIdentity -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no $ServerTarget "tr -d '\r' | sh -s"
+  if ($LASTEXITCODE -ne 0) { throw 'server capacity preflight failed; release transfer is blocked' }
 }
 Run npm.cmd @('ci')
 Run npm.cmd @('run','lint')
@@ -71,6 +78,7 @@ for ($attempt = 0; $attempt -lt 60 -and -not $run; $attempt++) {
 }
 if (-not $run) { throw 'release image workflow did not start' }
 Run gh @('run','watch',[string]$run.databaseId,'--exit-status')
+Assert-ServerCapacity
 
 $temporary = Join-Path ([System.IO.Path]::GetTempPath()) ("marketclaw-release-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temporary | Out-Null
@@ -84,7 +92,8 @@ try {
   if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive.FullName).Hash.ToLowerInvariant() -ne $identity.offlineArchiveSHA256) { throw 'offline artifact hash mismatch' }
   $short = $Commit.Substring(0,8); $remote = "/opt/marketclaw/release-artifacts/$($Version.Substring(1))-$short"
   Run ssh @('-T','-i',$SshIdentity,'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',$ServerTarget,"umask 077; test ! -e '$remote'; mkdir -p '$remote'")
-  foreach ($file in @($metadata.FullName,$archive.FullName,$checksum.FullName,(Join-Path $root 'deployment/shared-host/scripts/release-formal-slot.sh'),(Join-Path $root 'scripts/release-production-smoke.cjs'))) {
+  Assert-ServerCapacity
+  foreach ($file in @($metadata.FullName,$archive.FullName,$checksum.FullName,(Join-Path $root 'deployment/shared-host/scripts/release-formal-slot.sh'),(Join-Path $root 'deployment/shared-host/scripts/common.sh'),(Join-Path $root 'scripts/release-production-smoke.cjs'))) {
     Run scp @('-i',$SshIdentity,'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',$file,"${ServerTarget}:$remote/")
   }
   $remoteCommand = "MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY MARKETCLAW_FORMAL_SLOT_PROFILE=/opt/marketclaw/release-runner/production.env sh '$remote/release-formal-slot.sh' '$Version' '$Commit' '$remote/$($metadata.Name)' '$remote/$($archive.Name)' '$remote/$($checksum.Name)' '$remote/release-production-smoke.cjs'"

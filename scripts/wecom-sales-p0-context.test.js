@@ -26,12 +26,12 @@ test("invalid identifier, foreign contact and inactive authorization fail closed
   await assert.rejects(externalCustomerContext(actor, "../invalid"));
   await assert.rejects(externalCustomerContext(actor, "foreign", true)); assert.equal(createCalls, 1);
   bindings[0].authorization.authorizationStatus = "cancelled"; const count = providerCalls;
-  await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "AUTH_INVALID"); assert.equal(providerCalls, count);
+  await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "WECOM_AUTH_INVALID"); assert.equal(providerCalls, count);
   bindings[0].authorization.authorizationStatus = "active";
 });
 test("missing or ambiguous employee binding never uses browser enterprise identity", async () => {
-  const binding = bindings.pop(); await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "MEMBER_FORBIDDEN");
-  bindings.push(binding, binding); await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "MEMBER_FORBIDDEN"); bindings.pop();
+  const binding = bindings.pop(); await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "WECOM_IDENTITY_INVALID");
+  bindings.push(binding, binding); await assert.rejects(externalCustomerContext(actor, "external-a"), error => error.code === "WECOM_IDENTITY_INVALID"); bindings.pop();
 });
 test("same display name never selects a different external ID; disabled pack rejects mapping", async () => {
   const context = await externalCustomerContext(actor, "external-b");
