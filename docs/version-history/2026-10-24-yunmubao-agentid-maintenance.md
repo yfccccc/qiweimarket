@@ -2,7 +2,7 @@
 
 - Date: 2026-10-24; author: Codex, under the owner's explicit single-record maintenance authorization.
 - UNIQUE_GOAL: restore ChengDaoAo's original WeCom customer entry by repairing missing application metadata only.
-- Status: PREPARED; production write, backup/restore and real WeCom acceptance pending.
+- Status: LOCAL_AND_GITHUB_CHECKS_PASS; production dry-run PASS; backup destination approval, backup/restore, production write and real WeCom acceptance pending.
 - Production remains v1.4.23 / `686d8a460a718087cdd92ffa78bf152c1742cb81`, image `sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777`. PR #87 is not deployed.
 
 ## Scope and identity
@@ -37,4 +37,12 @@ Read the three latest original records: `2026-10-23-wecom-entry-recovery-v1424.m
 
 Also read `2026-10-10-wecom-toolbar-oauth-v148.md` and its maintenance script/tests: independent immutable-runtime data maintenance, exact-row guards, backup restore and restrictive snapshot permissions are reusable principles; the old binding-repair script is not executed. PR #73 remains a historical draft, not evidence of a merged app release. `2026-10-10-wecom-entry-recovery-v149.md` shows why successful data maintenance cannot stand in for the employee's real phone acceptance.
 
-DEVIATION_VALUE=0; DEVIATION_STATUS=NONE. GOAL_PROGRESS=maintenance candidate locally validated. PROGRESS_DELTA=fresh official identity and executable guarded one-field repair prepared. 已完成=local preparation and real transaction tests. BLOCKER=GitHub/backup/production apply/real WeCom acceptance pending. NEXT_SINGLE_ACTION=complete independent maintenance checks and backup restoration.
+## Immutable maintenance candidate and current execution evidence
+
+- Independent [PR #88](https://github.com/yinuocheng123-cloud/qiweimarket/pull/88), candidate `c9411f0188ae757e5d66e7601bb6bc94834065f4`. No official branch merge, tag move, image build or app deployment.
+- [Maintenance check 40066242902](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/40066242902) PASS: isolated PostgreSQL transaction tests, production dependency audit, secret scan and exact unchanged runtime/deployment diff. Existing PR #87 application CI and Release Gate cover the unchanged base only; they do not mean PR #87 is live.
+- Production read-only dry-run PASS, expectedChangedRows=1, actualChangedRows=0, official AgentID=1000002. Authorization fingerprint `fa22068ccb27334cb51b0a68a5e0c1df3b7fa778055acfc6407b2c7a24ed55d5`; related identity fingerprint `9c338cadbc5d222f663daafd8f6a231c20256235a658c638bd3c377461aecffc`. These fingerprints contain no credential values.
+- Production database size observation: 12,743,139 bytes. Backup is planned as a direct SSH stream to restricted off-host storage, followed by a real loopback-only restore. No full data content will be displayed.
+- Automatic approval review rejected the attempted full-database export before execution because the precise local destination had not been explicitly approved. No dump was created and no production data changed. Owner confirmation requested for `secure-backups/yunmubao-agentid-20261024` under the existing project workspace, isolated local restoration and retention of the protected backup. This access control is not bypassed using a different export route.
+
+DEVIATION_VALUE=0; DEVIATION_STATUS=NONE. GOAL_PROGRESS=local tests, GitHub checks and production read-only preview pass. PROGRESS_DELTA=exact immutable candidate and single-row production preview confirmed. 已完成=guarded repair, executable rollback, local/GitHub validation and read-only preview. BLOCKER=explicit backup destination confirmation, then backup/restore and real WeCom acceptance. NEXT_SINGLE_ACTION=complete the protected backup and real restore after destination confirmation; production write remains pending.
