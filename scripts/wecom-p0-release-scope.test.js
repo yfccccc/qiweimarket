@@ -262,7 +262,7 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
 test('v1.4.25 binds only the approved Ark migration and empty-evidence reply correction', () => {
  const p=profileForVersion('v1.4.25');
  assert.equal(p.baseline,'4b565e406cb4e51a708705961edb87fe515c8124');
- assert.equal(p.application,'ff2247985a2a377d4b531555c61a277095c4e468');
+ assert.equal(p.application,'5882331c86dbefa0dbe8dc1b535d53b607d97fe4');
  assert.equal(p.files.length,28); assertScope(p.files,p.version,p.baseline);
  verifyCommittedCandidate((_cmd,args)=>{
    if(args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD')return '';
