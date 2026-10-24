@@ -19,7 +19,7 @@ if (process.env.NODE_ENV === "production" && (mode === "disabled" || mode === "t
 }
 if (process.env.NODE_ENV === "production" && (
   process.env.MARKETCLAW_LLM_PROVIDER !== "volcengine-ark"
-  || process.env.MARKETCLAW_LLM_MODEL !== "doubao-seed-2-0-lite-260215"
+  || process.env.MARKETCLAW_LLM_MODEL !== "doubao-seed-2-0-lite-260428"
   || process.env.MARKETCLAW_REASONING_ARCHITECTURE !== "v3"
   || process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED !== "true"
 )) {

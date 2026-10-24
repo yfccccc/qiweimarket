@@ -60,6 +60,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:scope-guard
       - run: npm run test:build-info
+      - run: node --test scripts/ark-model-version.test.js
       - run: node --test scripts/wecom-p0-release-scope.test.js
       - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
       - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-entry-recovery.test.js scripts/wecom-test-reauthorization.test.js
@@ -129,7 +130,7 @@ jobs:
           MARKETCLAW_LOGIN_PASSWORD_HASH=$password_hash
           MARKETCLAW_SESSION_SECRET=synthetic-rc8-session-secret-32-characters
           MARKETCLAW_LLM_PROVIDER=volcengine-ark
-          MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260215
+          MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260428
           MARKETCLAW_LLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
           ARK_API_KEY=synthetic-release-gate-only
           MARKETCLAW_REASONING_ARCHITECTURE=v3

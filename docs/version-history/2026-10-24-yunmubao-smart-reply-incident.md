@@ -1,0 +1,88 @@
+# Yunmubao manual smart-reply incident — 2026-10-24
+
+## Objective and scope
+
+Restore ChengDaoAo's manual reply for “请问你们主要做什么产品？” through the original WeCom entry. Preserve customer/history access already accepted in the preceding AgentID maintenance. No forced customer creation, DataZone dependency, automatic message, followup write, tenant/role change or substituted company knowledge. Real phone generation, three lengths, editing and copying are required before closure.
+
+Status: LOCAL_CANDIDATE_VERIFIED / NOT_DEPLOYED. Production remains v1.4.23, commit `686d8a460a718087cdd92ffa78bf152c1742cb81`, image `sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777`. PR #87 is not deployed. No production configuration, database, model subscription or application change has been made for this incident. The owner subsequently approved the exact same-family 260428 migration and necessary validation; approval does not waive capacity gates.
+
+## Actual evidence
+
+- At 2026-10-24 13:47:11 +08, the existing app was healthy and its version/image matched the above baseline. Recent app logs contained OAuth events but no useful analyze failure cause; the inspected Caddy window contained no structured request trace. The historical phone request HTTP status, error response, DOM `data-error-code` and client timing were **not captured**. Do not report inferred values as observed HTTP evidence.
+- The exact enabled ChengDaoAo binding and enterprise were verified. Three `smart_reply` usage records for that member at 05:39:56.584Z, 05:40:21.262Z and 05:41:36.175Z reported `unavailable`, latencies 235/82/83 ms, original Ark model `doubao-seed-2-0-lite-260215`, zero knowledge used and no token counts. These establish backend provider attempts, not a browser response capture.
+- One bounded upstream diagnostic at 05:49:34.467Z used the original production structured schema/system contract, original configured Ark model/credential and the owner's exact question, with no customer history or other-enterprise knowledge. Result: **HTTP 400, `InvalidEndpoint.ClosedEndpoint`, 171 ms, no generated output**. This is an upstream diagnostic, not the original phone packet replay. No raw provider message, credential or response content was retained.
+- Authorized console lookup after owner login: account `zhengmu` / ID `2129711181`, Beijing; original preset endpoint `ep-m-20260818000239-64hk7`, model `doubao-seed-2-0-lite-260215`, status **已停止**, creation 2026-08-18 00:02. Model family remains subscribed, free balance 0 / 500,000 tokens. Purchase mode is existing token-based postpayment. Available account balance observed ¥102.73, pending payments 0; model usage-limit switch false. These observations do not support an assertion of unpaid billing or missing subscription.
+- Official [model deprecation notice](https://docs.volcengine.com/docs/ark/model-deprecation-notice?lang=zh), read in the browser, explicitly sets this exact model's EOS to **2026-10-22 14:00 UTC+8**. This agrees with the stopped endpoint and upstream error. The current table recommends `doubao-seed-2-1-lite-260915`; its automatic replacement column identifies `doubao-seed-2-0-lite-260428`. Do not confuse those columns or treat the stale console label “即将下线” as proof that the old version is still available.
+- Official [error-code reference](https://docs.volcengine.com/docs/ark/error-codes?lang=en) defines `InvalidEndpoint.ClosedEndpoint` as a closed or temporarily unavailable endpoint. The deprecation notice plus actual endpoint state establishes the present cause; free-quota exhaustion alone was not used to infer it.
+- Exact enterprise's enabled default business pack exists. `KnowledgeSource` returned no rows. At 06:02:20.979Z, tenant-filtered groupings of `ArsenalItem` and `ReplyPhrase` also returned no rows. This business-pack content absence is separate from the upstream failure: after restoration the reply must acknowledge insufficient product information, not invent it or use another company's assets.
+
+Evidence image: [Official EOS notice](../acceptance/2026-10-24-ark-model-eos.jpg). The image contains public documentation only.
+
+## Existing chain review
+
+`/api/sales/analyze` permits `customerId=null`; it invokes the existing Ark provider under the authenticated enterprise/member usage context. The provider maps upstream non-success 400 to unavailable; the route maps provider failure to `AI_UNAVAILABLE`. This explains the generic UI but is code-path evidence, not a captured phone HTTP 503 or red-box attribute. There is no evidence that the observed 82–235 ms provider failures arose from the 35-second browser timeout, result schema rejection or frontend session binding check.
+
+The UI validates analysis-session/question bindings and uses the same result for short/standard/detailed replies. Those guards, manual editing, copying and customer-switch isolation must remain intact. Generation must not save a formal followup or send a customer message.
+
+## Scoped candidate — owner approved
+
+The old version cannot be restarted after provider EOS. The least version change for review is **same Ark, same Doubao-Seed-2.0-lite family, `260215` → `260428`**, as identified in the official automatic-replacement column. After reviewing the exact target, shared-application impact and unchanged price, the owner explicitly replied: “批准同系列 260428 最小迁移及必要验证”. Migration is authorized but has not been applied to production.
+
+- Production setting: `MARKETCLAW_LLM_MODEL`; keep provider, Beijing base URL, key, schema, timeout and authorization unchanged. This environment setting is application-wide: all MarketClaw enterprises using this provider are affected, not only Yunmubao. No unrelated Ark subscription is touched.
+- Console price for the proposed version equals the old listed price: ≤32k input, ¥0.6 per million uncached input tokens and ¥3.6 per million output tokens; upper listed tiers ¥1.8/¥10.8. No fixed purchase or recharge is proposed; actual use consumes the existing balance. Example only: 5,000 uncached input + 900 output tokens at the lowest tier costs ¥0.00624 per request. This is not measured usage or a promised monthly bill.
+- First verify the actual existing schema and fact guards against this same enterprise's original question with null and linked isolated-test customer contexts. Verify three lengths, edit/copy and isolation, without a fake reply or cross-enterprise knowledge.
+- Fix/pin a repository-traceable candidate and use the existing controlled configuration/release process after approval. Changing a live process environment generally requires an application restart/recreation; exact deployment path and gates must be checked before any production write. No hot source edit, unversioned replacement image or capacity waiver.
+- Capacity remains a separate known release constraint. Do not promise that a model-version approval removes capacity/security gates. Huawei expansion and further deletion stay paused.
+- Retain exact prior configuration for reversal, but restoring the retired model would restore the broken AI state; it is configuration reversibility, **not a working AI rollback**. Customer/history remains usable. Do not label rollback-ready without a validated recovery path.
+
+## Verification status
+
+| Item | Result |
+| --- | --- |
+| Original customer/history access, workbench and toolbar | PASS — owner's prior actual acceptance retained |
+| Exact employee provider usage and bounded upstream failure | PASS — failure reproduced and classified |
+| Original Ark account/endpoint/EOS identification | PASS — console + official notice |
+| Original phone HTTP and `data-error-code` capture | NOT CAPTURED |
+| Model restoration/migration | Owner approved; local candidate passes; production NOT EXECUTED |
+| Real phone original-question generation | NOT PASSED |
+| Null and linked local-fixture generation, 3 lengths | PASS — two real 260428 calls after prompt repair; no production writes |
+| Edit/copy/customer-switch UI contracts | PASS — existing offline component tests; real phone NOT VERIFIED |
+| Typecheck/build/CI | Full local typecheck and build PASS; GitHub candidate checks tracked below |
+| Production DB/config write, app deployment, new fee/subscription | NONE |
+| Tencent review / DataZone | NOT VERIFIED |
+
+## Approved candidate implementation and actual checks
+
+On 2026-10-24 the owner approved the exact 260428 migration and its usage-based fees. A production read-only check at **14:18:05 +08** confirmed `ecs-197424`, unchanged healthy image and `npm run start`. Its actual `scripts/start.js:22` rejects any model other than 260215. Therefore changing only the environment would fail startup; hot-changing the environment or overriding the startup command is not a valid repair.
+
+CHANGE_SCOPE:
+- `scripts/start.js`, `scripts/preflight.js`, `lib/ai/reasoning-v3-runtime.ts`: pin the approved 260428 version instead of retired 260215; retain exact-provider, authentication and validated-runtime guards.
+- `.env.example`, `deployment/shared-host/.env.example`, `.github/workflows/v1-release-gate.yml`: align sample configuration and existing gate runtime with the same approved version; no real secret/env file changed. Add the production-startup rejection test to the existing gate.
+- `lib/ai/fast-sales-runtime.ts`, `scripts/reply-knowledge-absence.test.js`: when asked about company offerings with no facts/materials, omit speculative rule drafts and explicitly require uncertainty rather than invented products or ongoing/completed actions. Known company evidence remains unchanged.
+- `lib/ai/pricing.ts`, `scripts/ai-operations-acceptance.js`: add verified 260428 prices without deleting or editing the historical 260215 snapshot. Console tiers read individually: ≤32k 0.6/3.6, 32k–128k 0.9/5.4, 128k–256k 1.8/10.8 CNY per million input/output tokens. Existing estimate semantics remain; provider billing is authoritative.
+- `scripts/fast-sales-live-acceptance.js`, `scripts/reasoning-v3-contract-acceptance.js`, `scripts/ark-model-version.test.js`: align live/version contracts and verify old/unapproved models and test/disabled authentication cannot start production.
+- `scripts/yunmubao-model-migration-acceptance.cjs`: bounded, explicit-opt-in real-call validation with readonly target/empty-knowledge checks, in-memory original credential, local readonly customer fixture and no production database writes. This is not phone/login acceptance.
+- This record, index, public EOS screenshot and sanitized model receipt. No incidental refactoring. No permissions/API schema/tenant/customer-data change. DATABASE_CHANGE=NONE.
+
+Real model evidence is in [migration receipt](../acceptance/2026-10-24-yunmubao-model-migration.json). The first two calls returned structurally valid output in 8025/7127 ms but human review found unsupported “正在核对” wording; their original receipts remain in `previousRuns`. Structural PASS there is not content acceptance. After the minimal prompt correction, the exact question returned three levels in **5570/5015 ms**, explicitly stating insufficient product information for null and linked-local-fixture contexts. Actual tokens: 2238+196 and 2238+201. No fixed answer was substituted. All four new-version calls cost approximately **¥0.0089472** at the verified text tier; this is a calculated estimate, not an observed invoice. The earlier retired-model probe generated no tokens. The constraint only applies without confirmed customer history, so it does not override evidence that a recorded action actually happened. This additional condition does not alter either verified empty-history request.
+
+Local checks executed with the installed Node/TypeScript, without downloading tools:
+- `node node_modules/typescript/bin/tsc --noEmit`: PASS.
+- `npm run build`: PASS (Next 16.4.2 inherited from PR #87; no new dependency upgrade in this candidate).
+- `node --test scripts/reply-knowledge-absence.test.js scripts/reply-fact-fidelity.test.js scripts/manual-wecom-reply.test.js scripts/unassigned-sales-isolation.test.js scripts/reply-customer-context.test.js scripts/reply-action-facts.test.js`: **36/36 PASS**. Component edit/copy tests use transport doubles and are not real WeCom acceptance.
+- `node --test scripts/ark-model-version.test.js`: **2/2 PASS**.
+- `node scripts/ai-operations-acceptance.js`, `node scripts/reasoning-v3-contract-acceptance.js`, `node scripts/production-llm-provider-contract-acceptance.js`, `node scripts/fast-sales-mode-acceptance.js`: PASS. Offline contracts are not reported as model calls.
+- `npm audit --omit=dev --audit-level=high`: **0 vulnerabilities**.
+
+Capacity observation: `df -Pk /` total 123727160 KiB, used 105318916 KiB, available **13254136 KiB = 12.640 GiB**, usage **89%**. It fails both unchanged requirements (≥35 GiB available AND ≤70% usage). Available-space gap alone is **22.360 GiB**, not a disk purchase specification. No image transfer, app restart/recreation, backup-for-deploy, migration or deployment was attempted. Do not use this incident as an implicit capacity waiver; Huawei and additional cleanup remain paused. Production v1.4.23 continues to use the retired model, so the original phone smart-reply incident is **not resolved online**.
+
+## Related Versions and retrieved context
+
+- `2026-10-24-yunmubao-agentid-maintenance.md`: actual one-field maintenance and owner-confirmed customer/history access; prevents relitigating the resolved access incident or changing identity/permissions.
+- `2026-10-23-wecom-entry-recovery-v1424.md`: unreleased PR #87 scope and capacity/security constraints; do not represent it as deployed.
+- `2026-10-22-customer-handover-v1423-release.md`: actual production baseline and retained customer/author/handover behavior.
+- `2026-10-16-reply-fact-fidelity.md`: no fabricated facts or fixed success fallback; human review remains required.
+- `2026-10-16-knowledge-relevance-ranking.md`: enterprise-scoped knowledge and source selection; no use of Yuanpei material for Yunmubao.
+- Read project AGENTS, rebuild charter and LOG_OPERATIONS_SOP; retain redaction, provider-unavailable stopping rule, current gates and maintenance boundaries.
+
+UNIQUE_GOAL=restore the actual manual smart-reply flow. DEVIATION_VALUE=0; DEVIATION_STATUS=NONE. GOAL_PROGRESS=local model/contract candidate verified, production not restored. PROGRESS_DELTA=approved same-family migration, real generation and bounded prompt repair verified. 已完成=diagnosis, scoped candidate and local validation. BLOCKER=production capacity gate fails; live phone generation/edit/copy acceptance pending. NEXT_SINGLE_ACTION=complete candidate GitHub checks, then retain it until the capacity constraint is resolved within separately authorized scope.
