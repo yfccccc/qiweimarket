@@ -22,11 +22,13 @@ function prepare(config, sourceFile, outputFile, runtimeFile, image, version, mo
   assert.match(image, /^sha256:[0-9a-f]{64}$/);
   assert.match(version, /^v\d+\.\d+\.\d+$/);
   assert.match(model, /^[a-z0-9][a-z0-9.-]+$/);
-  phase = 'runtime-source';
+  phase = 'runtime-source-count';
   const entries = config.services.app.env_file;
   assert.equal(entries?.length, 1, 'expected one explicit runtime env file');
+  phase = 'runtime-source-absolute';
   const original = typeof entries[0] === 'string' ? entries[0] : entries[0].path;
   assert.ok(path.isAbsolute(original), 'runtime source must be absolute');
+  phase = 'runtime-source-boundary';
   assert.ok(fs.realpathSync(original).replaceAll('\\', '/').startsWith('/opt/marketclaw/'), 'runtime source outside MarketClaw');
   phase = 'runtime-model-key';
   const runtime = replaceOne(fs.readFileSync(original, 'utf8'), 'MARKETCLAW_LLM_MODEL', model);
