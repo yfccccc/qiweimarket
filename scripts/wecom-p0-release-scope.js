@@ -238,7 +238,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
 function profileForVersion(version) {
   if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: 'd3cbf313fdd8d3dc99ec6e08e62851300c72e90c', files: [
     '.env.example', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
-    'deployment/shared-host/.env.example',
+    'deployment/shared-host/.env.example', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
     'docs/acceptance/2026-10-24-ark-model-eos.jpg', 'docs/acceptance/2026-10-24-yunmubao-model-migration.json',
     'docs/version-history/2026-10-24-yunmubao-smart-reply-incident.md', 'docs/version-history/INDEX.md',
     'lib/ai/fast-sales-runtime.ts', 'lib/ai/pricing.ts', 'lib/ai/reasoning-v3-runtime.ts',
