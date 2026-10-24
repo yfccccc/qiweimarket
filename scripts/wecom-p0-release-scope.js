@@ -236,6 +236,17 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: 'f42b6ace13aff0091c5dea7f4ecedded46e819f1', files: [
+    '.env.example', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'deployment/shared-host/.env.example',
+    'docs/acceptance/2026-10-24-ark-model-eos.jpg', 'docs/acceptance/2026-10-24-yunmubao-model-migration.json',
+    'docs/version-history/2026-10-24-yunmubao-smart-reply-incident.md', 'docs/version-history/INDEX.md',
+    'lib/ai/fast-sales-runtime.ts', 'lib/ai/pricing.ts', 'lib/ai/reasoning-v3-runtime.ts',
+    'scripts/ai-operations-acceptance.js', 'scripts/ark-model-version.test.js',
+    'scripts/fast-sales-live-acceptance.js', 'scripts/preflight.js', 'scripts/reasoning-v3-contract-acceptance.js',
+    'scripts/reply-knowledge-absence.test.js', 'scripts/start.js', 'scripts/yunmubao-model-migration-acceptance.cjs',
+    'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+  ].sort() };
   if (version === 'v1.4.24') return { version, baseline: '35a7ab2882f7e35c57474b47bde467e2c6563c3f', application: '54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23', files: [
     '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'app/api/sales/context/route.ts', 'app/api/wecom/js-sdk-signature/route.ts',

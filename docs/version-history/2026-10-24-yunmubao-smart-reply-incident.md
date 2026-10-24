@@ -76,6 +76,14 @@ Local checks executed with the installed Node/TypeScript, without downloading to
 
 Capacity observation: `df -Pk /` total 123727160 KiB, used 105318916 KiB, available **13254136 KiB = 12.640 GiB**, usage **89%**. It fails both unchanged requirements (≥35 GiB available AND ≤70% usage). Available-space gap alone is **22.360 GiB**, not a disk purchase specification. No image transfer, app restart/recreation, backup-for-deploy, migration or deployment was attempted. Do not use this incident as an implicit capacity waiver; Huawei and additional cleanup remain paused. Production v1.4.23 continues to use the retired model, so the original phone smart-reply incident is **not resolved online**.
 
+## GitHub candidate and exact scope registration
+
+[Draft PR #89](https://github.com/yinuocheng123-cloud/qiweimarket/pull/89) is stacked on #88, with frozen application commit `f42b6ace13aff0091c5dea7f4ecedded46e819f1`. No official merge/tag/release exists for this candidate. Its inherited PR #87 changes remain distinct and undeployed.
+
+Initial [CI 40070905630](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/40070905630) passed build, typecheck, lint, security, Prisma, database isolation, Fast Sales and Deep contracts, but **failed shared-host exact scope**: workflows still selected the immutable v1.4.24 profile for the previous #87 candidate. This was a real failure, not ignored. The existing mechanism now adds a separate **v1.4.25 candidate profile**, based on #88's fixed `4b565e4`, with exactly 21 named files and frozen application `f42b6ac`. v1.4.24 and older profiles remain unchanged. New profile tests reject missing/extra paths, unrelated auth/database/WeCom changes and any subsequent runtime drift; **23/23 scope tests PASS**. Both existing workflows select that new candidate profile. This version identifier is for candidate checks; it is not an issued release or permission to bypass staging/capacity gates.
+
+The scope registration adds only `scripts/wecom-p0-release-scope.js`, its test and the existing CI workflow selector to the CHANGE_SCOPE above. No check was removed or relaxed. Network EOF/TLS errors prevented the initial Release Gate dispatch; no Release Gate success was inferred. The existing workflows are rerun against the corrected committed scope.
+
 ## Related Versions and retrieved context
 
 - `2026-10-24-yunmubao-agentid-maintenance.md`: actual one-field maintenance and owner-confirmed customer/history access; prevents relitigating the resolved access incident or changing identity/permissions.
