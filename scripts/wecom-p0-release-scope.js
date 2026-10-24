@@ -245,6 +245,7 @@ function profileForVersion(version) {
     'scripts/ai-operations-acceptance.js', 'scripts/ark-model-version.test.js',
     'scripts/fast-sales-live-acceptance.js', 'scripts/preflight.js', 'scripts/reasoning-v3-contract-acceptance.js',
     'scripts/reply-knowledge-absence.test.js', 'scripts/start.js', 'scripts/yunmubao-model-migration-acceptance.cjs',
+    'scripts/security-patch-contract.test.js',
     'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
   ].sort() };
   if (version === 'v1.4.24') return { version, baseline: '35a7ab2882f7e35c57474b47bde467e2c6563c3f', application: '54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23', files: [

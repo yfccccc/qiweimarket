@@ -263,7 +263,7 @@ test('v1.4.25 binds only the approved Ark migration and empty-evidence reply cor
  const p=profileForVersion('v1.4.25');
  assert.equal(p.baseline,'4b565e406cb4e51a708705961edb87fe515c8124');
  assert.equal(p.application,'d3cbf313fdd8d3dc99ec6e08e62851300c72e90c');
- assert.equal(p.files.length,21); assertScope(p.files,p.version,p.baseline);
+ assert.equal(p.files.length,22); assertScope(p.files,p.version,p.baseline);
  assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
  for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
  const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
