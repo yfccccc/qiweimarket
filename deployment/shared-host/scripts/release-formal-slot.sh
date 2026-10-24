@@ -137,7 +137,7 @@ ARCHIVE_IDENTITY
 model=$(docker run --rm --network none --read-only "$image_id" node scripts/start.js --print-runtime-contract | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const m=JSON.parse(s).model;if(!/^[a-z0-9][a-z0-9.-]+$/.test(m))process.exit(1);process.stdout.write(m)})')
 previous_model=$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')
 prepare_slot_config() {
-  docker compose --env-file "$1" -f "$2/compose.yml" -f "$2/compose.network.yml" config --no-env-resolution --format json |
+  docker compose --env-file "$1" -f "$2/compose.yml" -f "$2/compose.network.yml" config --no-interpolate --no-env-resolution --no-path-resolution --format json |
     node "$model_helper" prepare "$1" "$3" "$4" "$5" "$6" "$7"
 }
 verify_slot_config() {

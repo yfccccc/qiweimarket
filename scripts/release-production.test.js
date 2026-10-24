@@ -157,21 +157,29 @@ test('model preparation preserves original envs and fails closed on ambiguous or
   const helper = fs.readFileSync(path.join(__dirname, 'prepare-release-model.cjs'), 'utf8');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-model-env-'));
   const module = {exports:{}};
+  const runtimeProcess={env:{}};
   // Only filesystem location is adapted in this Windows-compatible unit test.
-  vm.runInNewContext(helper, {module, require: id => id === 'node:fs' ? {...fs, realpathSync: () => '/opt/marketclaw/test/runtime.env'} : require(id)});
+  vm.runInNewContext(helper, {module, process:runtimeProcess, require: id => id === 'node:fs' ? {...fs, realpathSync: () => '/opt/marketclaw/test/runtime.env'} : require(id)});
   const {prepare, replaceOne, validateResolved} = module.exports;
   const image = 'sha256:' + '1'.repeat(64), model = 'doubao-seed-2-0-lite-260428';
   try {
-    const source=path.join(dir,'source.env'), runtime=path.join(dir,'old-runtime.env');
-    const original='MARKETCLAW_IMAGE=old\nMARKETCLAW_RELEASE_ID=v1.4.23\nMARKETCLAW_ENV_FILE=old-runtime.env\nOTHER_SETTING=retain\n';
+    const source=path.join(dir,'source.env'), runtime=path.join(dir,'old-runtime.env').replaceAll('\\','/');
+    const original='MARKETCLAW_IMAGE=old\nMARKETCLAW_RELEASE_ID=v1.4.23\nMARKETCLAW_ENV_FILE='+runtime+'\nOTHER_SETTING=retain\n';
     const oldRuntime='MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260215\nARK_API_KEY=synthetic-only\nUNCHANGED="a$literal#value"\n';
     fs.writeFileSync(source,original);fs.writeFileSync(runtime,oldRuntime);
     const output=path.join(dir,'new.env'), target=path.join(dir,'new-runtime.env').replaceAll('\\','/');
-    const config={services:{app:{env_file:[{path:runtime}]}}};
+    const config={services:{app:{env_file:[{path:'${MARKETCLAW_ENV_FILE:-.env}'}]}}};
     prepare(config,source,output,target,image,'v1.4.25',model);
     assert.equal(fs.readFileSync(source,'utf8'),original);assert.equal(fs.readFileSync(runtime,'utf8'),oldRuntime);
     assert.equal(fs.readFileSync(target,'utf8'),oldRuntime.replace('260215','260428'));
-    assert.equal(fs.readFileSync(output,'utf8'),original.replace('=old\n','='+image+'\n').replace('v1.4.23','v1.4.25').replace('old-runtime.env',target));
+    assert.equal(fs.readFileSync(output,'utf8'),original.replace('=old\n','='+image+'\n').replace('v1.4.23','v1.4.25').replace(runtime,target));
+    const rollback=path.join(dir,'rollback.env'),rollbackRuntime=path.join(dir,'rollback.runtime.env').replaceAll('\\','/');
+    prepare({services:{app:{env_file:['${MARKETCLAW_ENV_FILE}']}}},source,rollback,rollbackRuntime,'sha256:'+'2'.repeat(64),'v1.4.23','doubao-seed-2-0-lite-260215');
+    assert.equal(fs.readFileSync(rollbackRuntime,'utf8'),oldRuntime);
+    runtimeProcess.env.MARKETCLAW_ENV_FILE='/other-project/runtime.env';
+    assert.throws(()=>prepare(config,source,output,target,image,'v1.4.25',model),/conflicting runtime source override/);
+    delete runtimeProcess.env.MARKETCLAW_ENV_FILE;
+    assert.throws(()=>prepare({services:{app:{env_file:[runtime]}}},source,output,target,image,'v1.4.25',model),/unsupported runtime source template/);
     assert.throws(()=>prepare(config,source,output,target,image,'v1.4.25',model),/already exists/);
     assert.throws(()=>prepare({services:{app:{env_file:[runtime,runtime]}}},source,output,target,image,'v1.4.25',model),/one explicit/);
     for(const text of ['OTHER=x', 'MARKETCLAW_LLM_MODEL=a\nMARKETCLAW_LLM_MODEL=b', 'MARKETCLAW_LLM_MODEL=a\n export MARKETCLAW_LLM_MODEL=b']) assert.throws(()=>replaceOne(text,'MARKETCLAW_LLM_MODEL',model));

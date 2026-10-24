@@ -26,13 +26,19 @@ function prepare(config, sourceFile, outputFile, runtimeFile, image, version, mo
   const entries = config.services.app.env_file;
   assert.equal(entries?.length, 1, 'expected one explicit runtime env file');
   phase = 'runtime-source-absolute';
-  const original = typeof entries[0] === 'string' ? entries[0] : entries[0].path;
+  const reference = typeof entries[0] === 'string' ? entries[0] : entries[0].path;
+  assert.ok(['${MARKETCLAW_ENV_FILE}', '${MARKETCLAW_ENV_FILE:-.env}'].includes(reference), 'unsupported runtime source template');
+  let interpolation = fs.readFileSync(sourceFile, 'utf8');
+  replaceOne(interpolation, 'MARKETCLAW_ENV_FILE', 'validated');
+  const declared = interpolation.match(/^MARKETCLAW_ENV_FILE=([^\r\n]*)/m)[1].trim();
+  const original = /^(["']).*\1$/.test(declared) ? declared.slice(1, -1) : declared;
+  assert.ok(!/[\r\n$'"\\]/.test(original), 'runtime source must be a literal path');
+  assert.ok(!process.env.MARKETCLAW_ENV_FILE || process.env.MARKETCLAW_ENV_FILE === original, 'conflicting runtime source override');
   assert.ok(path.isAbsolute(original), 'runtime source must be absolute');
   phase = 'runtime-source-boundary';
   assert.ok(fs.realpathSync(original).replaceAll('\\', '/').startsWith('/opt/marketclaw/'), 'runtime source outside MarketClaw');
   phase = 'runtime-model-key';
   const runtime = replaceOne(fs.readFileSync(original, 'utf8'), 'MARKETCLAW_LLM_MODEL', model);
-  let interpolation = fs.readFileSync(sourceFile, 'utf8');
   for (const [key, value] of Object.entries({ MARKETCLAW_IMAGE: image, MARKETCLAW_RELEASE_ID: version, MARKETCLAW_ENV_FILE: runtimeFile })) {
     phase = key;
     interpolation = replaceOne(interpolation, key, value);
