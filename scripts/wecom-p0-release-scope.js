@@ -251,6 +251,7 @@ function profileForVersion(version) {
     'docs/version-history/2026-10-23-wecom-entry-recovery-v1424.md', 'docs/version-history/INDEX.md',
     'lib/sales/api-error.ts', 'lib/sales/customer-context.ts', 'lib/sales/wecom-context-client.ts', 'lib/wecom/provider-client.ts',
     'package.json', 'package-lock.json',
+    'scripts/customer-context-acceptance.js',
     'scripts/manual-wecom-reply.test.js', 'scripts/release-production.ps1', 'scripts/release-production.test.js',
     'scripts/wecom-entry-recovery-browser.js', 'scripts/wecom-sales-p0-context.test.js',
     'scripts/wecom-sales-p0-provider.test.js', 'scripts/wecom-sales-p0-signature.test.js', 'scripts/wecom-sales-p0-unit.test.js',
