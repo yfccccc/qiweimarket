@@ -26,7 +26,7 @@
     "enterpriseActive": true,
     "authorizationActive": true,
     "roleUnchanged": "admin",
-    "plaintextToEncryptedMemberConversion": "NOT_INDEPENDENTLY_VERIFIED; identity selected by actual OAuth correlation, not name"
+    "plaintextToEncryptedMemberConversion": "VERIFIED_IN_PROVIDER_UI_2026_10_24: querying ChengDaoAo in the exact authorized enterprise returned the same encrypted member as the actual OAuth session"
   },
   "officialReadOnlyQueries": [
     { "path": "/cgi-bin/service/get_suite_token", "http": 200, "result": "success; token not retained" },
@@ -46,12 +46,29 @@
     "explanation": "Missing application metadata is incorrectly categorized as a member/customer access denial; the UI translates the shared code to no permission for this customer."
   },
   "license": {
-    "status": "PENDING_VERIFICATION",
-    "reason": "The official license API requires provider_access_token. Existing app configuration provides suite/corporate credentials but no provider secret; these credentials are not interchangeable.",
-    "activationType": null,
+    "status": "ACTIVE_AT_CURRENT_PROVIDER_UI_QUERY",
+    "observedAt": "2026-10-24T08:56:00+08:00",
+    "source": "Authenticated official provider console: test enterprise license management -> exact enterprise -> account query; both actual OAuth member identifier and ChengDaoAo returned the same member",
+    "enterpriseAndApplicationMatch": true,
+    "memberRef": "38d4a9ddd2be1205",
+    "tenantRef": "5bcdafd87091738b",
+    "activationType": "INTEROPERABILITY_TEST_ENTERPRISE_LICENSE",
+    "activationStatusDisplayed": "已激活",
     "activeTime": null,
-    "expireTime": null,
-    "availableSeats": null,
+    "expireTime": "2026/11/24 (displayed date; exact timestamp not exposed)",
+    "baseLicenseExpiryDisplayed": "-; interoperability includes basic capabilities per official documentation",
+    "customerContactCapabilityCovered": true,
+    "officialCoverageReference": "https://developer.work.weixin.qq.com/document/path/95652",
+    "visibleMembers": 1,
+    "activatedMembers": 1,
+    "unactivatedMembers": 0,
+    "totalLicensesDisplayed": 2,
+    "usedLicensesDisplayed": 1,
+    "availableSeats": 1,
+    "existingAutomaticActivationEnabled": true,
+    "automaticActivationSettingChanged": false,
+    "incidentTimeLicenseState": "NOT_VERIFIED: activation start time not shown; current validity cannot establish validity at the previous evening's incident",
+    "conclusion": "No current missing/expired interoperability license demonstrated. Missing AgentID locally still causes signature denial before any upstream license check. Actual external customer follower relationship remains unverified.",
     "purchaseOrActivationPerformed": false
   },
   "externalCustomerRelationship": "NOT_VERIFIED: no actual external customer identifier captured; do not enumerate customer content",
