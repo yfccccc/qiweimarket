@@ -236,7 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
-  if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: 'f42b6ace13aff0091c5dea7f4ecedded46e819f1', files: [
+  if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: 'd3cbf313fdd8d3dc99ec6e08e62851300c72e90c', files: [
     '.env.example', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'deployment/shared-host/.env.example',
     'docs/acceptance/2026-10-24-ark-model-eos.jpg', 'docs/acceptance/2026-10-24-yunmubao-model-migration.json',
