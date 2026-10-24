@@ -145,7 +145,10 @@ jobs:
             docker network rm "$network" || true
             docker volume rm "$storage" || true
             rm -f -- "$source_env" "$cookies" "$RUNNER_TEMP/rc8-login.json"
-            rm -rf -- "$model_root"
+            if [ -d "$model_root" ]; then
+              rm -f -- "$model_root/old.env" "$model_root/old.runtime.env" "$model_root/candidate.env" "$model_root/candidate.runtime.env" "$model_root/active.env" "$model_root/active.runtime.env"
+              sudo rmdir -- "$model_root"
+            fi
           }
           trap cleanup EXIT
           docker network create "$network"
