@@ -262,8 +262,13 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
 test('v1.4.25 binds only the approved Ark migration and empty-evidence reply correction', () => {
  const p=profileForVersion('v1.4.25');
  assert.equal(p.baseline,'4b565e406cb4e51a708705961edb87fe515c8124');
- assert.equal(p.application,'d3cbf313fdd8d3dc99ec6e08e62851300c72e90c');
+ assert.equal(p.application,'6514e4de3e91ff3ded884ed2baa42240b3a7e273');
  assert.equal(p.files.length,28); assertScope(p.files,p.version,p.baseline);
+ verifyCommittedCandidate((_cmd,args)=>{
+   if(args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD')return '';
+   if(args.includes('--')) {for(const file of ['scripts/start.js','scripts/prepare-release-model.cjs','scripts/release-production.ps1','deployment/shared-host/scripts/release-formal-slot.sh']) assert.ok(args.includes(file));return '';}
+   return p.files.join('\n');
+ },p.version);
  assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
  for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
  const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');

@@ -236,7 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
-  if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: 'd3cbf313fdd8d3dc99ec6e08e62851300c72e90c', files: [
+  if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: '6514e4de3e91ff3ded884ed2baa42240b3a7e273', files: [
     '.env.example', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'deployment/shared-host/.env.example', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
     'deployment/shared-host/scripts/release-formal-slot.sh',
@@ -574,7 +574,8 @@ function verifyCommittedCandidate(run, version) {
   assertScope(names, version, baseline);
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
-    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json']).trim(), '',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
+    ...(version === 'v1.4.25' ? ['scripts/start.js', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
