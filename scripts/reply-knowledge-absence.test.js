@@ -33,6 +33,13 @@ test('company offering without evidence omits speculative drafts; known company 
   assert.equal(result.reply,null);assert.equal(result.fallbackUsed,false);
  }
 });
+
+test('product complaints are not reclassified as requests for a company introduction',async()=>{
+ const p=fast.prepareFastSalesContract({facts:['你们产品出现开裂'],communication:'你们产品出现开裂，怎么处理？',intent:'quality_concern',nextAction:'核实问题',replies:{short:'请提供问题照片。',standard:'请提供问题照片。',detailed:'请提供问题照片。'},approvedFacts:[],materials:[]});
+ let captured;await fast.runFastSalesRuntime({prepared:p,businessPackId:'isolated',customerId:'',provider:{providerName:'offline',modelId:'no-network',capabilities:()=>({structuredOutput:true}),invokeStructured:async request=>{captured=request;return {status:'unavailable',usage:{},safeErrorCode:'OFFLINE_NO_MODEL'};}}});
+ assert.equal(captured.systemContract.some(s=>s.includes('现有企业资料为空')),false);
+ assert.deepEqual(captured.input.safe_reply_drafts,p.replyDrafts);
+});
 test('saved response is a clear failure without synthesized answer; generation receives the corrected boundary',async()=>{
  let calls=0;const p=prepare();const result=await fast.runFastSalesRuntime({prepared:p,businessPackId:'offline',customerId:'',provider:{providerName:'offline',modelId:'saved',capabilities:()=>({structuredOutput:true}),invokeStructured:async request=>{calls++;assert.match(JSON.stringify(request),/未检索到知识只说明当前依据不足/);return {status:'success',usage:{},output:{customer_reply:p.replyDrafts,customer_judgment:{},next_action:{},recommended_assets:[],citations:p.approvedFacts.map(f=>f.sourceId)}};}}});
  assert.equal(calls,1);assert.equal(result.status,'guard_blocked');assert.equal(result.customerReply,null);assert.equal(result.safeErrorCode,'FAST_RESPONSE_GUARD_UNSUPPORTED_ABSENCE');assert.equal(result.retryCount,0);

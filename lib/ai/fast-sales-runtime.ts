@@ -385,7 +385,7 @@ export async function runFastSalesRuntime(input: {
   const companyOfferingWithoutEvidence = input.prepared.approvedFacts.length === 0
     && input.prepared.materials.length === 0
     && !input.prepared.customerHistory
-    && /主营|主要(?:做|经营|销售|生产)|(?:你们|贵司|公司).{0,12}(?:产品|业务|服务)/.test(input.prepared.primaryQuestion);
+    && /主要(?:做|经营|销售|生产)(?:什么|哪些|哪类)|(?:你们|贵司|公司).{0,8}(?:做什么|有什么|有哪些|提供什么|提供哪些)(?:产品|业务|服务)?|主营(?:产品|业务|服务).{0,6}(?:什么|哪些|介绍)/.test(input.prepared.primaryQuestion);
   const evidenceContract = companyOfferingWithoutEvidence ? [...FAST_SALES_SYSTEM_CONTRACT,
     "客户正在询问本企业的主营产品或服务，但现有企业资料为空。每档回复都应明确说明目前产品或业务信息不足、需要核实，不能编造产品类别或借用其他企业信息。不能声称正在核对、已经整理或已经发送资料；这些动作并未发生。不承诺提供尚无依据的产品说明，必要时只询问客户关注的产品方向或用途。"
   ] : FAST_SALES_SYSTEM_CONTRACT;
