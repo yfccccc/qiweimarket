@@ -241,6 +241,7 @@ function profileForVersion(version) {
     'components/smart-reply-panel.tsx', 'components/wecom-sales-workspace.tsx',
     'lib/browser-clipboard.ts', 'scripts/current-conversation-p0.test.js',
     'scripts/manual-wecom-reply.test.js',
+    'scripts/smart-reply-v131-acceptance.js', 'scripts/security-patch-contract.test.js',
     'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
     'docs/version-history/2026-10-25-mobile-reply-copy-feedback.md', 'docs/version-history/INDEX.md'
   ].sort() };
