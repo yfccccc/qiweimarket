@@ -66,7 +66,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const citationScrollY = useRef(0);
   const [replyMode, setReplyMode] = useState<ReplyMode>("standard");
   const [citationReader, setCitationReader] = useState<CitationReader | null>(null);
-  const [copyFeedback, setCopyFeedback] = useState<"success" | "error" | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<{ result: "success" | "error"; attempt: number } | null>(null);
   const copyAttempt = useRef(0);
   const bestMaterials = materials.slice(0, 3);
   const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
@@ -94,10 +94,18 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     setCopyFeedback(null);
   }, [reply, result?.analysisSessionId]);
 
+  useEffect(() => {
+    if (!copyFeedback) return;
+    const timeout = window.setTimeout(() => {
+      setCopyFeedback(latest => latest?.attempt === copyFeedback.attempt ? null : latest);
+    }, 2400);
+    return () => window.clearTimeout(timeout);
+  }, [copyFeedback]);
+
   async function handleCopy() {
     const attempt = ++copyAttempt.current;
     const succeeded = await (mode === "wecom" ? onConfirmSend : onCopy)();
-    if (attempt === copyAttempt.current) setCopyFeedback(succeeded ? "success" : "error");
+    if (attempt === copyAttempt.current) setCopyFeedback({ result: succeeded ? "success" : "error", attempt });
   }
 
   function chooseMode(nextMode: ReplyMode) {
@@ -180,7 +188,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy || !manualMessage.trim()} onClick={onGenerateManual}>重新生成</button> : null}
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={onDiscard}>放弃</button> : null}
         </div>
-        {copyFeedback ? <small role="status" aria-live="polite">{copyFeedback === "success" ? "已复制" : "复制失败，请长按上方回复文字手动复制"}</small> : null}
+        {copyFeedback ? <small role="status" aria-live="polite">{copyFeedback.result === "success" ? "已复制" : "复制失败，请长按上方回复文字手动复制"}</small> : null}
         <small>核对后手动发送，系统不会自动发送。</small>
       </section>
 
