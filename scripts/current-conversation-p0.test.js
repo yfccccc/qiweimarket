@@ -196,9 +196,10 @@ test("mobile reply copy only confirms success after a browser API succeeds", asy
     }
   }
 
-  assert.match(panel, /copyFeedback === "success" \? "已复制"/);
+  assert.match(panel, /copyFeedback\.result === "success" \? "已复制"/);
   assert.match(panel, /复制失败，请长按上方回复文字手动复制/);
   assert.match(panel, /role="status" aria-live="polite"/);
+  assert.match(panel, /window\.setTimeout\(\(\) =>/);
   assert.match(panel, /onClick=\{\(\) => void handleCopy\(\)\}/);
   assert.match(read("components/wecom-sales-workspace.tsx"), /return copied/);
 });
