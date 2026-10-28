@@ -29,6 +29,7 @@ process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString("base64url");
 const credentials = new Map();
 const authorizations = new Map();
 const attempts = new Map();
+const notifications = new Map();
 const enterprises = [];
 const packs = [];
 const users = [];
@@ -46,7 +47,10 @@ function matches(value, where) {
     if (expected && typeof expected === "object" && !Array.isArray(expected) && !(expected instanceof Date)) {
       if ("in" in expected && !expected.in.includes(actual)) return false;
       if ("gt" in expected && !(actual > expected.gt)) return false;
+      if ("gte" in expected && !(actual >= expected.gte)) return false;
+      if ("lt" in expected && !(actual < expected.lt)) return false;
       if ("lte" in expected && !(actual <= expected.lte)) return false;
+      if ("not" in expected && actual === expected.not) return false;
       return true;
     }
     return actual === expected;
@@ -83,10 +87,40 @@ const attemptStore = {
   }
 };
 
+const notificationStore = {
+  findUnique: async ({ where }) => [...notifications.values()].find(value => matches(value, where)) || null,
+  findFirst: async ({ where }) => [...notifications.values()].filter(value => matches(value, where)).sort((left, right) => right.providerEventAt - left.providerEventAt)[0] || null,
+  createMany: async ({ data, skipDuplicates }) => {
+    let count = 0;
+    for (const item of Array.isArray(data) ? data : [data]) {
+      if (notifications.has(item.eventKey)) {
+        if (skipDuplicates) continue;
+        throw Object.assign(new Error("synthetic notification uniqueness violation"), { code: "P2002" });
+      }
+      notifications.set(item.eventKey, { authCodeHash: null, corpId: null, status: "pending", receivedAt: new Date(), nextAttemptAt: new Date(), completedAt: null, lastErrorCode: null, updatedAt: new Date(), ...item });
+      count += 1;
+    }
+    return { count };
+  },
+  update: async ({ where, data }) => {
+    const current = await notificationStore.findUnique({ where });
+    assert.ok(current, "notification update requires a durable receipt");
+    const value = { ...current, ...data, updatedAt: new Date() };
+    notifications.set(current.eventKey, value);
+    return value;
+  },
+  updateMany: async ({ where, data }) => {
+    const matching = [...notifications.values()].filter(value => matches(value, where));
+    for (const current of matching) notifications.set(current.eventKey, { ...current, ...data, updatedAt: new Date() });
+    return { count: matching.length };
+  }
+};
+
 const tx = {
   wecomTenantBindingIntent: { findUnique: async () => null, findFirst: async () => null },
   $queryRaw: async () => [],
   wecomAuthorizationAttempt: attemptStore,
+  wecomAuthorizationNotification: notificationStore,
   wecomAuthorization: {
     findFirst: async ({ where }) => [...authorizations.values()].find(item => item.lastAuthCodeHash === where.lastAuthCodeHash) || null,
     findUnique: async ({ where }) => authorizations.get(key(where.suiteId_corpId.suiteId, where.suiteId_corpId.corpId)) || null,
@@ -137,16 +171,19 @@ const prisma = {
     update: async ({ where, data }) => { credentialUpdates += 1; const value = { ...credentials.get(where.suiteId), ...data, updatedAt: new Date() }; credentials.set(where.suiteId, value); return value; }
   },
   wecomAuthorizationAttempt: attemptStore,
+  wecomAuthorizationNotification: notificationStore,
   wecomAuthorization: tx.wecomAuthorization,
   $transaction: async callback => {
     const authorizationSnapshot = new Map([...authorizations].map(([k, v]) => [k, { ...v }]));
     const attemptSnapshot = new Map([...attempts].map(([k, v]) => [k, { ...v }]));
+    const notificationSnapshot = new Map([...notifications].map(([k, v]) => [k, { ...v }]));
     const lengths = [enterprises.length, packs.length, users.length, bindings.length, identities.length];
     try {
       return await callback(tx);
     } catch (error) {
       authorizations.clear(); for (const [k, v] of authorizationSnapshot) authorizations.set(k, v);
       attempts.clear(); for (const [k, v] of attemptSnapshot) attempts.set(k, v);
+      notifications.clear(); for (const [k, v] of notificationSnapshot) notifications.set(k, v);
       enterprises.length = lengths[0]; packs.length = lengths[1]; users.length = lengths[2]; bindings.length = lengths[3]; identities.length = lengths[4];
       throw error;
     }
@@ -325,7 +362,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.equal(enterprises.length, 4, "reauthorization must reuse the existing Enterprise");
   assert.equal(secretStore.decryptWecomCredential(authorization.permanentCodeCiphertext), exchange.permanentCode);
 
-  const changeMessage = `<xml><SuiteId><![CDATA[${process.env.WECOM_SUITE_ID}]]></SuiteId><InfoType><![CDATA[change_auth]]></InfoType><AuthCorpId><![CDATA[${exchange.corpId}]]></AuthCorpId></xml>`;
+  const changeMessage = `<xml><SuiteId><![CDATA[${process.env.WECOM_SUITE_ID}]]></SuiteId><InfoType><![CDATA[change_auth]]></InfoType><TimeStamp>${Math.floor(Date.now() / 1000)}</TimeStamp><AuthCorpId><![CDATA[${exchange.corpId}]]></AuthCorpId></xml>`;
   await service.handleWecomInstruction(changeMessage);
   assert.equal(authorizations.get(key(process.env.WECOM_SUITE_ID, exchange.corpId)).agentId, "1000003");
   const cancelMessage = changeMessage.replace("change_auth", "cancel_auth");
@@ -384,12 +421,17 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
       wecomInstructionType: () => "create_auth",
       logWecomAuthorizationFailure: value => instructionLogs.push(value)
     },
+    "@/lib/wecom/authorization-notifications": {
+      acceptWecomAuthorizationNotification: async () => { throw new Error("WECOM_AUTHORIZATION_STAGE_FAILED"); },
+      processWecomAuthorizationNotifications: async () => { assert.fail("failed durable acceptance must not schedule processing"); }
+    },
     "@/lib/wecom/datazone-notification": { captureDataZoneNotification: async () => false }
   });
   const failedInstruction = await eventRoute.POST(new Request("https://market.zhengmu.cn/api/wecom/events", { method: "POST" }));
   assert.equal(failedInstruction.status, 503);
   assert.equal((await failedInstruction.json()).status, "WECOM_INSTRUCTION_FAILED");
   assert.equal(instructionLogs[0].instructionType, "create_auth");
+  assert.equal(instructionLogs[0].error.message, "WECOM_AUTHORIZATION_STAGE_FAILED");
 
   let oauthAuthorization = { enterpriseId: "oauth-enterprise", authorizationStatus: "active", cancelledAt: null };
   let oauthBinding = { userId: "oauth-member", enterpriseId: "oauth-enterprise", user: { id: "oauth-member", identityId: "oauth-identity", identity: { enabled: true, mustChangePassword: false, authVersion: 3 }, enterprise: { enterpriseStatus: "active" }, enterpriseId: "oauth-enterprise", enabled: true, role: "admin", email: "oauth-user@example.invalid", authVersion: 7 } };
@@ -690,3 +732,4 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
     }
   }, null, 2));
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

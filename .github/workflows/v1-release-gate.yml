@@ -56,6 +56,8 @@ jobs:
       - run: npm run test:database-tenant-attack
       - run: npm run test:rc-multi-tenant-isolation
       - run: npm run test:wecom-third-party
+      - run: npm run test:wecom-authorization-notifications
+      - run: npm run test:wecom-authorization-notifications:database
       - run: npm run test:pilot-multi-user
       - run: npm run lint
       - run: npm run test:scope-guard
@@ -160,3 +162,4 @@ jobs:
           authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
           grep -Fq "\"releaseTag\":\"$GATE_RELEASE_TAG\"" <<< "$authenticated_build_info"
           grep -Fq '"commit":"${{ github.sha }}"' <<< "$authenticated_build_info"
+

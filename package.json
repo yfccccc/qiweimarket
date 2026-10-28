@@ -82,6 +82,8 @@
     "test:product-parity": "node scripts/product-parity-acceptance.js",
     "test:wecom-sidebar": "node scripts/wecom-sidebar-acceptance.js",
     "test:wecom-callback-protocol": "node scripts/wecom-callback-protocol-acceptance.js",
+    "test:wecom-authorization-notifications": "node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js",
+    "test:wecom-authorization-notifications:database": "node scripts/wecom-authorization-notification-database.js",
     "test:rc9-wecom-security": "node scripts/wecom-callback-protocol-acceptance.js",
     "test:wecom-third-party": "node scripts/wecom-third-party-acceptance.js",
     "test:wecom-existing-tenant-binding": "node --test scripts/wecom-existing-tenant-binding.test.js",
@@ -162,3 +164,4 @@
     "source-map-js": "1.2.2"
   }
 }
+

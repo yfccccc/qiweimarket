@@ -58,6 +58,7 @@ const prisma = {
   wecomSuiteCredential: { findUnique: async () => ({ suiteTicketCiphertext: "encrypted-ticket" }) },
   wecomAuthorization: authorizationStore,
   wecomAuthorizationAttempt: store("attempts"),
+  wecomAuthorizationNotification: store("notifications"),
   wecomTenantBindingIntent: store("intents"),
   enterprise: { findUnique: async ({ where }) => db.enterprises.find(row => row.id === where.id), create: forbiddenWrite },
   user: { create: forbiddenWrite }, wecomEmployeeBinding: { create: forbiddenWrite },
@@ -104,7 +105,7 @@ global.fetch = async (url, options = {}) => {
 test.beforeEach(() => {
   db = {
     authorizations: [{ suiteId, corpId, enterpriseId: "tenant-a", permanentCodeCiphertext: "encrypted:old", authorizationStatus: "active", cancelledAt: null }],
-    enterprises: [{ id: "tenant-a", enterpriseStatus: "active" }], attempts: [], intents: [],
+    enterprises: [{ id: "tenant-a", enterpriseStatus: "active" }], attempts: [], notifications: [], intents: [],
     customers: Array.from({ length: 3 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
     knowledge: Array.from({ length: 30 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
     users: Array.from({ length: 4 }, (_, id) => ({ id, enterpriseId: "tenant-a" })),
@@ -344,3 +345,4 @@ test("provider rejects a second redemption and wrong suite cannot reach exchange
   assert.equal(db.authorizations[0].agentId, "2");
   assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
 });
+

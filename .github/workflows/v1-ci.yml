@@ -137,6 +137,8 @@ jobs:
         run: npm run test:scope-guard
       - name: Verify RC9 WeCom callback protocol security
         run: npm run test:rc9-wecom-security
+      - name: Verify durable WeCom authorization acknowledgement and runtime recovery
+        run: npm run test:wecom-authorization-notifications
       - name: Verify RC11 API state tenant HTTP contract
         run: npm run test:rc11-api-state-tenant
 
@@ -215,6 +217,10 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify WeCom authorization recovery across processes
         run: npm run test:wecom-third-party
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify durable WeCom notification transactions and cancellation ordering
+        run: npm run test:wecom-authorization-notifications:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify content supply intake security and lifecycle
@@ -320,3 +326,4 @@ jobs:
         run: npm run test:v3-runtime-reference-leak
       - name: Validate live runner control-flow contract
         run: npm run test:v3-live-runner-contract
+

@@ -28,5 +28,10 @@ if (process.env.NODE_ENV === "production" && (
 }
 
 const next = path.join(__dirname, "..", "node_modules", "next", "dist", "bin", "next");
-const child = spawn(process.execPath, [next, "start", ...process.argv.slice(2)], { stdio: "inherit", env: { ...process.env, AUTH_MODE: childAuthMode } });
+const child = spawn(process.execPath, [next, "start", ...process.argv.slice(2)], {
+  stdio: "inherit",
+  // Set only for the running server; builds and type generation must not consume authorization receipts.
+  env: { ...process.env, AUTH_MODE: childAuthMode, MARKETCLAW_WECOM_NOTIFICATION_WORKER: "true" }
+});
 child.on("exit", code => process.exit(code ?? 1));
+
