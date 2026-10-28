@@ -6,7 +6,7 @@
 - Date / author: 2026-10-28 / Codex, scoped local repair and review.
 - Status: `LOCAL_TESTED_RELEASE_PENDING`.
 - Repository baseline: `yinuocheng123-cloud/qiweimarket`, `main` at `35a7ab2882f7e35c57474b47bde467e2c6563c3f`.
-- Candidate commit / Draft PR: `PENDING_ROOT_UPDATE`; this record does not assign a release version or tag.
+- Implementation commit: `566001ae08152c07c82f7cea870eef9ef3223c5b`; Draft PR: [#91](https://github.com/yinuocheng123-cloud/qiweimarket/pull/91). Subsequent documentation updates remain on that isolated branch; this record does not assign a release version or tag.
 - Modules: encrypted WeCom instruction routes, authorization notification persistence/recovery, callback verification diagnostics, isolated acceptance.
 - Requested work: take over troubleshooting and prepare a verified repair. This candidate includes implementation, tests and a reviewable Draft PR. No production deployment, migration, credential/configuration change or WeCom console change has been performed; the existing release gates still apply.
 
@@ -55,8 +55,8 @@ Production migration is `NOT_RUN`. Prisma validation passed, and all 31 historic
 | `scripts/wecom-unified-identity-database.js` | **11 scenarios PASS on PostgreSQL 16.10** | First entry, concurrent member provisioning, tenant/identity denial, tenant-scoped cancellation, ordinary website access, reauthorization, cancellation during session issuance, and metadata-only logging remain valid. Synthetic cancellation fixtures now include distinct official event timestamps while duplicates retain their original timestamp. |
 | Changed routes/instrumentation and real transitive dependencies: scoped TypeScript | **PASS** | Actual imported dependency closure typechecked; this does not establish the full repository build. |
 | Existing scope guard on downloaded working tree | **PASS** | Local source-scope check only; not the exact GitHub candidate/release scope gate. |
-| Full repository typecheck / application build | `PENDING_ROOT_VERIFICATION` | The partial source snapshot lacks unrelated modules/dependencies; its full-repository tsc cannot establish a full PASS. Complete source/dependencies and the exact candidate CI remain required. |
-| Exact candidate GitHub CI / Release Gate / Draft PR | `PENDING_ROOT_UPDATE` | No earlier candidate's gate result is substituted. |
+| Full repository typecheck / application build | **Tracked by PR #91 checks** | The partial local source snapshot lacks unrelated modules/dependencies; its full-repository tsc cannot establish a full PASS. The PR's exact-head checks carry the complete-source results. |
+| Exact candidate GitHub CI / Release Gate / Draft PR | **Draft PR #91 created** | Inspect that PR's checks for the current head. The existing release scope is still pinned to the older v1.4.23 candidate; the raw repair has not been assigned a new release identity. No earlier candidate's gate result is substituted. |
 | Real platform GET verification and formal installation | **UNVERIFIED** | No real challenge/error classification, production ACK timing or successful customer installation is claimed. |
 
 The notification tests check that a response settles independently of a blocked provider, not that production latency is below a particular threshold. Two isolated database runs measured a local durable staging operation at **15 ms** and **17 ms**; `productionCallbackTimingVerified=false`. These are not Tencent/public-network response-time measurements or SLA proof.
@@ -104,11 +104,11 @@ Repository `AGENTS.md` and `docs/MARKETCLAW-CLEAN-REBUILD-CHARTER.md` were read.
 | [2026-10-14-test-reauthorization-candidate.md](2026-10-14-test-reauthorization-candidate.md) | Explicit test authorization and exact existing installation target. Preserve purpose/suite/corporation/tenant checks and strict browser replay behavior; do not treat browser replay rules as a reason to reject legitimate webhook retries. Provider state is not rolled back by local restoration. |
 | [2026-10-10-wecom-entry-recovery-v149.md](2026-10-10-wecom-entry-recovery-v149.md) | Existing four OAuth destinations and evidence limits. Preserve legitimate OAuth recovery, loop guards and business identity checks; earlier genuine mobile feedback does not establish this round's GET challenge or customer installation result. |
 
-## Final evidence update reserved for the task owner
+## Evidence and remaining release work
 
-- Exact candidate commit / Draft PR: `PENDING_ROOT_UPDATE`.
+- Implementation commit: `566001ae08152c07c82f7cea870eef9ef3223c5b`; Draft PR [#91](https://github.com/yinuocheng123-cloud/qiweimarket/pull/91). GitHub checks are associated with the latest PR head.
 - Isolated PostgreSQL migration, original attempt-process suite, dedicated new notification DB suite and corrected unified-identity DB regression: `PASS`.
-- Scoped TypeScript / Prisma validation / local scope guard: `PASS`; full application typecheck/build and exact GitHub gates: `PENDING_ROOT_VERIFICATION`.
+- Scoped TypeScript / Prisma validation / local scope guard: `PASS`; full application typecheck/build and exact GitHub gate results are reported in PR #91 checks. The v1.4.23 fixed candidate must not be edited to admit this new runtime; release preparation requires a separate fixed identity.
 - Production identity / real platform verification / formal install: `UNVERIFIED`; do not change from local or synthetic results alone.
 
-`UNIQUE_GOAL=verified_callback_durable_ack_and_authorization_recovery`; `DEVIATION_VALUE=0`; `DEVIATION_STATUS=NONE`; `GOAL_PROGRESS=local_candidate_and_finite_regression_pass`; `PROGRESS_DELTA=durable_notification_ack_startup_recovery_and_safe_GET_diagnostics`; `BLOCKER=full_build_exact_gates_and_provider_acceptance_pending`; `NEXT_SINGLE_ACTION=prepare_scoped_Draft_PR_and_inspect_candidate_CI`; `INDEX_UPDATED=true`.
+`UNIQUE_GOAL=verified_callback_durable_ack_and_authorization_recovery`; `DEVIATION_VALUE=0`; `DEVIATION_STATUS=NONE`; `GOAL_PROGRESS=local_candidate_and_finite_regression_pass`; `PROGRESS_DELTA=durable_notification_ack_startup_recovery_and_safe_GET_diagnostics`; `BLOCKER=new_release_identity_connected_production_and_provider_acceptance_pending`; `NEXT_SINGLE_ACTION=inspect_PR91_checks_and_prepare_the_next_fixed_candidate`; `INDEX_UPDATED=true`.
