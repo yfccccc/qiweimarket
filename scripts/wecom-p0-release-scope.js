@@ -236,6 +236,39 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  // A separate nonproduction test identity; historical release profiles remain fixed.
+  if (version === 'v1.4.23-wecom-callback-test') return {
+    version,
+    baseline: '35a7ab2882f7e35c57474b47bde467e2c6563c3f',
+    application: '043f650286a67de81ae791827b0ebe0f3ea4aa18',
+    files: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      'app/api/wecom/command/route.ts',
+      'app/api/wecom/events/route.ts',
+      'docs/version-history/2026-10-28-wecom-callback-ack-recovery.md',
+      'docs/version-history/INDEX.md',
+      'instrumentation.ts',
+      'lib/wecom/authorization-notifications.ts',
+      'lib/wecom/authorization-service.ts',
+      'lib/wecom/callback-observability.ts',
+      'package-lock.json',
+      'package.json',
+      'prisma/migrations/20261028000100_wecom_authorization_notification/migration.sql',
+      'prisma/schema.prisma',
+      'scripts/security-patch-contract.test.js',
+      'scripts/start.js',
+      'scripts/wecom-authorization-notification-database.js',
+      'scripts/wecom-authorization-notification.test.js',
+      'scripts/wecom-authorization-runtime.test.js',
+      'scripts/wecom-callback-protocol-acceptance.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+      'scripts/wecom-test-reauthorization.test.js',
+      'scripts/wecom-third-party-acceptance.js',
+      'scripts/wecom-unified-identity-database.js',
+    ].sort()
+  };
   if (version === 'v1.4.23') return { version, baseline: '96c2e64efe03e2f17b76beeb463fc4c346def64e', application: 'eb76a46ecdb224edfdbb49aa96f82ba176b2f49c', files: [
   ".github/workflows/v1-ci.yml",
   ".github/workflows/v1-release-gate.yml",
@@ -538,8 +571,10 @@ function verifyCommittedCandidate(run, version) {
   assertScope(names, version, baseline);
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
-    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json']).trim(), '',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
+    'instrumentation.ts', 'scripts/start.js']).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
 module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES, DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
+

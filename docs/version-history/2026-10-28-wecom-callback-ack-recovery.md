@@ -6,7 +6,7 @@
 - Date / author: 2026-10-28 / Codex, scoped local repair and review.
 - Status: `LOCAL_TESTED_RELEASE_PENDING`.
 - Repository baseline: `yinuocheng123-cloud/qiweimarket`, `main` at `35a7ab2882f7e35c57474b47bde467e2c6563c3f`.
-- Implementation commit: `566001ae08152c07c82f7cea870eef9ef3223c5b`; Draft PR: [#91](https://github.com/yinuocheng123-cloud/qiweimarket/pull/91). Subsequent documentation updates remain on that isolated branch; this record does not assign a release version or tag.
+- Frozen implementation commit: `043f650286a67de81ae791827b0ebe0f3ea4aa18` (callback repair plus required Next security update); Draft PR: [#91](https://github.com/yinuocheng123-cloud/qiweimarket/pull/91). The independent CI test identity is `v1.4.23-wecom-callback-test`; no official release tag or published image is created.
 - Modules: encrypted WeCom instruction routes, authorization notification persistence/recovery, callback verification diagnostics, isolated acceptance.
 - Requested work: take over troubleshooting and prepare a verified repair. This candidate includes implementation, tests and a reviewable Draft PR. No production deployment, migration, credential/configuration change or WeCom console change has been performed; the existing release gates still apply.
 
@@ -30,7 +30,7 @@ The existing adapter still selects one receiver from `WECOM_SUITE_ID || WECOM_CO
 - `lib/wecom/authorization-notifications.ts`: a bounded scanner for current-suite pending `create_auth` receipts, with one active pass per process. The database attempt/transaction rules provide cross-process correctness. Recovery uses the existing Next server and PostgreSQL without a separately operated service.
 - `instrumentation.ts` and `scripts/start.js`: the supported `npm run start` entrypoint sets a worker flag only in the server child. Node runtime registration with that flag and a configured suite starts one recovery pass and an unref'ed 10-second interval. Missing flag, Edge runtime or missing suite returns before importing worker dependencies. Scanner errors are contained and logged; restart recovery does not depend on another provider callback.
 - `lib/wecom/callback-observability.ts` and command GET: a fixed-field failure event with generated correlation ID, fixed route/method, allowlisted status/HTTP code and elapsed time. Error responses carry the correlation ID and `no-store`. No callback URL/query, Token, AES key, nonce, ciphertext, decrypted message or receiver is included in the diagnostic record. Successful verification still returns the exact decrypted echo.
-- Additive schema/migration, focused test scripts, existing acceptance-double updates, npm test entries, this record and one index entry. No dependency upgrade, release-version selector, deployment configuration, UI, AI/retrieval, customer/handover feature or new account/permission model is included.
+- Additive schema/migration, focused test scripts, existing acceptance-double updates, npm test entries, this record and one index entry. The actual CI audit also required Next 16.4.3 and its matching lock entries. A separate exact CI test-candidate profile covers this patch without rewriting any prior fixed release. Deployment configuration, UI, AI/retrieval, customer/handover features and account/permission models are unchanged.
 
 ## DATABASE_CHANGE
 
@@ -56,14 +56,20 @@ Production migration is `NOT_RUN`. Prisma validation passed, and all 31 historic
 | Changed routes/instrumentation and real transitive dependencies: scoped TypeScript | **PASS** | Actual imported dependency closure typechecked; this does not establish the full repository build. |
 | Existing scope guard on downloaded working tree | **PASS** | Local source-scope check only; not the exact GitHub candidate/release scope gate. |
 | Full repository typecheck / application build | **Tracked by PR #91 checks** | The partial local source snapshot lacks unrelated modules/dependencies; its full-repository tsc cannot establish a full PASS. The PR's exact-head checks carry the complete-source results. |
-| Exact candidate GitHub CI / Release Gate / Draft PR | **Draft PR #91 created** | Inspect that PR's checks for the current head. The existing release scope is still pinned to the older v1.4.23 candidate; the raw repair has not been assigned a new release identity. No earlier candidate's gate result is substituted. |
+| Exact candidate GitHub CI / Release Gate / Draft PR | **Draft PR #91 created; dedicated test profile** | Inspect that PR's checks for the current head. `v1.4.23-wecom-callback-test` pins baseline, frozen runtime and the exact 25-file set; prior fixed profiles remain intact. The startup instrumentation and start script are included in immutable runtime inputs. No earlier candidate's gate result is substituted. |
 | Real platform GET verification and formal installation | **UNVERIFIED** | No real challenge/error classification, production ACK timing or successful customer installation is claimed. |
 
 The notification tests check that a response settles independently of a blocked provider, not that production latency is below a particular threshold. Two isolated database runs measured a local durable staging operation at **15 ms** and **17 ms**; `productionCallbackTimingVerified=false`. These are not Tencent/public-network response-time measurements or SLA proof.
 
 The dedicated DB suite reported `DURABLE_STAGE_AND_CONCURRENT_DEDUPLICATION`, `STAGE_INDEPENDENT_OF_SLOW_PROVIDER`, `DATABASE_EXCHANGE_CLAIM`, `EXCHANGED_RECOVERY_WITHOUT_REEXCHANGE`, `CANCEL_TOMBSTONE_BLOCKS_FIRST_PROVISION`, `LATER_CREATE_AND_STALE_CANCEL_ORDERING` and `OWN_FIXTURE_CLEANUP` as PASS. The older attempt-journal suite supplies the independent-process/crash evidence separately; the new suite's checks are not relabelled as a real operating-system crash test.
 
-Framework review used the installed Next **16.3.8** source and bundled documentation: normal Node servers provide `waitUntil`, `after(callback)` waits for response close, root instrumentation is detected by default, and production-build registration is skipped. That review and the runtime isolation tests do not replace the exact-candidate build.
+Initial framework review used the installed Next **16.3.8** source and bundled documentation: normal Node servers provide `waitUntil`, `after(callback)` waits for response close, root instrumentation is detected by default, and production-build registration is skipped. The actual required CI audit subsequently identified critical advisories in that baseline, so the candidate pins **16.4.3** and reruns its focused checks. Source review and runtime isolation tests do not replace the exact-candidate build.
+
+## Required security and candidate-gate correction
+
+The first exact PR CI run rejected the original Next dependency for [GHSA-2464-fhr4-w9xw](https://github.com/advisories/GHSA-2464-fhr4-w9xw), [GHSA-p3m5-59mp-jv5r](https://github.com/advisories/GHSA-p3m5-59mp-jv5r) and [GHSA-673q-mjm6-r5xr](https://github.com/advisories/GHSA-673q-mjm6-r5xr). Next is now exactly 16.4.3. Only the root Next declaration and matching `next` / `@next` lock entries change; all unrelated lock records remain equal to the baseline. `npm audit --package-lock-only --omit=dev --audit-level=high` then reported zero vulnerabilities. The audit threshold is unchanged.
+
+The original v1.4.23 gate is correctly bound to another runtime and cannot admit this patch. The existing named-test-candidate pattern is used to add a new exact profile with baseline `35a7ab2882f7e35c57474b47bde467e2c6563c3f` and frozen implementation `043f650286a67de81ae791827b0ebe0f3ea4aa18`. The two CI workflows select that test identity; the release-image workflow and official tags are unchanged. Positive and negative scope/dependency checks retain exact package/lock, registry/integrity, native dependency and runtime immutability requirements. Passing this test profile does not authorize deploying over an unverified production baseline or discard work from other open release candidates.
 
 Test adaptations keep the real protocol and authorization assertions. The old suites gain only the new notification persistence double/transaction behavior and valid event-time inputs required by the production protocol; failed acceptance is still injected at the durable write boundary. No gate, signature check, receiver check, tenant constraint or prior failing business assertion is removed to obtain PASS.
 
@@ -106,9 +112,9 @@ Repository `AGENTS.md` and `docs/MARKETCLAW-CLEAN-REBUILD-CHARTER.md` were read.
 
 ## Evidence and remaining release work
 
-- Implementation commit: `566001ae08152c07c82f7cea870eef9ef3223c5b`; Draft PR [#91](https://github.com/yinuocheng123-cloud/qiweimarket/pull/91). GitHub checks are associated with the latest PR head.
+- Frozen implementation commit: `043f650286a67de81ae791827b0ebe0f3ea4aa18`; Draft PR [#91](https://github.com/yinuocheng123-cloud/qiweimarket/pull/91). GitHub checks are associated with the latest PR head and dedicated test profile.
 - Isolated PostgreSQL migration, original attempt-process suite, dedicated new notification DB suite and corrected unified-identity DB regression: `PASS`.
-- Scoped TypeScript / Prisma validation / local scope guard: `PASS`; full application typecheck/build and exact GitHub gate results are reported in PR #91 checks. The v1.4.23 fixed candidate must not be edited to admit this new runtime; release preparation requires a separate fixed identity.
+- Scoped TypeScript / Prisma validation / local scope guard: `PASS`; full application typecheck/build and exact GitHub gate results are reported in PR #91 checks. The prior v1.4.23 fixed candidate remains intact; this branch uses its own fixed test identity.
 - Production identity / real platform verification / formal install: `UNVERIFIED`; do not change from local or synthetic results alone.
 
 `UNIQUE_GOAL=verified_callback_durable_ack_and_authorization_recovery`; `DEVIATION_VALUE=0`; `DEVIATION_STATUS=NONE`; `GOAL_PROGRESS=local_candidate_and_finite_regression_pass`; `PROGRESS_DELTA=durable_notification_ack_startup_recovery_and_safe_GET_diagnostics`; `BLOCKER=new_release_identity_connected_production_and_provider_acceptance_pending`; `NEXT_SINGLE_ACTION=inspect_PR91_checks_and_prepare_the_next_fixed_candidate`; `INDEX_UPDATED=true`.

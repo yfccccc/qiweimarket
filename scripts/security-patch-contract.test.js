@@ -16,6 +16,11 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
 }) : {};
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
+const callbackTestVersion = 'v1.4.23-wecom-callback-test';
+const callbackTestScripts = selectedScope?.version === callbackTestVersion ? Object.freeze({
+  'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
+  'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
+}) : {};
 const productionFreeze = selectedScope?.baseline;
 const baseline = productionFreeze || "ec578a8e9c6d1a21254806e12e01525a4e806ef1";
 const readBaseline = name => JSON.parse(execFileSync("git", ["show", `${baseline}:${name}`], {cwd: root, encoding: "utf8"}));
@@ -54,6 +59,39 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === callbackTestVersion) {
+    const accepted = '043f650286a67de81ae791827b0ebe0f3ea4aa18';
+    assert.equal(selectedScope.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+    assert.equal(selectedScope.application, accepted);
+    const expected = clone(previousPackage);
+    expected.dependencies.next = '16.4.3';
+    Object.assign(expected.scripts, callbackTestScripts);
+    assert.deepEqual(pkg, expected, 'only Next 16.4.3 and the two reviewed callback test commands may change');
+    assert.deepEqual(Object.keys(lock).sort(), Object.keys(previousLock).sort());
+    assert.deepEqual(Object.keys(lock.packages).sort(), Object.keys(previousLock.packages).sort(), 'callback security patch must not add or remove packages');
+    for (const [location, before] of Object.entries(previousLock.packages)) {
+      const actual = lock.packages[location];
+      const name = location.replace(/^node_modules\//, '');
+      if (!location) {
+        assert.deepEqual(actual, { ...before, dependencies: expected.dependencies });
+      } else if (name === 'next' || name.startsWith('@next/')) {
+        assert.equal(actual.version, '16.4.3');
+        const source = new URL(actual.resolved);
+        assert.equal(source.origin, 'https://registry.npmjs.org');
+        assert.equal(source.pathname, `/${name}/-/${name.split('/').pop()}-16.4.3.tgz`);
+        assert.equal(source.search + source.hash + source.username + source.password, '');
+        assert.match(actual.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+      } else {
+        assert.deepEqual(actual, before, `unrelated callback dependency drift: ${location}`);
+      }
+    }
+    for (const key of Object.keys(previousLock).filter(key => key !== 'packages')) assert.deepEqual(lock[key], previousLock[key]);
+    // The reviewed Git object seals every Next metadata field and real integrity,
+    // not merely the version or the shape of a candidate-supplied checksum.
+    const acceptedLock = JSON.parse(execFileSync('git', ['show', `${accepted}:package-lock.json`], { cwd: root, encoding: 'utf8' }));
+    assert.deepEqual(lock, acceptedLock, 'callback lockfile must match the frozen reviewed application');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.23') {
     assert.equal(selectedScope.baseline, '96c2e64efe03e2f17b76beeb463fc4c346def64e');
     assert.deepEqual(pkg, previousPackage, 'unreviewed dependency manifest');
@@ -156,6 +194,14 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
+    ...Object.keys(callbackTestScripts).flatMap(name => [
+      pkg => { pkg.scripts[name] = 'node scripts/unapproved.js'; },
+      pkg => { delete pkg.scripts[name]; }
+    ]),
+    ...(selectedScope?.version === callbackTestVersion ? [
+      (_, lock) => { lock.packages['node_modules/next'].integrity = `sha512-${'A'.repeat(86)}==`; },
+      (_, lock) => { lock.packages['node_modules/@next/env'].resolved += '?source=unreviewed'; }
+    ] : []),
     ...Object.keys(p0Scripts).map(name => pkg => { pkg.scripts[name] = 'node scripts/unapproved.js'; }),
     pkg => { pkg.scripts['test:unapproved'] = 'echo PASS'; },
     (pkg) => {pkg.dependencies.next = "16.3.1";},
@@ -183,7 +229,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
+  assert.equal(nextVersion, selectedScope?.version === callbackTestVersion ? "16.4.3" : productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

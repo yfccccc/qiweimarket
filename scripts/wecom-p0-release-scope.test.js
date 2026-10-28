@@ -258,3 +258,56 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
  });
+
+test('callback recovery uses its own exact test identity, baseline and 25 reviewed files', () => {
+  const selected = profileForVersion('v1.4.23-wecom-callback-test');
+  assert.equal(selected.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+  assert.equal(selected.application, '043f650286a67de81ae791827b0ebe0f3ea4aa18');
+  assert.equal(selected.files.length, 25);
+  assertScope(selected.files, selected.version, selected.baseline);
+  for (const required of ['instrumentation.ts', 'scripts/start.js', 'package-lock.json',
+    'app/api/wecom/command/route.ts', 'app/api/wecom/events/route.ts',
+    'lib/wecom/authorization-notifications.ts', 'lib/wecom/callback-observability.ts',
+    'prisma/migrations/20261028000100_wecom_authorization_notification/migration.sql']) {
+    assert.ok(selected.files.includes(required));
+  }
+  assert.throws(() => assertScope(selected.files.slice(1), selected.version, selected.baseline), /exact reviewed/);
+  for (const extra of ['lib/auth/session.ts', '.env.production', 'deployment/shared-host/compose.yml',
+    'prisma/migrations/20990101000000_unreviewed/migration.sql', 'scripts/unreviewed.js']) {
+    assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  }
+  assert.throws(() => assertScope(selected.files, selected.version, '0'.repeat(40)), /incorrect reviewed baseline/);
+  assert.throws(() => profileForVersion('v1.4.23-wecom-callback-test-unreviewed'), /unsupported/);
+  const previous = profileForVersion('v1.4.23');
+  assert.equal(previous.baseline, '96c2e64efe03e2f17b76beeb463fc4c346def64e');
+  assert.equal(previous.application, 'eb76a46ecdb224edfdbb49aa96f82ba176b2f49c');
+  assert.throws(() => assertScope(selected.files, previous.version, previous.baseline), /exact reviewed/);
+});
+
+test('callback test artifact freezes startup hooks and package inputs as well as application directories', () => {
+  const selected = profileForVersion('v1.4.23-wecom-callback-test');
+  const runner = (dirty = '', changed = []) => (_command, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') {
+      assert.ok(args.includes(selected.baseline) || args.includes(selected.application));
+      return '';
+    }
+    if (args.includes('--')) {
+      assert.ok(args.includes(selected.application));
+      const inputs = args.slice(args.indexOf('--') + 1);
+      for (const required of ['instrumentation.ts', 'scripts/start.js', 'package.json', 'package-lock.json']) {
+        assert.ok(inputs.includes(required), `immutable runtime inputs must include ${required}`);
+      }
+      return changed.filter(file => inputs.some(input => file === input || file.startsWith(input + '/'))).join('\n');
+    }
+    assert.ok(args.includes(selected.baseline));
+    return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.equal(verifyCommittedCandidate(runner('', ['docs/version-history/2026-10-28-wecom-callback-ack-recovery.md']), selected.version).files, 25);
+  assert.throws(() => verifyCommittedCandidate(runner('scripts/start.js'), selected.version), /commit tracked/);
+  for (const changed of ['instrumentation.ts', 'scripts/start.js', 'app/api/wecom/command/route.ts',
+    'lib/wecom/authorization-service.ts', 'package.json', 'package-lock.json']) {
+    assert.throws(() => verifyCommittedCandidate(runner('', [changed]), selected.version), /fixed application changed/);
+  }
+});
