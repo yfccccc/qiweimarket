@@ -240,7 +240,7 @@ function profileForVersion(version) {
   if (version === 'v1.4.23-wecom-callback-test') return {
     version,
     baseline: '35a7ab2882f7e35c57474b47bde467e2c6563c3f',
-    application: '043f650286a67de81ae791827b0ebe0f3ea4aa18',
+    application: '3254acb1843e4848982193c97baf1a687c95f4e7',
     files: [
       '.github/workflows/v1-ci.yml',
       '.github/workflows/v1-release-gate.yml',

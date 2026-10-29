@@ -262,7 +262,7 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
 test('callback recovery uses its own exact test identity, baseline and 25 reviewed files', () => {
   const selected = profileForVersion('v1.4.23-wecom-callback-test');
   assert.equal(selected.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
-  assert.equal(selected.application, '043f650286a67de81ae791827b0ebe0f3ea4aa18');
+  assert.equal(selected.application, '3254acb1843e4848982193c97baf1a687c95f4e7');
   assert.equal(selected.files.length, 25);
   assertScope(selected.files, selected.version, selected.baseline);
   for (const required of ['instrumentation.ts', 'scripts/start.js', 'package-lock.json',
