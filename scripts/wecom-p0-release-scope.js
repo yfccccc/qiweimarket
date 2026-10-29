@@ -236,6 +236,13 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  // Integrated test candidate retains the accepted model, entry and copy lineage.
+  if (version === 'v1.4.26-wecom-callback-test') return {
+    version,
+    baseline: '66279b2082e923f51992b299101609847b6c8840',
+    application: 'e514dde7eb646854df79fff4b1c347074e60b0dc',
+    files: profileForVersion('v1.4.23-wecom-callback-test').files
+  };
   // A separate nonproduction test identity; historical release profiles remain fixed.
   if (version === 'v1.4.23-wecom-callback-test') return {
     version,

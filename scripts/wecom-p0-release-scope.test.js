@@ -259,6 +259,26 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
  });
 
+test('integrated callback candidate preserves the accepted release lineage and configuration inputs', () => {
+  const selected = profileForVersion('v1.4.26-wecom-callback-test');
+  assert.equal(selected.baseline, '66279b2082e923f51992b299101609847b6c8840');
+  assert.equal(selected.application, 'e514dde7eb646854df79fff4b1c347074e60b0dc');
+  assert.deepEqual(selected.files, profileForVersion('v1.4.23-wecom-callback-test').files);
+  assertScope(selected.files, selected.version, selected.baseline);
+  assert.throws(() => assertScope(selected.files.slice(1), selected.version, selected.baseline), /exact reviewed/);
+  assert.throws(() => assertScope([...selected.files, 'lib/auth-mode.ts'], selected.version, selected.baseline), /exact reviewed/);
+  const runner = (changed = '') => (_command, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    if (args.includes('--')) {
+      for (const input of ['instrumentation.ts', 'scripts/start.js', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh']) assert.ok(args.includes(input));
+      return changed;
+    }
+    return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.throws(() => verifyCommittedCandidate(runner('scripts/start.js'), selected.version), /fixed application changed/);
+});
+
 test('callback recovery uses its own exact test identity, baseline and 25 reviewed files', () => {
   const selected = profileForVersion('v1.4.23-wecom-callback-test');
   assert.equal(selected.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');

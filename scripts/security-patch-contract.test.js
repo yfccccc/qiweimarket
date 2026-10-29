@@ -17,7 +17,9 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 }) : {};
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
-const callbackTestScripts = selectedScope?.version === callbackTestVersion ? Object.freeze({
+const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
+const isCallbackTest = [callbackTestVersion, integratedCallbackVersion].includes(selectedScope?.version);
+const callbackTestScripts = isCallbackTest ? Object.freeze({
   'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
   'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
 }) : {};
@@ -59,10 +61,11 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
-  if (selectedScope?.version === callbackTestVersion) {
+  if (isCallbackTest) {
     const accepted = '3254acb1843e4848982193c97baf1a687c95f4e7';
-    assert.equal(selectedScope.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
-    assert.equal(selectedScope.application, accepted);
+    const integrated = selectedScope.version === integratedCallbackVersion;
+    assert.equal(selectedScope.baseline, integrated ? '66279b2082e923f51992b299101609847b6c8840' : '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+    assert.equal(selectedScope.application, integrated ? 'e514dde7eb646854df79fff4b1c347074e60b0dc' : accepted);
     const expected = clone(previousPackage);
     expected.dependencies.next = '16.4.3';
     Object.assign(expected.scripts, callbackTestScripts);
@@ -265,7 +268,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, selectedScope?.version === callbackTestVersion ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isCallbackTest ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();
