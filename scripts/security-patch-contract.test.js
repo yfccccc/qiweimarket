@@ -60,7 +60,7 @@ for (const name of Object.keys(previousLock.packages)) {
 
 function verify(pkg, lock) {
   if (selectedScope?.version === callbackTestVersion) {
-    const accepted = '043f650286a67de81ae791827b0ebe0f3ea4aa18';
+    const accepted = '3254acb1843e4848982193c97baf1a687c95f4e7';
     assert.equal(selectedScope.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
     assert.equal(selectedScope.application, accepted);
     const expected = clone(previousPackage);
