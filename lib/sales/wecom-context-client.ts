@@ -6,7 +6,7 @@ type CurrentWecomContext = { entry: string; externalUserId: string };
 async function signature(url: string, type: "agent" | "config"): Promise<Signature> {
   const response = await fetch("/api/wecom/js-sdk-signature", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, type }), signal: AbortSignal.timeout(10000) });
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result) throw new Error(result?.code || (response.status === 401 ? "AUTH_INVALID" : response.status === 403 ? "MEMBER_FORBIDDEN" : "CUSTOMER_CONTEXT_FAILED"));
+  if (!response.ok || !result) throw new Error(result?.code || (response.status === 401 ? "AUTH_INVALID" : response.status === 403 ? "SDK_SIGNATURE_REJECTED" : "SDK_UNAVAILABLE"));
   return result;
 }
 
@@ -45,6 +45,7 @@ export async function readCurrentExternalContact(): Promise<string | null> {
   try { return (await readCurrentWecomContext()).externalUserId; }
   catch (error) {
     if (error instanceof Error && error.message === "WECOM_CHAT_CONTEXT_REQUIRED") return null;
-    throw error;
+    if (error instanceof Error && ["AUTH_INVALID", "WECOM_AUTH_INVALID", "MEMBER_FORBIDDEN", "WECOM_IDENTITY_INVALID", "WECOM_APP_UNAVAILABLE", "LICENSE_INVALID", "SDK_SIGNATURE_REJECTED", "SDK_UNAVAILABLE", "CUSTOMER_CONTEXT_FAILED"].includes(error.message)) throw error;
+    throw new Error("CUSTOMER_CONTEXT_FAILED");
   }
 }

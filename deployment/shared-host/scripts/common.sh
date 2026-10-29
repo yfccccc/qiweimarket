@@ -354,12 +354,15 @@ print_plan() {
 }
 
 capacity_gate() {
-  available_kb=$(df -Pk / | awk 'NR==2 {print $4}')
-  used_percent=$(df -Pk / | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
+  capacity_snapshot=$(df -Pk /) || { printf '%s\n' 'capacityGate=FAIL df unavailable' >&2; exit 1; }
+  available_kb=$(printf '%s\n' "$capacity_snapshot" | awk 'NR==2 {print $4}')
+  used_percent=$(printf '%s\n' "$capacity_snapshot" | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
+  case "$available_kb:$used_percent" in *[!0-9:]*|:*|*:) printf '%s\n' 'capacityGate=FAIL invalid df result' >&2; exit 1 ;; esac
   [ "$available_kb" -ge 36700160 ] && [ "$used_percent" -le 70 ] || {
     printf 'capacityGate=FAIL freeKB=%s diskUsagePercent=%s\n' "$available_kb" "$used_percent" >&2
     exit 1
   }
+  printf 'capacityGate=PASS freeKB=%s diskUsagePercent=%s\n' "$available_kb" "$used_percent"
 }
 
 require_loopback_port_free() {

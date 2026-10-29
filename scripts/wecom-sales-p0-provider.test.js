@@ -53,3 +53,21 @@ test("automatic sales onboarding requires an exact official scope member; malfor
   assert.equal(await provider.isAuthorizedSalesMember("corp-a", "member-a", reply({})), false);
   await assert.rejects(provider.isAuthorizedSalesMember("corp-a", "member-a", reply({ errcode: 48002, errmsg: "private" })), error => error.code === "WECOM_48002");
 });
+
+test("missing agent metadata reads exact authorization and rejects ambiguous or revoked results", async () => {
+  inactive = false; provider.clearWecomProviderCaches();
+  const reply = (agents, cancel = false) => async (input, init) => {
+    const pathname = new URL(input).pathname;
+    if (pathname.endsWith("get_suite_token")) return new Response(JSON.stringify({ suite_access_token: "synthetic", expires_in: 7200 }));
+    assert.equal(pathname, "/cgi-bin/service/v2/get_auth_info");
+    assert.equal(JSON.parse(init.body).auth_corpid, "corp-a");
+    if (cancel) inactive = true;
+    return new Response(JSON.stringify({ auth_info: { agent: agents } }));
+  };
+  assert.equal(await provider.getAuthorizedAgentId("corp-a", reply([{ agentid: 1000002 }])), "1000002");
+  for (const agents of [[], [{ agentid: 1 }, { agentid: 2 }], [{ agentid: "not-an-app" }]]) {
+    await assert.rejects(provider.getAuthorizedAgentId("corp-a", reply(agents)), error => error.code === "AGENT_ID_MISSING");
+  }
+  await assert.rejects(provider.getAuthorizedAgentId("corp-a", reply([{ agentid: 1000002 }], true)), error => error.code === "AUTHORIZATION_INACTIVE");
+  inactive = false;
+});

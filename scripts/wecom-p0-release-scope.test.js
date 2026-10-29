@@ -311,3 +311,44 @@ test('callback test artifact freezes startup hooks and package inputs as well as
     assert.throws(() => verifyCommittedCandidate(runner('', [changed]), selected.version), /fixed application changed/);
   }
 });
+
+test('v1.4.25 binds only the approved Ark migration and empty-evidence reply correction', () => {
+ const p=profileForVersion('v1.4.25');
+ assert.equal(p.baseline,'4b565e406cb4e51a708705961edb87fe515c8124');
+ assert.equal(p.application,'5882331c86dbefa0dbe8dc1b535d53b607d97fe4');
+ assert.equal(p.files.length,28); assertScope(p.files,p.version,p.baseline);
+ verifyCommittedCandidate((_cmd,args)=>{
+   if(args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD')return '';
+   if(args.includes('--')) {for(const file of ['scripts/start.js','scripts/prepare-release-model.cjs','scripts/release-production.ps1','deployment/shared-host/scripts/release-formal-slot.sh']) assert.ok(args.includes(file));return '';}
+   return p.files.join('\n');
+ },p.version);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/ai/fast-sales-runtime.ts'),p.version),/fixed application changed/);
+});
+
+test('v1.4.24 permits only the reviewed entry/security/capacity repair and preserves runtime identity', () => {
+ const p=profileForVersion('v1.4.24');
+ assert.equal(p.baseline,'35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+ assert.equal(p.application,'54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23');
+ assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
+});
+
+test('v1.4.26 freezes the existing mobile-copy repair without model or data changes', () => {
+ const p=profileForVersion('v1.4.26');
+ assert.equal(p.baseline,'6733c3ccca064274598c0f7cc06c151df1c64a29');
+ assert.equal(p.application,'b32f8c000d9bb35a03854663ca953d96a5847b54');
+ assertScope(p.files,p.version,p.baseline);
+ for(const extra of ['prisma/schema.prisma','package.json','lib/ai/fast-sales-runtime.ts','lib/auth-mode.ts','deployment/shared-host/scripts/common.sh']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/browser-clipboard.ts'),p.version),/fixed application changed/);
+});

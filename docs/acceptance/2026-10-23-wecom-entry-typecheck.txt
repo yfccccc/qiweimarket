@@ -1,0 +1,3 @@
+Command: node node_modules/typescript/bin/tsc --noEmit --incremental false
+Result: PASS; exit 0; no diagnostics.
+Next: 16.4.2; installed TypeScript used.

@@ -8,6 +8,7 @@ import { readCurrentExternalContact, readCurrentWecomContext } from "@/lib/sales
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
 import { SALES_SCENES, type SalesSceneTag } from "@/lib/arsenal-recommendation";
 import { SmartReplyPanel, type CurrentReply } from "@/components/smart-reply-panel";
+import { copyTextWithFallback } from "@/lib/browser-clipboard";
 import styles from "./wecom-sales-workspace.module.css";
 
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string };
@@ -24,7 +25,13 @@ type Context = { status: "LOADING" | "MATCHED" | "NEW_CUSTOMER" | "NO_CURRENT_CU
 type PersistedManualAnalysis = { communication: string; analysis: AdvisorAnalysis; materials: Material[]; currentReply: CurrentReply; reply: string };
 const emptyContext: Context = { status: "NO_CURRENT_CUSTOMER", externalUserId: "", customerId: "", customerName: "" };
 const messages: Record<string, string> = {
-  AUTH_INVALID: "登录或企业授权失效，请重新登录或联系管理员。", MEMBER_FORBIDDEN: "当前成员没有访问此客户的权限。",
+  AUTH_INVALID: "登录已失效，请重新登录。", MEMBER_FORBIDDEN: "当前成员无权执行此操作，请核对账号及企业权限。",
+  WECOM_AUTH_INVALID: "企业微信授权失效，请联系管理员核对授权。",
+  CUSTOMER_FORBIDDEN: "当前成员不在该企微客户的可访问范围。",
+  WECOM_IDENTITY_INVALID: "企微成员绑定信息不完整，请重新从企微应用进入或联系管理员。",
+  WECOM_APP_UNAVAILABLE: "企微应用信息暂不可用，可手动选择本企业客户；请管理员核对应用授权。",
+  SDK_SIGNATURE_REJECTED: "当前页面无法取得企微签名，可手动选择本企业客户。",
+  SDK_UNAVAILABLE: "企微签名暂不可用，可手动选择本企业客户。",
   LICENSE_INVALID: "接口许可不可用，请联系管理员核对。", CUSTOMER_CONTEXT_FAILED: "当前客户识别失败，可重试或手动选择。",
   AI_UNAVAILABLE: "AI建议暂时无法生成，已有档案和跟进记录仍可查看。", KNOWLEDGE_UNAVAILABLE: "企业知识库暂时不可用，本次建议未引用企业知识。",
   AI_FALLBACK: "AI 暂时不可用，已切换为规则型安全回复。",
@@ -83,7 +90,7 @@ async function api(path: string, body?: unknown) {
   if (!response.ok || !result) throw new Error(result?.code || (response.status === 401 ? "AUTH_INVALID" : response.status === 403 ? "MEMBER_FORBIDDEN" : "NETWORK_ERROR"));
   return result;
 }
-export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustomer }: { initialTab: SalesTab; enterpriseName: string; initialCustomer?: Customer }) {
+export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustomer, initialManual = false }: { initialTab: SalesTab; enterpriseName: string; initialCustomer?: Customer; initialManual?: boolean }) {
   const [tab, setTab] = useState(initialTab);
   const [context, setContext] = useState<Context>({ ...emptyContext, status: "LOADING" });
   const activeContext = useRef(context);
@@ -135,6 +142,9 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     if (valid(revision)) { setHistory(result); setCustomer(result.customer); }
   }, [valid]);
   const probe = useCallback((): Promise<boolean> => {
+    // An explicitly selected local customer is an offline record context. Native
+    // SDK probes must not replace it or import another chat's communication.
+    if (activeContext.current.status === "MATCHED" && !activeContext.current.externalUserId) return Promise.resolve(true);
     if (probing.current) return probing.current;
     const original = activeContext.current;
     const before = currentRevision.current;
@@ -144,7 +154,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         const external = await readCurrentExternalContact();
         if (!valid(before)) return false;
         if (!external) {
-          if (!/wxwork/i.test(navigator.userAgent) && original.status === "LOADING" && !original.externalUserId && initialCustomer) {
+          if (original.status === "LOADING" && !original.externalUserId && initialCustomer && !/wxwork/i.test(navigator.userAgent)) {
             const revision = updateContext({ ...emptyContext, status: "MATCHED", customerId: initialCustomer.id, customerName: initialCustomer.name });
             await refreshHistory(initialCustomer.id, revision);
           } else if (original.externalUserId || original.status === "LOADING") updateContext({ ...emptyContext });
@@ -275,26 +285,31 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError("");
   }
   useEffect(() => {
-    mounted.current = true; void probe();
+    mounted.current = true;
+    if (initialCustomer && (initialManual || !/wxwork/i.test(navigator.userAgent)) && activeContext.current.status === "LOADING" && !activeContext.current.externalUserId) {
+      const revision = updateContext({ ...emptyContext, status: "MATCHED", customerId: initialCustomer.id, customerName: initialCustomer.name });
+      void refreshHistory(initialCustomer.id, revision).catch(caught => { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); });
+    } else void probe();
+    const nativeContext = () => Boolean(activeContext.current.externalUserId) || activeContext.current.status === "LOADING";
     const foreground = () => { if (document.visibilityState === "visible") void probe(); };
     const visibility = () => {
-      if (document.visibilityState !== "visible" && /wxwork/i.test(navigator.userAgent)) {
+      if (document.visibilityState !== "visible" && /wxwork/i.test(navigator.userAgent) && nativeContext()) {
         updateContext({ ...emptyContext, status: "LOADING" });
         probing.current = null;
       } else foreground();
     };
-    const restore = (event: PageTransitionEvent) => { if (event.persisted) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; foreground(); } };
+    const restore = (event: PageTransitionEvent) => { if (event.persisted && nativeContext()) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; foreground(); } };
     const focus = () => {
       // Some native clients only deliver focus when returning from another chat.
       // Hide the old customer's data before waiting for the native bridge.
-      if (/wxwork/i.test(navigator.userAgent)) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; }
+      if (/wxwork/i.test(navigator.userAgent) && nativeContext()) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; }
       foreground();
     };
     window.addEventListener("pageshow", restore);
     window.addEventListener("focus", focus); document.addEventListener("visibilitychange", visibility);
     const timer = window.setInterval(foreground, 2500);
     return () => { mounted.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
-  }, [probe, updateContext]);
+  }, [probe, updateContext, initialCustomer, initialManual, refreshHistory, valid]);
   useEffect(() => {
     if (tab === "reply" && context.status === "MATCHED" && context.externalUserId) void loadCurrentReply();
   }, [tab, context.status, context.customerId, context.externalUserId, loadCurrentReply]);
@@ -335,6 +350,13 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     const revision = updateContext(item ? { ...emptyContext, status: "MATCHED", customerId: item.id, customerName: item.name } : { ...emptyContext });
     if (item) try { await refreshHistory(item.id, revision); } catch (caught) { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); }
   }
+  async function openManualCustomers() {
+    const revision = currentRevision.current;
+    try {
+      const result = await api("/api/sales/context");
+      if (valid(revision)) { setCustomers(result.customers); setManual(true); }
+    } catch (caught) { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); }
+  }
   async function withCustomer(action: (id: string, revision: number) => Promise<void>) {
     const snapshot = activeContext.current; const revision = currentRevision.current;
     setError(""); setNotice(""); setBusy(true);
@@ -351,7 +373,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。下次生成建议将使用已确认信息。" : "已忽略，相同内容不会再次提醒。"); setAnalysis(null); setMaterials([]); }
     });
   }
-  async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
+  async function copy(text: string): Promise<boolean> {
+    const copied = await copyTextWithFallback(text);
+    setNotice(copied ? "已复制" : "复制失败，请长按文字手动复制。");
+    return copied;
+  }
   const matched = context.status === "MATCHED";
   const manualReplyMode = !matched || !context.externalUserId || manualInputActive;
   const recommendedMaterials = analysis ? materials : (customerRecommendation?.weapons ?? []);
@@ -369,13 +395,13 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     <header className={styles.header}><h1>{enterpriseName}</h1><a href="/">工作台</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
       <div className={styles.contextIdentity}><small>当前客户</small><strong>{context.status === "LOADING" ? "正在识别…" : matched || context.status === "NEW_CUSTOMER" ? context.customerName || "已识别客户" : "暂未识别"}</strong>{matched && customer ? <span>{currentStageName}</span> : null}</div>
-      {(matched || context.status === "NEW_CUSTOMER") && !context.externalUserId && <small>手动选择 · 当前入口未提供客户身份</small>}
+      {matched && !context.externalUserId && <><small>手动选客模式 · 记录仅关联上方客户，不自动读取企微会话</small><div className={styles.actions}><button className={styles.secondary} onClick={() => void openManualCustomers()}>更换客户</button><button className={styles.secondary} onClick={() => { updateContext({ ...emptyContext }); probing.current = null; setManual(false); void probe(); }}>识别当前企微会话</button></div></>}
       {context.status === "NEW_CUSTOMER" && <><p>状态：尚未建档</p><p>已识别当前企业微信客户，建立档案后即可开始持续跟进。</p>{!deferred ? <div className={styles.actions}><button disabled={busy} onClick={async () => {
         const revision = currentRevision.current; const external = context.externalUserId; setBusy(true);
         try { if (!await probe() || !valid(revision)) return; const result = await api("/api/sales/context", { externalUserId: external, action: "create" }); if (!valid(revision)) return; const latestExternal = await readCurrentExternalContact(); if (!valid(revision)) return; if (latestExternal !== external) { updateContext({ ...emptyContext }); setError("CONTEXT_CHANGED"); return; } activeContext.current = result; setContext(result); await refreshHistory(result.customerId, revision); }
         catch (caught) { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); } finally { if (valid(revision)) setBusy(false); }
       }}>建立客户档案</button><button className={styles.secondary} onClick={() => setDeferred(true)}>暂不建档</button></div> : <p>暂不建档，不会保存客户信息。<button className={styles.secondary} onClick={() => setDeferred(false)}>返回</button></p>}</>}
-      {context.status === "NO_CURRENT_CUSTOMER" && <div className={styles.actions}><button className={styles.secondary} onClick={() => void probe()}>重试</button><button className={styles.secondary} onClick={async () => { try { const result = await api("/api/sales/context"); setCustomers(result.customers); setManual(true); } catch { setError("NETWORK_ERROR"); } }}>手动选择客户</button></div>}
+      {context.status === "NO_CURRENT_CUSTOMER" && <div className={styles.actions}><button className={styles.secondary} onClick={() => void probe()}>重试识别</button><button className={styles.secondary} onClick={() => void openManualCustomers()}>手动选择客户</button></div>}
       {manual && !context.externalUserId && <label>手动选择客户<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </section>
     <nav className={styles.tabs} aria-label="销售功能">{SALES_TABS.map(item => <button key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => { setTab(item.id); void probe(); }}>{item.label}{item.id === "followup" && history.pending.length > 0 ? ` · ${history.pending.length}` : ""}</button>)}</nav>
@@ -413,20 +439,21 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         onReplyChange={value => { userOwnsReply.current = true; replyRequestVersion.current += 1; setReply(value); }}
         onRegenerate={() => void loadCurrentReply(true)}
         onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) void loadCurrentReply(); }}
-        onConfirmSend={() => void copy(reply)}
+        onConfirmSend={() => copy(reply)}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
         onManualMessageChange={editManualMessage}
         onGenerateManual={() => void loadManualReply()}
-        onCopy={() => void copy(reply)}
+        onCopy={() => copy(reply)}
         materials={materials}
         customerStage={currentStageName}
         customerNeed={customer?.coreNeed || ""}
       />}
       {tab === "advisor" && <div className={styles.customerOperations} data-analysis-session-id={currentReply?.analysisSessionId || undefined}>
         {matched && <CustomerProfileCard key={context.customerId} customerId={context.customerId} showAdvice={false} />}
-        <section className={styles.card}><h2>AI判断 · 待核实</h2><p>{currentReply?.analysis.judgment || analysis?.realNeed || customer?.coreNeed || "暂无足够信息，待确认客户需求。"}</p></section>
-        <section className={`${styles.card} ${styles.advisorPriority}`}><h2>优先行动</h2><p>{currentReply?.analysis.nextAction || analysis?.recommendedAction || customer?.nextAction || "先确认客户当前最关心的问题。"}</p></section>
+        {!matched && !analysis && !currentReply && <p role="status">尚未选择客户。请先手动选择本企业客户，或从客户会话识别后查看档案。</p>}
+        {(currentReply || analysis) && <><section className={styles.card}><h2>AI判断 · 待核实</h2><p>{currentReply?.analysis.judgment || analysis?.realNeed}</p></section>
+        <section className={`${styles.card} ${styles.advisorPriority}`}><h2>建议行动 · 待确认</h2><p>{currentReply?.analysis.nextAction || analysis?.recommendedAction}</p></section></>}
       </div>}
       {tab === "followup" && !matched && <p role="status">请先明确选择客户，再记录实际沟通结果。当前回复未关联客户。</p>}
       {tab === "followup" && matched && <>

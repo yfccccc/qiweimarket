@@ -1,0 +1,82 @@
+✔ current customer is verified exactly before analysis (5.7351ms)
+✔ price, objection and consideration intents are model output fields (1.927ms)
+✔ consecutive inbound messages are bounded and outbound messages are rejected (0.8484ms)
+✔ same or older message reuses scoped cached result without another model task (0.7976ms)
+✔ customer switching cannot cross-read another customer's result (1.5538ms)
+✔ tenant and member permissions are server-side (0.9679ms)
+✔ DataZone 48002 fails closed (2.2007ms)
+✔ AI failure remains retryable and does not send (0.954ms)
+✔ reply is editable and duplicate regeneration is rejected (1.8386ms)
+✔ three reply levels remain available in WeCom and reuse existing selection logic (3.1342ms)
+✔ actual reply component selects distinct values and blocks duplicate DataZone variants (2103.8187ms)
+✔ safe copy is the only WeCom reply action (1.8428ms)
+✔ native send capability is not registered and server send route is closed (0.6408ms)
+✔ manual failure retains reply; DataZone failure explains knowledge block without claiming no message (0.7214ms)
+✔ manual input is explicit and never populated from DataZone content (7.192ms)
+✔ message plaintext and decrypted keys are not persisted (2.1363ms)
+✔ corp-specific configuration forbids global key and knowledge fallback (4.4312ms)
+{"scope":"wecom_oauth","event":"WECOM_PAGE_IDENTITY_REJECTED","at":"2026-10-23T12:39:49.254Z","target":"reply","oauthReturn":false,"next":"oauth"}
+{"scope":"wecom_oauth","event":"WECOM_PAGE_IDENTITY_REJECTED","at":"2026-10-23T12:39:49.266Z","target":"reply","oauthReturn":true,"next":"status"}
+{"scope":"wecom_oauth","event":"WECOM_PAGE_IDENTITY_REJECTED","at":"2026-10-23T12:39:49.268Z","target":"reply","oauthReturn":false,"next":"oauth"}
+{"scope":"wecom_oauth","event":"WECOM_PAGE_IDENTITY_REJECTED","at":"2026-10-23T12:39:49.273Z","target":"reply","oauthReturn":true,"next":"status"}
+{"scope":"wecom_oauth","event":"WECOM_PAGE_IDENTITY_REJECTED","at":"2026-10-23T12:39:49.278Z","target":"reply","oauthReturn":false,"next":"oauth"}
+{"scope":"wecom_oauth","event":"WECOM_PAGE_IDENTITY_REJECTED","at":"2026-10-23T12:39:49.280Z","target":"reply","oauthReturn":true,"next":"status"}
+✔ unmodified production and accepted candidate reproduce wrong platform return target in executable source (2282.9632ms)
+✔ login navigation respects all three server roles and preserves legal deep links (2.7885ms)
+✔ login target cannot be an external origin, API, login loop or normalized privilege path (1.4525ms)
+✔ real identity functions and page boundary retain subject, enabled, role, authVersion and DB-error checks (682.9431ms)
+✔ website/platform sessions and enterprise lifecycle remain protected with scoped WeCom revocation (639.0729ms)
+✔ SDK failure is separate from manual customer history, focus and customer switching (1635.0335ms)
+✔ explicit customer link works inside WeCom despite unavailable SDK (682.4732ms)
+✔ a URL customer alone never overrides the native chat; explicit manual mode is required (593.8507ms)
+✔ unknown customer can generate without borrowing previous identity or saving followup (487.0708ms)
+✔ current recommendation including empty result takes precedence over customer history (421.7117ms)
+✔ WeCom disconnected panel exposes existing manual input and generation (178.969ms)
+✔ explicit input submits for WeCom customer; edit and copy reuse current result (transport double) (393.7473ms)
+✔ late automatic result cannot overwrite manually entered text or become manual request text (187.214ms)
+✔ automatic success remains automatic without manual action (183.0635ms)
+✔ customer switch clears manual content and rejects late previous-customer result (147.8558ms)
+✔ manual AI failure preserves input and never fabricates a recommendation (253.379ms)
+✔ editing a question during generation rejects the obsolete manual response (156.9901ms)
+✔ late automatic failure does not replace successful manual result or edited reply (170.5954ms)
+✔ new contact discovery is read-only; only explicit create persists verified name (18.5562ms)
+✔ invalid identifier, foreign contact and inactive authorization fail closed (8.378ms)
+✔ missing or ambiguous employee binding never uses browser enterprise identity (1.6289ms)
+✔ same display name never selects a different external ID; disabled pack rejects mapping (12.1825ms)
+✔ provider verifies external ID and bound follower, including pagination (45.3493ms)
+✔ provider rejects other member and wrong contact instead of trusting name (10.3529ms)
+✔ missing optional display name does not erase a verified customer identity (3.2739ms)
+✔ provider preserves license failure code without exposing provider message (3.4281ms)
+✔ cancelled authorization is rechecked even when access token is cached (2.2263ms)
+✔ automatic sales onboarding requires an exact official scope member; malformed replies deny (36.7927ms)
+✔ missing agent metadata reads exact authorization and rejects ambiguous or revoked results (11.1597ms)
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.153Z","operation":"sdk_signature","status":403,"code":"SDK_SIGNATURE_REJECTED"}
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.205Z","operation":"sdk_signature","status":403,"code":"SDK_SIGNATURE_REJECTED"}
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.218Z","operation":"sdk_signature","status":401,"code":"AUTH_INVALID"}
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.226Z","operation":"sdk_signature","status":403,"code":"WECOM_IDENTITY_INVALID"}
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.237Z","operation":"sdk_signature","status":403,"code":"WECOM_AUTH_INVALID"}
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.247Z","operation":"sdk_signature","status":503,"code":"LICENSE_INVALID","providerCode":"WECOM_701008"}
+{"event":"wecom_context_failure","at":"2026-10-23T12:39:50.253Z","operation":"sdk_signature","status":503,"code":"WECOM_APP_UNAVAILABLE","providerCode":"AGENT_ID_MISSING"}
+✔ SDK signature stays under session tenant and permitted page origin (235.2609ms)
+✔ SDK classifies missing login, missing member, inactive auth and unavailable license (42.7029ms)
+✔ missing cached app ID is recovered through the same authorized enterprise, not reported as customer denial (6.9529ms)
+✔ four entrances with advisor secondary customer view (9.0892ms)
+✔ extract source spans without inventing facts (84.2123ms)
+✔ questions and conditional statements stay source proposals, not declarations (1.5813ms)
+✔ edit validation rejects empty summary, missing fields, excess length (3.1427ms)
+✔ A → B → A rejects both previous requests even with same customer ID (1.0523ms)
+✔ request boundary rejects cross-origin, text/plain, malformed JSON and oversize (37.1897ms)
+✔ errors expose classifications only, not credentials or provider payloads (21.632ms)
+✔ diagnostic log has operation/status/codes but never raw request or provider message (15.0656ms)
+✔ PC/mobile client adapter uses official userId only; ordinary browsers and unsupported contexts never invent identity (74.6411ms)
+✔ WeCom scope is signed, carries separate versions and retains expiry protection (63.4787ms)
+✔ malformed WeCom scope and non-enterprise subjects cannot pass signature-only parsing (37.5389ms)
+✔ ordinary website and platform sessions retain their current claims and forced-change state (20.0132ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7533.1256

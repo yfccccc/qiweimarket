@@ -11,10 +11,10 @@ export async function externalCustomerContext(actor: Actor, externalUserId: stri
   const bindings = await prisma.wecomEmployeeBinding.findMany({ where: {
     suiteId: configuredSuiteId(), enterpriseId: actor.enterpriseId, userId: actor.userId
   }, include: { authorization: true }, take: 2 });
-  if (bindings.length !== 1) throw new SalesFlowError("MEMBER_FORBIDDEN", 403, "当前成员未绑定唯一的企业微信身份");
+  if (bindings.length !== 1) throw new SalesFlowError("WECOM_IDENTITY_INVALID", 403, "当前成员未绑定唯一的企业微信身份");
   const binding = bindings[0];
   if (binding.authorization.authorizationStatus !== "active" || binding.authorization.cancelledAt) {
-    throw new SalesFlowError("AUTH_INVALID", 403, "企业授权失效，请联系管理员");
+    throw new SalesFlowError("WECOM_AUTH_INVALID", 403, "企业授权失效，请联系管理员");
   }
   const contact = await getVerifiedExternalContact(binding.corpId, binding.wecomUserId, externalUserId);
   let customer = await prisma.customer.findUnique({ where: {
