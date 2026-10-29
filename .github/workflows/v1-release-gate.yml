@@ -164,9 +164,12 @@ jobs:
           model=$(docker run --rm --network none --read-only "$image_id" node scripts/start.js --print-runtime-contract | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).model')
           test "$model" = doubao-seed-2-0-lite-260428
           before=$(sha256sum "$model_root/old.runtime.env" "$model_root/old.env")
+          # This isolated test image may carry a test suffix. The production
+          # configuration helper still requires a plain semantic version.
+          model_transition_version="${GATE_RELEASE_TAG%%-*}"
           docker compose --env-file "$model_root/old.env" -f deployment/shared-host/compose.yml config --no-interpolate --no-env-resolution --no-path-resolution --format json | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const f=JSON.parse(s).services.app.env_file;console.log(JSON.stringify({syntheticRuntimeSources:f?.map(x=>typeof x==="string"?x:x.path)}))})'
           for slot in candidate active; do
-            docker compose --env-file "$model_root/old.env" -f deployment/shared-host/compose.yml config --no-interpolate --no-env-resolution --no-path-resolution --format json | node scripts/prepare-release-model.cjs prepare "$model_root/old.env" "$model_root/$slot.env" "$model_root/$slot.runtime.env" "$image_id" "$GATE_RELEASE_TAG" "$model"
+            docker compose --env-file "$model_root/old.env" -f deployment/shared-host/compose.yml config --no-interpolate --no-env-resolution --no-path-resolution --format json | node scripts/prepare-release-model.cjs prepare "$model_root/old.env" "$model_root/$slot.env" "$model_root/$slot.runtime.env" "$image_id" "$model_transition_version" "$model"
             docker compose --env-file "$model_root/$slot.env" -f deployment/shared-host/compose.yml config --format json | node scripts/prepare-release-model.cjs verify "$image_id" "$model"
             docker compose --env-file "$model_root/$slot.env" -f deployment/shared-host/compose.yml run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
           done
