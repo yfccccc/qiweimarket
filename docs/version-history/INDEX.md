@@ -36,7 +36,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-28 | WECOM_CALLBACK_ACK_RECOVERY | LOCAL_TESTED_RELEASE_PENDING | create_auth 持久化后快速 ACK、恢复扫描与安全 GET 诊断；本地回归、31项隔离迁移及新旧授权真实DB通过，身份DB复验/完整构建待补；登录校验根因及生产提交未确认，仅到 Draft PR | [原始记录](2026-10-28-wecom-callback-ack-recovery.md) |
+| 2026-10-28 | WECOM_CALLBACK_ACK_RECOVERY | CI_PASS_PRODUCTION_BLOCKED | 2026-10-29：37bb91c 完整CI与Release Gate通过，Node/Edge编译错误修复；线上v1.4.25健康，14.827GiB/87%容量不达标；须保留现役修复完成基线整合，企微扫码及真实校验/安装未完成 | [原始记录](2026-10-28-wecom-callback-ack-recovery.md) |
 | 2026-10-12 | REPLY_PAGE_FALLBACK_FIX | LOCAL_REAL_PAGE_ARK_PASS_RELEASE_PENDING | 原页面两题真实Ark三档及知识引用通过；修复校验误拒、复合检索遗漏与规则降级，生产未改 | [原始记录](2026-10-12-reply-page-fallback-fix.md) |
 | 2026-10-12 | MARKETCLAW_V1413_RELEASE | DEPLOYED_KNOWLEDGE_VERIFIED_DATAZONE_PENDING | FAQ问答完整取用；生产第024题及真实Ark三档回复通过；v1.4.12回滚就绪；DataZone审核中 | [原始记录](2026-10-12-marketclaw-v1413-release.json) |
 | 2026-10-11 | MARKETCLAW_V1412_RELEASE | PRODUCTION_RELEASE_SUCCESS_PHONE_RECHECK_PENDING | be40214新界面正式上线；HTTP200、四入口与数据库核验通过；实际备份恢复和v1.4.9回滚通过；DataZone独立待授权 | [原始记录](2026-10-11-marketclaw-v1412-release.md) |
