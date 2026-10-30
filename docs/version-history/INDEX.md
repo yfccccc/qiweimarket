@@ -15,6 +15,8 @@
 - [TEST_AUTHORIZATION_ORIGIN_FIX](2026-10-15-test-authorization-origin-fix.md): local proxy-origin compatibility fix; identity, tenant and callback checks preserved; no publication.
 
 - [Manual WeCom reply candidate v1.4.16](2026-10-13-manual-wecom-reply.md) — real Ark API/component verified; phone acceptance pending.
+- [PR91_FORMAL_DELIVERY_20261031](2026-10-31-pr91-formal-delivery.md): v1.4.27 release preparation; frozen runtime preserved, exact final SHA checks and independent immutable registry pull required; production and real WeCom acceptance pending.
+
 # MarketClaw Version History Index
 
 - [MARKETCLAW_V1415_GENERIC_REPLY_RELEASE](2026-10-12-marketclaw-v1415-release.md): two genericity corrections; minimum real-Ark validation passed; exact new version approval pending.

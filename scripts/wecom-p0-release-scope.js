@@ -236,6 +236,12 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.27') return {
+    ...profileForVersion('v1.4.26-wecom-callback-test'), version,
+    files: [...profileForVersion('v1.4.26-wecom-callback-test').files,
+      '.github/workflows/release-image.yml',
+      'docs/version-history/2026-10-31-pr91-formal-delivery.md'].sort()
+  };
   // Integrated test candidate retains the accepted model, entry and copy lineage.
   if (version === 'v1.4.26-wecom-callback-test') return {
     version,
@@ -625,7 +631,7 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
     'instrumentation.ts', 'scripts/start.js',
-    ...(['v1.4.25', 'v1.4.26', 'v1.4.26-wecom-callback-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
+    ...(['v1.4.25', 'v1.4.26', 'v1.4.27', 'v1.4.26-wecom-callback-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }

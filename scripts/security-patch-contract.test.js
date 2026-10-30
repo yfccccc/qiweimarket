@@ -18,7 +18,7 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
-const isCallbackTest = [callbackTestVersion, integratedCallbackVersion].includes(selectedScope?.version);
+const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27'].includes(selectedScope?.version);
 const callbackTestScripts = isCallbackTest ? Object.freeze({
   'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
   'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
@@ -63,7 +63,7 @@ for (const name of Object.keys(previousLock.packages)) {
 function verify(pkg, lock) {
   if (isCallbackTest) {
     const accepted = '3254acb1843e4848982193c97baf1a687c95f4e7';
-    const integrated = selectedScope.version === integratedCallbackVersion;
+    const integrated = [integratedCallbackVersion, 'v1.4.27'].includes(selectedScope.version);
     assert.equal(selectedScope.baseline, integrated ? '66279b2082e923f51992b299101609847b6c8840' : '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
     assert.equal(selectedScope.application, integrated ? 'e514dde7eb646854df79fff4b1c347074e60b0dc' : accepted);
     const expected = clone(previousPackage);

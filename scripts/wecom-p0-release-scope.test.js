@@ -259,6 +259,25 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
  });
 
+test('formal v1.4.27 preserves the frozen callback app and rejects unrelated release inputs', () => {
+  const p = profileForVersion('v1.4.27');
+  assert.equal(p.application, 'e514dde7eb646854df79fff4b1c347074e60b0dc');
+  assert.equal(p.baseline, '66279b2082e923f51992b299101609847b6c8840');
+  assert.equal(p.files.length, 27);
+  assertScope(p.files, p.version, p.baseline);
+  assert.throws(() => assertScope([...p.files, 'proxy.ts'], p.version, p.baseline), /exact reviewed/);
+  const runner = (changed = '') => (_command, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    if (args.includes('--')) {
+      assert.ok(args.includes('scripts/prepare-release-model.cjs'));
+      return changed;
+    }
+    return p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), p.version).applicationCommit, p.application);
+  assert.throws(() => verifyCommittedCandidate(runner('scripts/start.js'), p.version), /fixed application changed/);
+});
+
 test('integrated callback candidate preserves the accepted release lineage and configuration inputs', () => {
   const selected = profileForVersion('v1.4.26-wecom-callback-test');
   assert.equal(selected.baseline, '66279b2082e923f51992b299101609847b6c8840');
