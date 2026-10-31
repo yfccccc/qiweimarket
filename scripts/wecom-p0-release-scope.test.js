@@ -258,3 +258,136 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
  });
+
+test('formal v1.4.27 preserves the frozen callback app and rejects unrelated release inputs', () => {
+  const p = profileForVersion('v1.4.27');
+  assert.equal(p.application, 'e514dde7eb646854df79fff4b1c347074e60b0dc');
+  assert.equal(p.baseline, '66279b2082e923f51992b299101609847b6c8840');
+  assert.equal(p.files.length, 27);
+  assertScope(p.files, p.version, p.baseline);
+  assert.throws(() => assertScope([...p.files, 'proxy.ts'], p.version, p.baseline), /exact reviewed/);
+  const runner = (changed = '') => (_command, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    if (args.includes('--')) {
+      assert.ok(args.includes('scripts/prepare-release-model.cjs'));
+      return changed;
+    }
+    return p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), p.version).applicationCommit, p.application);
+  assert.throws(() => verifyCommittedCandidate(runner('scripts/start.js'), p.version), /fixed application changed/);
+});
+
+test('integrated callback candidate preserves the accepted release lineage and configuration inputs', () => {
+  const selected = profileForVersion('v1.4.26-wecom-callback-test');
+  assert.equal(selected.baseline, '66279b2082e923f51992b299101609847b6c8840');
+  assert.equal(selected.application, 'e514dde7eb646854df79fff4b1c347074e60b0dc');
+  assert.deepEqual(selected.files, profileForVersion('v1.4.23-wecom-callback-test').files);
+  assertScope(selected.files, selected.version, selected.baseline);
+  assert.throws(() => assertScope(selected.files.slice(1), selected.version, selected.baseline), /exact reviewed/);
+  assert.throws(() => assertScope([...selected.files, 'lib/auth-mode.ts'], selected.version, selected.baseline), /exact reviewed/);
+  const runner = (changed = '') => (_command, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    if (args.includes('--')) {
+      for (const input of ['instrumentation.ts', 'scripts/start.js', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh']) assert.ok(args.includes(input));
+      return changed;
+    }
+    return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.throws(() => verifyCommittedCandidate(runner('scripts/start.js'), selected.version), /fixed application changed/);
+});
+
+test('callback recovery uses its own exact test identity, baseline and 25 reviewed files', () => {
+  const selected = profileForVersion('v1.4.23-wecom-callback-test');
+  assert.equal(selected.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+  assert.equal(selected.application, '3254acb1843e4848982193c97baf1a687c95f4e7');
+  assert.equal(selected.files.length, 25);
+  assertScope(selected.files, selected.version, selected.baseline);
+  for (const required of ['instrumentation.ts', 'scripts/start.js', 'package-lock.json',
+    'app/api/wecom/command/route.ts', 'app/api/wecom/events/route.ts',
+    'lib/wecom/authorization-notifications.ts', 'lib/wecom/callback-observability.ts',
+    'prisma/migrations/20261028000100_wecom_authorization_notification/migration.sql']) {
+    assert.ok(selected.files.includes(required));
+  }
+  assert.throws(() => assertScope(selected.files.slice(1), selected.version, selected.baseline), /exact reviewed/);
+  for (const extra of ['lib/auth/session.ts', '.env.production', 'deployment/shared-host/compose.yml',
+    'prisma/migrations/20990101000000_unreviewed/migration.sql', 'scripts/unreviewed.js']) {
+    assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  }
+  assert.throws(() => assertScope(selected.files, selected.version, '0'.repeat(40)), /incorrect reviewed baseline/);
+  assert.throws(() => profileForVersion('v1.4.23-wecom-callback-test-unreviewed'), /unsupported/);
+  const previous = profileForVersion('v1.4.23');
+  assert.equal(previous.baseline, '96c2e64efe03e2f17b76beeb463fc4c346def64e');
+  assert.equal(previous.application, 'eb76a46ecdb224edfdbb49aa96f82ba176b2f49c');
+  assert.throws(() => assertScope(selected.files, previous.version, previous.baseline), /exact reviewed/);
+});
+
+test('callback test artifact freezes startup hooks and package inputs as well as application directories', () => {
+  const selected = profileForVersion('v1.4.23-wecom-callback-test');
+  const runner = (dirty = '', changed = []) => (_command, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') {
+      assert.ok(args.includes(selected.baseline) || args.includes(selected.application));
+      return '';
+    }
+    if (args.includes('--')) {
+      assert.ok(args.includes(selected.application));
+      const inputs = args.slice(args.indexOf('--') + 1);
+      for (const required of ['instrumentation.ts', 'scripts/start.js', 'package.json', 'package-lock.json']) {
+        assert.ok(inputs.includes(required), `immutable runtime inputs must include ${required}`);
+      }
+      return changed.filter(file => inputs.some(input => file === input || file.startsWith(input + '/'))).join('\n');
+    }
+    assert.ok(args.includes(selected.baseline));
+    return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.equal(verifyCommittedCandidate(runner('', ['docs/version-history/2026-10-28-wecom-callback-ack-recovery.md']), selected.version).files, 25);
+  assert.throws(() => verifyCommittedCandidate(runner('scripts/start.js'), selected.version), /commit tracked/);
+  for (const changed of ['instrumentation.ts', 'scripts/start.js', 'app/api/wecom/command/route.ts',
+    'lib/wecom/authorization-service.ts', 'package.json', 'package-lock.json']) {
+    assert.throws(() => verifyCommittedCandidate(runner('', [changed]), selected.version), /fixed application changed/);
+  }
+});
+
+test('v1.4.25 binds only the approved Ark migration and empty-evidence reply correction', () => {
+ const p=profileForVersion('v1.4.25');
+ assert.equal(p.baseline,'4b565e406cb4e51a708705961edb87fe515c8124');
+ assert.equal(p.application,'5882331c86dbefa0dbe8dc1b535d53b607d97fe4');
+ assert.equal(p.files.length,28); assertScope(p.files,p.version,p.baseline);
+ verifyCommittedCandidate((_cmd,args)=>{
+   if(args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD')return '';
+   if(args.includes('--')) {for(const file of ['scripts/start.js','scripts/prepare-release-model.cjs','scripts/release-production.ps1','deployment/shared-host/scripts/release-formal-slot.sh']) assert.ok(args.includes(file));return '';}
+   return p.files.join('\n');
+ },p.version);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/ai/fast-sales-runtime.ts'),p.version),/fixed application changed/);
+});
+
+test('v1.4.24 permits only the reviewed entry/security/capacity repair and preserves runtime identity', () => {
+ const p=profileForVersion('v1.4.24');
+ assert.equal(p.baseline,'35a7ab2882f7e35c57474b47bde467e2c6563c3f');
+ assert.equal(p.application,'54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23');
+ assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
+});
+
+test('v1.4.26 freezes the existing mobile-copy repair without model or data changes', () => {
+ const p=profileForVersion('v1.4.26');
+ assert.equal(p.baseline,'6733c3ccca064274598c0f7cc06c151df1c64a29');
+ assert.equal(p.application,'b32f8c000d9bb35a03854663ca953d96a5847b54');
+ assertScope(p.files,p.version,p.baseline);
+ for(const extra of ['prisma/schema.prisma','package.json','lib/ai/fast-sales-runtime.ts','lib/auth-mode.ts','deployment/shared-host/scripts/common.sh']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/browser-clipboard.ts'),p.version),/fixed application changed/);
+});

@@ -16,8 +16,8 @@ function load(file, overrides) {
 }
 function nodes(node) { return Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : []; }
 const deferred = () => { let resolve; const promise = new Promise(r => resolve = r); return { promise, resolve }; };
-async function harness() {
-  let cursor = 0, tree, pendingEffects = [], native = 'external-a';
+async function harness(options = {}) {
+  let cursor = 0, tree, pendingEffects = [], native = options.native ?? 'external-a';
   const slots = [], requests = [], copies = [], listeners = {}, timers = [];
   const hooks = { ...React,
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; },
@@ -35,8 +35,8 @@ async function harness() {
     const body = options?.body ? JSON.parse(options.body) : null;
     requests.push({ url, body });
     let result;
-    if (url === '/api/sales/context') result = { status: 'MATCHED', customerId: body.externalUserId, externalUserId: body.externalUserId, customerName: body.externalUserId };
-    else if (url.startsWith('/api/sales/followups')) result = { pending: [], confirmed: [], customer: { id: native, name: native } };
+    if (url === '/api/sales/context') result = body ? { status: 'MATCHED', customerId: body.externalUserId, externalUserId: body.externalUserId, customerName: body.externalUserId } : { customers: [{ id: 'manual-a', name: '手选甲' }, { id: 'manual-b', name: '手选乙' }] };
+    else if (url.startsWith('/api/sales/followups')) { const id = new URL(url, 'http://local.test').searchParams.get('customerId'); result = { pending: [], confirmed: [], customer: { id, name: id } }; }
     else if (url === '/api/sales/current-conversation-reply') result = automatic ? await automatic.promise : { code: 'DATAZONE_NO_NOTIFICATION' };
     else if (url === '/api/sales/analyze') result = manual ? await manual.promise : { code: 'AI_UNAVAILABLE' };
     else if (url === '/api/sales/arsenal') result = { items: [], customerStages: [] };
@@ -48,16 +48,20 @@ async function harness() {
   const conversation = load('lib/sales/conversation.ts', {});
   const { WecomSalesWorkspace } = load('components/wecom-sales-workspace.tsx', {
     react: hooks, '@/lib/sales/conversation': conversation,
+    // This transport harness observes copied text; real fallback branches are tested separately.
+    '@/lib/browser-clipboard': { copyTextWithFallback: async text => { await navigator.clipboard.writeText(text); return true; } },
     './customer-operations/customer-profile-card': { CustomerProfileCard: () => null },
     './customer-operations/customer-history': { CustomerHistory: () => null },
-    '@/lib/sales/wecom-context-client': { readCurrentExternalContact: async () => native, readCurrentWecomContext: async () => ({ entry: 'single_chat_tools', externalUserId: native }) },
+    '@/lib/sales/wecom-context-client': { readCurrentExternalContact: async () => { if (options.sdkError) throw new Error(options.sdkError); return native; }, readCurrentWecomContext: async () => ({ entry: 'single_chat_tools', externalUserId: native }) },
     '@/components/customer-operations/customer-manual-followup-form': { CustomerManualFollowupForm: () => null },
     '@/lib/arsenal-recommendation': { SALES_SCENES: [] }, '@/components/smart-reply-panel': { SmartReplyPanel: Panel }
   });
-  function render() { cursor = 0; pendingEffects = []; tree = WecomSalesWorkspace({ initialTab: 'reply', enterpriseName: 'Isolated tenant' }); }
+  function render() { cursor = 0; pendingEffects = []; tree = WecomSalesWorkspace({ initialTab: options.tab || 'reply', enterpriseName: 'Isolated tenant', initialCustomer: options.initialCustomer, initialManual: options.initialManual }); }
   async function settle() { for (let i = 0; i < 5; i++) { render(); const effects = pendingEffects; effects.forEach(fn => fn()); await new Promise(setImmediate); } render(); }
   await settle();
   return { requests, copies, storage, settle,
+    async click(label) { await nodes(tree).find(n => n.type === 'button' && n.props.children === label).props.onClick(); await settle(); },
+    async select(id) { await nodes(tree).find(n => n.type === 'select' && n.props['aria-label'] === '手动选择客户').props.onChange({ target: { value: id } }); await settle(); },
     panel() { return nodes(tree).find(n => n.type === Panel).props; },
     autoPending() { automatic = deferred(); return automatic; },
     manualPending() { manual = deferred(); return manual; },
@@ -73,6 +77,35 @@ function manualResult(request) {
 }
 module.exports = { harness };
 if (require.main === module) {
+test('SDK failure is separate from manual customer history, focus and customer switching', async () => {
+  const h = await harness({ sdkError: 'SDK_UNAVAILABLE', tab: 'advisor' });
+  assert.ok(h.nodes().some(n => n.props['data-error-code'] === 'SDK_UNAVAILABLE'));
+  assert.equal(h.nodes().some(n => n.type === 'h2' && n.props.children === 'AI判断'), false);
+  await h.click('手动选择客户'); await h.select('manual-a');
+  assert.equal(h.nodes().some(n => n.props.role === 'alert'), false);
+  await h.switchCustomer('unrelated-native-chat');
+  assert.equal(h.nodes().some(n => n.props.role === 'alert'), false);
+  assert.ok(h.requests.some(r => r.url === '/api/sales/followups?customerId=manual-a'));
+  await h.select('manual-b');
+  assert.ok(h.requests.some(r => r.url === '/api/sales/followups?customerId=manual-b'));
+  assert.equal(h.requests.some(r => r.url === '/api/sales/context' && r.body), false);
+  assert.equal(h.requests.some(r => /analyze|current-conversation-reply/.test(r.url)), false);
+});
+
+test('explicit customer link works inside WeCom despite unavailable SDK', async () => {
+  const h = await harness({ sdkError: 'LICENSE_INVALID', initialCustomer: { id: 'manual-a', name: '手选甲' }, initialManual: true });
+  assert.equal(h.nodes().some(n => n.props.role === 'alert'), false);
+  assert.ok(h.requests.some(r => r.url === '/api/sales/followups?customerId=manual-a'));
+  await h.switchCustomer('external-other');
+  assert.equal(h.panel().mode, 'manual');
+  assert.equal(h.requests.some(r => r.url === '/api/sales/context'), false);
+});
+
+test('a URL customer alone never overrides the native chat; explicit manual mode is required', async () => {
+  const h = await harness({ initialCustomer: { id: 'manual-a', name: '手选甲' } });
+  assert.ok(h.requests.some(r => r.url === '/api/sales/followups?customerId=external-a'));
+  assert.equal(h.requests.some(r => r.url.includes('customerId=manual-a')), false);
+});
 test('unknown customer can generate without borrowing previous identity or saving followup', async () => {
   const h = await harness();
   await h.switchCustomer('');

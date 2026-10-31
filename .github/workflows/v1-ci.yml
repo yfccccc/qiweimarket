@@ -51,7 +51,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.4.23
+          MARKETCLAW_RELEASE_TAG: v1.4.27
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -130,13 +130,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        run: npm run test:rc8-shared-host -- --scope-version v1.4.23
+        run: npm run test:rc8-shared-host -- --scope-version v1.4.27
       - name: Verify Prisma singleton, pool budget, and request fanout regression
         run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions
         run: npm run test:scope-guard
       - name: Verify RC9 WeCom callback protocol security
         run: npm run test:rc9-wecom-security
+      - name: Verify durable WeCom authorization acknowledgement and runtime recovery
+        run: npm run test:wecom-authorization-notifications
       - name: Verify RC11 API state tenant HTTP contract
         run: npm run test:rc11-api-state-tenant
 
@@ -215,6 +217,10 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify WeCom authorization recovery across processes
         run: npm run test:wecom-third-party
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify durable WeCom notification transactions and cancellation ordering
+        run: npm run test:wecom-authorization-notifications:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify content supply intake security and lifecycle
@@ -320,3 +326,4 @@ jobs:
         run: npm run test:v3-runtime-reference-leak
       - name: Validate live runner control-flow contract
         run: npm run test:v3-live-runner-contract
+

@@ -29,6 +29,10 @@ jobs:
     name: release image build and publish
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+      commit: ${{ steps.source.outputs.commit_sha }}
+      version: ${{ steps.source.outputs.release_tag }}
     steps:
       - name: Checkout exact release tag
         uses: actions/checkout@v6
@@ -249,6 +253,7 @@ jobs:
           cat release-metadata/release-build.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload release metadata
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: marketclaw-v1-release-metadata-${{ steps.source.outputs.release_tag }}-${{ steps.source.outputs.commit_sha }}
@@ -257,6 +262,7 @@ jobs:
           retention-days: 90
 
       - name: Upload offline deployment image
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: marketclaw-v1-offline-image-${{ steps.source.outputs.release_tag }}-${{ steps.source.outputs.commit_sha }}
@@ -264,3 +270,74 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+  independent-pull:
+    name: independent immutable image pull and startup
+    needs: release-image-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: release_verify
+          POSTGRES_USER: release_verify
+          POSTGRES_PASSWORD: synthetic_release_verify
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U release_verify -d release_verify"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Authenticate independent runner to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull exact digest and verify release identity
+        env:
+          EXPECTED_DIGEST: ${{ needs.release-image-build.outputs.digest }}
+          EXPECTED_COMMIT: ${{ needs.release-image-build.outputs.commit }}
+          EXPECTED_VERSION: ${{ needs.release-image-build.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          image="$REGISTRY/$IMAGE_NAME@$EXPECTED_DIGEST"
+          docker pull "$image"
+          docker image inspect "$image" | jq -e --arg ref "$image" --arg sha "$EXPECTED_COMMIT" --arg version "$EXPECTED_VERSION" '
+            .[0] | (.RepoDigests | index($ref)) != null and
+            .Os == "linux" and .Architecture == "amd64" and
+            .Config.Labels["org.opencontainers.image.revision"] == $sha and
+            .Config.Labels["org.opencontainers.image.version"] == $version'
+          test "$(docker run --rm --network none --entrypoint cat "$image" .next/BUILD_ID)" = "${EXPECTED_COMMIT:0:12}"
+          docker run --rm --network none "$image" node scripts/start.js --print-runtime-contract | jq -e '.model == "doubao-seed-2-0-lite-260428"'
+          echo "### Independent registry verification" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Image: `%s`\nCommit: `%s`\nVersion: `%s`\n' "$image" "$EXPECTED_COMMIT" "$EXPECTED_VERSION" >> "$GITHUB_STEP_SUMMARY"
+      - name: Apply isolated migrations and start the pulled image
+        env:
+          EXPECTED_DIGEST: ${{ needs.release-image-build.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$REGISTRY/$IMAGE_NAME@$EXPECTED_DIGEST"
+          database='postgresql://release_verify:synthetic_release_verify@127.0.0.1:5432/release_verify'
+          docker run --rm --network host -e DATABASE_URL="$database" "$image" npx prisma migrate deploy
+          docker run --rm --network host -e DATABASE_URL="$database" "$image" node -e 'const {PrismaClient}=require("@prisma/client"); const p=new PrismaClient(); p.wecomAuthorizationNotification.count().then(n=>{if(n!==0)throw Error("nonempty isolated notification table");console.log("notificationTable=PASS")}).finally(()=>p.$disconnect())'
+          trap 'docker rm -f marketclaw-release-verify >/dev/null 2>&1 || true' EXIT
+          docker run -d --name marketclaw-release-verify --network host \
+            -e DATABASE_URL="$database" -e AUTH_MODE=required \
+            -e MARKETCLAW_LLM_PROVIDER=volcengine-ark \
+            -e MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260428 \
+            -e MARKETCLAW_REASONING_ARCHITECTURE=v3 -e MARKETCLAW_V3_CANDIDATE_VALIDATED=true "$image"
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health | jq -e '.status == "ok"'; then ready=true; break; fi
+            sleep 2
+          done
+          test "$ready" = true
+          echo 'Independent pull, digest, labels, BUILD_ID, model, isolated migrations and startup: PASS. Production backup compatibility and real WeCom acceptance remain separate.' >> "$GITHUB_STEP_SUMMARY"

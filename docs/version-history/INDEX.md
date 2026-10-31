@@ -1,3 +1,7 @@
+- [MOBILE_REPLY_COPY_FEEDBACK_20261025](2026-10-25-mobile-reply-copy-feedback.md): v1.4.26 / c666b44, original b32f8c0 runtime unchanged. Real browser copy 9/9, focused tests 31/31, full CI and Release Gate PASS. One immutable image 9407cf44 built/pushed; Actions attachment upload failed quota. NOT DEPLOYED: production 11.451 GiB free / 90% fails normal capacity gate; no prior exception reused. Live v1.4.25 and 11 containers healthy; new phone-copy acceptance NOT VERIFIED.
+- [YUNMUBAO_SMART_REPLY_INCIDENT_20261024](2026-10-24-yunmubao-smart-reply-incident.md): RESOLVED_OWNER_VERIFIED 2026-10-25 — v1.4.25 / 90f05d7 and actual Ark 260428 deployed from the sole approved artifact under a one-time capacity exception. Restorable backup, health, primary isolated logins/history, null/linked generation and edit/copy passed; ChengDaoAo confirms original-phone generation, three lengths, editing and copying all usable. Observed peak +1.387505 GiB, minimum free 11.452511 GiB, final free 11.485081 GiB / 90%. v1.4.23 application rollback retained, old-model AI rollback unavailable. Standard 35 GiB / 70% unchanged; Tencent review/DataZone remain unverified.
+- [YUNMUBAO_AGENTID_MAINTENANCE_20261024](2026-10-24-yunmubao-agentid-maintenance.md): RESOLVED_OWNER_VERIFIED — ChengDaoAo confirms customer/history open from both WeCom workbench and chat toolbar; exact one-row AgentID repair, backup/restore and GitHub checks passed. Production remains v1.4.23; PR #87 not deployed, phone followup save/Tencent review/DataZone not revalidated.
+- [WECOM_ENTRY_RECOVERY_V1424](2026-10-23-wecom-entry-recovery-v1424.md): AgentID/error-classification/manual-customer repair, Next 16.4.2, formal capacity gate and candidate CI/Release Gate pass. 2026-10-24 provider console confirms exact employee's active interoperability license through 2026/11/24. Production remains v1.4.23: capacity fails, real WeCom post-fix validation pending; cloud work remains paused. Observation-output handling deviation recorded without credentials.
 - [CUSTOMER_HANDOVER_V1423_RELEASE](2026-10-22-customer-handover-v1423-release.md): v1.4.23 deployed at 686d8a4; exact CI/Release Gate, restored backup, additive migration and isolated online login/handover PASS; real WeCom/review replay unverified; release archive includes OCI identity, explicit unapproved capacity-gate omission, read-only inventory and itemized cleanup proposal; no redeploy/deletion.
 - [CUSTOMER_HANDOVER_LOCAL_20261022](2026-10-22-customer-handover-local.md): local customer ownership/history/handover candidate; real isolated database and desktop/mobile browser flows pass; locked dependencies restored; full typecheck/build and fresh form logins pass; owner now authorizes scoped release through existing gates.
 - [WECOM_UNIFIED_IDENTITY_V1422](2026-10-22-wecom-unified-identity-v1422.md): isolated production-based patch; authorized identity completion and tenant-scoped WeCom revocation pass finite local checks; exact CI/release and real WeCom entry pending.
@@ -11,6 +15,8 @@
 - [TEST_AUTHORIZATION_ORIGIN_FIX](2026-10-15-test-authorization-origin-fix.md): local proxy-origin compatibility fix; identity, tenant and callback checks preserved; no publication.
 
 - [Manual WeCom reply candidate v1.4.16](2026-10-13-manual-wecom-reply.md) — real Ark API/component verified; phone acceptance pending.
+- [PR91_FORMAL_DELIVERY_20261031](2026-10-31-pr91-formal-delivery.md): v1.4.27 release preparation; frozen runtime preserved, exact final SHA checks and independent immutable registry pull required; production and real WeCom acceptance pending.
+
 # MarketClaw Version History Index
 
 - [MARKETCLAW_V1415_GENERIC_REPLY_RELEASE](2026-10-12-marketclaw-v1415-release.md): two genericity corrections; minimum real-Ark validation passed; exact new version approval pending.
@@ -36,6 +42,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-10-28 | WECOM_CALLBACK_ACK_RECOVERY | CI_PASS_PRODUCTION_BLOCKED | 2026-10-29：37bb91c 完整CI与Release Gate通过，Node/Edge编译错误修复；线上v1.4.25健康，14.827GiB/87%容量不达标；须保留现役修复完成基线整合，企微扫码及真实校验/安装未完成 | [原始记录](2026-10-28-wecom-callback-ack-recovery.md) | <!-- 2026-10-29: accepted release lineage integrated; 331ac36 CI/Gate PASS; main app published, separate login authorization unconfigured; capacity blocks deployment. -->
 | 2026-10-12 | REPLY_PAGE_FALLBACK_FIX | LOCAL_REAL_PAGE_ARK_PASS_RELEASE_PENDING | 原页面两题真实Ark三档及知识引用通过；修复校验误拒、复合检索遗漏与规则降级，生产未改 | [原始记录](2026-10-12-reply-page-fallback-fix.md) |
 | 2026-10-12 | MARKETCLAW_V1413_RELEASE | DEPLOYED_KNOWLEDGE_VERIFIED_DATAZONE_PENDING | FAQ问答完整取用；生产第024题及真实Ark三档回复通过；v1.4.12回滚就绪；DataZone审核中 | [原始记录](2026-10-12-marketclaw-v1413-release.json) |
 | 2026-10-11 | MARKETCLAW_V1412_RELEASE | PRODUCTION_RELEASE_SUCCESS_PHONE_RECHECK_PENDING | be40214新界面正式上线；HTTP200、四入口与数据库核验通过；实际备份恢复和v1.4.9回滚通过；DataZone独立待授权 | [原始记录](2026-10-11-marketclaw-v1412-release.md) |
@@ -151,3 +158,4 @@
 - [2026-10-14 Test authorization contract fix](2026-10-14-test-authorization-contract-fix.md): frozen authorization candidate; four reviewed historical scan fingerprints only; mandatory gates and one artifact preparation pending, no production deployment.
 - [SALES_FACT_CLARITY](2026-10-15-sales-fact-clarity.md): local candidate; ambiguity, unassigned identity, current arsenal and confirmed followup boundaries tested; real UI/model acceptance blocked, not released.
 - [THREE_CUSTOMER_CASES_CONTEXT](2026-10-16-three-customer-cases.md): local history-to-model correction; five new offline checks pass, no Ark/chat export/production changes; effective glue knowledge and real-model acceptance unverified.
+

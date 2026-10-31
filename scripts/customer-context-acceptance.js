@@ -63,7 +63,9 @@ function sourceContracts() {
   assert.match(page, /enabled: true \}.*\)\) notFound\(\)/);
   const workspace = read("components/wecom-sales-workspace.tsx");
   assert.doesNotMatch(workspace, /customers\[0\]/, "single local customer must not become native identity");
-  assert.match(workspace, /!\/wxwork\/i\.test\(navigator\.userAgent\).*initialCustomer/);
+  // Explicit manual entry is allowed; a customer URL alone must not override native chat identity.
+  assert.match(workspace, /if \(initialCustomer && \(initialManual \|\| !\/wxwork\/i\.test\(navigator\.userAgent\)\) && activeContext\.current\.status === "LOADING" && !activeContext\.current\.externalUserId\)/);
+  assert.match(page, /initialManual=\{query\?\.context === "manual"\}/);
   assert.match(read("lib/sales/customer-context.ts"), /enterpriseId_wecomExternalUserId: \{ enterpriseId: actor\.enterpriseId, wecomExternalUserId: externalUserId \}/);
   assert.match(consoleSource, /data-testid=\{hasCustomers \? "customer-selection" : "zero-customer-state"\}/);
   assert.match(wecomAdapter, /手动选择本次要跟进的客户/);

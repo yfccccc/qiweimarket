@@ -24,7 +24,8 @@ class WecomAuthorizationOperationError extends Error {
 
 export function wecomAuthorizationRequiresReauthorization(error: unknown) {
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : error instanceof Error ? error.message : "";
-  return code === "WECOM_REAUTHORIZATION_REQUIRED" || code === "WECOM_AUTH_CODE_EXCHANGE_FAILED" || code === "WECOM_AUTHORIZATION_EXCHANGE_RESULT_UNCERTAIN";
+  return code === "WECOM_REAUTHORIZATION_REQUIRED" || code === "WECOM_AUTH_CODE_EXCHANGE_FAILED" || code === "WECOM_AUTHORIZATION_EXCHANGE_RESULT_UNCERTAIN"
+    || code === "WECOM_AUTHORIZATION_CANCELLED" || code === "WECOM_AUTHORIZATION_SUPERSEDED";
 }
 
 const TENANT_BINDING_ERROR_CODES = new Set([
@@ -107,6 +108,58 @@ function installerEmail(suiteId: string, corpId: string, userId: string) {
 const AUTH_CODE_TTL_MS = 10 * 60_000;
 const EXCHANGE_CLAIM_TTL_MS = 2 * 60_000;
 const EXCHANGE_RESULT_WRITE_ATTEMPTS = 3;
+const NOTIFICATION_RETRY_MS = 10_000;
+
+function notificationTime(message: string) {
+  const timestamp = Number(xmlValue(message, "TimeStamp") || xmlValue(message, "CreateTime"));
+  const date = new Date(timestamp * 1_000);
+  if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || !Number.isFinite(date.getTime())) {
+    throw new Error("WECOM_NOTIFICATION_TIMESTAMP_INVALID");
+  }
+  return date;
+}
+
+function notificationKey(suiteId: string, eventType: string, identity: string) {
+  return createHash("sha256").update(`${suiteId}\0${eventType}\0${identity}`).digest("hex");
+}
+
+/** Invoke only after the transport envelope's signature, AES and receiver checks. */
+export async function acceptWecomAuthorizationNotification(message: string) {
+  const suiteId = assertSuite(message);
+  if (wecomInstructionType(message) !== "create_auth") throw new Error("WECOM_NOTIFICATION_TYPE_INVALID");
+  const authCode = xmlValue(message, "AuthCode");
+  if (!authCode) throw new Error("WECOM_AUTH_CODE_MISSING");
+  const providerEventAt = notificationTime(message);
+  const authCodeHash = createHash("sha256").update(authCode).digest("hex");
+  // AuthCode identifies one delivery even if a retry carries a different timestamp.
+  const eventKey = notificationKey(suiteId, "create_auth", authCodeHash);
+  const now = new Date();
+  try {
+    return await prisma.$transaction(async tx => {
+      // ON CONFLICT DO NOTHING is safe inside this transaction, including concurrent deliveries.
+      await tx.wecomAuthorizationAttempt.createMany({
+        data: [{
+          authCodeHash, suiteId, authCodeCiphertext: encryptWecomCredential(authCode), status: "pending",
+          expiresAt: new Date(Math.min(now.getTime(), providerEventAt.getTime()) + AUTH_CODE_TTL_MS)
+        }],
+        skipDuplicates: true
+      });
+      const attempt = await tx.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash } });
+      if (!attempt || attempt.suiteId !== suiteId) throw new Error("WECOM_SUITE_MISMATCH");
+      await tx.wecomAuthorizationNotification.createMany({
+        data: [{ eventKey, suiteId, eventType: "create_auth", providerEventAt, authCodeHash }],
+        skipDuplicates: true
+      });
+      const notification = await tx.wecomAuthorizationNotification.findUnique({ where: { eventKey } });
+      if (!notification || notification.authCodeHash !== authCodeHash || notification.suiteId !== suiteId) {
+        throw new Error("WECOM_NOTIFICATION_CONFLICT");
+      }
+      return { eventKey: notification.eventKey, status: notification.status };
+    }, { maxWait: 200, timeout: 650 });
+  } catch (error) {
+    throw new WecomAuthorizationOperationError("WECOM_AUTHORIZATION_STAGE_FAILED", "stage", error);
+  }
+}
 
 async function saveAuthorizationAttempt(authCode: string, authCodeHash: string) {
   const suiteId = configuredSuiteId();
@@ -181,14 +234,35 @@ async function persistExchangeResult(authCodeHash: string, claimToken: string, d
   throw new WecomAuthorizationOperationError("WECOM_AUTHORIZATION_EXCHANGE_RESULT_UNCERTAIN", "stage", lastError);
 }
 
-async function exchangeClaimedAttempt(authCodeHash: string, claimToken: string) {
+async function exchangeAuthorizationCode(authCode: string, bounded: boolean) {
+  if (!bounded) return exchangePermanentCode(authCode);
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new Error("WECOM_AUTH_CODE_EXCHANGE_TIMEOUT"));
+      }, 15_000);
+    });
+    // Also bound a wait on a shared in-flight Suite token, not just the final fetch.
+    return await Promise.race([
+      exchangePermanentCode(authCode, (url, init) => fetch(url, { ...init, signal: controller.signal })),
+      timeout
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function exchangeClaimedAttempt(authCodeHash: string, claimToken: string, bounded = false) {
   const attempt = await prisma.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash } });
   if (!attempt || attempt.status !== "exchanging" || attempt.claimToken !== claimToken || !attempt.authCodeCiphertext) {
     throw new Error("WECOM_AUTHORIZATION_CLAIM_LOST");
   }
   let details: PermanentCodeExchange;
   try {
-    details = await exchangePermanentCode(decryptWecomCredential(attempt.authCodeCiphertext));
+    details = await exchangeAuthorizationCode(decryptWecomCredential(attempt.authCodeCiphertext), bounded);
   } catch (error) {
     try {
       await requireNewAuthorization(authCodeHash, "WECOM_AUTH_CODE_EXCHANGE_FAILED");
@@ -254,6 +328,15 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
       }
       if (attempt.status === "completed" && attempt.corpId) {
         const completed = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId: attempt.suiteId, corpId: attempt.corpId } } });
+        const completedNotification = await tx.wecomAuthorizationNotification.findUnique({ where: { authCodeHash } });
+        if (completedNotification && (!completed || completed.authorizationStatus !== "active" || completed.cancelledAt || completed.lastAuthCodeHash !== authCodeHash)) {
+          const failure = completed?.cancelledAt ? "WECOM_AUTHORIZATION_CANCELLED" : "WECOM_AUTHORIZATION_SUPERSEDED";
+          await tx.wecomAuthorizationNotification.update({
+            where: { eventKey: completedNotification.eventKey },
+            data: { status: "superseded", completedAt: new Date(), lastErrorCode: failure }
+          });
+          return { failure } as const;
+        }
         if (completed?.authorizationStatus === "active" && (!bindingIntent || completed.enterpriseId === bindingIntent.enterpriseId)) return completed;
       }
       if (attempt.status !== "exchanged" || !attempt.corpId || !attempt.corpName || !attempt.permanentCodeCiphertext) {
@@ -271,6 +354,56 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${authorizationLockKey}, 0))::text AS "lockResult"`;
       let authorization = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId: attempt.suiteId, corpId: attempt.corpId } } });
       const existingAuthorization = authorization;
+      const notification = await tx.wecomAuthorizationNotification.findUnique({ where: { authCodeHash } });
+      if (notification) {
+        if (notification.suiteId !== attempt.suiteId || notification.eventType !== "create_auth") {
+          throw new Error("WECOM_NOTIFICATION_CONFLICT");
+        }
+        // Resolve CorpID only from the persisted official exchange response. The same
+        // corporation lock is held by cancelAuthorization, including first installation.
+        await tx.wecomAuthorizationNotification.update({ where: { eventKey: notification.eventKey }, data: { corpId: attempt.corpId } });
+        const cancellation = await tx.wecomAuthorizationNotification.findFirst({
+          where: {
+            suiteId: attempt.suiteId, corpId: attempt.corpId, eventType: "cancel_auth"
+          },
+          orderBy: { providerEventAt: "desc" }
+        });
+        const previousNotification = authorization?.lastAuthCodeHash && authorization.lastAuthCodeHash !== authCodeHash
+          ? await tx.wecomAuthorizationNotification.findUnique({ where: { authCodeHash: authorization.lastAuthCodeHash } })
+          : null;
+        const previousAttempt = authorization?.lastAuthCodeHash && authorization.lastAuthCodeHash !== authCodeHash && !previousNotification
+          ? await tx.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: authorization.lastAuthCodeHash } })
+          : null;
+        // Browser installations have no provider receipt. Compare the start of the
+        // trusted exchange, never this old notification's late delivery time. Provider
+        // timestamps have one-second precision; ties retain the existing installation.
+        // This fallback assumes the application host's UTC clock is synchronized.
+        const previousStartedAt = previousAttempt?.suiteId === attempt.suiteId && previousAttempt.corpId === attempt.corpId
+          ? previousAttempt.createdAt : authorization?.authorizedAt;
+        const previousStartedSecond = previousStartedAt ? Math.floor(previousStartedAt.getTime() / 1_000) * 1_000 : null;
+        const cancelled = cancellation
+          ? cancellation.providerEventAt >= notification.providerEventAt
+          : !!(authorization?.cancelledAt && authorization.cancelledAt >= notification.providerEventAt);
+        const superseded = !!(authorization && authorization.lastAuthCodeHash !== authCodeHash && (
+          (previousNotification && previousNotification.providerEventAt >= notification.providerEventAt)
+          || (!previousNotification && previousStartedSecond !== null && previousStartedSecond >= notification.providerEventAt.getTime())
+        ));
+        if (cancelled || superseded) {
+          const failure = cancelled ? "WECOM_AUTHORIZATION_CANCELLED" : "WECOM_AUTHORIZATION_SUPERSEDED";
+          await tx.wecomAuthorizationAttempt.update({
+            where: { authCodeHash },
+            data: {
+              status: "reauthorization_required", authCodeCiphertext: null, permanentCodeCiphertext: null,
+              claimToken: null, claimExpiresAt: null, lastErrorCode: failure
+            }
+          });
+          await tx.wecomAuthorizationNotification.update({
+            where: { eventKey: notification.eventKey },
+            data: { status: "superseded", completedAt: now, lastErrorCode: failure }
+          });
+          return { failure } as const;
+        }
+      }
       if (authorization && !testBinding) {
         const protectedInstallation = await tx.wecomTenantBindingIntent.findFirst({
           where: { suiteId: attempt.suiteId, enterpriseId: authorization.enterpriseId, outcome: { startsWith: "test_" } },
@@ -375,14 +508,40 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
     return result;
   } catch (error) {
     if (wecomTenantBindingFailureCode(error)) throw error;
+    const code = safeErrorCode(error);
+    if (code === "WECOM_AUTHORIZATION_CANCELLED" || code === "WECOM_AUTHORIZATION_SUPERSEDED") throw error;
     throw new WecomAuthorizationOperationError("WECOM_AUTHORIZATION_COMMIT_FAILED", "commit", error);
+  }
+}
+
+async function claimInstallationExchange(authCodeHash: string) {
+  try {
+    return await claimExchange(authCodeHash);
+  } catch (error) {
+    if (safeErrorCode(error) !== "WECOM_AUTHORIZATION_IN_PROGRESS") throw error;
+    const notification = await prisma.wecomAuthorizationNotification.findUnique({ where: { authCodeHash } });
+    if (!notification || notification.eventType !== "create_auth" || notification.suiteId !== configuredSuiteId()) throw error;
+    // Only a provider-notification race gets this grace period. Ordinary browser and
+    // historical cross-process callers retain their existing IN_PROGRESS contract.
+    const deadline = Date.now() + 20_000;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const current = await prisma.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash } });
+      if (current?.status === "exchanging" && current.claimExpiresAt && current.claimExpiresAt > new Date()) continue;
+      try {
+        return await claimExchange(authCodeHash);
+      } catch (nextError) {
+        if (safeErrorCode(nextError) !== "WECOM_AUTHORIZATION_IN_PROGRESS") throw nextError;
+      }
+    }
+    throw error;
   }
 }
 
 async function persistAuthorization(authCode: string, authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }) {
   const attempt = await saveAuthorizationAttempt(authCode, authCodeHash);
   if (attempt.suiteId !== configuredSuiteId()) throw new Error("WECOM_SUITE_MISMATCH");
-  const claimToken = await claimExchange(authCodeHash);
+  const claimToken = await claimInstallationExchange(authCodeHash);
   if (claimToken) await exchangeClaimedAttempt(authCodeHash, claimToken);
   return provisionAuthorization(authCodeHash, bindingStateHash, testBinding);
 }
@@ -402,6 +561,67 @@ export async function installAuthorization(authCode: string, options?: { tenantB
     throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
   }
   return persistAuthorization(authCode, authCodeHash, bindingStateHash, testBinding || undefined);
+}
+
+export type WecomNotificationProcessingResult = "completed" | "deferred" | "failed" | "superseded";
+
+/** Resume only a durably accepted provider notification, never arbitrary browser attempts. */
+export async function resumeWecomAuthorizationNotification(eventKey: string): Promise<WecomNotificationProcessingResult> {
+  const notification = await prisma.wecomAuthorizationNotification.findUnique({ where: { eventKey } });
+  if (!notification || notification.suiteId !== configuredSuiteId() || notification.eventType !== "create_auth" || !notification.authCodeHash) {
+    throw new Error("WECOM_NOTIFICATION_INVALID");
+  }
+  if (notification.status !== "pending") {
+    return notification.status === "completed" ? "completed" : notification.status === "superseded" ? "superseded" : "failed";
+  }
+  const authCodeHash = notification.authCodeHash;
+  try {
+    const attempt = await prisma.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash } });
+    if (!attempt || attempt.suiteId !== notification.suiteId) throw new Error("WECOM_NOTIFICATION_CONFLICT");
+    if (attempt.status === "completed") {
+      const authorization = attempt.corpId
+        ? await prisma.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId: attempt.suiteId, corpId: attempt.corpId } } })
+        : null;
+      if (!authorization || authorization.authorizationStatus !== "active" || authorization.cancelledAt || authorization.lastAuthCodeHash !== authCodeHash) {
+        await prisma.wecomAuthorizationNotification.updateMany({
+          where: { eventKey, status: "pending" },
+          data: { status: "superseded", completedAt: new Date(), lastErrorCode: authorization?.cancelledAt ? "WECOM_AUTHORIZATION_CANCELLED" : "WECOM_AUTHORIZATION_SUPERSEDED" }
+        });
+        return "superseded";
+      }
+    } else {
+      // The signed browser state is not transferable to a webhook worker. Check before
+      // claiming the one-time code, in addition to the existing provisioning guard.
+      const browserIntent = await prisma.wecomTenantBindingIntent.findUnique({ where: { claimedAuthCodeHash: authCodeHash } });
+      if (browserIntent) throw new Error("WECOM_BROWSER_AUTHORIZATION_REQUIRED");
+      const claimToken = await claimExchange(authCodeHash);
+      if (claimToken) await exchangeClaimedAttempt(authCodeHash, claimToken, true);
+      // An exchanged attempt has already cleared AuthCode: resume by hash, not by
+      // calling installAuthorization with the old one-time secret again.
+      await provisionAuthorization(authCodeHash);
+    }
+    await prisma.wecomAuthorizationNotification.updateMany({
+      where: { eventKey, status: "pending" },
+      data: { status: "completed", completedAt: new Date(), lastErrorCode: null }
+    });
+    return "completed";
+  } catch (error) {
+    const code = safeErrorCode(error);
+    if (code === "WECOM_AUTHORIZATION_CANCELLED" || code === "WECOM_AUTHORIZATION_SUPERSEDED") return "superseded";
+    const requiresReauthorization = wecomAuthorizationRequiresReauthorization(error);
+    const terminal = requiresReauthorization || !!wecomTenantBindingFailureCode(error) || code === "WECOM_NOTIFICATION_CONFLICT";
+    if (requiresReauthorization) await requireNewAuthorization(authCodeHash, code);
+    await prisma.wecomAuthorizationNotification.updateMany({
+      where: { eventKey, status: "pending" },
+      data: terminal
+        ? { status: requiresReauthorization ? "reauthorization_required" : "blocked", completedAt: new Date(), lastErrorCode: code }
+        : { nextAttemptAt: new Date(Date.now() + NOTIFICATION_RETRY_MS), lastErrorCode: code === "WECOM_AUTHORIZATION_IN_PROGRESS" ? null : code }
+    });
+    if (code !== "WECOM_AUTHORIZATION_IN_PROGRESS") {
+      logWecomAuthorizationFailure({ correlationId: randomUUID(), route: "notification", operation: "resume_authorization", instructionType: "create_auth", error });
+    }
+    return terminal ? "failed" : "deferred";
+  }
 }
 
 export async function refreshAuthorization(message: string) {
@@ -424,7 +644,31 @@ export async function cancelAuthorization(message: string) {
   const suiteId = assertSuite(message);
   const corpId = xmlValue(message, "AuthCorpId");
   if (!corpId) throw new Error("WECOM_CORP_MISSING");
+  const providerEventAt = notificationTime(message);
+  const eventKey = notificationKey(suiteId, "cancel_auth", `${corpId}\0${providerEventAt.getTime()}`);
   await prisma.$transaction(async tx => {
+    const authorizationLockKey = createHash("sha256").update(`${suiteId}\0${corpId}`).digest("hex");
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${authorizationLockKey}, 0))::text AS "lockResult"`;
+    const saved = await tx.wecomAuthorizationNotification.createMany({
+      data: [{ eventKey, suiteId, corpId, eventType: "cancel_auth", providerEventAt, status: "completed", completedAt: new Date() }],
+      skipDuplicates: true
+    });
+    // A redelivery of an old cancellation must not revoke a later installation.
+    if (saved.count === 0) return;
+    const authorization = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId, corpId } } });
+    const currentNotification = authorization?.lastAuthCodeHash
+      ? await tx.wecomAuthorizationNotification.findUnique({ where: { authCodeHash: authorization.lastAuthCodeHash } })
+      : null;
+    if (currentNotification && currentNotification.providerEventAt > providerEventAt) return;
+    if (!currentNotification && authorization?.lastAuthCodeHash) {
+      const currentAttempt = await tx.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: authorization.lastAuthCodeHash } });
+      // Preserve a demonstrably later browser installation. At one-second ties we
+      // still apply cancellation; a missing historical attempt is not proof of order.
+      if (currentAttempt?.suiteId === suiteId && currentAttempt.corpId === corpId
+        && Math.floor(currentAttempt.createdAt.getTime() / 1_000) * 1_000 > providerEventAt.getTime()) return;
+    }
+    // The receipt remains even when this is a first install with no authorization row.
+    // A deferred create then sees it under this same lock before becoming active.
     const changed = await tx.wecomAuthorization.updateMany({
       where: { suiteId, corpId, authorizationStatus: { not: "cancelled" } },
       data: { authorizationStatus: "cancelled", cancelledAt: new Date() }
@@ -454,3 +698,4 @@ export async function handleWecomInstruction(message: string): Promise<WecomInst
   if (infoType === "cancel_auth") return cancelAuthorization(message);
   return "ignored";
 }
+

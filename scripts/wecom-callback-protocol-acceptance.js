@@ -10,7 +10,26 @@ const adapterSource = fs.readFileSync(adapterPath, "utf8");
 const commandRouteSource = fs.readFileSync(path.join(root, "app/api/wecom/command/route.ts"), "utf8");
 const eventRouteSource = fs.readFileSync(path.join(root, "app/api/wecom/events/route.ts"), "utf8");
 const { verifyWecomCallbackPost, verifyWecomCallbackUrl } = loadTypescriptModule(adapterPath);
-const commandRoute = loadTypescriptModule(path.join(root, "app/api/wecom/command/route.ts"));
+const { logWecomCallbackVerificationFailure } = loadTypescriptModule(path.join(root, "lib/wecom/callback-observability.ts"));
+const routeInstructions = [];
+const deferredTasks = [];
+// This suite exercises the real protocol adapter and route response contract.
+// Installation persistence and background execution have their own acceptance tests.
+const commandRoute = loadTypescriptModule(path.join(root, "app/api/wecom/command/route.ts"), {
+  "next/server": {
+    NextResponse: Response,
+    after: task => deferredTasks.push(task)
+  },
+  "@/lib/wecom/authorization-service": {
+    handleWecomInstruction: async message => { routeInstructions.push(message); return "ignored"; },
+    wecomInstructionType: () => "ignored",
+    logWecomAuthorizationFailure: () => { throw new Error("Unexpected authorization failure in protocol acceptance"); }
+  },
+  "@/lib/wecom/authorization-notifications": {
+    acceptWecomAuthorizationNotification: async () => { throw new Error("Unexpected installation notification in protocol acceptance"); },
+    processWecomAuthorizationNotifications: async () => { throw new Error("Unexpected background processing in protocol acceptance"); }
+  }
+});
 
 function alphanumeric(length) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -54,6 +73,7 @@ function postRequest({ token, encrypted, timestamp, nonce, signatureOverride, co
 const previous = {
   token: process.env.WECOM_CALLBACK_TOKEN,
   aes: process.env.WECOM_ENCODING_AES_KEY,
+  suite: process.env.WECOM_SUITE_ID,
   corp: process.env.WECOM_CORP_ID,
   receive: process.env.WECOM_RECEIVE_ID
 };
@@ -69,7 +89,8 @@ const previous = {
 
   process.env.WECOM_CALLBACK_TOKEN = token;
   process.env.WECOM_ENCODING_AES_KEY = encodingAesKey;
-  process.env.WECOM_CORP_ID = receiverId;
+  process.env.WECOM_SUITE_ID = receiverId;
+  process.env.WECOM_CORP_ID = "ww-rc9-provider-corp";
   delete process.env.WECOM_RECEIVE_ID;
 
   const encryptedEcho = encryptMessage("synthetic-verification-echo", key, receiverId);
@@ -89,6 +110,23 @@ const previous = {
   invalidGetUrl.searchParams.set("msg_signature", "0".repeat(40));
   const invalidGetResponse = await commandRoute.GET(new Request(invalidGetUrl));
   assert.equal(invalidGetResponse.status, 403);
+  assert.match(invalidGetResponse.headers.get("x-correlation-id") || "", /^[a-f0-9-]{36}$/);
+  assert.equal(invalidGetResponse.headers.get("cache-control"), "no-store");
+
+  // A correctly signed challenge for a different receiver must still be rejected.
+  const wrongReceiverEcho = encryptMessage("untrusted-receiver-echo", key, "ww-unconfigured-receiver");
+  const wrongReceiverGet = new URLSearchParams({
+    msg_signature: signature(token, timestamp, nonce, wrongReceiverEcho),
+    timestamp,
+    nonce,
+    echostr: wrongReceiverEcho
+  });
+  assert.deepEqual(verifyWecomCallbackUrl(wrongReceiverGet), { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 });
+  const wrongReceiverGetUrl = new URL("https://market.zhengmu.cn/api/wecom/command");
+  wrongReceiverGetUrl.search = wrongReceiverGet.toString();
+  const wrongReceiverGetResponse = await commandRoute.GET(new Request(wrongReceiverGetUrl));
+  assert.equal(wrongReceiverGetResponse.status, 403);
+  assert.equal((await wrongReceiverGetResponse.json()).status, "INVALID_RECEIVER");
 
   const encryptedPost = encryptMessage(eventXml, key, receiverId);
   const validPost = await verifyWecomCallbackPost(postRequest({ token, encrypted: encryptedPost, timestamp, nonce }));
@@ -106,6 +144,8 @@ const previous = {
   assert.equal(validRouteResponse.status, 200);
   assert.equal(await validRouteResponse.text(), "success");
   assert.equal(invalidRouteResponse.status, 403);
+  assert.deepEqual(routeInstructions, [eventXml]);
+  assert.equal(deferredTasks.length, 0, "An ignored synthetic event must not schedule installation processing");
 
   const wrongAesKey = Buffer.from(`${alphanumeric(43)}=`, "base64");
   const wrongAesPayload = encryptMessage(eventXml, wrongAesKey, receiverId);
@@ -151,6 +191,44 @@ const previous = {
   assert.doesNotMatch(adapterSource + commandRouteSource + eventRouteSource, new RegExp(token, "g"));
   assert.doesNotMatch(adapterSource + commandRouteSource + eventRouteSource, new RegExp(encodingAesKey, "g"));
 
+  const diagnosticRecords = [];
+  const previousWarn = console.warn;
+  try {
+    console.warn = (...args) => diagnosticRecords.push(args);
+    const correlationId = logWecomCallbackVerificationFailure({ status: "INVALID_RECEIVER", httpStatus: 403, elapsedMs: 12.6 });
+    assert.equal(diagnosticRecords[0][1].correlationId, correlationId);
+    logWecomCallbackVerificationFailure({
+      status: token,
+      httpStatus: 999,
+      elapsedMs: Number.NaN,
+      token,
+      encodingAesKey,
+      nonce,
+      echostr: encryptedEcho,
+      message: eventXml
+    });
+  } finally {
+    console.warn = previousWarn;
+  }
+  assert.equal(diagnosticRecords.length, 2);
+  const diagnosticText = JSON.stringify(diagnosticRecords);
+  for (const privateValue of [token, encodingAesKey, nonce, encryptedEcho, eventXml]) {
+    assert.equal(diagnosticText.includes(privateValue), false, "Callback diagnostics must omit credentials and callback payloads");
+  }
+  for (const [eventName, record] of diagnosticRecords) {
+    assert.equal(eventName, "wecom_callback_verification_failure");
+    assert.deepEqual(Object.keys(record).sort(), ["correlationId", "elapsedMs", "httpStatus", "method", "route", "status"]);
+    assert.match(record.correlationId, /^[a-f0-9-]{36}$/);
+    assert.equal(record.route, "command");
+    assert.equal(record.method, "GET");
+  }
+  assert.equal(diagnosticRecords[0][1].status, "INVALID_RECEIVER");
+  assert.equal(diagnosticRecords[0][1].httpStatus, 403);
+  assert.equal(diagnosticRecords[0][1].elapsedMs, 13);
+  assert.equal(diagnosticRecords[1][1].status, "UNCLASSIFIED");
+  assert.equal(diagnosticRecords[1][1].httpStatus, 500);
+  assert.equal(diagnosticRecords[1][1].elapsedMs, null);
+
   console.log(JSON.stringify({
     suite: "WECOM_CALLBACK_PROTOCOL_ACCEPTANCE",
     status: "PASS",
@@ -158,6 +236,7 @@ const previous = {
       validGetSignatureAndDecrypt: "PASS",
       invalidGetSignatureRejected: "PASS",
       getRouteIntegration: "PASS",
+      wrongGetReceiverRejected: "PASS",
       validEncryptedPost: "PASS",
       invalidPostSignatureRejected: "PASS",
       postRouteIntegration: "PASS",
@@ -171,13 +250,16 @@ const previous = {
       invalidMethodRejected: "PASS",
       duplicateNoDoubleWrite: "PASS",
       syntheticBusinessWriteAuthorized: false,
-      credentialAndLogRedaction: "PASS"
+      credentialAndLogRedaction: "PASS",
+      callbackVerificationDiagnosticsRedaction: "PASS"
     },
     credentialValueOutput: false
   }));
 })().finally(() => {
   if (previous.token === undefined) delete process.env.WECOM_CALLBACK_TOKEN; else process.env.WECOM_CALLBACK_TOKEN = previous.token;
   if (previous.aes === undefined) delete process.env.WECOM_ENCODING_AES_KEY; else process.env.WECOM_ENCODING_AES_KEY = previous.aes;
+  if (previous.suite === undefined) delete process.env.WECOM_SUITE_ID; else process.env.WECOM_SUITE_ID = previous.suite;
   if (previous.corp === undefined) delete process.env.WECOM_CORP_ID; else process.env.WECOM_CORP_ID = previous.corp;
   if (previous.receive === undefined) delete process.env.WECOM_RECEIVE_ID; else process.env.WECOM_RECEIVE_ID = previous.receive;
 });
+

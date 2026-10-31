@@ -2,12 +2,12 @@ const test = require("node:test"), assert = require("node:assert/strict"), path 
 const { loadTypescriptModule } = require("./typescript-module-loader");
 const auth = loadTypescriptModule(path.join(__dirname, "../lib/auth-mode.ts"));
 const provider = loadTypescriptModule(path.join(__dirname, "../lib/wecom/provider-client.ts"));
-let mode = "ok", calls = 0;
+let mode = "ok", calls = 0, recovered = 0;
 const route = loadTypescriptModule(path.join(__dirname, "../app/api/wecom/js-sdk-signature/route.ts"), {
   "@/lib/auth-mode": { ...auth, requireApplicationIdentity: async () => { if (mode === "login") throw new auth.AuthenticationRequiredError(); return { userId: "user-a", enterpriseId: "enterprise-a" }; } },
   "@/lib/wecom/configuration": { configuredSuiteId: () => "suite-a", thirdPartyConfiguration: () => ({ appOrigin: "https://local.test" }) },
-  "@/lib/prisma": { prisma: { wecomEmployeeBinding: { findMany: async ({ where }) => { assert.equal(where.enterpriseId, "enterprise-a"); assert.equal(where.userId, "user-a"); assert.equal(where.suiteId, "suite-a"); return mode === "member" ? [] : [{ corpId: "corp-a", authorization: { authorizationStatus: mode === "cancelled" ? "cancelled" : "active", cancelledAt: null, agentId: "1000005" } }]; } } } },
-  "@/lib/wecom/provider-client": { ...provider, createJsSdkSignature: async (corp, url) => { calls++; assert.equal(corp, "corp-a"); assert.equal(new URL(url).hash, ""); if (mode === "license") throw new provider.WecomProviderError("WECOM_701008"); return { signature: "synthetic-page-signature", timestamp: 1, nonceStr: "synthetic" }; } }
+  "@/lib/prisma": { prisma: { wecomEmployeeBinding: { findMany: async ({ where }) => { assert.equal(where.enterpriseId, "enterprise-a"); assert.equal(where.userId, "user-a"); assert.equal(where.suiteId, "suite-a"); return mode === "member" ? [] : [{ corpId: "corp-a", authorization: { authorizationStatus: mode === "cancelled" ? "cancelled" : "active", cancelledAt: null, agentId: mode.startsWith("missing") ? null : "1000005" } }]; } } } },
+  "@/lib/wecom/provider-client": { ...provider, getAuthorizedAgentId: async corp => { assert.equal(corp, "corp-a"); recovered++; if (mode === "missing-unavailable") throw new provider.WecomProviderError("AGENT_ID_MISSING"); return "1000002"; }, createJsSdkSignature: async (corp, url) => { calls++; assert.equal(corp, "corp-a"); assert.equal(new URL(url).hash, ""); if (mode === "license") throw new provider.WecomProviderError("WECOM_701008"); return { signature: "synthetic-page-signature", timestamp: 1, nonceStr: "synthetic" }; } }
 });
 const request = (url = "https://local.test/wecom-sidebar/reply#part") => new Request("https://local.test/api/wecom/js-sdk-signature", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "agent", url, enterpriseId: "foreign" }) });
 test("SDK signature stays under session tenant and permitted page origin", async () => {
@@ -15,5 +15,11 @@ test("SDK signature stays under session tenant and permitted page origin", async
   const before = calls; assert.equal((await route.POST(request("https://foreign.test/wecom-sidebar/reply"))).status, 403); assert.equal((await route.POST(request("https://local.test/platform"))).status, 403); assert.equal(calls, before);
 });
 test("SDK classifies missing login, missing member, inactive auth and unavailable license", async () => {
-  for (const [failure, code] of [["login", "AUTH_INVALID"], ["member", "MEMBER_FORBIDDEN"], ["cancelled", "AUTH_INVALID"], ["license", "LICENSE_INVALID"]]) { mode = failure; const result = await route.POST(request()); assert.equal((await result.json()).code, code); assert.ok(result.status >= 400); }
+  for (const [failure, code] of [["login", "AUTH_INVALID"], ["member", "WECOM_IDENTITY_INVALID"], ["cancelled", "WECOM_AUTH_INVALID"], ["license", "LICENSE_INVALID"], ["missing-unavailable", "WECOM_APP_UNAVAILABLE"]]) { mode = failure; const result = await route.POST(request()); assert.equal((await result.json()).code, code); assert.ok(result.status >= 400); }
+});
+
+test("missing cached app ID is recovered through the same authorized enterprise, not reported as customer denial", async () => {
+  mode = "missing"; const before = recovered;
+  const response = await route.POST(request());
+  assert.equal(response.status, 200); assert.equal((await response.json()).agentId, "1000002"); assert.equal(recovered, before + 1);
 });

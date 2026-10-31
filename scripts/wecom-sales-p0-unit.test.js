@@ -39,7 +39,19 @@ test("request boundary rejects cross-origin, text/plain, malformed JSON and over
   await assert.rejects(salesRequest(req('"' + "a".repeat(65536) + '"')));
 });
 test("errors expose classifications only, not credentials or provider payloads", async () => {
-  for (const [error, code] of [[new WecomProviderError("WECOM_701008"), "LICENSE_INVALID"], [new WecomProviderError("CONTACT_MEMBER_FORBIDDEN"), "MEMBER_FORBIDDEN"], [new Error("secret_token_dont_emit"), "NETWORK_ERROR"], [new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成"), "AI_UNAVAILABLE"]]) {
+  for (const [error, code] of [[new WecomProviderError("WECOM_701008"), "LICENSE_INVALID"], [new WecomProviderError("CONTACT_MEMBER_FORBIDDEN"), "CUSTOMER_FORBIDDEN"], [new Error("secret_token_dont_emit"), "NETWORK_ERROR"], [new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成"), "AI_UNAVAILABLE"]]) {
     const body = await salesError(error).json(); assert.equal(body.code, code); assert.ok(!JSON.stringify(body).includes("secret_token_dont_emit"));
   }
+});
+
+test("diagnostic log has operation/status/codes but never raw request or provider message", async () => {
+  const logs = [], original = console.warn;
+  console.warn = value => logs.push(JSON.parse(value));
+  try {
+    await salesError(new WecomProviderError('WECOM_48002'), 'sdk_signature');
+    await salesError(new Error('Cookie=private token=private'), 'customer_context');
+  } finally { console.warn = original; }
+  assert.equal(logs[0].operation, 'sdk_signature'); assert.equal(logs[0].status, 503);
+  assert.equal(logs[0].code, 'SDK_UNAVAILABLE'); assert.equal(logs[0].providerCode, 'WECOM_48002');
+  assert.doesNotMatch(JSON.stringify(logs), /Cookie|private|token=/);
 });

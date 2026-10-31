@@ -307,6 +307,25 @@ model WecomAuthorizationAttempt {
   @@index([suiteId, corpId])
 }
 
+// Receipts for verified provider notifications. Secrets remain in the encrypted attempt journal.
+model WecomAuthorizationNotification {
+  eventKey        String   @id
+  suiteId         String
+  eventType       String
+  providerEventAt DateTime
+  receivedAt      DateTime @default(now())
+  authCodeHash    String?  @unique
+  corpId          String?
+  status          String   @default("pending")
+  completedAt     DateTime?
+  lastErrorCode   String?
+  nextAttemptAt   DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([suiteId, corpId, eventType, providerEventAt], map: "WecomAuthNotification_suite_corp_type_time_idx")
+}
+
 model WecomAuthorization {
   suiteId                 String
   corpId                  String
@@ -999,3 +1018,4 @@ model BusinessPackRelease {
   @@unique([arenaRunId, projectId, enterpriseId, candidateBusinessPackId, candidateBusinessPackRevision, candidateBusinessPackHash])
   @@index([projectId, publishedAt])
 }
+

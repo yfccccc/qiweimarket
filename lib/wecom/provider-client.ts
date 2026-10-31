@@ -140,9 +140,10 @@ export async function getAuthInfo(corpId: string, permanentCode: string, fetcher
   }, fetcher);
   const authInfo = reply.auth_info && typeof reply.auth_info === "object" ? reply.auth_info as Record<string, unknown> : {};
   const agents = Array.isArray(authInfo.agent) ? authInfo.agent : [];
+  if (agents.length !== 1) throw new WecomProviderError("AGENT_ID_MISSING");
   const agent = agents[0] && typeof agents[0] === "object" ? agents[0] as Record<string, unknown> : {};
   const id = agent.agentid;
-  return { agentId: typeof id === "number" || typeof id === "string" ? String(id) : null };
+  return { agentId: (typeof id === "number" || typeof id === "string") && /^[1-9]\d*$/.test(String(id)) ? String(id) : null };
 }
 
 export async function getTrustedEmployeeIdentity(code: string, fetcher: Fetcher = fetch) {
@@ -177,6 +178,19 @@ export async function getCorpAccessToken(corpId: string, fetcher: Fetcher = fetc
     if (!value) throw new WecomProviderError("CORP_TOKEN_MISSING");
     return { value, expiresIn: numberValue(reply.expires_in, 7_200) };
   });
+}
+
+// Older valid installations may lack agentId locally. Read the authoritative
+// application metadata through the existing authorization; never infer an ID
+// from another enterprise or change employee bindings to repair SDK setup.
+export async function getAuthorizedAgentId(corpId: string, fetcher: Fetcher = fetch) {
+  const authorization = await activeAuthorization(corpId);
+  if (authorization.agentId) return authorization.agentId;
+  const info = await getAuthInfo(corpId, decryptWecomCredential(authorization.permanentCodeCiphertext), fetcher);
+  const current = await activeAuthorization(corpId);
+  if (current.permanentCodeCiphertext !== authorization.permanentCodeCiphertext) throw new WecomProviderError("AUTHORIZATION_INACTIVE");
+  if (!info.agentId) throw new WecomProviderError("AGENT_ID_MISSING");
+  return info.agentId;
 }
 
 async function getJsTicket(corpId: string, type: "config" | "agent", fetcher: Fetcher) {

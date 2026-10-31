@@ -1,0 +1,18 @@
+✔ one-click entry exposes the complete ordered plan without external writes (7.7066ms)
+✔ formal entry actually rejects low capacity before any operation; exact thresholds continue (11226.7066ms)
+✔ PowerShell transport invokes the actual capacity preflight and halts downstream on rejection (20733.7602ms)
+✔ remote entry is fail-closed, restores backup, and rolls back only the MarketClaw app (1.1466ms)
+✔ release inputs reject traversal and unsupported versions before operations (0.571ms)
+✔ actual restore-network shell path rejects unsafe reuse and preserves borrowed networks (1280.6099ms)
+✔ other project snapshots compare stable identity and health rather than elapsed uptime (0.9971ms)
+✔ restore waits for final TCP server, and separate attempts never overwrite backups (0.5863ms)
+✔ production acceptance uses the existing authorization schema field (2.1153ms)
+✔ official archive identity accepts platform/config IDs but rejects substituted artifacts (18.8459ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33793.0082

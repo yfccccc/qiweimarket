@@ -15,18 +15,25 @@ process.env.WECOM_APP_ORIGIN = 'https://isolated.example.invalid';
 process.env.MARKETCLAW_SESSION_SECRET ||= randomBytes(48).toString('base64url');
 process.env.WECOM_CREDENTIAL_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 let allowed = true, token, trusted = { corpId: 'a', userId: 'member' }, cancelBeforeIssue = false;
+let cancellationTimestamp = Math.floor(Date.now() / 1000);
 const logs = [];
 const overrides = {
   '@/lib/prisma': { prisma: {
     ...db,
     wecomSuiteCredential: db.wecomSuiteCredential,
     wecomAuthorizationAttempt: db.wecomAuthorizationAttempt,
+    wecomAuthorizationNotification: db.wecomAuthorizationNotification,
     wecomTenantBindingIntent: db.wecomTenantBindingIntent,
     wecomAuthorization: db.wecomAuthorization,
     user: db.user, unifiedUser: db.unifiedUser,
     wecomEmployeeBinding: { findUnique: async args => {
       const value = await db.wecomEmployeeBinding.findUnique(args);
-      if (cancelBeforeIssue) { cancelBeforeIssue = false; await service.cancelAuthorization(xml(trusted.corpId)); }
+      if (cancelBeforeIssue) {
+        cancelBeforeIssue = false;
+        // A new provider event after reauthorization must not reuse the earlier cancellation receipt.
+        cancellationTimestamp = Math.max(cancellationTimestamp + 1, Math.floor(Date.now() / 1000));
+        await service.cancelAuthorization(xml(trusted.corpId, cancellationTimestamp));
+      }
       return value;
     } },
     $transaction: db.$transaction.bind(db)
@@ -53,7 +60,7 @@ const auth = load('lib/auth-mode.ts');
 const page = load('lib/auth/workspace-page-identity.ts');
 const oauth = load('app/api/wecom/oauth/callback/route.ts');
 const account = load('app/api/account/route.ts');
-const xml = corp => `<xml><SuiteId>${prefix}</SuiteId><AuthCorpId>${corp}</AuthCorpId></xml>`;
+const xml = (corp, timestamp) => `<xml><SuiteId>${prefix}</SuiteId><InfoType>cancel_auth</InfoType><TimeStamp>${timestamp}</TimeStamp><AuthCorpId>${corp}</AuthCorpId></xml>`;
 const request = () => ({ nextUrl: new URL('https://isolated.example.invalid/api/wecom/oauth/callback?code=synthetic-code&state=synthetic-state'), cookies: { get: () => ({ value: 'synthetic-state' }) } });
 async function login(corp, employee, expectedEnterprise) {
   trusted = { corpId: corp, userId: employee };
@@ -145,14 +152,17 @@ async function main() {
   await db.user.update({ where: { id: second.identity.userId }, data: { identityId: first.identity.identityId } });
   const otherAccess = await login('b', 'member', `${prefix}-b`);
   const website = await sessions.createMarketClawSession(first.identity.userEmail, 'enterprise', Date.now(), beforeCancel.claims.authVersion);
-  await service.cancelAuthorization(xml('a'));
+  cancellationTimestamp = Math.max(cancellationTimestamp, Math.floor(Date.now() / 1000));
+  const firstCancellation = xml('a', cancellationTimestamp);
+  await service.cancelAuthorization(firstCancellation);
   token = beforeCancel.token; await assert.rejects(auth.requireApplicationIdentity(), /Authentication is required/);
   assert.equal((await account.GET()).status, 401);
   token = otherAccess.token; assert.equal((await auth.requireApplicationIdentity()).enterpriseId, `${prefix}-b`);
   token = website; assert.equal((await auth.requireApplicationIdentity()).enterpriseId, `${prefix}-a`);
   const cancelledVersion = (await db.user.findUnique({ where: { id: first.identity.userId } })).authVersion;
-  await service.cancelAuthorization(xml('a'));
+  await service.cancelAuthorization(firstCancellation);
   assert.equal((await db.user.findUnique({ where: { id: first.identity.userId } })).authVersion, cancelledVersion);
+  assert.equal(await db.wecomAuthorizationNotification.count({ where: { suiteId: prefix, corpId: 'a', eventType: 'cancel_auth' } }), 1);
   await rejected('a', 'member', 'UNAUTHORIZED_ENTERPRISE');
   results.push('cancellation-revokes-wecom-including-account-api-other-tenant-and-website-preserved');
   await db.wecomAuthorization.update({ where: { suiteId_corpId: { suiteId: prefix, corpId: 'a' } }, data: { authorizationStatus: 'active', cancelledAt: null } });
@@ -161,6 +171,7 @@ async function main() {
   token = undefined; await assert.rejects(auth.requireApplicationIdentity(), /Authentication is required/);
   await login('a', 'member', `${prefix}-a`); results.push('reauthorization-old-session-denied-logout-and-reentry');
   cancelBeforeIssue = true; await rejected('a', 'member', 'UNAUTHORIZED_ENTERPRISE');
+  assert.equal(await db.wecomAuthorizationNotification.count({ where: { suiteId: prefix, corpId: 'a', eventType: 'cancel_auth' } }), 2);
   results.push('cancellation-between-lookup-and-issuance-denied');
   assert.ok(logs.some(item => item.event === 'WECOM_MEMBER_IDENTITY_READY' && /^[0-9a-f]{16}$/.test(item.memberRef)));
   assert.ok(logs.some(item => item.event === 'WECOM_SESSION_IDENTITY_REJECTED' && /^[0-9a-f]{16}$/.test(item.correlation)));
@@ -178,6 +189,7 @@ main().catch(error => { console.error(error); process.exitCode = 1; }).finally(a
   generated.forEach(row => identityIds.add(row.id));
   await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: prefix } });
   await db.wecomAuthorization.deleteMany({ where: { suiteId: prefix } });
+  await db.wecomAuthorizationNotification.deleteMany({ where: { suiteId: prefix } });
   await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId: prefix } });
   await db.user.deleteMany({ where: { enterpriseId: { in: [...enterpriseIds] } } });
   await db.unifiedUser.deleteMany({ where: { id: { in: [...identityIds] } } });
@@ -186,3 +198,4 @@ main().catch(error => { console.error(error); process.exitCode = 1; }).finally(a
   await db.wecomSuiteCredential.deleteMany({ where: { suiteId: prefix } });
   await db.$disconnect();
 });
+
