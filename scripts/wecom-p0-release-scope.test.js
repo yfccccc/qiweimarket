@@ -452,7 +452,7 @@ test('both active workflows check out and build the same immutable PR93 head and
   }
 });
 
-test('PR93 separates its exact six reviewed files from the five CI-only adaptation files', () => {
+test('PR93 separates its exact six reviewed files from the six checker/CI adaptation files', () => {
   const p=profileForVersion('v1.4.28-release-lifecycle-test');
   assert.equal(p.baseline,'9199211c02ec3845fa53680e0790b69322243c69');
   assert.equal(p.application,p.baseline);
@@ -464,6 +464,7 @@ test('PR93 separates its exact six reviewed files from the five CI-only adaptati
   ].sort());
   assert.deepEqual(p.ciFiles,[
     '.github/workflows/v1-ci.yml','.github/workflows/v1-release-gate.yml',
+    'deployment/shared-host/tools/runtime-dependency-lock.js',
     'scripts/security-patch-contract.test.js','scripts/wecom-p0-release-scope.js','scripts/wecom-p0-release-scope.test.js'
   ].sort());
   const actual=require('node:child_process').execFileSync('git',['diff','--name-only',p.baseline,p.reviewedRelease],{encoding:'utf8'}).trim().split(/\r?\n/);
@@ -493,7 +494,7 @@ test('PR93 freezes all six reviewed files and merged runtime, refusing dirty or 
     assert.equal(args[2],p.baseline);
     return (args[3]===p.reviewedRelease?(change.reviewed||p.releaseFiles):p.files).join('\n');
   };
-  assert.equal(verifyCommittedCandidate(runner(),p.version).files,11);
+  assert.equal(verifyCommittedCandidate(runner(),p.version).files,12);
   for(const file of p.releaseFiles)assert.throws(()=>verifyCommittedCandidate(runner({release:file}),p.version),/reviewed release files changed/);
   for(const file of frozen)assert.throws(()=>verifyCommittedCandidate(runner({runtime:file}),p.version),/fixed application changed/);
   for(const ancestor of [p.baseline,p.reviewedRelease])assert.throws(()=>verifyCommittedCandidate(runner({ancestor}),p.version),/missing reviewed ancestor/);
@@ -516,4 +517,18 @@ test('PR93 and historical PR92 retain exact dependency-lock contracts and all ne
   // The remaining real installed-version/native-codec checks are still run by CI.
   assert.match(source,/isCallbackTest \? '16.4.3'/);
   assert.match(source,/nativePngAvifRoundTrip=true/);
+});
+
+test('resource-finalization audit declares only the exact approval input without permitting unknown names',()=>{
+  const {classificationForEnvironment,render}=require('../deployment/shared-host/tools/runtime-dependency-lock');
+  const input='MARKETCLAW_RESOURCE_FINALIZATION_APPROVED';
+  assert.equal(classificationForEnvironment(input),'VERIFIED_PRODUCTION_FACT');
+  for(const name of [input+'_BYPASS','MARKETCLAW_RESOURCE_FINALIZATION_SKIP','MARKETCLAW_RESOURCE_UNREVIEWED'])
+    assert.equal(classificationForEnvironment(name),null);
+  const audit=render(require('node:path').join(__dirname,'../deployment/shared-host'));
+  assert.deepEqual(audit.unknown,[]);
+  const declaration=audit.dependencies.find(d=>d.type==='ENVIRONMENT'&&d.name===input);
+  assert.ok(declaration);
+  assert.equal(declaration.verification,'exact_owner_business_acceptance_and_itemized_cleanup_approval_required_before_execution');
+  assert.match(audit.content,/fail_rule=BLOCKED/);
 });
