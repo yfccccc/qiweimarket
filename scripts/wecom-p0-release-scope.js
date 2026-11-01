@@ -237,7 +237,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
 ].sort();
 function profileForVersion(version) {
   // PR93: six owner-reviewed release files, frozen at 07dee775, plus only the
-  // six necessary checker/CI adaptation files. No historical profile changes.
+  // six checker/CI adaptation files and the generated runtime lock. No historical profile changes.
   if (version === 'v1.4.28-release-lifecycle-test') {
     const releaseFiles = [
       '.github/workflows/release-image.yml',
@@ -249,6 +249,7 @@ function profileForVersion(version) {
     ].sort();
     const ciFiles = [
       '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+      'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
       'deployment/shared-host/tools/runtime-dependency-lock.js',
       'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
       'scripts/security-patch-contract.test.js'
