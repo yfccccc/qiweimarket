@@ -1439,5 +1439,237 @@
       "entitlementEndVerified": false
     },
     "licenseDistinct": true
+  },
+  "followup20261101": {
+    "recordedAt": "2026-11-01T15:29:46.673Z",
+    "capacity": {
+      "atUTC": "2026-11-01T15:26:27.176734+00:00",
+      "readOnly": true,
+      "disk": {
+        "exit": 0,
+        "out": "Filesystem        1B-blocks         Used   Available Use% Mounted on\n/dev/vda1      126696611840 104864141312 16554663936  87% /"
+      },
+      "projectDirectories": [
+        {
+          "path": "/opt/marketclaw/backups",
+          "allocatedKiB": {
+            "exit": 0,
+            "out": "442508\t/opt/marketclaw/backups"
+          }
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts",
+          "allocatedKiB": {
+            "exit": 0,
+            "out": "11894136\t/opt/marketclaw/release-artifacts"
+          }
+        },
+        {
+          "path": "/opt/marketclaw/release-runner",
+          "allocatedKiB": {
+            "exit": 0,
+            "out": "16\t/opt/marketclaw/release-runner"
+          }
+        },
+        {
+          "path": "/opt/marketclaw/releases",
+          "allocatedKiB": {
+            "exit": 0,
+            "out": "76\t/opt/marketclaw/releases"
+          }
+        }
+      ],
+      "archives": [
+        {
+          "path": "/opt/marketclaw/release-artifacts/v148-d53fe84/artifact/marketclaw-v1.4.8-d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31.tar",
+          "bytes": 797061632
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v146-58db28a/artifact/marketclaw-v1.4.6-58db28a6e1b8c4d8345df1473106d8a3c312f536.tar",
+          "bytes": 796936704
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v149-e4c576f/artifact/marketclaw-v1.4.9-e4c576ff2441af3ec661ef214d2cb3c7d88eaeca.tar",
+          "bytes": 796845056
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.15-b166bf44/marketclaw-v1.4.15-b166bf4428b93c7ecc978d1554c2f8c3910e4696.tar",
+          "bytes": 796780544
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.12-be402140/marketclaw-v1.4.12-be40214088b4af0d46fafe0d1dcd13e9dfe5b4f9.tar",
+          "bytes": 796779008
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.13-c2354801/marketclaw-v1.4.13-c23548013c7e976440a9d3fe9e4c5870ca025399.tar",
+          "bytes": 796772352
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.11-6250168a/marketclaw-v1.4.11-6250168a23b79269bd2470e222b06f7614c8b1d6.tar",
+          "bytes": 796749312
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v145-7dd942a/artifact/marketclaw-v1.4.5-7dd942af7a26a8b92b8139750a0e0767169daa46.tar",
+          "bytes": 794497024
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v144-ac65402/artifact/marketclaw-v1.4.4-ac654022dd589bca72babee1b7aa302c9307d308.tar",
+          "bytes": 793355264
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v143-aa03ed4/artifact/marketclaw-v1.4.3-aa03ed4d750ab190fb6c0d591056df0acd98c5aa.tar",
+          "bytes": 793273856
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v140-f24ff5f/v140-f24ff5f-runtime.tar",
+          "bytes": 605153280
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/v147-35282bf/artifact/marketclaw-v1.4.7-35282bf3f6c2c4a91e4f3e833a8a54680b387e87.tar",
+          "bytes": 455770112
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.23-686d8a46/marketclaw-v1.4.23-686d8a460a718087cdd92ffa78bf152c1742cb81.tar",
+          "bytes": 335738368
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.22-96c2e64e/marketclaw-v1.4.22-96c2e64efe03e2f17b76beeb463fc4c346def64e.tar",
+          "bytes": 335189504
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.21-82598a04/marketclaw-v1.4.21-82598a04b20add3eccda1e642342a73661d9ba5f.tar",
+          "bytes": 334970880
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.20-c2984441/marketclaw-v1.4.20-c298444173631ccfeeebc3f75bb47fc525c3db32.tar",
+          "bytes": 334720512
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.25-90f05d76/marketclaw-v1.4.25-90f05d763617a6e7f05beb1e4e9c393aea905716.tar",
+          "bytes": 333850112
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.16-0dc88fdf/marketclaw-v1.4.16-0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7.tar",
+          "bytes": 280429568
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.19-a9abb522/marketclaw-v1.4.19-a9abb5229a4c05a76bcc709789df770761217877.tar",
+          "bytes": 279650816
+        },
+        {
+          "path": "/opt/marketclaw/release-artifacts/1.4.17-d3220169/marketclaw-v1.4.17-d32201696066a2ffba7e26a86079f0f76ce8344c.tar",
+          "bytes": 279648256
+        }
+      ],
+      "sharedDockerTotalsNotAttributableToMarketClaw": {
+        "exit": 0,
+        "out": "{\"Active\":\"8\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"8.015GB\",\"TotalCount\":\"8\",\"Type\":\"Images\"}\n{\"Active\":\"11\",\"Reclaimable\":\"0B (0%)\",\"Size\":\"5.628MB\",\"TotalCount\":\"11\",\"Type\":\"Containers\"}\n{\"Active\":\"1\",\"Reclaimable\":\"98.83MB (100%)\",\"Size\":\"98.83MB\",\"TotalCount\":\"4\",\"Type\":\"Local Volumes\"}\n{\"Active\":\"0\",\"Reclaimable\":\"0B\",\"Size\":\"0B\",\"TotalCount\":\"0\",\"Type\":\"Build Cache\"}"
+      },
+      "rollbackImageMatches": {
+        "exit": 0,
+        "out": ""
+      },
+      "autoCleanupAuthorized": false
+    },
+    "platform": {
+      "atUTC": "2026-11-01T15:28:55.038219+00:00",
+      "readOnly": true,
+      "blockDevices": {
+        "exit": 0,
+        "output": "{\n   \"blockdevices\": [\n      {\n         \"name\": \"loop0\",\n         \"size\": 120782848,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/lxd/40911\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop1\",\n         \"size\": 66879488,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/core20/2866\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop2\",\n         \"size\": 66883584,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/core20/2922\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop3\",\n         \"size\": 77586432,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/core22/2437\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop4\",\n         \"size\": 46882816,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/snapd/28254\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop6\",\n         \"size\": 77574144,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/core22/2955\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop7\",\n         \"size\": 122228736,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/lxd/41283\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"loop8\",\n         \"size\": 52711424,\n         \"fstype\": \"squashfs\",\n         \"mountpoint\": \"/snap/snapd/27738\",\n         \"type\": \"loop\"\n      },{\n         \"name\": \"vda\",\n         \"size\": 128849018880,\n         \"fstype\": null,\n         \"mountpoint\": null,\n         \"type\": \"disk\",\n         \"children\": [\n            {\n               \"name\": \"vda1\",\n               \"size\": 128847953408,\n               \"fstype\": \"ext4\",\n               \"mountpoint\": \"/\",\n               \"type\": \"part\"\n            }\n         ]\n      }\n   ]\n}"
+      },
+      "kernel": {
+        "exit": 0,
+        "output": "5.15.0-181-generic"
+      },
+      "growpart": {
+        "exit": 0,
+        "output": "/usr/bin/growpart"
+      },
+      "resize2fs": {
+        "exit": 0,
+        "output": "/usr/sbin/resize2fs"
+      }
+    },
+    "rollbackArchive": {
+      "atUTC": "2026-11-01T15:27:11.640009+00:00",
+      "path": "/opt/marketclaw/release-artifacts/1.4.23-686d8a46/marketclaw-v1.4.23-686d8a460a718087cdd92ffa78bf152c1742cb81.tar",
+      "exists": true,
+      "imageLoaded": false,
+      "bytes": 335738368,
+      "sha256": "fd01311b84c8bf2457bdfe9c5a2831535840b572eaff0f0b772eafebdd548fc5",
+      "matchesExistingReleaseMetadata": true,
+      "formatMarkers": [
+        "index.json",
+        "oci-layout"
+      ]
+    },
+    "rollbackOCI": {
+      "atUTC": "2026-11-01T15:28:03.527812+00:00",
+      "archive": "/opt/marketclaw/release-artifacts/1.4.23-686d8a46/marketclaw-v1.4.23-686d8a460a718087cdd92ffa78bf152c1742cb81.tar",
+      "imageLoaded": false,
+      "manifests": [
+        {
+          "digest": "sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777",
+          "platform": null,
+          "layerCount": 14
+        }
+      ],
+      "configs": [
+        {
+          "digest": "sha256:4fbcb5f2e6b9b245efaef6d4358b66215d6acf5f42d35d077e564c55a5115866",
+          "version": "v1.4.23",
+          "revision": "686d8a460a718087cdd92ffa78bf152c1742cb81",
+          "architecture": "amd64",
+          "os": "linux"
+        }
+      ],
+      "descriptors": [
+        "sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777",
+        "sha256:4fbcb5f2e6b9b245efaef6d4358b66215d6acf5f42d35d077e564c55a5115866"
+      ],
+      "recordedRollbackImagePresentInDescriptorGraph": true,
+      "exactRollbackVersionAndCommit": true
+    },
+    "trustedMetadata": {
+      "artifactId": 13070185047,
+      "artifactName": "marketclaw-v1-release-metadata-v1.4.28-9199211c02ec3845fa53680e0790b69322243c69",
+      "artifactZIP_SHA256": "f2f4671185dbbb88901a785c8206123413140d5c1f643e4167e4f1e62ef3ab51",
+      "githubReportedZIPDigestMatched": true,
+      "metadataSHA256": "2e16247814793f51f950c0859c7cbcd82d645f0b3caea89119aa7333eb497c06",
+      "identity": {
+        "repository": "yinuocheng123-cloud/qiweimarket",
+        "releaseTag": "v1.4.28",
+        "tagObjectSHA": "b2139ebea863b6d4d25ad96225eafcf0987e1dc6",
+        "commitSHA": "9199211c02ec3845fa53680e0790b69322243c69",
+        "sourceDateEpoch": "1793499388",
+        "baseImage": "node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6",
+        "imageTag": "ghcr.io/yinuocheng123-cloud/marketclaw:v1.4.28",
+        "imageDigest": "sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+        "immutableImage": "ghcr.io/yinuocheng123-cloud/marketclaw@sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+        "dockerfileSHA256": "ba974313c46607e716f300bbb178e320d52cbb5953635eef1d9b6616e4baff68",
+        "offlineArchiveName": "marketclaw-v1.4.28-9199211c02ec3845fa53680e0790b69322243c69.tar",
+        "offlineArchiveSHA256": "910d1703c53c441a2c9c3984d1deb1bb49bcccb0ccbc1bba01c30a1c31d263d1",
+        "workflow": "MarketClaw V1 Release Image",
+        "runID": "41271582448",
+        "runAttempt": "1",
+        "generatedAt": "2026-11-01T04:07:32Z",
+        "registryPush": true,
+        "deployment": false
+      },
+      "imageDownloaded": false
+    },
+    "capacityDecision": {
+      "currentPhysicalGiB": 120,
+      "scenarioPhysicalGiB": 180,
+      "availableGiB": 15.417732238769531,
+      "minimumShortfallTo35GiB": 19.58226776123047,
+      "releaseArtifactsGiB": 11.343132019042969,
+      "quoteVerified": false,
+      "scopeDecision": "PENDING_USER_RESPONSE",
+      "purchaseApproved": false,
+      "filesystemModificationApproved": false
+    },
+    "productionMutated": false
   }
 }

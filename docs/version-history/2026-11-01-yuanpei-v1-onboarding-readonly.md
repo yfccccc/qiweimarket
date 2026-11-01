@@ -47,6 +47,8 @@ Recovery for this documentation change is a Git revert only; production and busi
 
 ## Reporting
 
+Follow-up at 23:26—23:29: downloaded only the 726-byte official v1.4.28 metadata artifact and verified its GitHub ZIP digest plus exact release identity. Located the retained v1.4.23 OCI archive; complete archive SHA256 and descriptor/config identity match the recorded N-1, but no image load or restore was performed. Fresh capacity 15.4177 GiB/87% remains below the unchanged standard; entire MarketClaw release-artifacts allocation is only 11.3431 GiB and is not a deletion allowlist. Asked one scope decision on evaluating the existing 120 GiB shared system disk at 180 GiB; price, execution and shared-business safeguards remain unapproved. No production mutation. New evidence changes recovery-source readiness, not the formal-delivery status.
+
 GOAL_PROGRESS: preflight/read-only investigation and five delivery materials complete; live enterprise handover not complete.
 PROGRESS_DELTA: exact candidate and preserved assets verified; capacity, authorization, DataZone, access and recovery gaps recorded with evidence.
 DEVIATION_VALUE: 0. DEVIATION_STATUS: WITHIN_AUTHORIZED_BOUNDARIES.

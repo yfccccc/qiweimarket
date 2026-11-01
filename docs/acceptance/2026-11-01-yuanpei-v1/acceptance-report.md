@@ -124,6 +124,14 @@ PASS_REAL 均严格限定表内实际操作范围，不表示整项相关的所�
 
 ## 8. 证据、交付与追踪
 
+### 23:26—23:29 补充核验与待决策事项
+
+1. **可信发布元数据已补齐。** 通过 GitHub 连接器取得正式构建 run 41271582448 的元数据 artifact 13070185047（726 bytes，未过期），下载 ZIP 的 SHA256 与 GitHub 返回的 f2f4671185dbbb88901a785c8206123413140d5c1f643e4167e4f1e62ef3ab51 完全一致。唯一 release-build.json 的 v1.4.28、9199211c… 和 da50dd84… 镜像摘要均与本报告准确目标一致。只取回小型元数据，没有重新构建或拉取镜像层；当前 registry 直接访问缺项仍单独保留。
+2. **回滚归档来源存在且已验证。** 现存 /opt/marketclaw/release-artifacts/1.4.23-686d8a46/marketclaw-v1.4.23-686d8a460a718087cdd92ffa78bf152c1742cb81.tar 为 335,738,368 bytes，SHA256=fd01311b84c8bf2457bdfe9c5a2831535840b572eaff0f0b772eafebdd548fc5，与原交付 metadata 一致。内部 OCI descriptor a641f9ab… 与备份记录的 N-1 镜像一致，配置内版本/SHA 为 v1.4.23/686d8a46…；各读取 descriptor 的哈希独立匹配。未加载镜像、未启动旧应用、未恢复数据库。因此修正为“Docker 中缺镜像，但有已核验的原始恢复归档”，仍不是回滚演练通过。
+3. **容量缺口不能仅靠已盘点的发布包清理解决。** 新快照可用 15.4177 GiB、使用率 87%，距离 35 GiB 至少差 19.5823 GiB。MarketClaw 发布目录全部占用约 11.3431 GiB，备份约 0.4220 GiB；其中包含现役配置、N/N-1 恢复归档和必要证据，不是可删清单。Docker 报告 images/containers/build cache 的可回收空间均为 0；卷不能按 reclaimable 自动删除。本轮未删除任何资产，也未把共享 Docker 总量算作 MarketClaw 可清理量。
+4. **待负责人范围决定：是否评估现有系统盘 120→180 GiB。** 当前物理盘 120 GiB、根分区 ext4、内核 5.15，既有 growpart/resize2fs 工具存在；仅做可行性线索，不代表已证明可无影响扩容。华为云说明云盘扩容后还需扩分区和文件系统，[官方操作说明](https://support.huaweicloud.com/usermanual-evs/evs_01_0109.html)。该盘由其他业务共用，需准确云盘身份/报价、共享业务保护与恢复方案、执行窗口齐备后另行确认；本轮不购买、不制作收费快照、不扩盘、不运行扩分区命令。180 GiB 只是待评估方案，不是已批准容量，也不把块容量增量直接当作可用空间实测值。
+5. 已一次性请求上述范围决定，回答未到前保持 PENDING_USER_RESPONSE，不将默认选项或等待时长视为批准。当前不请求绕过预检的最终发布批准，其他官方管理员核验和真实手机业务验收仍待完成。
+
 - [脱敏机器证据](evidence.json)；本地原始只读结果保存在工作区 docs/acceptance/yuanpei-v1-*.json，仅输出计数/状态/哈希，不含凭据或客户正文。
 - [唯一 SOP / Master](../../../marketclaw_master.md)；[管理员手册](../../operations/YUANPEI_ADMIN_MANUAL_V1.md)；[销售手册](../../operations/YUANPEI_SALES_MANUAL_V1.md)；[问题清单](../../operations/ENTERPRISE_ONBOARDING_ISSUES_V1.md)。
 - 本轮不启动 Docker/WSL/本地数据库，不构建官方镜像。只读进程已退出，无常驻临时服务。
