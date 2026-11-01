@@ -1,0 +1,914 @@
+{
+  "observedWindow": {
+    "start": "2026-11-01T21:59:14.067913+00:00",
+    "end": "2026-11-01T22:04:37.660122+00:00"
+  },
+  "decision": {
+    "expansion": false,
+    "expansionFee": 0,
+    "productionMutationsAuthorized": false,
+    "cleanupExecuted": false
+  },
+  "rootFilesystem": {
+    "sizeBytes": 126696611840,
+    "usedBytes": 104515596288,
+    "availableBytes": 16903208960,
+    "usePercent": 87,
+    "requiredRecoveryBytes": 20677754880,
+    "availableThresholdBytes": 37580963840,
+    "useThresholdPercent": 70,
+    "duAllocatedBytes": 104439853056
+  },
+  "rootDirectoryBytes": {
+    "/compose.yml": 4096,
+    "/media": 4096,
+    "/root": 5912907776,
+    "/mnt": 4096,
+    "/boot": 271310848,
+    "/www": 28679245824,
+    "/data": 8475807744,
+    "/.Recycle_bin": 4096,
+    "/runtime": 16384,
+    "/etc": 23244800,
+    "/lost+found": 16384,
+    "/home": 19370409984,
+    "/snap": 28672,
+    "/CloudrResetPwdAgent": 235241472,
+    "/tmp": 708042752,
+    "/patch": 8192,
+    "/usr": 5586104320,
+    "/opt": 14554124288,
+    "/srv": 1919774720,
+    "/var": 12725059584,
+    "/backup": 1683476480
+  },
+  "measuredCategories": {
+    "/opt/marketclaw": 12634890240,
+    "/opt/marketclaw/release-artifacts": 12179595264,
+    "/opt/marketclaw/backups": 453128192,
+    "/www/backup": 13500055552,
+    "/home/oss-migrate": 7513976832,
+    "/var/log": 2716114944,
+    "/var/log/journal": 2499981312,
+    "/www/wwwlogs": 1429381120,
+    "/var/cache": 196136960,
+    "/root/.cache": 767078400,
+    "/root/.npm": 1267855360,
+    "/root/.vscode-server": 1404702720,
+    "/var/lib/containerd": 8029224960,
+    "/var/lib/docker": 99581952,
+    "/var/lib/marketclaw": 257687552,
+    "/tmp": 708042752,
+    "/var/tmp": 139264
+  },
+  "proposal": {
+    "ociDuplicateBytes": 335020032,
+    "legacyBuildBytes": 731451392,
+    "conditionalArchiveBytes": 7367073792,
+    "conditionalSubtotalBytes": 8433545216,
+    "twentyGiBFoundWithinBoundary": false,
+    "guaranteedReclaimedBytes": 0,
+    "legacyBuildDetails": [
+      {
+        "path": "/backup/market.zhengmu.cn-old-20260630/projects/marketclaw.discarded.20260626-221913/node_modules",
+        "uniqueAllocatedFileBytes": 641286144,
+        "directoryAllocatedBytes": 8802304,
+        "hardlinkedOutsideSubtreeBytes": 0,
+        "estimatedExclusiveBytes": 650088448,
+        "hardlinks": [
+          {
+            "blocks": 11124736,
+            "nlink": 2,
+            "seen": 2,
+            "paths": [
+              "/backup/market.zhengmu.cn-old-20260630/projects/marketclaw.discarded.20260626-221913/node_modules/@esbuild/linux-x64/bin/esbuild",
+              "/backup/market.zhengmu.cn-old-20260630/projects/marketclaw.discarded.20260626-221913/node_modules/esbuild/bin/esbuild"
+            ]
+          }
+        ]
+      },
+      {
+        "path": "/backup/market.zhengmu.cn-old-20260630/projects/marketclaw.discarded.20260626-221913/.next",
+        "uniqueAllocatedFileBytes": 80687104,
+        "directoryAllocatedBytes": 675840,
+        "hardlinkedOutsideSubtreeBytes": 0,
+        "estimatedExclusiveBytes": 81362944,
+        "hardlinks": []
+      }
+    ],
+    "historicalArchiveDetails": [
+      {
+        "path": "/opt/marketclaw/release-artifacts/v146-58db28a/artifact/marketclaw-v1.4.6-58db28a6e1b8c4d8345df1473106d8a3c312f536.tar",
+        "allocatedBytes": 796942336,
+        "version": "v1.4.6",
+        "priorVerifiedSHA256": "77cf4ed628de1ee65f98093fe5ef9c41514a13a36c436faae4e8b87bbb7ad6a3",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/v148-d53fe84/artifact/marketclaw-v1.4.8-d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31.tar",
+        "allocatedBytes": 797069312,
+        "version": "v1.4.8",
+        "priorVerifiedSHA256": "c020e9e16cfdc3c2bc7bc44d025e49dad8c7a5c6b33b3b8d0a55a715d90acb34",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/v149-e4c576f/artifact/marketclaw-v1.4.9-e4c576ff2441af3ec661ef214d2cb3c7d88eaeca.tar",
+        "allocatedBytes": 796852224,
+        "version": "v1.4.9",
+        "priorVerifiedSHA256": "d065436749b24a6ac12ae409d5eb859e5cf467f1aff97d637afa3e82e4cd0d0f",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.11-6250168a/marketclaw-v1.4.11-6250168a23b79269bd2470e222b06f7614c8b1d6.tar",
+        "allocatedBytes": 796753920,
+        "version": "v1.4.11",
+        "priorVerifiedSHA256": "0dc8ab927cadaea2037f2d3c2f18c6ffeed798cb286465c30966b59d8220281b",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.12-be402140/marketclaw-v1.4.12-be40214088b4af0d46fafe0d1dcd13e9dfe5b4f9.tar",
+        "allocatedBytes": 796786688,
+        "version": "v1.4.12",
+        "priorVerifiedSHA256": "4571282327d3d50cd6f1159b656d7fa1569347f35f47f5c017cd7ceec8132fee",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.13-c2354801/marketclaw-v1.4.13-c23548013c7e976440a9d3fe9e4c5870ca025399.tar",
+        "allocatedBytes": 796782592,
+        "version": "v1.4.13",
+        "priorVerifiedSHA256": "9d54539d4547a71163cc3c1b9561d6b48eebe1f4592b7c0f9a546cd0ca3f6bcf",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.15-b166bf44/marketclaw-v1.4.15-b166bf4428b93c7ecc978d1554c2f8c3910e4696.tar",
+        "allocatedBytes": 796790784,
+        "version": "v1.4.15",
+        "priorVerifiedSHA256": "caf9f4cd0293b2eb34591a30364f217c591e67c34378d3879744f1456509d58c",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.16-0dc88fdf/marketclaw-v1.4.16-0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7.tar",
+        "allocatedBytes": 280436736,
+        "version": "v1.4.16",
+        "priorVerifiedSHA256": "422cd4e269424b4dd8eb8c7b6ee0a629cc10011a6ea9344932a1f15deacc4eed",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.17-d3220169/marketclaw-v1.4.17-d32201696066a2ffba7e26a86079f0f76ce8344c.tar",
+        "allocatedBytes": 279654400,
+        "version": "v1.4.17",
+        "priorVerifiedSHA256": "c730629bb1e13549194b91b87d417abd03c5cc9e243e3193ce742c30113bade6",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.18-979470d9/marketclaw-v1.4.18-979470d9e13091d7074d9e1965443231c1ae762a.tar",
+        "allocatedBytes": 279646208,
+        "version": "v1.4.18",
+        "priorVerifiedSHA256": "a6e8e4b5a3f4e8e0a86acf0cf4065cdced7db51ae5cb5dc39103c68784203a0d",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.19-a9abb522/marketclaw-v1.4.19-a9abb5229a4c05a76bcc709789df770761217877.tar",
+        "allocatedBytes": 279658496,
+        "version": "v1.4.19",
+        "priorVerifiedSHA256": "fb14b8951d3e3203a2c0aefcec3a151a34207a4debb7696033799d2abe4e3e48",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.20-c2984441/marketclaw-v1.4.20-c298444173631ccfeeebc3f75bb47fc525c3db32.tar",
+        "allocatedBytes": 334725120,
+        "version": "v1.4.20",
+        "priorVerifiedSHA256": "b79b808a1066c0f317dad05949bd4aa6a1942e8b1bdcd2355758aa32fe3d453c",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      },
+      {
+        "path": "/opt/marketclaw/release-artifacts/1.4.21-82598a04/marketclaw-v1.4.21-82598a04b20add3eccda1e642342a73661d9ba5f.tar",
+        "allocatedBytes": 334974976,
+        "version": "v1.4.21",
+        "priorVerifiedSHA256": "ae97c6173f947a81d2f38855eab9645ea59095db4fc0a2cbbe27c8e28cf2dc0c",
+        "priorIntegrityDate": "2026-10-31",
+        "newFullArchiveHashRun": false,
+        "currentSizeMatchesPrior": true,
+        "currentLiteralConfigReferences": false,
+        "fullIndependentRecoveryVerified": false
+      }
+    ]
+  },
+  "containerReferences": [
+    {
+      "id": "e4630d695f7c04a0e0b69a3437d0f370457ac43ae9318d3a0f86b0bbc8c65746",
+      "name": "/marketclaw-v145-7dd942a-caddy-1",
+      "imageId": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "imageRef": "caddy@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v145-7dd942a",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v145-7dd942a/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/compose.yml,/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/compose.network.yml",
+        "com.docker.compose.service": "caddy"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/Caddyfile",
+          "Destination": "/etc/caddy/Caddyfile",
+          "RW": false
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "2298ee07ecc81e5645b98fc1fe507da6e95409fc1e95e3c52899bc6d5b0425d4",
+      "name": "/marketclaw-v145-7dd942a-app-1",
+      "imageId": "sha256:329cf6b921ee4002c282fe784b271cd446f58fa827ee1b422afd6c2e7eb7b804",
+      "imageRef": "sha256:329cf6b921ee4002c282fe784b271cd446f58fa827ee1b422afd6c2e7eb7b804",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v145-7dd942a",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v145-7dd942a/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/compose.yml,/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/compose.network.yml",
+        "com.docker.compose.service": "app"
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "marketclaw-rc9-shared-host_marketclaw-storage",
+          "Source": "/var/lib/docker/volumes/marketclaw-rc9-shared-host_marketclaw-storage/_data",
+          "Destination": "/opt/marketclaw/storage",
+          "RW": true
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "e1247f70200584a8ccf3fd28d44cbf93db67dd585d74b77fffeda4c45010d13e",
+      "name": "/marketclaw-v144-ac65402-caddy-1",
+      "imageId": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "imageRef": "caddy@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v144-ac65402",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v144-ac65402/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v144-ac65402/deployment/compose.yml,/opt/marketclaw/release-artifacts/v144-ac65402/deployment/compose.network.yml",
+        "com.docker.compose.service": "caddy"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/opt/marketclaw/release-artifacts/v144-ac65402/deployment/Caddyfile",
+          "Destination": "/etc/caddy/Caddyfile",
+          "RW": false
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "1f4bb516096c5bea53650bc3bd0e52e96e51855fa3e9cdca3d19b3b96ed0cf09",
+      "name": "/marketclaw-v144-ac65402-app-1",
+      "imageId": "sha256:62ddefac4a3239bd6581a4dc0b4db82175fa564723d267d4dedd0871f9ac38b1",
+      "imageRef": "sha256:62ddefac4a3239bd6581a4dc0b4db82175fa564723d267d4dedd0871f9ac38b1",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v144-ac65402",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v144-ac65402/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v144-ac65402/deployment/compose.yml,/opt/marketclaw/release-artifacts/v144-ac65402/deployment/compose.network.yml",
+        "com.docker.compose.service": "app"
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "marketclaw-rc9-shared-host_marketclaw-storage",
+          "Source": "/var/lib/docker/volumes/marketclaw-rc9-shared-host_marketclaw-storage/_data",
+          "Destination": "/opt/marketclaw/storage",
+          "RW": true
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "cbf2c0984cdb2b6849a93a57ec06364256f6b700d469e10712363a82ed5da950",
+      "name": "/marketclaw-v143-aa03ed4-caddy-1",
+      "imageId": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "imageRef": "caddy@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v143-aa03ed4",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment/compose.yml,/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment/compose.network.yml",
+        "com.docker.compose.service": "caddy"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment/Caddyfile",
+          "Destination": "/etc/caddy/Caddyfile",
+          "RW": false
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "c1ccbda7a2ee860b927d1e94d2a78ed740160eaaa61d341dda03fbfc195f2b6c",
+      "name": "/marketclaw-v143-aa03ed4-app-1",
+      "imageId": "sha256:fa74146aba2f3013aaf808f72858b77f94a20d32bba4179fb664d023e9afc7fc",
+      "imageRef": "sha256:fa74146aba2f3013aaf808f72858b77f94a20d32bba4179fb664d023e9afc7fc",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v143-aa03ed4",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment/compose.yml,/opt/marketclaw/release-artifacts/v143-aa03ed4/deployment/compose.network.yml",
+        "com.docker.compose.service": "app"
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "marketclaw-rc9-shared-host_marketclaw-storage",
+          "Source": "/var/lib/docker/volumes/marketclaw-rc9-shared-host_marketclaw-storage/_data",
+          "Destination": "/opt/marketclaw/storage",
+          "RW": true
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "d50a042d2e75a6eb20cdf6dff387dd8bd4553eebe4e23ee807ca9b222310ea61",
+      "name": "/marketclaw-v140-f24ff5f-caddy-1",
+      "imageId": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "imageRef": "caddy@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v140-f24ff5f",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment/compose.yml,/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment/compose.network.yml",
+        "com.docker.compose.service": "caddy"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment/Caddyfile",
+          "Destination": "/etc/caddy/Caddyfile",
+          "RW": false
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "aad11622f9ae3a2304f4c707403bdfae532a71fe257a443832b04d868aa5d260",
+      "name": "/marketclaw-v140-f24ff5f-app-1",
+      "imageId": "sha256:5896ebca78d634f11d9adc4d4a72e5fbc5c702d88a0645682fc87c28178f82cd",
+      "imageRef": "sha256:5896ebca78d634f11d9adc4d4a72e5fbc5c702d88a0645682fc87c28178f82cd",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-v140-f24ff5f",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment",
+        "com.docker.compose.project.config_files": "/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment/compose.yml,/opt/marketclaw/release-artifacts/v140-f24ff5f/deployment/compose.network.yml",
+        "com.docker.compose.service": "app"
+      },
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "marketclaw-rc9-shared-host_marketclaw-storage",
+          "Source": "/var/lib/docker/volumes/marketclaw-rc9-shared-host_marketclaw-storage/_data",
+          "Destination": "/opt/marketclaw/storage",
+          "RW": true
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    },
+    {
+      "id": "299a3a0ed0e6cf15bb51648d66f84d28c0293703c20a9da0ca3a7a1084c2f8d5",
+      "name": "/digital-store-trial-app-1",
+      "imageId": "sha256:0b292567a0f0d79f2d11b98174f7ac8b6fae2e37487dd758261ed13801bf55d5",
+      "imageRef": "sha256:0b292567a0f0d79f2d11b98174f7ac8b6fae2e37487dd758261ed13801bf55d5",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "digital-store-trial",
+        "com.docker.compose.project.working_dir": "/srv/digital-store-trial/releases/70813f909f59946817210a48bc32a8f2bdd178e9/infra/trial",
+        "com.docker.compose.project.config_files": "/srv/digital-store-trial/releases/70813f909f59946817210a48bc32a8f2bdd178e9/infra/trial/compose.yml,/srv/digital-store-trial/releases/70813f909f59946817210a48bc32a8f2bdd178e9/infra/trial/compose.offline.yml",
+        "com.docker.compose.service": "app"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/srv/digital-store-trial/data/media",
+          "Destination": "/data/uploads",
+          "RW": true
+        }
+      ],
+      "logPath": "/var/lib/docker/containers/299a3a0ed0e6cf15bb51648d66f84d28c0293703c20a9da0ca3a7a1084c2f8d5/299a3a0ed0e6cf15bb51648d66f84d28c0293703c20a9da0ca3a7a1084c2f8d5-json.log",
+      "logBytes": 97929
+    },
+    {
+      "id": "4b2db9ff4661beb6375d63e2e2020ee657075223f9882ce6100281747d0b38e5",
+      "name": "/digital-store-trial-db-1",
+      "imageId": "sha256:4959bf297d5ce3b90e64aecc39ba6a7130f617a9c9765c643b50c65ad3f255c3",
+      "imageRef": "digital-store-local:postgres-17.10",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "digital-store-trial",
+        "com.docker.compose.project.working_dir": "/srv/digital-store-trial/releases/83a2a78031cfa9d8e3e62e56842cff8c44206052/infra/trial",
+        "com.docker.compose.project.config_files": "/srv/digital-store-trial/releases/83a2a78031cfa9d8e3e62e56842cff8c44206052/infra/trial/compose.yml,/srv/digital-store-trial/shared/compose.offline.yml",
+        "com.docker.compose.service": "db"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/srv/digital-store-trial/data/postgres",
+          "Destination": "/var/lib/postgresql/data",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/srv/digital-store-trial/releases/83a2a78031cfa9d8e3e62e56842cff8c44206052/infra/trial/scripts/init-db.sh",
+          "Destination": "/docker-entrypoint-initdb.d/10-create-app-role.sh",
+          "RW": false
+        }
+      ],
+      "logPath": "/var/lib/docker/containers/4b2db9ff4661beb6375d63e2e2020ee657075223f9882ce6100281747d0b38e5/4b2db9ff4661beb6375d63e2e2020ee657075223f9882ce6100281747d0b38e5-json.log",
+      "logBytes": 113413
+    },
+    {
+      "id": "07995178be3c314bb29153a62ae1ae09c92c4bb942a1ec345c3e6531b1be2509",
+      "name": "/marketclaw-shared-host-internal-pilot-postgres-1",
+      "imageId": "sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+      "imageRef": "postgres:16.10-alpine3.22@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+      "state": "running",
+      "health": "healthy",
+      "restarts": 0,
+      "compose": {
+        "com.docker.compose.project": "marketclaw-shared-host-internal-pilot",
+        "com.docker.compose.project.working_dir": "/opt/marketclaw-shared-host/profile",
+        "com.docker.compose.project.config_files": "/opt/marketclaw-shared-host/profile/docker-compose.production.yml",
+        "com.docker.compose.service": "postgres"
+      },
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/opt/marketclaw-shared-host/postgres/data",
+          "Destination": "/var/lib/postgresql/data",
+          "RW": true
+        }
+      ],
+      "logPath": "",
+      "logBytes": null
+    }
+  ],
+  "dockerDiskReport": "Images space usage:\n\nREPOSITORY                               TAG                                        IMAGE ID       CREATED         SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS\nghcr.io/yinuocheng123-cloud/marketclaw   v1.4.25                                    329cf6b921ee   8 days ago      1.34GB    231.9MB       1.103GB       1\nghcr.io/yinuocheng123-cloud/marketclaw   v1.4.4                                     62ddefac4a32   3 weeks ago     1.63GB    341.5MB       1.287GB       1\nghcr.io/yinuocheng123-cloud/marketclaw   v1.4.3                                     fa74146aba2f   3 weeks ago     1.63GB    341.5MB       1.287GB       1\nmarketclaw-v1                            v1.4.0-f24ff5f                             5896ebca78d6   3 weeks ago     2.28GB    231.9MB       2.052GB       1\ndigital-store-local-release              bc29ce9fc78c2ab2b15018b9ce8382f7c0c73216   0b292567a0f0   6 weeks ago     501MB     0B            501.4MB       1\ndigital-store-local                      postgres-17.10                             4959bf297d5c   2 months ago    909MB     0B            908.6MB       1\ncaddy                                    2.10.2-alpine                              4c6e91c6ed0e   8 months ago    82.9MB    0B            82.85MB       4\npostgres                                 16.10-alpine3.22                           029660641a0c   12 months ago   394MB     0B            394.3MB       1\n\nContainers space usage:\n\nCONTAINER ID   IMAGE                                COMMAND                  LOCAL VOLUMES   SIZE      CREATED        STATUS                  NAMES\ne4630d695f7c   4c6e91c6ed0e                         \"caddy run --config …\"   0               45.1kB    7 days ago     Up 7 days (healthy)     marketclaw-v145-7dd942a-caddy-1\n2298ee07ecc8   329cf6b921ee                         \"docker-entrypoint.s…\"   1               602kB     7 days ago     Up 7 days (healthy)     marketclaw-v145-7dd942a-app-1\ne1247f702005   4c6e91c6ed0e                         \"caddy run --config …\"   0               45.1kB    3 weeks ago    Up 3 weeks (healthy)    marketclaw-v144-ac65402-caddy-1\n1f4bb516096c   62ddefac4a32                         \"docker-entrypoint.s…\"   1               57.3kB    3 weeks ago    Up 3 weeks (healthy)    marketclaw-v144-ac65402-app-1\ncbf2c0984cdb   4c6e91c6ed0e                         \"caddy run --config …\"   0               45.1kB    3 weeks ago    Up 3 weeks (healthy)    marketclaw-v143-aa03ed4-caddy-1\nc1ccbda7a2ee   fa74146aba2f                         \"docker-entrypoint.s…\"   1               2.63MB    3 weeks ago    Up 3 weeks (healthy)    marketclaw-v143-aa03ed4-app-1\nd50a042d2e75   4c6e91c6ed0e                         \"caddy run --config …\"   0               45.1kB    3 weeks ago    Up 3 weeks (healthy)    marketclaw-v140-f24ff5f-caddy-1\naad11622f9ae   5896ebca78d6                         \"docker-entrypoint.s…\"   1               2.07MB    3 weeks ago    Up 3 weeks (healthy)    marketclaw-v140-f24ff5f-app-1\n299a3a0ed0e6   0b292567a0f0                         \"/nodejs/bin/node se…\"   0               28.7kB    5 weeks ago    Up 5 weeks (healthy)    digital-store-trial-app-1\n4b2db9ff4661   digital-store-local:postgres-17.10   \"docker-entrypoint.s…\"   0               24.6kB    7 weeks ago    Up 7 weeks (healthy)    digital-store-trial-db-1\n07995178be3c   postgres:16.10-alpine3.22            \"docker-entrypoint.s…\"   0               32.8kB    2 months ago   Up 2 months (healthy)   marketclaw-shared-host-internal-pilot-postgres-1\n\nLocal Volumes space usage:\n\nVOLUME NAME                                                        LINKS     SIZE\nmarketclaw-rc9-shared-host_marketclaw-storage                      4         0B\nmarketclaw-v12-acceptance-db                                       0         49.69MB\n8817011dcca4b7858a34a00f8e41afa331f45fc19637ef6d9274f4a9cb729a6d   0         49.14MB\nmarketclaw-rc8-shared-host_marketclaw-storage                      0         0B\n\nBuild cache usage: 0B\n\nCACHE ID   CACHE TYPE   SIZE      CREATED   LAST USED   USAGE     SHARED\n",
+  "openDeletedFilesOver1MiB": [],
+  "ociDuplicateVerification": {
+    "directory": "/opt/marketclaw/release-artifacts/1.4.21-82598a04/oci",
+    "retainedArchive": "/opt/marketclaw/release-artifacts/1.4.21-82598a04/marketclaw-v1.4.21-82598a04b20add3eccda1e642342a73661d9ba5f.tar",
+    "files": [
+      {
+        "relativePath": "index.json",
+        "hash": "b7d40883c8db35dd521e52f45e4ef34d938a68be8f432704f44bc193dc576e3c",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "oci-layout",
+        "hash": "18f0797eab35a4597c1e9624aa4f15fd91f6254e5538c1e0d193b2a95dd4acc6",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/73890181a0cc36127cc0d7ca16452a8dc64d78e917f7f04f571109fc4f7975f2",
+        "hash": "73890181a0cc36127cc0d7ca16452a8dc64d78e917f7f04f571109fc4f7975f2",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 61583360
+      },
+      {
+        "relativePath": "blobs/sha256/0a677b611880d54b2ce01f69179b9c9348b04e859f2ad5be5772bcca6949e63e",
+        "hash": "0a677b611880d54b2ce01f69179b9c9348b04e859f2ad5be5772bcca6949e63e",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 52637696
+      },
+      {
+        "relativePath": "blobs/sha256/e6f31ffc071e5560b82a8685fba8214954e5721e3e49269d00958316edbe89fe",
+        "hash": "e6f31ffc071e5560b82a8685fba8214954e5721e3e49269d00958316edbe89fe",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 3846144
+      },
+      {
+        "relativePath": "blobs/sha256/83795783765782a503a3bc41be18cff33a903a020f7edd0297e3209d64e0d0da",
+        "hash": "83795783765782a503a3bc41be18cff33a903a020f7edd0297e3209d64e0d0da",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 12288
+      },
+      {
+        "relativePath": "blobs/sha256/7f668503d887986f6a4b9004705839925c61d0bc699434f9cf023ec54732f242",
+        "hash": "7f668503d887986f6a4b9004705839925c61d0bc699434f9cf023ec54732f242",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 1265664
+      },
+      {
+        "relativePath": "blobs/sha256/5777b91c8157015e72284b591b42480cefac6c8513c98c2387b83cd0af9e87b6",
+        "hash": "5777b91c8157015e72284b591b42480cefac6c8513c98c2387b83cd0af9e87b6",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/5c5f504b6145be0c47f210fa7d01f370a2d7429c3246f5266cae15164737fc0a",
+        "hash": "5c5f504b6145be0c47f210fa7d01f370a2d7429c3246f5266cae15164737fc0a",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/df1fe7c40d4daad56fa783cbb10422ff17fad3d76ecc60beaa0525dda91adecd",
+        "hash": "df1fe7c40d4daad56fa783cbb10422ff17fad3d76ecc60beaa0525dda91adecd",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 5582848
+      },
+      {
+        "relativePath": "blobs/sha256/7e2bb9c0d89a3114fc57e7ed25043c005dd44b091660d59c16bd9832e81b33a0",
+        "hash": "7e2bb9c0d89a3114fc57e7ed25043c005dd44b091660d59c16bd9832e81b33a0",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/d983d2844deb265f47babe99173ff936a625d62ddcc93f295e895aa5381357a0",
+        "hash": "d983d2844deb265f47babe99173ff936a625d62ddcc93f295e895aa5381357a0",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/78dab78dfe6d424bd473d6f7d32afcff37c0efa151f99e7aa440138dde9f98d0",
+        "hash": "78dab78dfe6d424bd473d6f7d32afcff37c0efa151f99e7aa440138dde9f98d0",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/13ee483ef4522be41dd467f178cb95119822a59ef234608db4ffee0154fbffd4",
+        "hash": "13ee483ef4522be41dd467f178cb95119822a59ef234608db4ffee0154fbffd4",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/5b547055bcb13d48f2b51003d950613f41df592ac729f2c0fe2c4f19f4cdb546",
+        "hash": "5b547055bcb13d48f2b51003d950613f41df592ac729f2c0fe2c4f19f4cdb546",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 210014208
+      },
+      {
+        "relativePath": "blobs/sha256/ee4986438ba0affedf159f79b6ba20148779cc2fc34182253ba37e2b04e36672",
+        "hash": "ee4986438ba0affedf159f79b6ba20148779cc2fc34182253ba37e2b04e36672",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 8192
+      },
+      {
+        "relativePath": "blobs/sha256/fe09a8703ddc038585a82dc7e50fdb8e266fabcf70c0042a81ace66b131022f0",
+        "hash": "fe09a8703ddc038585a82dc7e50fdb8e266fabcf70c0042a81ace66b131022f0",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 16384
+      },
+      {
+        "relativePath": "blobs/sha256/ed52c740af30ff72fbc038a516520595a9653da2459e14196671df0afef1a996",
+        "hash": "ed52c740af30ff72fbc038a516520595a9653da2459e14196671df0afef1a996",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      },
+      {
+        "relativePath": "blobs/sha256/fb91f8458f11f4bc571bedaa45c058106636c9de9c3a8b72b37b274074db521f",
+        "hash": "fb91f8458f11f4bc571bedaa45c058106636c9de9c3a8b72b37b274074db521f",
+        "matchesTar": true,
+        "nlink": 1,
+        "allocatedBytes": 4096
+      }
+    ],
+    "allMatch": true
+  },
+  "references": {
+    "checkedFiles": 319,
+    "hits": [],
+    "unreadable": [],
+    "limit": "Literal exact paths/long basenames only; constructed references and historical retention require separate review"
+  },
+  "processReferences": [
+    {
+      "pid": "849028",
+      "targets": [
+        "/root/.vscode-server"
+      ]
+    },
+    {
+      "pid": "2862156",
+      "targets": [
+        "/root/.npm"
+      ]
+    }
+  ],
+  "logMetadata": {
+    "/var/log/journal": {
+      "totalAllocated": 2516742144,
+      "older30d": 1107353600,
+      "archiveJournalAllocated": 2483183616,
+      "files": 49
+    },
+    "/www/wwwlogs": {
+      "totalAllocated": 1432481792,
+      "older30d": 4173824,
+      "archiveJournalAllocated": 0,
+      "files": 123
+    },
+    "/tmp": {
+      "totalAllocated": 707538944,
+      "older30d": 304427008,
+      "archiveJournalAllocated": 0,
+      "files": 881
+    },
+    "/var/tmp": {
+      "totalAllocated": 0,
+      "older30d": 0,
+      "archiveJournalAllocated": 0,
+      "files": 0
+    }
+  },
+  "existingBackupVerification": [
+    {
+      "name": "database.dump",
+      "bytes": 275746,
+      "matches": true
+    },
+    {
+      "name": "database-restore-list.txt",
+      "bytes": 33617,
+      "matches": true
+    },
+    {
+      "name": "storage.tar.gz",
+      "bytes": 87,
+      "matches": true
+    },
+    {
+      "name": "deployment.tar.gz",
+      "bytes": 4399,
+      "matches": true
+    },
+    {
+      "name": "rollback.env",
+      "bytes": 574,
+      "matches": true
+    },
+    {
+      "name": "rollback.runtime.env",
+      "bytes": 4390,
+      "matches": true
+    },
+    {
+      "name": "manifest.txt",
+      "bytes": 291,
+      "matches": true
+    }
+  ],
+  "freshIndependentRestore": "NOT_VERIFIED",
+  "enterprise": {
+    "observedAt": "2026-11-01T22:02:02.749Z",
+    "identity": {
+      "id": "cmuhz51bl0000ox0rj6jluaqv",
+      "name": "原配精材",
+      "enterpriseType": "formal",
+      "enterpriseStatus": "active",
+      "expireAt": "2027-09-27T10:48:25.978Z"
+    },
+    "authorizations": [
+      {
+        "suiteId": "wwae11000262742fc3",
+        "corpId": "wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w",
+        "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+        "agentId": "1000002",
+        "authorizationStatus": "cancelled",
+        "authorizedAt": "2026-10-10T07:05:05.004Z",
+        "updatedAt": "2026-10-28T02:17:58.647Z",
+        "cancelledAt": "2026-10-28T02:17:58.645Z"
+      }
+    ],
+    "dataZone": {
+      "programBound": false,
+      "modelAbilityBound": false,
+      "privateKeyPresent": false
+    },
+    "counts": {
+      "AiUsageEvent": 54,
+      "EnterpriseWebsiteProvisioning": 1,
+      "PlatformImpersonationSession": 24,
+      "PlatformImpersonationAudit": 68,
+      "BusinessPack": 1,
+      "User": 4,
+      "AccountAuditEvent": 66,
+      "WecomTenantBindingIntent": 9,
+      "WecomAuthorization": 1,
+      "WecomEmployeeBinding": 2,
+      "Customer": 5,
+      "CustomerHandover": 0,
+      "Conversation": 0,
+      "ConversationMessageSignal": 0,
+      "CustomerMemory": 0,
+      "KnowledgeCandidate": 0,
+      "WecomDataZoneNotification": 0,
+      "WecomSmartReplyResult": 0,
+      "WecomSmartReplySendAttempt": 0,
+      "SalesFollowupDraft": 1,
+      "ArsenalItem": 20,
+      "ContentSupplyDelivery": 0,
+      "ContentSupplyNonce": 0,
+      "ContentSupplyAudit": 0,
+      "SystemPrompt": 0,
+      "ReplyPhrase": 0,
+      "StageOption": 7,
+      "CustomerCategory": 6,
+      "CustomerTag": 8,
+      "CustomerTagAssignment": 0,
+      "SalesRule": 12,
+      "ActionOption": 0,
+      "Project": 1,
+      "KnowledgeSource": 34,
+      "ArenaSuite": 0,
+      "ArenaCase": 0,
+      "ArenaRun": 0,
+      "ArenaResult": 0,
+      "BusinessPackRelease": 0
+    },
+    "configurationCounts": {
+      "BusinessPack": 1,
+      "CustomerCategory": 6,
+      "CustomerTag": 8,
+      "StageOption": 7,
+      "SalesRule": 12,
+      "ArsenalItem": 20,
+      "KnowledgeSource": 34
+    },
+    "officialRead": {
+      "atUTC": "2026-11-01T22:03:12.229Z",
+      "corp": "wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w",
+      "suite": "wwae11000262742fc3",
+      "localAuthorizationStatus": "cancelled",
+      "authorizationMutated": false,
+      "providerCredentialEnvironmentNames": [],
+      "suiteTokenResult": 0,
+      "officialAuthInfo": {
+        "errcode": 40084,
+        "invalidPermanentCodeReported": false,
+        "permission48002": false
+      },
+      "corpTokenRequested": false,
+      "reason": "Cancelled local authorization is preserved; no corporation token, message reads, permission changes, or grant exchange attempted"
+    }
+  },
+  "postscanRoutes": [
+    {
+      "path": "/api/health",
+      "exit": 0,
+      "http": "HTTP/2 200",
+      "release": "v1.4.25"
+    },
+    {
+      "path": "/wecom-sidebar/reply",
+      "exit": 0,
+      "http": "HTTP/2 307",
+      "redirectPath": "/wecom",
+      "release": "v1.4.25"
+    },
+    {
+      "path": "/wecom-sidebar/advisor",
+      "exit": 0,
+      "http": "HTTP/2 307",
+      "redirectPath": "/wecom",
+      "release": "v1.4.25"
+    },
+    {
+      "path": "/wecom-sidebar/arsenal",
+      "exit": 0,
+      "http": "HTTP/2 307",
+      "redirectPath": "/wecom",
+      "release": "v1.4.25"
+    },
+    {
+      "path": "/wecom-sidebar/action-log",
+      "exit": 0,
+      "http": "HTTP/2 307",
+      "redirectPath": "/wecom",
+      "release": "v1.4.25"
+    }
+  ],
+  "allElevenContainerIdentitiesHealthRestartsUnchanged": true,
+  "browser": {
+    "inventoryAvailable": true,
+    "providerTabAtLoginURL": true,
+    "domAccess": "TIMEOUT_THEN_DEBUGGER_UNATTACHED",
+    "nativeAccess": "SAFETY_STOP_URL_UNCERTAIN",
+    "furtherUIActions": false,
+    "phoneAcceptance": "NOT_VERIFIED"
+  },
+  "sourceHashes": {
+    "yuanpei-capacity-20261102-scan.jsonl": "1d533d77377ab31d127ae345c3cd55daa8dc56ad106650018e426fd2c33a4cd0",
+    "yuanpei-capacity-20261102-detail.jsonl": "0e093e79a5c025384665c5cc5b156f06a5f34a6fa0136f398f0b2d97bd824bd3",
+    "yuanpei-capacity-20261102-references.json": "44fa41eb463b48e2d01f0fac9627aaa5f58af13cca33a602d1d7bc902ff447f8",
+    "yuanpei-capacity-20261102-hardlinks.json": "0208cadfd76d0d0f28490d89d69efea5cfb44e7d2d007fa03aaaa85106c86c5f",
+    "yuanpei-enterprise-20261102-readonly.json": "47b9c9eab21199dedcb2228c538a9d1e2047e765e5fba01d1d35fed1fca3c228",
+    "yuanpei-official-20261102-readonly.json": "19d577d70d8ae73becae889e46cf714798dee3e43b5f161b647991bf05027b1c",
+    "yuanpei-20261102-final-readonly.json": "453d052bc0c126feb2ec356903b613036792a485fea4c520b00723a4c76c062d"
+  },
+  "rawEvidenceLocation": "workspace docs/acceptance; metadata only, not repository application files"
+}
