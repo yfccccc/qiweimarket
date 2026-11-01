@@ -1,0 +1,311 @@
+=== marketclaw-formal-tests.log ===
+✔ command: verified create_auth is durably ACKed while the provider is still blocked (1579.2638ms)
+wecom_authorization_failure {
+  correlationId: 'f5fe09e3-a4fb-488b-9a7b-8e690b0caf05',
+  route: 'notification',
+  operation: 'resume_authorization',
+  instructionType: 'create_auth',
+  phase: 'commit',
+  errorName: 'WecomAuthorizationOperationError',
+  errorCode: 'WECOM_AUTHORIZATION_COMMIT_FAILED',
+  causeName: 'Error',
+  causeCode: 'P1001'
+}
+✔ events: verified create_auth is durably ACKed while the provider is still blocked (471.4474ms)
+✔ command: a failed durable notification insert rolls back its attempt and cannot ACK success (299.1679ms)
+✔ events: a failed durable notification insert rolls back its attempt and cannot ACK success (221.3972ms)
+✔ command: a failed post-response wake-up leaves an ACKed receipt recoverable (329.3705ms)
+✔ events: a failed post-response wake-up leaves an ACKed receipt recoverable (250.0925ms)
+✔ an invalid callback signature never reaches persistence or post-response processing (125.4262ms)
+✔ duplicate notifications preserve the first event time and code expiry (113.667ms)
+✔ a fresh process recovers an accepted pending notification without another callback (207.2457ms)
+✔ an exchanged code survives a failed provisioning transaction and restart without re-exchange (230.6126ms)
+✔ independent workers share one exchange claim (243.0757ms)
+wecom_authorization_failure {
+  correlationId: 'a865ab52-9f00-498f-8f71-68a8876c0b9b',
+  route: 'notification',
+  operation: 'resume_authorization',
+  instructionType: 'create_auth',
+  phase: 'instruction',
+  errorName: 'Error',
+  errorCode: 'WECOM_BROWSER_AUTHORIZATION_REQUIRED',
+  causeName: undefined,
+  causeCode: undefined
+}
+wecom_authorization_failure {
+  correlationId: '0670c8f9-56ee-40d1-b0ca-675d4c343928',
+  route: 'notification',
+  operation: 'resume_authorization',
+  instructionType: 'create_auth',
+  phase: 'instruction',
+  errorName: 'Error',
+  errorCode: 'WECOM_REAUTHORIZATION_REQUIRED',
+  causeName: undefined,
+  causeCode: undefined
+}
+✔ a verified browser binding can finish an exchange already claimed by the notification worker (391.0309ms)
+✔ an expired in-flight exchange is never reclaimed with the same one-time code (321.1363ms)
+✔ cancel_auth received before first provisioning prevents a delayed create from activating (228.7152ms)
+✔ cancellation of an existing tenant cannot be undone by delayed provisioning (136.0478ms)
+✔ a genuinely newer create can reauthorize and a replayed cancellation cannot undo it (199.1749ms)
+✔ an older create finishing last cannot overwrite the newer active authorization (238.2963ms)
+✔ a first delivery of an older create_auth cannot change a newer browser authorization (133.8719ms)
+✔ a first delivery of an older cancel_auth cannot change a newer browser authorization (123.4627ms)
+✔ a completed attempt with an unfinished receipt detects its cancelled canonical authorization (201.0522ms)
+✔ a completed attempt with an unfinished receipt detects its replaced canonical authorization (210.4348ms)
+✔ invalid suite, missing code and invalid event timestamp cannot create durable work (85.3319ms)
+✔ instrumentation skips all worker imports without a runtime flag, on edge, or without a suite (433.1379ms)
+✔ the supported start entrypoint enables recovery only in the server child (4.1879ms)
+✔ runtime registration starts one recovery pass and reuses one unref timer (443.5778ms)
+✔ an asynchronous recovery failure is safely logged and the next interval retries (282.1172ms)
+✔ keeps the existing-tenant authorization entry server-derived and additive (7.0876ms)
+✔ binding intents are expiring, one-time, and fixed to the impersonated tenant (518.3394ms)
+✔ all four real WeCom toolbar entries start OAuth instead of showing email login (844.4562ms)
+wecom_connect_failure {
+  stage: 'target_authorization',
+  errorCode: 'WECOM_TEST_REAUTH_TARGET_REQUIRED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'target_authorization',
+  errorCode: 'WECOM_TEST_REAUTH_TARGET_REQUIRED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configuration',
+  errorCode: 'WECOM_AUTH_TYPE_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'formal_session',
+  errorCode: 'WECOM_48002',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'formal_session',
+  errorCode: 'WECOM_FORMAL_SESSION_NOT_CONFIRMED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'formal_session',
+  errorCode: 'WECOM_0',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+✔ formal transition revives the original cancelled tenant and retires only its historical test guards atomically (84.9664ms)
+✔ formal entry rejects unauthorized, ambiguous, missing and cross-tenant targets before any provider call (12.9443ms)
+✔ formal session requires explicit Tencent success before saving an intent (14.8013ms)
+✔ formal state requires correct cookie/signature, lifetime and Suite; wrong Corp cannot change the original binding (11.9683ms)
+✔ formal conversion refuses old staged codes even with a newly signed browser state (6.08ms)
+✔ formal exchange or commit failure preserves original protections and business data; retry needs a fresh session/code (16.9102ms)
+✔ formal callback finishing after intent expiry cannot retire guards (5.3094ms)
+✔ retired test state and a newer test intent cannot silently replace formal authorization (14.4608ms)
+✔ formal conversion does not allow a later plain tenant-install to bypass remaining test protection (2.8619ms)
+✔ an old pending code is rejected before redemption and a changed authorization mapping cannot retire guards (9.496ms)
+✔ notification-first formal conversion shares one exchange and a subsequent fresh authorization remains possible (35.2505ms)
+✔ expiry and claim races cannot restore a concurrently retired test marker (4.1597ms)
+✔ a waiting test callback re-reads retirement after acquiring the corporate lock (3.9245ms)
+wecom_connect_failure {
+  stage: 'test_session',
+  errorCode: 'WECOM_48002',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'test_session',
+  errorCode: 'TEST_AUTH_SESSION_NOT_CONFIRMED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'test_session',
+  errorCode: 'WECOM_0',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configuration',
+  errorCode: 'WECOM_AUTH_TYPE_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'target_authorization',
+  errorCode: 'WECOM_TEST_REAUTH_TARGET_REQUIRED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'target_authorization',
+  errorCode: 'WECOM_TEST_REAUTH_TARGET_REQUIRED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'target_authorization',
+  errorCode: 'WECOM_TEST_REAUTH_TARGET_REQUIRED',
+  originValidated: true,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+wecom_connect_failure {
+  stage: 'configured_origin',
+  errorCode: 'WECOM_INSTALL_ORIGIN_INVALID',
+  originValidated: false,
+  testSessionConfigured: false,
+  bindingIntentCreated: false
+}
+✔ repeated formal renewal preserves original audit outcomes and old-version test-prefix protection (14.043ms)
+✔ test browser entry sets official session mode before redirect and pairs host-only secure cookie (5.9274ms)
+✔ nonzero or missing session acknowledgement stops before intent, cookie and redirect (7.7515ms)
+✔ formal entries retain their existing mode, while unsupported modes and unauthorized test entry stop (8.2972ms)
+✔ absent/ambiguous active installation cannot start test reauthorization (3.1515ms)
+✔ internal proxy origin and forged headers cannot select callback or enterprise (15.7223ms)
+✔ forged headers cannot grant platform identity or access another enterprise installation (1.9876ms)
+✔ production callback configuration rejects HTTP, local/IP hosts and URL decorations before provider calls (9.2348ms)
+✔ entry diagnostics expose only phase, safe code and completion booleans (3.6344ms)
+✔ wrong, tampered, expired and missing cookie states fail before exchange (6.114ms)
+✔ same suite/corp updates in place, clears the exact cookie path, preserves business data and rejects replay (6.6519ms)
+✔ wrong corp, wrong suite and changed tenant binding cannot overwrite or create authorization (8.9348ms)
+✔ exchange failure and transaction failure preserve the valid old authorization (10.7159ms)
+✔ expired server intent and concurrent state claims cannot exchange twice (6.179ms)
+✔ independent market authorization for another enterprise remains legitimate (3.3305ms)
+✔ unrelated notification cannot renew the protected installation; verified browser still can (9.4824ms)
+✔ rejected browser result cannot commit through another entry (fault injection, not claimed Tencent delivery) (4.8174ms)
+✔ notification-first cannot write protected credentials; later verified browser commits staged result once (7.1198ms)
+✔ expired/completed browser session does not lift notification protection (3.5774ms)
+✔ exchange finishing after session expiry cannot commit (3.2082ms)
+✔ provider rejects a second redemption and wrong suite cannot reach exchange; change_auth remains independent (5.2536ms)
+✔ formal transition action renders only for a platform administrator in an existing bound enterprise (688.0579ms)
+✔ builds the four approved OAuth toolbar URLs from the configured origin (57.4472ms)
+✔ routes every toolbar entry through WeCom OAuth and returns to its own function (2.0492ms)
+✔ keeps platform helper while enterprise administrators see connection state and exact copyable production links (2.4015ms)
+✔ platform administrators receive only the static toolbar helper (2.2813ms)
+✔ signs the OAuth destination into state and rejects destination tampering (61.7142ms)
+✔ starts OAuth with the requested allowlisted function and safe reply fallback (235.7927ms)
+✔ documents the exact enterprise onboarding toolbar SOP (1.5924ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6693.1381
+=== marketclaw-formal-protocol.log ===
+wecom_callback_verification_failure {
+  correlationId: 'd80ad930-abc9-4054-820d-6c07c40bd28f',
+  route: 'command',
+  method: 'GET',
+  status: 'INVALID_SIGNATURE',
+  httpStatus: 403,
+  elapsedMs: 0
+}
+wecom_callback_verification_failure {
+  correlationId: '5c833e38-95b2-4648-bd28-d872101ca12d',
+  route: 'command',
+  method: 'GET',
+  status: 'INVALID_RECEIVER',
+  httpStatus: 403,
+  elapsedMs: 1
+}
+{"suite":"WECOM_CALLBACK_PROTOCOL_ACCEPTANCE","status":"PASS","tests":{"validGetSignatureAndDecrypt":"PASS","invalidGetSignatureRejected":"PASS","getRouteIntegration":"PASS","wrongGetReceiverRejected":"PASS","validEncryptedPost":"PASS","invalidPostSignatureRejected":"PASS","postRouteIntegration":"PASS","validInvalidPostDiffer":"PASS","wrongAesRejected":"PASS","wrongReceiverRejected":"PASS","malformedBodyRejected":"PASS","oversizeBodyRejected":"PASS","streamedOversizeBodyRejected":"PASS","invalidContentTypeRejected":"PASS","invalidMethodRejected":"PASS","duplicateNoDoubleWrite":"PASS","syntheticBusinessWriteAuthorized":false,"credentialAndLogRedaction":"PASS","callbackVerificationDiagnosticsRedaction":"PASS"},"credentialValueOutput":false}
+=== marketclaw-formal-lifecycle.log ===
+{
+  "suite": "WECOM_THIRD_PARTY_ACCEPTANCE",
+  "status": "PASS",
+  "tests": {
+    "SUITE_TICKET_RECEIVE": "PASS",
+    "SUITE_ACCESS_TOKEN": "PASS",
+    "AUTH_CODE_EXCHANGE": "PASS",
+    "PERMANENT_CODE_STORAGE": "PASS",
+    "CORP_ENTERPRISE_BINDING": "PASS",
+    "REAUTH_IDEMPOTENCY": "PASS",
+    "INSTALL_CALLBACK_PERSISTENCE": "PASS",
+    "CONCURRENT_CALLBACK_DEDUPLICATION": "PASS",
+    "CROSS_PROCESS_DATABASE_CLAIM": "NOT_RUN_NO_DATABASE_URL",
+    "CRASH_RESTART_REAUTHORIZATION": "NOT_RUN_NO_DATABASE_URL",
+    "MIGRATION_ROLLBACK_COMPATIBILITY": "NOT_RUN_NO_DATABASE_URL",
+    "POST_EXCHANGE_COMMIT_RECOVERY": "PASS",
+    "STRUCTURED_REDACTED_LOGGING": "PASS",
+    "CANCEL_AUTH": "PASS",
+    "EMPLOYEE_AUTH": "PASS",
+    "TENANT_ISOLATION": "PASS",
+    "EXTERNAL_CONTACT_SCOPE": "PASS"
+  }
+}
+=== marketclaw-formal-types.log ===
+TypeScript 5.9.3 diagnostics: 0

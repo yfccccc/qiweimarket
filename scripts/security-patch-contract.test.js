@@ -18,7 +18,8 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
-const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27'].includes(selectedScope?.version);
+const formalTestVersion = 'v1.4.27-wecom-formal-test';
+const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion].includes(selectedScope?.version);
 const callbackTestScripts = isCallbackTest ? Object.freeze({
   'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
   'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
@@ -61,6 +62,16 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === formalTestVersion) {
+    assert.equal(selectedScope.baseline, 'efa020a98949833c5de4f17ba27b56e77490f9c9');
+    assert.equal(selectedScope.application, '0badde312cb2c95079d2c43cfbc1a41addab3abd');
+    assert.deepEqual(pkg, previousPackage, 'formal transition must preserve the PR91 package and scripts');
+    assert.deepEqual(lock, previousLock, 'formal transition must preserve the PR91 dependency lock');
+    const acceptedLock = JSON.parse(execFileSync('git', ['show', '3254acb1843e4848982193c97baf1a687c95f4e7:package-lock.json'], { cwd: root, encoding: 'utf8' }));
+    assert.deepEqual(lock, acceptedLock, 'inherited callback security lock must remain frozen');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (isCallbackTest) {
     const accepted = '3254acb1843e4848982193c97baf1a687c95f4e7';
     const integrated = [integratedCallbackVersion, 'v1.4.27'].includes(selectedScope.version);

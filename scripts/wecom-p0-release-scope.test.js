@@ -391,3 +391,63 @@ test('v1.4.26 freezes the existing mobile-copy repair without model or data chan
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('lib/browser-clipboard.ts'),p.version),/fixed application changed/);
 });
+
+
+test('PR92 uses the merged PR91 baseline and exactly the authorized delta plus CI repair', () => {
+  const p = profileForVersion('v1.4.27-wecom-formal-test');
+  assert.equal(p.baseline, 'efa020a98949833c5de4f17ba27b56e77490f9c9');
+  assert.equal(p.application, '0badde312cb2c95079d2c43cfbc1a41addab3abd');
+  const original = require('node:child_process').execFileSync('git', ['diff', '--name-only', p.baseline, p.application], { encoding: 'utf8' }).trim().split(/\r?\n/);
+  assert.equal(original.length, 19);
+  assert.deepEqual(p.files, [...original,
+    '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
+    'scripts/security-patch-contract.test.js', 'docs/version-history/2026-11-01-pr92-ci-scope.md'
+  ].sort());
+  assertScope(p.files, p.version, p.baseline);
+  for (const missing of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== missing), p.version, p.baseline), /exact reviewed/);
+  for (const extra of ['proxy.ts', '.env.production', 'package.json', 'prisma/schema.prisma',
+    'prisma/migrations/unreviewed/migration.sql', 'deployment/shared-host/compose.yml', 'scripts/unreviewed.js']) {
+    assert.throws(() => assertScope([...p.files, extra], p.version, p.baseline), /exact reviewed/);
+  }
+  assert.throws(() => assertScope(p.files, p.version, profileForVersion('v1.4.27').baseline), /incorrect reviewed baseline/);
+  assert.throws(() => assertScope(p.files, 'v1.4.27', profileForVersion('v1.4.27').baseline), /exact reviewed/);
+});
+
+test('PR92 freezes reviewed runtime, migration, dependency and release inputs', () => {
+  const p = profileForVersion('v1.4.27-wecom-formal-test');
+  const frozen = ['app', 'components', 'lib', 'prisma', 'Dockerfile', 'package.json', 'package-lock.json',
+    'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json', 'instrumentation.ts', 'scripts/start.js',
+    'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'];
+  const runner = (changed = '', dirty = '', rejectedAncestor = '') => (_command, args) => {
+    if (args[0] === 'merge-base') { assert.notEqual(args[2], rejectedAncestor, 'missing reviewed ancestor'); return ''; }
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args.includes('--')) {
+      assert.equal(args[2], p.application);
+      assert.deepEqual(args.slice(args.indexOf('--') + 1), frozen);
+      return changed;
+    }
+    assert.equal(args[2], p.baseline);
+    return p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 25);
+  for (const file of frozen) assert.throws(() => verifyCommittedCandidate(runner(file), p.version), /fixed application changed/);
+  assert.throws(() => verifyCommittedCandidate(runner('', 'lib/wecom/authorization-service.ts'), p.version), /commit tracked changes/);
+  for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
+});
+
+test('both PR92 workflows check out and build the same immutable PR head and test profile', () => {
+  const fs = require('node:fs');
+  const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
+  for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
+    const source = fs.readFileSync(require('node:path').join(__dirname, '../.github/workflows', name), 'utf8').replace(/\r\n/g, '\n');
+    const checkouts = source.split('uses: actions/checkout@v6').slice(1);
+    assert.ok(checkouts.length > 0);
+    for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
+    assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
+    assert.ok(source.includes('v1.4.27-wecom-formal-test'));
+    assert.ok(!source.includes('$' + '{{ github.sha }}'));
+    assert.match(source, /test:rc8-shared-host -- --scope-version/);
+    assert.match(source, /persist-credentials: false/);
+  }
+});

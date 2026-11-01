@@ -6,6 +6,24 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 
+test("formal transition action renders only for a platform administrator in an existing bound enterprise", () => {
+  const ts = require("typescript"), Module = require("node:module"), React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const filename = path.join(root, "components/admin/wecom-toolbar-configuration.tsx");
+  const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX }
+  }).outputText;
+  const component = new Module(filename, module); component.filename = filename;
+  component.paths = Module._nodeModulePaths(path.dirname(filename)); component._compile(code, filename);
+  const status = { enterpriseName: "Synthetic", connection: "permission_incomplete", corpId: "corp-synthetic", memberCount: 2,
+    permissionStatus: "尚未取得", lastSyncAt: null, canConnect: true };
+  const render = input => renderToStaticMarkup(React.createElement(component.exports.WecomConnectionOverview, { status: input, items: [] }));
+  assert.match(render(status), /href="\/api\/admin\/wecom\/connect\?transition=formal"/);
+  assert.match(render(status), /保留原企业、成员绑定和业务数据/);
+  assert.doesNotMatch(render({ ...status, canConnect: false }), /transition=formal/);
+  assert.doesNotMatch(render({ ...status, corpId: null }), /transition=formal/);
+});
+
 test("builds the four approved OAuth toolbar URLs from the configured origin", () => {
   const oauthEntry = loadTypescriptModule(path.join(root, "lib/wecom/oauth-entry.ts"));
   const { buildWecomToolbarConfiguration, currentAppOrigin } = loadTypescriptModule(path.join(root, "lib/wecom-toolbar-configuration.ts"), {

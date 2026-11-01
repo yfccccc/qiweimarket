@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-01",
+  "timezone": "Asia/Shanghai",
+  "baseCommit": "efa020a98949833c5de4f17ba27b56e77490f9c9",
+  "database": "PostgreSQL 17.4, independent temporary cluster, loopback only",
+  "realDatabaseTransactions": true,
+  "corporations": 14,
+  "tenants": 14,
+  "employeeBindings": 28,
+  "preFix": {
+    "suite": "WECOM_FORMAL_TRANSITION_DATABASE",
+    "status": "FAIL",
+    "database": {
+      "version": "PostgreSQL 17.4 on x86_64-windows, compiled by msvc-19.42.34436, 64-bit",
+      "database": "marketclaw_formal_test",
+      "host": "127.0.0.1",
+      "port": 55491
+    },
+    "provider": "SYNTHETIC_NO_NETWORK",
+    "realPostgresTransactions": true,
+    "checks": {
+      "NORMAL_FORMAL_TRANSITION_AND_SAME_NAME_ISOLATION": "PASS",
+      "DATABASE_EXCEPTION_ROLLS_BACK_ALL_CONVERSION_WRITES": "PASS",
+      "BACKEND_TERMINATION_ROLLS_BACK_REAL_TRANSACTION": "PASS",
+      "CONCURRENT_SAME_STATE_ONE_EXCHANGE_ONE_COMPLETION": "PASS",
+      "CONCURRENT_DISTINCT_FORMAL_STATES_ONLY_ONE_CONVERSION": "PASS",
+      "OLD_EXCHANGED_RESULT_CANNOT_OVERWRITE_NEW_FORMAL": "PASS",
+      "CANCEL_DURING_FORMAL_EXCHANGE_FROM_ACTIVE": "PASS",
+      "CANCEL_DURING_FORMAL_EXCHANGE_FROM_CANCELLED": "FAIL",
+      "LATER_CANCEL_AFTER_FORMAL_COMPLETION_REVOKES_ONCE": "PASS",
+      "STALE_CANCEL_DOES_NOT_REVOKE_NEW_FORMAL": "PASS",
+      "NEW_PROCESS_RECOVERS_PENDING_AND_EXCHANGED_NOTIFICATION": "PASS",
+      "OTHER_CORP_TENANT_AND_BINDINGS_UNCHANGED": "PASS"
+    },
+    "failures": [
+      {
+        "check": "CANCEL_DURING_FORMAL_EXCHANGE_FROM_CANCELLED",
+        "code": "ERR_ASSERTION"
+      }
+    ],
+    "productionAccess": false
+  },
+  "postFix": {
+    "suite": "WECOM_FORMAL_TRANSITION_DATABASE",
+    "status": "PASS",
+    "database": {
+      "version": "PostgreSQL 17.4 on x86_64-windows, compiled by msvc-19.42.34436, 64-bit",
+      "database": "marketclaw_formal_test",
+      "host": "127.0.0.1",
+      "port": 55491
+    },
+    "provider": "SYNTHETIC_NO_NETWORK",
+    "realPostgresTransactions": true,
+    "checks": {
+      "NORMAL_FORMAL_TRANSITION_AND_SAME_NAME_ISOLATION": "PASS",
+      "DATABASE_EXCEPTION_ROLLS_BACK_ALL_CONVERSION_WRITES": "PASS",
+      "BACKEND_TERMINATION_ROLLS_BACK_REAL_TRANSACTION": "PASS",
+      "CONCURRENT_SAME_STATE_ONE_EXCHANGE_ONE_COMPLETION": "PASS",
+      "CONCURRENT_DISTINCT_FORMAL_STATES_ONLY_ONE_CONVERSION": "PASS",
+      "OLD_EXCHANGED_RESULT_CANNOT_OVERWRITE_NEW_FORMAL": "PASS",
+      "CANCEL_DURING_FORMAL_EXCHANGE_FROM_ACTIVE": "PASS",
+      "CANCEL_DURING_FORMAL_EXCHANGE_FROM_CANCELLED": "PASS",
+      "LATER_CANCEL_AFTER_FORMAL_COMPLETION_REVOKES_ONCE": "PASS",
+      "STALE_CANCEL_DOES_NOT_REVOKE_NEW_FORMAL": "PASS",
+      "NEW_PROCESS_RECOVERS_PENDING_AND_EXCHANGED_NOTIFICATION": "PASS",
+      "WRONG_CORP_SAME_NAME_CANNOT_MOVE_OR_MERGE_TENANTS": "PASS",
+      "FRESH_FORMAL_AFTER_REPEATED_CANCEL_REMAINS_POSSIBLE": "PASS",
+      "OTHER_CORP_TENANT_AND_BINDINGS_UNCHANGED": "PASS"
+    },
+    "failures": [],
+    "productionAccess": false
+  },
+  "unitTests": 72,
+  "unitPassed": 72,
+  "typeDiagnostics": 0,
+  "existingTenantDatabase": "PASS",
+  "notificationDatabase": "PASS",
+  "provider": "SYNTHETIC_NO_NETWORK",
+  "productionAccess": false,
+  "realWecomAcceptance": false,
+  "sourceSha256": {
+    "scripts/wecom-test-reauthorization.test.js": "77c360331964330d20d02a21abb889643eb98a6e22f1d7d1e380b108eaf763a5",
+    "lib/wecom/authorization-service.ts": "2364efbe278b0be78df2e81afe85265064a12341c3d6f71c850dd12f36561bd5",
+    "scripts/wecom-authorization-notification-database.js": "4a8a43c7800c8ecf76a57ce8f1577c2b6f05e7e097fe615a143f1eb48ec7ddb2",
+    "scripts/wecom-existing-tenant-binding-database.js": "0b6b06c5ef198a36d528355de9636f3798c9e498d5feef8f807c7bdd55e0e169",
+    "scripts/wecom-formal-transition-database.js": "3ae85a7b55b5ebd0d8e2ef8470e8f6413e4de6d89a11a896589e9abc470ecabc"
+  }
+}

@@ -10,7 +10,22 @@ function secret() {
   return value;
 }
 
-export type WecomBrowserStatePurpose = "install" | "tenant_install" | "test_install" | "oauth";
+export type WecomBrowserStatePurpose = "install" | "tenant_install" | "test_install" | "formal_install" | "oauth";
+
+export function createWecomFormalInstallState(binding: { suiteId: string; corpId: string }, now = Date.now()) {
+  const nonce = Buffer.from(JSON.stringify({ ...binding, nonce: randomBytes(18).toString("base64url") })).toString("base64url");
+  const payload = `formal_install.${Math.floor(now / 1_000)}.${nonce}`;
+  return `${payload}.${createHmac("sha256", secret()).update(payload).digest("base64url")}`;
+}
+
+export function verifiedWecomFormalInstallBinding(state: string, now = Date.now()): { suiteId: string; corpId: string } | null {
+  if (!verifyWecomBrowserState(state, "formal_install", now)) return null;
+  try {
+    const binding = JSON.parse(Buffer.from(state.split(".")[2], "base64url").toString("utf8"));
+    return typeof binding.suiteId === "string" && binding.suiteId && typeof binding.corpId === "string" && binding.corpId
+      ? { suiteId: binding.suiteId, corpId: binding.corpId } : null;
+  } catch { return null; }
+}
 
 export function createWecomTestInstallState(binding: { suiteId: string; corpId: string }, now = Date.now()) {
   const nonce = Buffer.from(JSON.stringify({ ...binding, nonce: randomBytes(18).toString("base64url") })).toString("base64url");

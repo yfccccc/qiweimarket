@@ -32,12 +32,13 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.27
+      GATE_RELEASE_TAG: v1.4.27-wecom-formal-test
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v6
@@ -98,9 +99,9 @@ jobs:
       - run: npm run build
         env:
           MARKETCLAW_RELEASE_TAG: ${{ env.GATE_RELEASE_TAG }}
-          MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
+          MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ github.sha }} .
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.event.pull_request.head.sha || github.sha }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ github.event.pull_request.head.sha || github.sha }} .
       - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
         env:
@@ -120,7 +121,7 @@ jobs:
           cat > "$env_file" <<EOF
           MARKETCLAW_COMPOSE_PROJECT_NAME=marketclaw-rc8-release-gate
           MARKETCLAW_ENV_FILE=$env_file
-          MARKETCLAW_IMAGE=marketclaw-v1:${{ github.sha }}
+          MARKETCLAW_IMAGE=marketclaw-v1:${{ github.event.pull_request.head.sha || github.sha }}
           MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
           MARKETCLAW_RELEASE_ID=$GATE_RELEASE_TAG-gate
           MARKETCLAW_SHARED_DATABASE_NETWORK=$network
@@ -160,7 +161,7 @@ jobs:
           sudo install -d -o "$(id -u)" -g "$(id -g)" -m 700 "$model_root"
           sed 's/doubao-seed-2-0-lite-260428/doubao-seed-2-0-lite-260215/' "$source_env" > "$model_root/old.runtime.env"
           sed "s|^MARKETCLAW_ENV_FILE=.*|MARKETCLAW_ENV_FILE=$model_root/old.runtime.env|" "$source_env" > "$model_root/old.env"
-          image_id=$(docker image inspect "marketclaw-v1:${{ github.sha }}" --format '{{.Id}}')
+          image_id=$(docker image inspect "marketclaw-v1:${{ github.event.pull_request.head.sha || github.sha }}" --format '{{.Id}}')
           model=$(docker run --rm --network none --read-only "$image_id" node scripts/start.js --print-runtime-contract | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).model')
           test "$model" = doubao-seed-2-0-lite-260428
           before=$(sha256sum "$model_root/old.runtime.env" "$model_root/old.env")
@@ -188,5 +189,5 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/rc8-login.json" http://127.0.0.1:3210/api/auth/login)" = 200
           authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
           grep -Fq "\"releaseTag\":\"$GATE_RELEASE_TAG\"" <<< "$authenticated_build_info"
-          grep -Fq '"commit":"${{ github.sha }}"' <<< "$authenticated_build_info"
+          grep -Fq '"commit":"${{ github.event.pull_request.head.sha || github.sha }}"' <<< "$authenticated_build_info"
 

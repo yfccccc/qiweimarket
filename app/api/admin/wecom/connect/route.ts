@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isIP } from "node:net";
 import { AuthenticationRequiredError, requirePlatformImpersonationIdentity } from "@/lib/auth-mode";
-import { getPreAuthCode, setTestAuthorizationSession } from "@/lib/wecom/provider-client";
+import { getPreAuthCode, setTestAuthorizationSession, setFormalAuthorizationSession } from "@/lib/wecom/provider-client";
 import { prisma } from "@/lib/prisma";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
-import { createWecomBrowserState, createWecomTestInstallState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { createWecomBrowserState, createWecomTestInstallState, createWecomFormalInstallState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { createWecomTenantBindingIntent } from "@/lib/wecom/tenant-binding-intent";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +21,12 @@ export async function GET(request: NextRequest) {
     const authType = request.nextUrl.searchParams.get("auth_type");
     if (authType !== null && authType !== "0" && authType !== "1") throw new Error("WECOM_AUTH_TYPE_INVALID");
     const testInstall = authType === "1";
+    const transition = request.nextUrl.searchParams.get("transition");
+    if (transition !== null && transition !== "formal") throw new Error("WECOM_AUTH_TYPE_INVALID");
+    const formalInstall = transition === "formal";
+    if (formalInstall && testInstall) throw new Error("WECOM_AUTH_TYPE_INVALID");
     let state: string;
-    if (testInstall) {
+    if (testInstall || formalInstall) {
       stage = "configured_origin";
       // Next.js may expose its internal origin behind a reverse proxy. Only the
       // server configuration selects the callback; no request/forwarded host is trusted.
@@ -36,11 +40,14 @@ export async function GET(request: NextRequest) {
       originValidated = true;
       stage = "target_authorization";
       const authorizations = await prisma.wecomAuthorization.findMany({
-        where: { suiteId, enterpriseId: identity.enterpriseId, authorizationStatus: "active", cancelledAt: null },
+        where: { suiteId, enterpriseId: identity.enterpriseId,
+          ...(formalInstall ? { authorizationStatus: { in: ["active", "cancelled"] } } : { authorizationStatus: "active", cancelledAt: null }) },
         select: { corpId: true }, take: 2
       });
       if (authorizations.length !== 1) throw new Error("WECOM_TEST_REAUTH_TARGET_REQUIRED");
-      state = createWecomTestInstallState({ suiteId, corpId: authorizations[0].corpId });
+      state = formalInstall
+        ? createWecomFormalInstallState({ suiteId, corpId: authorizations[0].corpId })
+        : createWecomTestInstallState({ suiteId, corpId: authorizations[0].corpId });
     } else {
       state = createWecomBrowserState("tenant_install");
     }
@@ -50,6 +57,10 @@ export async function GET(request: NextRequest) {
       stage = "test_session";
       await setTestAuthorizationSession(preAuthCode);
       testSessionConfigured = true;
+    }
+    if (formalInstall) {
+      stage = "formal_session";
+      await setFormalAuthorizationSession(preAuthCode);
     }
     stage = "binding_intent";
     await createWecomTenantBindingIntent({ state, ...identity });

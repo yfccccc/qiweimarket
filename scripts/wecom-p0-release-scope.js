@@ -236,6 +236,40 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  // PR92 is a nonproduction candidate on the merged PR91 baseline.
+  // Historical releases remain immutable; the reviewed auth implementation is frozen.
+  if (version === 'v1.4.27-wecom-formal-test') return {
+    version,
+    baseline: 'efa020a98949833c5de4f17ba27b56e77490f9c9',
+    application: '0badde312cb2c95079d2c43cfbc1a41addab3abd',
+    files: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      'app/admin/wecom-toolbar/page.tsx',
+      'app/api/admin/wecom/connect/route.ts',
+      'app/api/wecom/install/callback/route.ts',
+      'components/admin/wecom-toolbar-configuration.tsx',
+      'docs/acceptance/2026-11-01-wecom-formal-transition-database.json',
+      'docs/acceptance/2026-11-01-wecom-formal-transition-database.log',
+      'docs/acceptance/2026-11-01-wecom-formal-transition-tests.log',
+      'docs/version-history/2026-11-01-pr92-ci-scope.md',
+      'docs/version-history/2026-11-01-wecom-formal-transition-database.md',
+      'docs/version-history/2026-11-01-wecom-formal-transition.md',
+      'docs/version-history/INDEX.md',
+      'lib/wecom/authorization-service.ts',
+      'lib/wecom/browser-state.ts',
+      'lib/wecom/provider-client.ts',
+      'lib/wecom/tenant-binding-intent.ts',
+      'scripts/security-patch-contract.test.js',
+      'scripts/wecom-authorization-notification-database.js',
+      'scripts/wecom-existing-tenant-binding-database.js',
+      'scripts/wecom-formal-transition-database.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+      'scripts/wecom-test-reauthorization.test.js',
+      'scripts/wecom-toolbar-configuration.test.js',
+    ].sort()
+  };
   if (version === 'v1.4.27') return {
     ...profileForVersion('v1.4.26-wecom-callback-test'), version,
     files: [...profileForVersion('v1.4.26-wecom-callback-test').files,
@@ -631,7 +665,7 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
     'instrumentation.ts', 'scripts/start.js',
-    ...(['v1.4.25', 'v1.4.26', 'v1.4.27', 'v1.4.26-wecom-callback-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
+    ...(['v1.4.25', 'v1.4.26', 'v1.4.27', 'v1.4.26-wecom-callback-test', 'v1.4.27-wecom-formal-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }

@@ -106,6 +106,16 @@ export type PermanentCodeExchange = {
   rawAuthInfo: Record<string, unknown>;
 };
 
+export async function setFormalAuthorizationSession(preAuthCode: string, fetcher: Fetcher = fetch) {
+  if (!preAuthCode) throw new WecomProviderError("PRE_AUTH_CODE_MISSING");
+  const token = await getSuiteAccessToken(fetcher);
+  const reply = await post(`/cgi-bin/service/set_session_info?suite_access_token=${encodeURIComponent(token)}`, {
+    pre_auth_code: preAuthCode,
+    session_info: { auth_type: 0 }
+  }, fetcher);
+  if (reply.errcode !== 0) throw new WecomProviderError("WECOM_FORMAL_SESSION_NOT_CONFIRMED");
+}
+
 function authorizationDetails(reply: WecomReply): PermanentCodeExchange {
   const corp = reply.auth_corp_info && typeof reply.auth_corp_info === "object" ? reply.auth_corp_info as Record<string, unknown> : {};
   const authInfo = reply.auth_info && typeof reply.auth_info === "object" ? reply.auth_info as Record<string, unknown> : {};

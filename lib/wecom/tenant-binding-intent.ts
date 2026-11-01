@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId } from "@/lib/wecom/configuration";
-import { verifiedWecomTestInstallBinding } from "@/lib/wecom/browser-state";
+import { verifiedWecomTestInstallBinding, verifiedWecomFormalInstallBinding } from "@/lib/wecom/browser-state";
 
 const BINDING_INTENT_TTL_MS = 10 * 60_000;
 
@@ -27,19 +27,22 @@ export async function createWecomTenantBindingIntent(input: {
       impersonationId: input.impersonationId,
       expiresAt: new Date(now.getTime() + BINDING_INTENT_TTL_MS)
   };
-  if (!input.state.startsWith("test_install.")) return prisma.wecomTenantBindingIntent.create({ data });
-  const binding = verifiedWecomTestInstallBinding(input.state, now.getTime());
+  const formalInstall = input.state.startsWith("formal_install.");
+  if (!formalInstall && !input.state.startsWith("test_install.")) return prisma.wecomTenantBindingIntent.create({ data });
+  const binding = formalInstall ? verifiedWecomFormalInstallBinding(input.state, now.getTime()) : verifiedWecomTestInstallBinding(input.state, now.getTime());
   if (!binding || binding.suiteId !== data.suiteId) throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
   return prisma.$transaction(async tx => {
     const lockKey = createHash("sha256").update(`${binding.suiteId}\0${binding.corpId}`).digest("hex");
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "lockResult"`;
     const existing = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: binding } });
-    if (!existing || existing.enterpriseId !== input.enterpriseId || existing.authorizationStatus !== "active" || existing.cancelledAt) {
+    if (!existing || existing.enterpriseId !== input.enterpriseId || (formalInstall
+      ? !["active", "cancelled"].includes(existing.authorizationStatus)
+      : existing.authorizationStatus !== "active" || existing.cancelledAt)) {
       throw new Error("WECOM_TEST_REAUTH_TARGET_MISMATCH");
     }
     // Retain this marker after expiry/completion: unbound notifications must not
     // replace credentials for an installation selected for browser-only renewal.
-    return tx.wecomTenantBindingIntent.create({ data: { ...data, outcome: "test_pending" } });
+    return tx.wecomTenantBindingIntent.create({ data: { ...data, outcome: formalInstall ? "formal_pending" : "test_pending" } });
   });
 }
 
@@ -47,8 +50,9 @@ export async function claimWecomTenantBindingIntent(state: string, authCodeHash:
   const stateHash = wecomTenantBindingStateHash(state);
   const intent = await prisma.wecomTenantBindingIntent.findUnique({ where: { stateHash } });
   if (!intent || intent.suiteId !== configuredSuiteId()) throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
-  // Test reauthorization is a single browser attempt, including failed attempts.
-  if (state.startsWith("test_install.") && (intent.consumedAt || intent.claimedAuthCodeHash)) {
+  if (intent.outcome?.startsWith("test_retired_")) throw new Error("WECOM_TENANT_BINDING_STATE_USED");
+  // Bound test/formal authorization is a single browser attempt, including failures.
+  if ((state.startsWith("test_install.") || state.startsWith("formal_install.")) && (intent.consumedAt || intent.claimedAuthCodeHash)) {
     throw new Error("WECOM_TENANT_BINDING_STATE_USED");
   }
   if (intent.consumedAt) {
@@ -61,7 +65,7 @@ export async function claimWecomTenantBindingIntent(state: string, authCodeHash:
   }
   if (intent.expiresAt <= now) {
     await prisma.wecomTenantBindingIntent.updateMany({
-      where: { stateHash, consumedAt: null, claimedAuthCodeHash: null },
+      where: { stateHash, consumedAt: null, claimedAuthCodeHash: null, outcome: intent.outcome },
       data: { consumedAt: now, outcome: state.startsWith("test_install.") ? "test_expired" : "expired" }
     });
     throw new Error("WECOM_TENANT_BINDING_STATE_EXPIRED");
@@ -72,7 +76,8 @@ export async function claimWecomTenantBindingIntent(state: string, authCodeHash:
       suiteId: intent.suiteId,
       expiresAt: { gt: now },
       consumedAt: null,
-      claimedAuthCodeHash: null
+      claimedAuthCodeHash: null,
+      outcome: intent.outcome
     },
     data: { claimedAuthCodeHash: authCodeHash, claimedAt: now }
   });

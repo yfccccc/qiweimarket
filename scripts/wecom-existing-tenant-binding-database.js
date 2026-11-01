@@ -72,6 +72,7 @@ async function snapshotBusinessData() {
 async function cleanup() {
   await db.wecomEmployeeBinding.deleteMany({ where: { suiteId } });
   await db.wecomTenantBindingIntent.deleteMany({ where: { suiteId } });
+  await db.wecomAuthorizationNotification.deleteMany({ where: { suiteId } });
   await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId } });
   await db.wecomAuthorization.deleteMany({ where: { suiteId } });
   await db.knowledgeSource.deleteMany({ where: { id: knowledgeA } });
@@ -149,8 +150,10 @@ async function main() {
     await assert.rejects(service.installAuthorization("auth-expired-state", { tenantBindingState: "state-expired" }), /WECOM_TENANT_BINDING_STATE_EXPIRED/);
     assert.equal(exchangeCalls, exchangesBeforeInvalid);
 
-    await service.cancelAuthorization(`<xml><SuiteId><![CDATA[${suiteId}]]></SuiteId><InfoType><![CDATA[cancel_auth]]></InfoType><AuthCorpId><![CDATA[${exchange.corpId}]]></AuthCorpId></xml>`);
+    await service.cancelAuthorization(`<xml><SuiteId><![CDATA[${suiteId}]]></SuiteId><InfoType><![CDATA[cancel_auth]]></InfoType><TimeStamp>${Math.floor(Date.now() / 1000)}</TimeStamp><AuthCorpId><![CDATA[${exchange.corpId}]]></AuthCorpId></xml>`);
     assert.equal((await db.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId, corpId: exchange.corpId } } })).authorizationStatus, "cancelled");
+    // Provider timestamps have one-second precision; prove this new grant is later.
+    await new Promise(resolve => setTimeout(resolve, 1100));
     await createIntent("state-reauthorize-a", enterpriseA.id, impersonationA);
     exchange = { ...exchange, permanentCode: `permanent-reauth-${suffix}`, agentId: "100003" };
     await service.installAuthorization("auth-reauthorize-a", { tenantBindingState: "state-reauthorize-a" });
