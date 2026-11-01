@@ -4,7 +4,7 @@ import { configuredSuiteId } from "@/lib/wecom/configuration";
 import { decryptWecomCredential, encryptWecomCredential } from "@/lib/wecom/secret-store";
 import { clearWecomProviderCaches, exchangePermanentCode, getAuthInfo, type PermanentCodeExchange } from "@/lib/wecom/provider-client";
 import { claimWecomTenantBindingIntent, wecomTenantBindingStateHash } from "@/lib/wecom/tenant-binding-intent";
-import { verifiedWecomTestInstallBinding } from "@/lib/wecom/browser-state";
+import { verifiedWecomTestInstallBinding, verifiedWecomFormalInstallBinding } from "@/lib/wecom/browser-state";
 import { ensureWecomMemberIdentity } from "@/lib/wecom/member-identity";
 
 export type WecomInstructionResult = "suite_ticket" | "create_auth" | "change_auth" | "cancel_auth" | "ignored";
@@ -297,30 +297,52 @@ async function claimExchange(authCodeHash: string) {
   return null;
 }
 
-async function provisionAuthorization(authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }) {
+async function provisionAuthorization(authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }, formalBinding?: { suiteId: string; corpId: string }) {
   try {
     const result = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT "authCodeHash" FROM "WecomAuthorizationAttempt" WHERE "authCodeHash" = ${authCodeHash} FOR UPDATE`;
       const attempt = await tx.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash } });
       if (!attempt) throw new Error("WECOM_AUTHORIZATION_ATTEMPT_MISSING");
-      const bindingIntent = bindingStateHash
+      let bindingIntent = bindingStateHash
         ? await tx.wecomTenantBindingIntent.findUnique({ where: { stateHash: bindingStateHash } })
         : null;
       if (bindingStateHash && (!bindingIntent || bindingIntent.suiteId !== attempt.suiteId || bindingIntent.claimedAuthCodeHash !== authCodeHash)) {
         throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
       }
-      if (testBinding) {
-        const lockKey = createHash("sha256").update(`${testBinding.suiteId}\0${testBinding.corpId}`).digest("hex");
+      const boundInstallation = formalBinding || testBinding;
+      if (boundInstallation) {
+        const lockKey = createHash("sha256").update(`${boundInstallation.suiteId}\0${boundInstallation.corpId}`).digest("hex");
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "lockResult"`;
-        await tx.$queryRaw`SELECT "corpId" FROM "WecomAuthorization" WHERE "suiteId" = ${testBinding.suiteId} AND "corpId" = ${testBinding.corpId} FOR UPDATE`;
+        // Re-read after the corporate lock: another formal completion may have
+        // retired a test intent while this callback was waiting for that lock.
+        bindingIntent = await tx.wecomTenantBindingIntent.findUnique({ where: { stateHash: bindingStateHash! } });
+        if (!bindingIntent || bindingIntent.claimedAuthCodeHash !== authCodeHash
+          || bindingIntent.outcome !== (formalBinding ? "formal_pending" : "test_pending")) {
+          throw new Error("WECOM_TENANT_BINDING_STATE_USED");
+        }
+        await tx.$queryRaw`SELECT "corpId" FROM "WecomAuthorization" WHERE "suiteId" = ${boundInstallation.suiteId} AND "corpId" = ${boundInstallation.corpId} FOR UPDATE`;
         const existing = await tx.wecomAuthorization.findUnique({
-          where: { suiteId_corpId: testBinding }
+          where: { suiteId_corpId: boundInstallation }
         });
         if (bindingIntent && bindingIntent.expiresAt <= new Date()) throw new Error("WECOM_TENANT_BINDING_STATE_EXPIRED");
-        if (!bindingIntent || attempt.suiteId !== testBinding.suiteId || attempt.corpId !== testBinding.corpId
+        if (!bindingIntent || attempt.suiteId !== boundInstallation.suiteId || attempt.corpId !== boundInstallation.corpId
           || !existing || existing.enterpriseId !== bindingIntent.enterpriseId
-          || existing.authorizationStatus !== "active" || existing.cancelledAt) {
+          || (formalBinding ? !["active", "cancelled"].includes(existing.authorizationStatus)
+            : existing.authorizationStatus !== "active" || existing.cancelledAt)) {
           throw new Error("WECOM_TEST_REAUTH_TARGET_MISMATCH");
+        }
+        if (formalBinding && (attempt.createdAt < bindingIntent.createdAt
+          || (existing.authorizedAt > bindingIntent.createdAt && existing.lastAuthCodeHash !== authCodeHash))) {
+          throw new Error("WECOM_AUTHORIZATION_SUPERSEDED");
+        }
+        if (formalBinding) {
+          const targets = await tx.wecomAuthorization.findMany({
+            where: { suiteId: boundInstallation.suiteId, enterpriseId: bindingIntent.enterpriseId },
+            select: { corpId: true }, take: 2
+          });
+          if (targets.length !== 1 || targets[0].corpId !== boundInstallation.corpId) {
+            throw new Error("WECOM_TEST_REAUTH_TARGET_MISMATCH");
+          }
         }
       }
       if (bindingIntent?.consumedAt && !["bound", "idempotent"].includes(bindingIntent.outcome || "")) {
@@ -337,7 +359,9 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           });
           return { failure } as const;
         }
-        if (completed?.authorizationStatus === "active" && (!bindingIntent || completed.enterpriseId === bindingIntent.enterpriseId)) return completed;
+        if (completed?.authorizationStatus === "active" && !completed.cancelledAt
+          && completed.lastAuthCodeHash === authCodeHash && (!bindingIntent || completed.enterpriseId === bindingIntent.enterpriseId)) return completed;
+        throw new Error("WECOM_AUTHORIZATION_SUPERSEDED");
       }
       if (attempt.status !== "exchanged" || !attempt.corpId || !attempt.corpName || !attempt.permanentCodeCiphertext) {
         throw new Error(attempt.status === "reauthorization_required" ? "WECOM_REAUTHORIZATION_REQUIRED" : "WECOM_AUTHORIZATION_NOT_READY");
@@ -404,12 +428,38 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           return { failure } as const;
         }
       }
-      if (authorization && !testBinding) {
+      if (authorization && !testBinding && !formalBinding) {
         const protectedInstallation = await tx.wecomTenantBindingIntent.findFirst({
-          where: { suiteId: attempt.suiteId, enterpriseId: authorization.enterpriseId, outcome: { startsWith: "test_" } },
+          where: { suiteId: attempt.suiteId, enterpriseId: authorization.enterpriseId, outcome: { startsWith: "test_", not: { startsWith: "test_retired_" } } },
           select: { stateHash: true }
         });
         if (protectedInstallation) throw new Error("WECOM_BROWSER_AUTHORIZATION_REQUIRED");
+      }
+      if (authorization && !notification && authorization.lastAuthCodeHash !== authCodeHash) {
+        // Repeated cancellation can leave cancelledAt unchanged when already cancelled.
+        // Browser grants must also respect the durable provider receipt under this lock.
+        // At Tencent's one-second precision, a cancellation tie wins conservatively.
+        const cancellation = await tx.wecomAuthorizationNotification.findFirst({
+          where: { suiteId: attempt.suiteId, corpId: attempt.corpId, eventType: "cancel_auth" },
+          orderBy: { providerEventAt: "desc" }
+        });
+        if (cancellation && cancellation.providerEventAt.getTime() >= Math.floor(attempt.createdAt.getTime() / 1_000) * 1_000) {
+          throw new Error("WECOM_AUTHORIZATION_CANCELLED");
+        }
+        const previous = authorization.lastAuthCodeHash
+          ? await tx.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: authorization.lastAuthCodeHash } }) : null;
+        const previousStartedAt = previous?.createdAt || authorization.authorizedAt;
+        if ((authorization.cancelledAt && attempt.createdAt <= authorization.cancelledAt)
+          || (previousStartedAt && attempt.createdAt <= previousStartedAt)) {
+          throw new Error("WECOM_AUTHORIZATION_SUPERSEDED");
+        }
+      }
+      const retiringTestIntents = formalBinding && bindingIntent
+        ? await tx.wecomTenantBindingIntent.findMany({
+          where: { suiteId: attempt.suiteId, enterpriseId: bindingIntent.enterpriseId, outcome: { startsWith: "test_", not: { startsWith: "test_retired_" } } }
+        }) : [];
+      if (bindingIntent && retiringTestIntents.some(intent => intent.createdAt > bindingIntent!.createdAt)) {
+        throw new Error("WECOM_TENANT_BINDING_STATE_USED");
       }
       if (bindingIntent) {
         const targetEnterprise = await tx.enterprise.findUnique({ where: { id: bindingIntent.enterpriseId }, select: { id: true, enterpriseStatus: true } });
@@ -497,9 +547,18 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
         }
       });
       if (bindingIntent && !bindingIntent.consumedAt) {
+        // Preserve the original outcome suffix, creation/expiry and actor fields. Keep
+        // test_ first so an older application rollback retains conservative protection.
+        // Retirement and activation commit together; failed transactions keep protection.
+        for (const intent of retiringTestIntents) {
+          await tx.wecomTenantBindingIntent.update({
+            where: { stateHash: intent.stateHash },
+            data: { outcome: `test_retired_${intent.outcome}`, consumedAt: intent.consumedAt || now }
+          });
+        }
         await tx.wecomTenantBindingIntent.update({
           where: { stateHash: bindingIntent.stateHash },
-          data: { consumedAt: now, outcome: testBinding ? "test_completed" : existingAuthorization ? "idempotent" : "bound" }
+          data: { consumedAt: now, outcome: formalBinding ? "formal_completed" : testBinding ? "test_completed" : existingAuthorization ? "idempotent" : "bound" }
         });
       }
       return active;
@@ -538,12 +597,16 @@ async function claimInstallationExchange(authCodeHash: string) {
   }
 }
 
-async function persistAuthorization(authCode: string, authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }) {
+async function persistAuthorization(authCode: string, authCodeHash: string, bindingStateHash?: string, testBinding?: { suiteId: string; corpId: string }, formalBinding?: { suiteId: string; corpId: string }) {
   const attempt = await saveAuthorizationAttempt(authCode, authCodeHash);
   if (attempt.suiteId !== configuredSuiteId()) throw new Error("WECOM_SUITE_MISMATCH");
+  if (formalBinding) {
+    const intent = await prisma.wecomTenantBindingIntent.findUnique({ where: { stateHash: bindingStateHash! } });
+    if (!intent || attempt.createdAt < intent.createdAt) throw new Error("WECOM_AUTHORIZATION_SUPERSEDED");
+  }
   const claimToken = await claimInstallationExchange(authCodeHash);
   if (claimToken) await exchangeClaimedAttempt(authCodeHash, claimToken);
-  return provisionAuthorization(authCodeHash, bindingStateHash, testBinding);
+  return provisionAuthorization(authCodeHash, bindingStateHash, testBinding, formalBinding);
 }
 
 export async function installAuthorization(authCode: string, options?: { tenantBindingState?: string }) {
@@ -551,7 +614,10 @@ export async function installAuthorization(authCode: string, options?: { tenantB
   const authCodeHash = createHash("sha256").update(authCode).digest("hex");
   const testInstall = options?.tenantBindingState?.startsWith("test_install.");
   const testBinding = testInstall ? verifiedWecomTestInstallBinding(options!.tenantBindingState!) : null;
-  if (testInstall && (!testBinding || testBinding.suiteId !== configuredSuiteId())) {
+  const formalInstall = options?.tenantBindingState?.startsWith("formal_install.");
+  const formalBinding = formalInstall ? verifiedWecomFormalInstallBinding(options!.tenantBindingState!) : null;
+  if ((testInstall && (!testBinding || testBinding.suiteId !== configuredSuiteId()))
+    || (formalInstall && (!formalBinding || formalBinding.suiteId !== configuredSuiteId()))) {
     throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
   }
   const bindingStateHash = options?.tenantBindingState
@@ -560,7 +626,7 @@ export async function installAuthorization(authCode: string, options?: { tenantB
   if (bindingStateHash && bindingStateHash !== wecomTenantBindingStateHash(options?.tenantBindingState || "")) {
     throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
   }
-  return persistAuthorization(authCode, authCodeHash, bindingStateHash, testBinding || undefined);
+  return persistAuthorization(authCode, authCodeHash, bindingStateHash, testBinding || undefined, formalBinding || undefined);
 }
 
 export type WecomNotificationProcessingResult = "completed" | "deferred" | "failed" | "superseded";

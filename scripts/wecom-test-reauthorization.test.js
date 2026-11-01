@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const path = require("node:path");
-const { randomBytes } = require("node:crypto");
+const { randomBytes, createHash } = require("node:crypto");
 const { NextRequest } = require("next/server");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
@@ -16,22 +16,24 @@ let db, calls, sessionReply, exchangeCorp, failCommit, failExchange, authorized,
 const match = (row, where) => Object.entries(where).every(([key, expected]) => {
   if (expected && typeof expected === "object" && !(expected instanceof Date)) {
     return (!expected.in || expected.in.includes(row[key])) && (!expected.gt || row[key] > expected.gt)
+      && (!Object.hasOwn(expected, "not") || !match(row, { [key]: expected.not }))
       && (!expected.startsWith || (typeof row[key] === "string" && row[key].startsWith(expected.startsWith)));
   }
   return row[key] === expected;
 });
 function store(table, key) {
   return {
+    findMany: async ({ where }) => db[table].filter(row => match(row, where)),
     findFirst: async ({ where }) => db[table].find(row => match(row, where)) || null,
     findUnique: async ({ where }) => db[table].find(row => match(row, where)) || null,
     findUniqueOrThrow: async ({ where }) => { const row = db[table].find(row => match(row, where)); assert.ok(row); return row; },
     create: async ({ data }) => {
-      const row = { claimedAuthCodeHash: null, claimedAt: null, consumedAt: null, outcome: null, ...data };
+      const row = { createdAt: new Date(), claimedAuthCodeHash: null, claimedAt: null, consumedAt: null, outcome: null, ...data };
       db[table].push(row); return row;
     },
     upsert: async ({ where, create }) => {
       let row = db[table].find(row => match(row, where));
-      if (!row) { row = { ...create }; db[table].push(row); } return row;
+      if (!row) { row = { createdAt: new Date(), ...create }; db[table].push(row); } return row;
     },
     update: async ({ where, data }) => {
       if (failCommit && data.status === "completed") throw new Error("SYNTHETIC_COMMIT_FAILURE");
@@ -128,6 +130,233 @@ function callbackRequest(state, cookie = state, code = "synthetic-code") {
   });
 }
 const businessData = () => JSON.stringify([db.enterprises, db.customers, db.knowledge, db.users, db.bindings]);
+
+async function beginFormal() {
+  const response = await entry.GET(request("/api/admin/wecom/connect?transition=formal&enterpriseId=tenant-b&corpId=forged"));
+  assert.equal(response.status, 302);
+  return { response, state: new URL(response.headers.get("location")).searchParams.get("state") };
+}
+function historicalTestInstallation() {
+  const old = new Date(Date.now() - 86400000);
+  Object.assign(db.authorizations[0], { authorizationStatus: "cancelled", cancelledAt: old, authorizedAt: new Date(old.getTime() - 10000) });
+  db.enterprises[0].name = "Same synthetic name";
+  db.enterprises.push({ id: "empty-tenant", name: "Same synthetic name", enterpriseStatus: "active" });
+  db.customers = Array.from({ length: 5 }, (_, id) => ({ id, enterpriseId: "tenant-a" }));
+  for (let i = 0; i < 2; i++) db.intents.push({
+    stateHash: `historical-${i}`, suiteId, enterpriseId: "tenant-a", outcome: "test_pending",
+    createdAt: old, expiresAt: old, consumedAt: null, claimedAuthCodeHash: null, claimedAt: null,
+    platformAdminId: "historical-admin", impersonationId: `historical-session-${i}`
+  });
+  for (let i = 0; i < 4; i++) db.attempts.push({
+    authCodeHash: createHash("sha256").update(`historical-code-${i}`).digest("hex"), suiteId, corpId,
+    corpName: "Same synthetic name", status: "exchanged", createdAt: new Date(old.getTime() - 1000),
+    expiresAt: old, permanentCodeCiphertext: "encrypted:historical", authCodeCiphertext: null
+  });
+}
+
+test("formal transition revives the original cancelled tenant and retires only its historical test guards atomically", async () => {
+  historicalTestInstallation(); addIndependentEnterprise();
+  db.intents.push({ stateHash: "other-tenant-guard", suiteId, enterpriseId: "tenant-b", outcome: "test_pending" });
+  const before = businessData(), originalGuards = structuredClone(db.intents.slice(0, 2));
+  const { state, response } = await beginFormal();
+  assert.deepEqual(states.verifiedWecomFormalInstallBinding(state), { suiteId, corpId });
+  assert.deepEqual(calls.at(-1).body.session_info, { auth_type: 0 });
+  assert.match(response.headers.get("set-cookie"), /HttpOnly/);
+  assert.equal(db.intents.at(-1).enterpriseId, "tenant-a");
+  const result = await callback.GET(callbackRequest(state, state, "fresh-formal"));
+  assert.match(result.headers.get("location"), /AUTHORIZED_EXISTING_TENANT/);
+  assert.match(result.headers.get("set-cookie"), /Path=\/api\/wecom\/install\/callback/);
+  assert.equal(db.authorizations[0].authorizationStatus, "active");
+  assert.equal(db.authorizations[0].enterpriseId, "tenant-a");
+  assert.equal(db.authorizations[0].cancelledAt, null);
+  assert.equal(businessData(), before);
+  assert.equal(db.intents[2].outcome, "test_pending");
+  for (let i = 0; i < 2; i++) {
+    assert.ok(db.intents[i].consumedAt instanceof Date);
+    assert.deepEqual(db.intents[i], { ...originalGuards[i], outcome: "test_retired_test_pending", consumedAt: db.intents[i].consumedAt });
+  }
+  const audit = db.intents.at(-1);
+  assert.equal(audit.outcome, "formal_completed"); assert.ok(audit.consumedAt);
+  assert.equal(audit.platformAdminId, "admin-a"); assert.equal(audit.impersonationId, "impersonation-a");
+  assert.ok(audit.claimedAuthCodeHash);
+  const active = structuredClone(db.authorizations);
+  for (let i = 0; i < 4; i++) await assert.rejects(notify(`historical-code-${i}`), /SUPERSEDED/);
+  assert.deepEqual(db.authorizations, active);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+  await assert.rejects(service.installAuthorization("fresh-formal", { tenantBindingState: state }), /STATE_USED/);
+  exchangeCorp = "corp-b";
+  await assert.rejects(notify("other-tenant-code"), /BROWSER_AUTHORIZATION_REQUIRED/);
+});
+
+test("formal entry rejects unauthorized, ambiguous, missing and cross-tenant targets before any provider call", async () => {
+  authorized = false;
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?transition=formal"))).status, 401);
+  authorized = true; identityTenant = "unknown";
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?transition=formal&enterpriseId=tenant-a"))).status, 503);
+  identityTenant = "tenant-a";
+  db.authorizations.push({ ...db.authorizations[0], corpId: "ambiguous" });
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?transition=formal"))).status, 503);
+  assert.equal((await entry.GET(request("/api/admin/wecom/connect?transition=formal&auth_type=1"))).status, 503);
+  assert.equal(calls.length, 0); assert.equal(db.intents.length, 0);
+});
+
+test("formal session requires explicit Tencent success before saving an intent", async () => {
+  for (const reply of [{ errcode: 48002 }, {}, { errcode: "0" }]) {
+    sessionReply = reply;
+    const response = await entry.GET(request("/api/admin/wecom/connect?transition=formal"));
+    assert.equal(response.status, 503); assert.equal(response.headers.get("location"), null);
+    assert.equal(response.headers.get("set-cookie"), null); assert.equal(db.intents.length, 0);
+  }
+});
+
+test("formal state requires correct cookie/signature, lifetime and Suite; wrong Corp cannot change the original binding", async () => {
+  historicalTestInstallation();
+  const { state } = await beginFormal(), before = structuredClone(db.authorizations);
+  const expired = states.createWecomFormalInstallState({ suiteId, corpId }, Date.now() - 601000);
+  for (const req of [callbackRequest(state, ""), callbackRequest(state + "x"), callbackRequest(expired)]) {
+    assert.match((await callback.GET(req)).headers.get("location"), /INVALID_INSTALL/);
+  }
+  const wrongSuite = states.createWecomFormalInstallState({ suiteId: "other", corpId });
+  await assert.rejects(service.installAuthorization("wrong-suite-formal", { tenantBindingState: wrongSuite }), /STATE_INVALID/);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 0);
+  exchangeCorp = "wrong-corp";
+  await assert.rejects(service.installAuthorization("wrong-corp-formal", { tenantBindingState: state }), /TARGET_MISMATCH/);
+  assert.deepEqual(db.authorizations, before); assert.equal(db.intents[0].outcome, "test_pending");
+});
+
+test("formal conversion refuses old staged codes even with a newly signed browser state", async () => {
+  historicalTestInstallation(); const before = structuredClone(db.authorizations);
+  const { state } = await beginFormal();
+  await assert.rejects(service.installAuthorization("historical-code-0", { tenantBindingState: state }), /SUPERSEDED/);
+  assert.deepEqual(db.authorizations, before); assert.equal(db.intents[0].outcome, "test_pending");
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 0);
+});
+
+test("a repeated cancellation receipt blocks formal completion even when cancelledAt is historical", async () => {
+  historicalTestInstallation(); const before = structuredClone(db.authorizations), old = structuredClone(db.intents);
+  const { state } = await beginFormal();
+  db.notifications.push({ suiteId, corpId, eventType: "cancel_auth", providerEventAt: new Date(Math.floor(Date.now() / 1000) * 1000) });
+  await assert.rejects(service.installAuthorization("cancelled-again-formal", { tenantBindingState: state }), /AUTHORIZATION_CANCELLED/);
+  assert.deepEqual(db.authorizations, before); assert.deepEqual(db.intents.slice(0, 2), old);
+});
+
+test("formal exchange or commit failure preserves original protections and business data; retry needs a fresh session/code", async () => {
+  historicalTestInstallation(); const before = structuredClone(db.authorizations), business = businessData();
+  const first = await beginFormal(); failExchange = true;
+  await assert.rejects(service.installAuthorization("formal-exchange-failed", { tenantBindingState: first.state }), /EXCHANGE_FAILED/);
+  assert.deepEqual(db.authorizations, before);
+  failExchange = false; failCommit = true; const second = await beginFormal();
+  await assert.rejects(service.installAuthorization("formal-commit-failed", { tenantBindingState: second.state }), /COMMIT_FAILED/);
+  assert.deepEqual(db.authorizations, before); assert.equal(businessData(), business);
+  assert.equal(db.intents[0].outcome, "test_pending"); assert.equal(db.intents[1].outcome, "test_pending");
+  failCommit = false;
+  await assert.rejects(notify("formal-commit-failed"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  await assert.rejects(service.installAuthorization("formal-commit-failed", { tenantBindingState: second.state }), /STATE_USED/);
+  const third = await beginFormal();
+  await service.installAuthorization("formal-new-attempt", { tenantBindingState: third.state });
+  assert.equal(db.intents[0].outcome, "test_retired_test_pending"); assert.equal(businessData(), business);
+});
+
+test("formal callback finishing after intent expiry cannot retire guards", async () => {
+  historicalTestInstallation(); const { state } = await beginFormal();
+  const fetcher = global.fetch;
+  global.fetch = async (...args) => {
+    const response = await fetcher(...args);
+    if (new URL(args[0]).pathname.endsWith("get_permanent_code")) db.intents.at(-1).expiresAt = new Date(Date.now() - 1);
+    return response;
+  };
+  try { await assert.rejects(service.installAuthorization("formal-slow", { tenantBindingState: state }), /STATE_EXPIRED/); }
+  finally { global.fetch = fetcher; }
+  assert.equal(db.intents[0].outcome, "test_pending"); assert.equal(db.authorizations[0].authorizationStatus, "cancelled");
+});
+
+test("retired test state and a newer test intent cannot silently replace formal authorization", async () => {
+  const oldTest = await begin(); const formal = await beginFormal();
+  await service.installAuthorization("formal-replaces-test", { tenantBindingState: formal.state });
+  await assert.rejects(service.installAuthorization("retired-test-code", { tenantBindingState: oldTest.state }), /STATE_USED/);
+  const next = await beginFormal(); await begin();
+  db.intents.at(-1).createdAt = new Date(db.intents.at(-2).createdAt.getTime() + 1);
+  const before = structuredClone(db.authorizations);
+  await assert.rejects(service.installAuthorization("stale-formal", { tenantBindingState: next.state }), /STATE_USED/);
+  assert.deepEqual(db.authorizations, before); assert.equal(db.intents.at(-1).outcome, "test_pending");
+});
+
+test("formal conversion does not allow a later plain tenant-install to bypass remaining test protection", async () => {
+  historicalTestInstallation();
+  const response = await entry.GET(request("/api/admin/wecom/connect"));
+  const state = new URL(response.headers.get("location")).searchParams.get("state");
+  await assert.rejects(service.installAuthorization("plain-tenant-code", { tenantBindingState: state }), /BROWSER_AUTHORIZATION_REQUIRED/);
+  assert.equal(db.authorizations[0].authorizationStatus, "cancelled");
+});
+
+test("an old pending code is rejected before redemption and a changed authorization mapping cannot retire guards", async () => {
+  historicalTestInstallation(); const first = await beginFormal();
+  db.attempts[0].status = "pending"; db.attempts[0].expiresAt = new Date(Date.now() + 100000);
+  await assert.rejects(service.installAuthorization("historical-code-0", { tenantBindingState: first.state }), /SUPERSEDED/);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 0);
+  const second = await beginFormal();
+  db.authorizations.push({ ...db.authorizations[0], corpId: "parallel-corp" });
+  await assert.rejects(service.installAuthorization("ambiguous-at-commit", { tenantBindingState: second.state }), /TARGET_MISMATCH/);
+  assert.equal(db.intents[0].outcome, "test_pending"); assert.equal(db.authorizations[0].authorizationStatus, "cancelled");
+});
+
+test("notification-first formal conversion shares one exchange and a subsequent fresh authorization remains possible", async () => {
+  historicalTestInstallation(); const { state } = await beginFormal();
+  await assert.rejects(notify("notification-first-formal"), /BROWSER_AUTHORIZATION_REQUIRED/);
+  await service.installAuthorization("notification-first-formal", { tenantBindingState: state });
+  await notify("notification-first-formal");
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
+  await new Promise(resolve => setTimeout(resolve, 5));
+  await notify("later-formal-reauthorization");
+  const latest = db.authorizations[0].lastAuthCodeHash;
+  await assert.rejects(notify("notification-first-formal"), /SUPERSEDED/);
+  assert.equal(db.authorizations[0].lastAuthCodeHash, latest);
+  assert.equal(db.authorizations[0].authorizationStatus, "active");
+});
+
+test("expiry and claim races cannot restore a concurrently retired test marker", async () => {
+  const intents = load("lib/wecom/tenant-binding-intent.ts");
+  const updateMany = prisma.wecomTenantBindingIntent.updateMany;
+  for (const expired of [true, false]) {
+    const { state } = await begin(); const row = db.intents.at(-1);
+    if (expired) row.expiresAt = new Date(Date.now() - 1);
+    prisma.wecomTenantBindingIntent.updateMany = async input => {
+      row.outcome = "test_retired_test_pending";
+      return updateMany(input);
+    };
+    try { await assert.rejects(intents.claimWecomTenantBindingIntent(state, "synthetic-hash"), /STATE_EXPIRED|STATE_USED/); }
+    finally { prisma.wecomTenantBindingIntent.updateMany = updateMany; }
+    assert.equal(row.outcome, "test_retired_test_pending"); assert.equal(row.claimedAuthCodeHash, null);
+  }
+});
+
+test("a waiting test callback re-reads retirement after acquiring the corporate lock", async () => {
+  const { state } = await begin(); const query = prisma.$queryRaw;
+  prisma.$queryRaw = async strings => {
+    if (strings.join("").includes("pg_advisory_xact_lock")) db.intents[0].outcome = "test_retired_test_pending";
+    return [];
+  };
+  try { await assert.rejects(service.installAuthorization("waiting-test", { tenantBindingState: state }), /STATE_USED/); }
+  finally { prisma.$queryRaw = query; }
+  assert.equal(db.authorizations[0].permanentCodeCiphertext, "encrypted:old");
+});
+
+test("repeated formal renewal preserves original audit outcomes and old-version test-prefix protection", async () => {
+  historicalTestInstallation();
+  const first = await beginFormal();
+  await service.installAuthorization("first-formal", { tenantBindingState: first.state });
+  const guards = structuredClone(db.intents.slice(0, 2));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  const second = await beginFormal();
+  await service.installAuthorization("second-formal", { tenantBindingState: second.state });
+  assert.deepEqual(db.intents.slice(0, 2), guards);
+  assert.ok(guards.every(row => row.consumedAt)); // Old test-state claim logic also rejects these states.
+  // This is the previous release's exact guard predicate, not a live rollback rehearsal.
+  assert.ok(await prisma.wecomTenantBindingIntent.findFirst({ where: {
+    suiteId, enterpriseId: "tenant-a", outcome: { startsWith: "test_" }
+  } }));
+  assert.equal(db.authorizations[0].authorizationStatus, "active");
+});
 
 test("test browser entry sets official session mode before redirect and pairs host-only secure cookie", async () => {
   const redirect = await publicEntry.GET(request("/api/wecom/install?auth_type=1"));

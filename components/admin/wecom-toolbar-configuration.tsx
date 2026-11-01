@@ -50,6 +50,13 @@ export function WecomConnectionOverview({ status, items }: { status: WecomConnec
     <p className="admin-copy-notice" role="status" aria-live="polite">{notice}</p>
     <section className="admin-card"><span className="admin-eyebrow">成员接入</span><h2>继续使用现有 OAuth 员工接入</h2><p>本轮只绑定企业身份，不按姓名或邮箱猜测员工，不修改已有管理员角色；全量通讯录和自定义角色同步不在本轮范围。</p></section>
     <section className="admin-card"><h2>连接已有企业</h2><ol><li>平台管理员先从平台总后台进入目标企业。</li><li>点击“连接企业微信”，由服务端锁定当前 tenant。</li><li>扫码授权后，系统只接受企微正式返回的 CorpID。</li></ol>{status.canConnect ? <a className="admin-button-link primary" href="/api/admin/wecom/connect">连接企业微信</a> : <p className="admin-muted">请由平台管理员进入本企业后发起连接；企业管理员可在本页查看结果。</p>}</section>
+    {status.canConnect && status.corpId ? <section className="admin-card">
+      <h2>测试企业转正式授权</h2>
+      <p>由当前企业的管理员完成腾讯正式授权。成功后保留原企业、成员绑定和业务数据，并结束历史测试授权保护。订单和使用期限以腾讯记录为准。</p>
+      <a className="admin-button-link primary" href="/api/admin/wecom/connect?transition=formal" onClick={event => {
+        if (!window.confirm(`为“${status.enterpriseName}”（${status.corpId}）发起正式授权？请由该企业管理员完成授权。`)) event.preventDefault();
+      }}>发起正式授权</a>
+    </section> : null}
   </>;
 }
 

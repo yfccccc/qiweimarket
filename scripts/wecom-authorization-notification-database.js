@@ -135,18 +135,31 @@ async function main() {
     assert.ok(durable.authCodeCiphertext && durable.authCodeCiphertext !== slowCode, "the durable code must be encrypted");
     assert.equal(first.secrets.decryptWecomCredential(durable.authCodeCiphertext), slowCode);
     assert.equal(receipt.status, "pending", "a second database connection must observe the committed receipt");
+    currentCheck = "concurrent_redelivery";
     const redeliveryResults = await Promise.allSettled(Array.from({ length: 6 }, (_, index) =>
       (index % 2 ? first : second).service.acceptWecomAuthorizationNotification(createMessage(slowCode, initialEventSecond + index))));
+    // A cold/local connection pool may exceed the deliberately bounded 200 ms
+    // transaction wait. That response must fail closed; provider redelivery must
+    // converge on the same durable receipt without extending the code lifetime.
     for (const result of redeliveryResults) {
-      if (result.status === "rejected") throw result.reason;
+      if (result.status === "rejected") {
+        assert.equal(result.reason.code, "WECOM_AUTHORIZATION_STAGE_FAILED");
+        assert.equal(result.reason.cause?.code, "P2028");
+      }
     }
-    const redeliveries = redeliveryResults.map(result => result.value);
+    const redeliveries = [];
+    for (let index = 0; index < redeliveryResults.length; index++) {
+      const result = redeliveryResults[index];
+      redeliveries.push(result.status === "fulfilled" ? result.value
+        : await first.service.acceptWecomAuthorizationNotification(createMessage(slowCode, initialEventSecond + index)));
+    }
     assert.ok(redeliveries.every(value => value.eventKey === accepted.eventKey));
     assert.equal(await db.wecomAuthorizationAttempt.count({ where: { suiteId, authCodeHash: hash(slowCode) } }), 1);
     assert.equal(await db.wecomAuthorizationNotification.count({ where: { suiteId, authCodeHash: hash(slowCode) } }), 1);
     const afterRetry = await db.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: hash(slowCode) } });
     assert.equal(afterRetry.expiresAt.getTime(), durable.expiresAt.getTime(), "redelivery must not extend a one-time code's lifetime");
     checks.DURABLE_STAGE_AND_CONCURRENT_DEDUPLICATION = "PASS";
+    checks.BOUNDED_WAIT_FAILURE_REDELIVERY = "PASS";
 
     currentCheck = "slow_provider_and_atomic_exchange_claim";
     const running = track(first.service.resumeWecomAuthorizationNotification(accepted.eventKey));
@@ -270,6 +283,9 @@ main().then(result => {
   const code = /^(?:P\d{4}|WECOM_[A-Z0-9_]+|ERR_ASSERTION)$/.test(rawCode) ? rawCode : "TEST_FAILED";
   // Prisma errors and assertion values can contain connection details or synthetic
   // secrets; report only a fixed check name and allowlisted error code.
-  process.stderr.write(`${JSON.stringify({ suite: suiteName, status: "FAIL", check: currentCheck, code, credentialValuesOutput: false })}\n`);
+  const causeCode = /^(?:P\d{4}|WECOM_[A-Z0-9_]+)$/.test(error.cause?.code || "") ? error.cause.code : undefined;
+  const transactionFailure = /Unable to start a transaction/.test(error.cause?.meta?.error || "") ? "POOL_WAIT_TIMEOUT"
+    : /expired|timeout/i.test(error.cause?.meta?.error || "") ? "TRANSACTION_TIMEOUT" : undefined;
+  process.stderr.write(`${JSON.stringify({ suite: suiteName, status: "FAIL", check: currentCheck, code, causeCode, transactionFailure, credentialValuesOutput: false })}\n`);
   process.exitCode = 1;
 });

@@ -3,6 +3,7 @@ import { WecomConnectionOverview } from "@/components/admin/wecom-toolbar-config
 import { requireAdminIdentity } from "@/lib/auth-mode";
 import { prisma } from "@/lib/prisma";
 import { buildWecomToolbarConfiguration } from "@/lib/wecom-toolbar-configuration";
+import { configuredSuiteId } from "@/lib/wecom/configuration";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export default async function WecomConnectionPage() {
   const toolbarItems = buildWecomToolbarConfiguration("https://market.zhengmu.cn");
   const localAcceptance = process.env.NODE_ENV !== "production";
   const authorization = await prisma.wecomAuthorization.findFirst({
-    where: { enterpriseId: identity.enterpriseId },
+    where: { suiteId: configuredSuiteId(), enterpriseId: identity.enterpriseId },
     orderBy: { updatedAt: "desc" },
     select: { corpId: true, agentId: true, authorizationStatus: true, authorizedAt: true, updatedAt: true, _count: { select: { employeeBindings: true } } }
   });
