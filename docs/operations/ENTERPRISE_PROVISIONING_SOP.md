@@ -1,5 +1,7 @@
 # Enterprise Provisioning SOP
 
+> 历史受控试点参考，非当前正式企业开通主流程。当前唯一流程为 [MarketClaw Master 的 SOP V1.0](../../marketclaw_master.md)。下面的手工 SQL/初始化示例不得直接用于已有原配精材或未经专门批准的新企业；优先复用现有管理界面、Tenant、账号、授权和业务资料。正式企业验收不能以测试资料替代。
+
 适用范围：MarketClaw V1 第一批不超过 15 家企业的受控试点。仅由获授权技术人员在 Staging 或已批准的试用数据库执行；禁止在本地测试库与正式试用库之间复制客户、作战记录或 Secret。
 
 ## 当前能力边界

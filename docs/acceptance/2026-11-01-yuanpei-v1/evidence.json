@@ -1,0 +1,1443 @@
+{
+  "schemaVersion": 1,
+  "project": "MarketClaw",
+  "enterprise": {
+    "id": "cmuhz51bl0000ox0rj6jluaqv",
+    "name": "原配精材",
+    "enterpriseType": "formal",
+    "enterpriseStatus": "active",
+    "expireAt": "2027-09-27T10:48:25.978Z"
+  },
+  "task": "原配精材 V1.0 正式企业交付",
+  "recordedAt": "2026-11-01T15:15:52.139Z",
+  "productionMutation": false,
+  "officialPublication": false,
+  "customerMessageSent": false,
+  "releaseApproval": "NOT_APPROVED",
+  "main": "9199211c02ec3845fa53680e0790b69322243c69",
+  "pr93": {
+    "url": "https://github.com/yinuocheng123-cloud/qiweimarket/pull/93",
+    "head": "1ecc51d2ab773269b8a958dab9fc62e2549f1663",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "candidate": {
+    "version": "v1.4.28",
+    "commit": "9199211c02ec3845fa53680e0790b69322243c69",
+    "tagObject": "b2139ebea863b6d4d25ad96225eafcf0987e1dc6",
+    "imageDigest": "sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+    "sourcePR": 92,
+    "workflowRunListObservedSameSHA": true,
+    "diffFromProduction": [
+      ".github/workflows/release-image.yml",
+      ".github/workflows/v1-ci.yml",
+      ".github/workflows/v1-release-gate.yml",
+      "app/admin/wecom-toolbar/page.tsx",
+      "app/api/admin/wecom/connect/route.ts",
+      "app/api/wecom/command/route.ts",
+      "app/api/wecom/events/route.ts",
+      "app/api/wecom/install/callback/route.ts",
+      "components/admin/wecom-toolbar-configuration.tsx",
+      "components/smart-reply-panel.tsx",
+      "components/wecom-sales-workspace.tsx",
+      "docs/acceptance/2026-10-24-v1425-delivery-measurement.json",
+      "docs/acceptance/2026-10-25-v1425-production-release.json",
+      "docs/acceptance/2026-11-01-wecom-formal-transition-database.json",
+      "docs/acceptance/2026-11-01-wecom-formal-transition-database.log",
+      "docs/acceptance/2026-11-01-wecom-formal-transition-tests.log",
+      "docs/version-history/2026-10-24-yunmubao-smart-reply-incident.md",
+      "docs/version-history/2026-10-25-mobile-reply-copy-feedback.md",
+      "docs/version-history/2026-10-28-wecom-callback-ack-recovery.md",
+      "docs/version-history/2026-10-31-pr91-formal-delivery.md",
+      "docs/version-history/2026-11-01-pr92-ci-scope.md",
+      "docs/version-history/2026-11-01-wecom-formal-transition-database.md",
+      "docs/version-history/2026-11-01-wecom-formal-transition.md",
+      "docs/version-history/INDEX.md",
+      "instrumentation.ts",
+      "lib/browser-clipboard.ts",
+      "lib/wecom/authorization-notifications.ts",
+      "lib/wecom/authorization-service.ts",
+      "lib/wecom/browser-state.ts",
+      "lib/wecom/callback-observability.ts",
+      "lib/wecom/provider-client.ts",
+      "lib/wecom/tenant-binding-intent.ts",
+      "package-lock.json",
+      "package.json",
+      "prisma/migrations/20261028000100_wecom_authorization_notification/migration.sql",
+      "prisma/schema.prisma",
+      "scripts/current-conversation-p0.test.js",
+      "scripts/manual-wecom-reply.test.js",
+      "scripts/security-patch-contract.test.js",
+      "scripts/smart-reply-v131-acceptance.js",
+      "scripts/start.js",
+      "scripts/wecom-authorization-notification-database.js",
+      "scripts/wecom-authorization-notification.test.js",
+      "scripts/wecom-authorization-runtime.test.js",
+      "scripts/wecom-callback-protocol-acceptance.js",
+      "scripts/wecom-existing-tenant-binding-database.js",
+      "scripts/wecom-formal-transition-database.js",
+      "scripts/wecom-p0-release-scope.js",
+      "scripts/wecom-p0-release-scope.test.js",
+      "scripts/wecom-test-reauthorization.test.js",
+      "scripts/wecom-third-party-acceptance.js",
+      "scripts/wecom-toolbar-configuration.test.js",
+      "scripts/wecom-unified-identity-database.js"
+    ]
+  },
+  "host": {
+    "atUTC": "2026-11-01T15:03:01.713185+00:00",
+    "disk": "Filesystem        1B-blocks         Used   Available Use% Mounted on\n/dev/vda1      126696611840 104959021056 16459784192  87% /",
+    "memory": "total        used        free      shared  buff/cache   available\nMem:      7919853568  5551280128   258060288   112459776  2110513152  1935601664\nSwap:     4294963200   163569664  4131393536",
+    "inodes": "Filesystem      Inodes   IUsed   IFree IUse% Mounted on\n/dev/vda1      7864320 1064097 6800223   14% /",
+    "containerCount": 11,
+    "allContainersHealthy": true,
+    "allRestartCountsZero": true,
+    "activeContainer": {
+      "name": "marketclaw-v145-7dd942a-app-1",
+      "id": "2298ee07ecc81e5645b98fc1fe507da6e95409fc1e95e3c52899bc6d5b0425d4",
+      "imageID": "sha256:329cf6b921ee4002c282fe784b271cd446f58fa827ee1b422afd6c2e7eb7b804",
+      "status": "running",
+      "health": "healthy",
+      "restartCount": 0,
+      "startedAt": "2026-10-25T01:01:30.295055697Z",
+      "version": "v1.4.25",
+      "revision": "90f05d763617a6e7f05beb1e4e9c393aea905716"
+    }
+  },
+  "runtime": {
+    "MARKETCLAW_RELEASE_TAG": "v1.4.6",
+    "MARKETCLAW_BUILD_COMMIT": "58db28a6e1b8c4d8345df1473106d8a3c312f536",
+    "ARK_MODEL": null,
+    "ARK_CHAT_MODEL": null,
+    "AUTH_MODE": "required"
+  },
+  "buildId": "90f05d763617",
+  "loopbackTlsRoutes": [
+    {
+      "path": "/api/health",
+      "curlExit": 0,
+      "headers": [
+        "HTTP/2 200 ",
+        "content-type: application/json",
+        "x-marketclaw-release: v1.4.25"
+      ],
+      "healthStatus": "ok"
+    },
+    {
+      "path": "/wecom-sidebar/reply",
+      "curlExit": 0,
+      "headers": [
+        "HTTP/2 307 ",
+        "location: :///wecom [query omitted]",
+        "x-marketclaw-release: v1.4.25"
+      ]
+    },
+    {
+      "path": "/wecom-sidebar/advisor",
+      "curlExit": 0,
+      "headers": [
+        "HTTP/2 307 ",
+        "location: :///wecom [query omitted]",
+        "x-marketclaw-release: v1.4.25"
+      ]
+    },
+    {
+      "path": "/wecom-sidebar/arsenal",
+      "curlExit": 0,
+      "headers": [
+        "HTTP/2 307 ",
+        "location: :///wecom [query omitted]",
+        "x-marketclaw-release: v1.4.25"
+      ]
+    },
+    {
+      "path": "/wecom-sidebar/action-log",
+      "curlExit": 0,
+      "headers": [
+        "HTTP/2 307 ",
+        "location: :///wecom [query omitted]",
+        "x-marketclaw-release: v1.4.25"
+      ]
+    }
+  ],
+  "externalPublicHealthThisRound": "NOT_VERIFIED; local TLS revocation lookup failure; web tool unavailable; host external hairpin timeout; loopback TLS verified separately",
+  "backup": {
+    "path": "/opt/marketclaw/backups/1.4.25-90f05d7-predeploy-20261025T010045Z",
+    "exists": true,
+    "files": [
+      {
+        "name": "database.dump",
+        "bytes": 275746,
+        "sha256Matches": true
+      },
+      {
+        "name": "database-restore-list.txt",
+        "bytes": 33617,
+        "sha256Matches": true
+      },
+      {
+        "name": "storage.tar.gz",
+        "bytes": 87,
+        "sha256Matches": true
+      },
+      {
+        "name": "deployment.tar.gz",
+        "bytes": 4399,
+        "sha256Matches": true
+      },
+      {
+        "name": "rollback.env",
+        "bytes": 574,
+        "sha256Matches": true
+      },
+      {
+        "name": "rollback.runtime.env",
+        "bytes": 4390,
+        "sha256Matches": true
+      },
+      {
+        "name": "manifest.txt",
+        "bytes": 291,
+        "sha256Matches": true
+      }
+    ],
+    "manifest": {
+      "version": "v1.4.25",
+      "commit": "90f05d763617a6e7f05beb1e4e9c393aea905716",
+      "previousVersion": "v1.4.23",
+      "previousCommit": "686d8a460a718087cdd92ffa78bf152c1742cb81",
+      "previousImage": "sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777",
+      "databaseRestoreVerified": "true"
+    },
+    "previousImageLocal": false,
+    "rollbackFilesPresent": true
+  },
+  "freshBackupRestoreExecuted": false,
+  "enterpriseRecordedAt": "2026-11-01T15:04:51.034Z",
+  "authorizations": [
+    {
+      "suiteId": "wwae11000262742fc3",
+      "corpId": "wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w",
+      "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+      "agentId": "1000002",
+      "authorizationStatus": "cancelled",
+      "authorizedAt": "2026-10-10T07:05:05.004Z",
+      "updatedAt": "2026-10-28T02:17:58.647Z",
+      "cancelledAt": "2026-10-28T02:17:58.645Z"
+    }
+  ],
+  "employeeBindings": [
+    {
+      "employeeFingerprint": "d4b99e3320040043",
+      "accountFingerprint": "60faf4dbfb2b2b4f",
+      "corpMatches": true,
+      "tenantMatches": true,
+      "corpUsedAsEmployee": false,
+      "enabled": true,
+      "role": "sales",
+      "unifiedIdentityPresent": true
+    },
+    {
+      "employeeFingerprint": "4888f8c03a7559e0",
+      "accountFingerprint": "c3d2dca123305fca",
+      "corpMatches": true,
+      "tenantMatches": true,
+      "corpUsedAsEmployee": false,
+      "enabled": true,
+      "role": "sales",
+      "unifiedIdentityPresent": true
+    }
+  ],
+  "accounts": [
+    {
+      "accountFingerprint": "a21202b8fb50a536",
+      "role": "sales",
+      "enabled": true,
+      "unifiedIdentityPresent": true
+    },
+    {
+      "accountFingerprint": "7072e629ef0ff512",
+      "role": "admin",
+      "enabled": true,
+      "unifiedIdentityPresent": true
+    },
+    {
+      "accountFingerprint": "60faf4dbfb2b2b4f",
+      "role": "sales",
+      "enabled": true,
+      "unifiedIdentityPresent": true
+    },
+    {
+      "accountFingerprint": "c3d2dca123305fca",
+      "role": "sales",
+      "enabled": true,
+      "unifiedIdentityPresent": true
+    }
+  ],
+  "configuration": {
+    "BusinessPack": {
+      "count": 1,
+      "snapshotSHA256": "99415bcd9a8f1b52764645f8920fffb2d5004bcbeba8d77342d308692506c8b4",
+      "enabled": 1,
+      "packs": [
+        {
+          "id": "bp-web-fe3eb2b3-a149-47ff-a2df-951ac1d41015",
+          "name": "原配精材基础资料",
+          "enabled": true,
+          "revision": null,
+          "lifecycle": null,
+          "contentHash": null,
+          "configPresent": false
+        }
+      ]
+    },
+    "CustomerCategory": {
+      "count": 6,
+      "snapshotSHA256": "5781d7445eaabf6ffdba4a3b77c7181db225de37ae20f6e2ed79b8b6f7722d4b",
+      "enabled": 6
+    },
+    "CustomerTag": {
+      "count": 8,
+      "snapshotSHA256": "924e576be585091707fe69c796dc0e5f2df14206a132a045c350435750f24bb3",
+      "enabled": 8
+    },
+    "StageOption": {
+      "count": 7,
+      "snapshotSHA256": "2a36b8a2104818b2742bf93a4395c9003b7452635c70d2414e29d6c427a909a6",
+      "enabled": 7
+    },
+    "SalesRule": {
+      "count": 12,
+      "snapshotSHA256": "d6f20c153782cd3110264fa9a37dc98d5b5297a27a17c229b10e3146f7a61564",
+      "enabled": 12
+    },
+    "ArsenalItem": {
+      "count": 20,
+      "snapshotSHA256": "ad1ef502796328642a1f5b87a4f7faa2f24f7c4ba1d8c009945ca4a4256bc2d0",
+      "note": "No enabled field exists; use published/imported lifecycle from supplement, not the raw generic counter"
+    },
+    "KnowledgeSource": {
+      "count": 34,
+      "snapshotSHA256": "53e8d34ed78ac50466207b691f4b6287a86ce84947a99c43185bd441818b3c37",
+      "knowledge": [
+        {
+          "id": "cmv0s70nf0044qf0q3ze4pn16",
+          "lifecycle": "imported",
+          "contentHash": "4e660af7e60d0bce8f7c142eeddabca3d67ee73d4928d56eeccffc5afd150eab",
+          "textPresent": true,
+          "textSHA256": "e36313f6110d3b9c40c2050a820972152e0398284df069960baae09f6ac9bef4",
+          "packBound": false
+        },
+        {
+          "id": "cmv0s9xif0049qf0qenpst9vf",
+          "lifecycle": "imported",
+          "contentHash": "962f38f8ab3c56fcf63ec6fc390fd01b347ba410bf30cdeaa6cc8afe4a84f027",
+          "textPresent": true,
+          "textSHA256": "f7b12e8d065786258bb965c2df1100443958ceef44d38614c05925998fd86b5f",
+          "packBound": false
+        },
+        {
+          "id": "cmv0scnxk004eqf0qrydxechl",
+          "lifecycle": "imported",
+          "contentHash": "9a01fa58e5008381ebec3a6d8e4f336509215cb0578b83c68480687c33b15a4d",
+          "textPresent": true,
+          "textSHA256": "f5073a7472b3f585c89d3f91bea7ee26e4aa17a78fabe57a86d987220bff01e7",
+          "packBound": false
+        },
+        {
+          "id": "cmv0sgdu8004jqf0qziv0g9z7",
+          "lifecycle": "imported",
+          "contentHash": "3f7904c7a939d838e893ac50b7af5fc0ecf3424c85a4bc447b6f131fdb02a3a3",
+          "textPresent": true,
+          "textSHA256": "249da98ba5220613628348396757103a04a94baa9c0f2639e1f6dca03b0c8965",
+          "packBound": false
+        },
+        {
+          "id": "cmv0sin9o004oqf0qgnfk8nqh",
+          "lifecycle": "imported",
+          "contentHash": "c073b078dee211515204cf393a88969f9af340fd1131b82d76e5e22dc1611eed",
+          "textPresent": true,
+          "textSHA256": "e29da1ddc9d588ec295ef6b776b582e98ffc89e3630dde2a6369d9d90322b1aa",
+          "packBound": false
+        },
+        {
+          "id": "cmv0skx4z004tqf0q01d46531",
+          "lifecycle": "imported",
+          "contentHash": "ad5a322ab4aa363a1b5f255ee1b39332f8e39d7223b06bfb239e056f108feb0d",
+          "textPresent": true,
+          "textSHA256": "fc5d1a8c5c684d18c4e8cb5d52c6b7c061d23dc19104bbfb572c0fa5a3b89ed0",
+          "packBound": false
+        },
+        {
+          "id": "cmv0sn6vd004yqf0qmroyj4t9",
+          "lifecycle": "imported",
+          "contentHash": "19dc6723b563d67b561623c706d7d89330f71256e11757c71208a0818a7b83a4",
+          "textPresent": true,
+          "textSHA256": "bec85a4aac79f75df025543354ab7a955fab83fa556435a6aeba883512b97ca1",
+          "packBound": false
+        },
+        {
+          "id": "cmv0srx960053qf0q1dn34g4p",
+          "lifecycle": "imported",
+          "contentHash": "56ed4e1b41ee93d96f0030f39e12a2a297ed36ab820f09df3594452063cd3e5a",
+          "textPresent": true,
+          "textSHA256": "1cb3b67dc3a6dab95b459542974e7e32b3f9d91c5fcb69f1b1805bce0e7c18ad",
+          "packBound": false
+        },
+        {
+          "id": "cmv0su6y40058qf0qt21iyai4",
+          "lifecycle": "imported",
+          "contentHash": "f96a0a087f2603f577f1f872085584a8a6bd16e0f77859aa2c8331c4aeb4feba",
+          "textPresent": true,
+          "textSHA256": "eb40f38847b2b814ea2498bdc31b495d208e5d2bb1dd83d87020a01f933c30b8",
+          "packBound": false
+        },
+        {
+          "id": "cmv0swgol005dqf0qf2xkshgq",
+          "lifecycle": "imported",
+          "contentHash": "23fef94ab3e73238d102903ca8d786509df1c1679027415b3dde1d11ca116e17",
+          "textPresent": true,
+          "textSHA256": "0d47affbbfff3831bc4e522647323fdb3a41001c6b3cb333e902d49677c40a8f",
+          "packBound": false
+        },
+        {
+          "id": "cmv0szjab005iqf0q2046y1a2",
+          "lifecycle": "imported",
+          "contentHash": "4cdb72af88e0b49d60a735db75b1335f20c0fbbc200cb59509b95b1f72af6dfc",
+          "textPresent": true,
+          "textSHA256": "837137d6a03756bd8f048055d0f4dc28861e947e983ed701414e0158d4d32947",
+          "packBound": false
+        },
+        {
+          "id": "cmv0typnl005nqf0qbo3m5h8l",
+          "lifecycle": "imported",
+          "contentHash": "000348a921d8152a75204745354fae65bd229d363fd7346ad12e66894f4da5bd",
+          "textPresent": true,
+          "textSHA256": "3e68c7b0f9a3a0280350d8016f33b26a194911ca1f60b06414f83dcb416fbb56",
+          "packBound": false
+        },
+        {
+          "id": "cmv0tys3k005sqf0qyw1o4fqw",
+          "lifecycle": "imported",
+          "contentHash": "32749f6a86b76d7ee41a058e7a7c778b0799d39f0ae1d5d7e39e1b5e891325ab",
+          "textPresent": true,
+          "textSHA256": "23f917d8db75d895c904345b9bce272464e4317ef02ff0aa076ac88f4cae600a",
+          "packBound": false
+        },
+        {
+          "id": "cmv0u0exn005xqf0quxwygjbv",
+          "lifecycle": "imported",
+          "contentHash": "f3b489e3615710597ab7932a1b0a2cd1afa10a18722b3f21cec9ec75be396a8e",
+          "textPresent": true,
+          "textSHA256": "82c5cf6b2794a0032eeac542849ae5011ea31e3accfb5e2775ad9a24e18d8645",
+          "packBound": false
+        },
+        {
+          "id": "cmv0u1t5o0062qf0q8g0w3wwo",
+          "lifecycle": "imported",
+          "contentHash": "e6cc1431e2582fcedd0bb948b036c782e89b417a90bb941a3a8487f1ed1f5e02",
+          "textPresent": true,
+          "textSHA256": "9651cf4be99267c5712f7a6a188129b1c838980801a22495fc0d8c32e81f1fed",
+          "packBound": false
+        },
+        {
+          "id": "cmv0u42h70067qf0qh8p4kcp4",
+          "lifecycle": "imported",
+          "contentHash": "c59cccef894bd8a20171e2523ad394d31b876ac93771d20312f854f253cf8800",
+          "textPresent": true,
+          "textSHA256": "105793b8345e1f28c9d72a1045efa159522c117d01b2bedde2d5d40bf574f214",
+          "packBound": false
+        },
+        {
+          "id": "cmv0u8g06006cqf0qay894ft7",
+          "lifecycle": "imported",
+          "contentHash": "9f66090a00c9e3e9730057fe03e1c9ed91793b327de541e4d0708fe096d37fbc",
+          "textPresent": true,
+          "textSHA256": "08df4ca940cd4dcddcc4328245c351d7597ad2a63095ee3be4726ab189ecb212",
+          "packBound": false
+        },
+        {
+          "id": "cmv0ub8pn006hqf0qdkgv9ebo",
+          "lifecycle": "imported",
+          "contentHash": "ed73781550261b36c4d08aa4e84e380feb86d4b07813fa1d3635c50cdcee1246",
+          "textPresent": true,
+          "textSHA256": "241df2c3880130462a23be26ceec9dd717eaed7d03bc15014697ee574a632f6a",
+          "packBound": false
+        },
+        {
+          "id": "cmv0udjl7006mqf0q27ytts5f",
+          "lifecycle": "imported",
+          "contentHash": "3579817d4129793403fa23a9fa373ae3836c7d4439bd45a25b0873867b7151b7",
+          "textPresent": true,
+          "textSHA256": "d85021b748838032887f7e283bb5787a215d0310d8829b7669fe6a866430b7a6",
+          "packBound": false
+        },
+        {
+          "id": "cmv0ufuh8006rqf0qya1hx9pu",
+          "lifecycle": "imported",
+          "contentHash": "065d76a7191920d928f90719f707897cdb2b4acd5524ccaace51e26fea9c2979",
+          "textPresent": true,
+          "textSHA256": "ffc620b04be0415cfda48f890c99d5096eb4e4765cb0001828b093d5050795c8",
+          "packBound": false
+        },
+        {
+          "id": "cmv0uit1m006wqf0qtu2leq4q",
+          "lifecycle": "imported",
+          "contentHash": "1e0a6805c86fa5ef23238d23400e9e131e760abc09e1a5ce213380fa5a284fc4",
+          "textPresent": true,
+          "textSHA256": "a06f154892e2d78831e6787d0d9cbabaa7bacaabacf85bb783ae554c177e6650",
+          "packBound": false
+        },
+        {
+          "id": "cmv0ul37v0071qf0qgkl3gbf8",
+          "lifecycle": "imported",
+          "contentHash": "d760e94a0d69e59079173c782a78ce5daa3fd9e40eed4b3bcd9f2a611a62490e",
+          "textPresent": true,
+          "textSHA256": "ac740c3bb33bfeb50d2fa50acfc8d32c9447f64eba4a5715b2604830d31eace1",
+          "packBound": false
+        },
+        {
+          "id": "cmv0une3u0076qf0q2y46vquo",
+          "lifecycle": "imported",
+          "contentHash": "0752259e0e9253cd7f8248da6759d3e196f3980632b7fc61c876f8eb6318e982",
+          "textPresent": true,
+          "textSHA256": "88b13d263f66da8c75eac7522c8ee11b51b93d731f8d7c85ba10b09086e25eac",
+          "packBound": false
+        },
+        {
+          "id": "cmv0uqayr007bqf0qzim2w3pv",
+          "lifecycle": "imported",
+          "contentHash": "7804df8cc73ea408dbb575ead7e9dc20b64d2244cbf83ff81388c2cf2881a77b",
+          "textPresent": true,
+          "textSHA256": "36eda1b657a748c9d03d0a76534231302e7c35b807281d8af35e963baf08cb69",
+          "packBound": false
+        },
+        {
+          "id": "cmv0usm5k007gqf0qi35h5vs2",
+          "lifecycle": "imported",
+          "contentHash": "efab561cd3dfaf5cd12faf2c42de08b0dc7ac15f3ed27b80e2c9ab4a9da77521",
+          "textPresent": true,
+          "textSHA256": "510c5f901e0aa23c413e9ec374c368f26207e662b2040c1535ee272393d2653b",
+          "packBound": false
+        },
+        {
+          "id": "cmv0uuwz2007lqf0qdhy69ib3",
+          "lifecycle": "imported",
+          "contentHash": "ecfffe2c3372f4ebe0b805c4e960be5a7b1e5a5b45bc0e55b2598ace4fd2d34b",
+          "textPresent": true,
+          "textSHA256": "2957f63f9afa2e2f344d68c5e727d203d4f31afb15b90fa481a1c743c57d8741",
+          "packBound": false
+        },
+        {
+          "id": "cmv0uxux1007qqf0qs7ms2n44",
+          "lifecycle": "imported",
+          "contentHash": "56919f15ca9f58106d093559c7e2159f95d419d04efb6da36faeb90ef83ce283",
+          "textPresent": true,
+          "textSHA256": "0f415b46287ebca28979128f3827d1bfe1ca94d14b00ecddbb2248eee178c744",
+          "packBound": false
+        },
+        {
+          "id": "cmv0v04p4007vqf0qv45gmj6q",
+          "lifecycle": "imported",
+          "contentHash": "de6224ae344eca73182783609f219c198ac06d35588ebaf1ebe36d1de4f942ba",
+          "textPresent": true,
+          "textSHA256": "9f6f2de06c03b328efb6f45f9646e5c71e6c9f82781d9d34a60aeca251a3f706",
+          "packBound": false
+        },
+        {
+          "id": "cmv0v2ehb0080qf0qu9rwt6ha",
+          "lifecycle": "imported",
+          "contentHash": "a4e9e90de707eb3ae4cc48ba15dfa6a6f5e94a3cff17a6aaa391bfdb4da395e3",
+          "textPresent": true,
+          "textSHA256": "4ddf0077fecc162638867e6d3d9523d8c2b966c7df2c2b72cb7a7a729f5f3021",
+          "packBound": false
+        },
+        {
+          "id": "cmv4h6rsr0004pq0r7mcz9k0h",
+          "lifecycle": "imported",
+          "contentHash": "0bc8abdb58bff396b5ee5a7d62ffd3f505799c8a5e27eff875bb45b50acdc979",
+          "textPresent": true,
+          "textSHA256": "a13682254d6a6129f8f98baab9ab6739c61dcc87a178f009c3139bf552c8e661",
+          "packBound": false
+        },
+        {
+          "id": "cmv9p6zxd0002pc0rwj2sveck",
+          "lifecycle": "imported",
+          "contentHash": "e4422916959129a2223da12769c47fc7a915c9c7a0111258bd670c0fb331026f",
+          "textPresent": true,
+          "textSHA256": "1f85a0498ccd9280178a9d812260928ace17c1f2e24af1e49201af7d5356d9de",
+          "packBound": false
+        },
+        {
+          "id": "cmv9rlc78000bpc0r4om0xwuf",
+          "lifecycle": "imported",
+          "contentHash": "f0967596a3ccf3bec43c54113eefda50e50ea0c74ca20248aa96de378b69d512",
+          "textPresent": true,
+          "textSHA256": "4979f4de0bdd3e3d2482389c427c9427ccc780fc47c1e3a0b9cd8d08db93ce36",
+          "packBound": false
+        },
+        {
+          "id": "cmvakgvlc0016pc0rn302sru4",
+          "lifecycle": "imported",
+          "contentHash": "bf3566d9f5e947ec79504cc472937df669e42dbd529ad5dd3a86a96dca7eb06c",
+          "textPresent": true,
+          "textSHA256": "a8946e170439a4d1ecb68c6e787eeec46073107bd48db05c90a94de1ee86dcc2",
+          "packBound": false
+        },
+        {
+          "id": "cmvj3dejj000ipa0qbztqkk4d",
+          "lifecycle": "imported",
+          "contentHash": "6827dc47326599293951ab0c16b0bfe19cd37d0298be565a005110cbf72b6dd9",
+          "textPresent": true,
+          "textSHA256": "d7004c2ba8a84129386d55ee88b1a0fcd7348b10909badb48a6c97c7e8ca6d98",
+          "packBound": false
+        }
+      ],
+      "note": "No enabled field exists; use published/imported lifecycle from supplement, not the raw generic counter"
+    }
+  },
+  "counts": {
+    "AiUsageEvent": 54,
+    "EnterpriseWebsiteProvisioning": 1,
+    "PlatformImpersonationSession": 24,
+    "PlatformImpersonationAudit": 68,
+    "BusinessPack": 1,
+    "User": 4,
+    "AccountAuditEvent": 66,
+    "WecomTenantBindingIntent": 9,
+    "WecomAuthorization": 1,
+    "WecomEmployeeBinding": 2,
+    "Customer": 5,
+    "CustomerHandover": 0,
+    "Conversation": 0,
+    "ConversationMessageSignal": 0,
+    "CustomerMemory": 0,
+    "KnowledgeCandidate": 0,
+    "WecomDataZoneNotification": 0,
+    "WecomSmartReplyResult": 0,
+    "WecomSmartReplySendAttempt": 0,
+    "SalesFollowupDraft": 1,
+    "ArsenalItem": 20,
+    "ContentSupplyDelivery": 0,
+    "ContentSupplyNonce": 0,
+    "ContentSupplyAudit": 0,
+    "SystemPrompt": 0,
+    "ReplyPhrase": 0,
+    "StageOption": 7,
+    "CustomerCategory": 6,
+    "CustomerTag": 8,
+    "CustomerTagAssignment": 0,
+    "SalesRule": 12,
+    "ActionOption": 0,
+    "Project": 1,
+    "KnowledgeSource": 34,
+    "ArenaSuite": 0,
+    "ArenaCase": 0,
+    "ArenaRun": 0,
+    "ArenaResult": 0,
+    "BusinessPackRelease": 0
+  },
+  "database": [
+    {
+      "bytes": "12808675",
+      "version": "16.10",
+      "read_only": "on"
+    }
+  ],
+  "migrations": [
+    {
+      "migration_name": "20260801035546_local_persistent_core",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260801090000_business_pack_isolation",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260811113000_project_arena_sequence1_contract",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260811143000_project_arena_sequence1_isolation_hardening",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260811150000_project_arena_sequence1_suite_hash_hardening",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260811153000_project_arena_sequence1_evidence_immutability",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260811170000_project_arena_sequence2_immutability_guards",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260823090000_tenant_boundary_hardening_rc4",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260823103000_pilot_multi_user_accounts",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260828090000_minimum_tenant_entry_flow",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260903100000_content_supply_arsenal_intake",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260914090000_wecom_third_party_authorization",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260920143000_wecom_authorization_attempt",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260921143000_platform_enterprise_admin_loop",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260921170000_user_auth_version",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260923110000_sales_followup_drafts",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260923140000_wecom_customer_origin",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260926150000_platform_enterprise_impersonation",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260927090000_knowledge_asset_categories",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260927150000_ai_usage_events",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260927190000_enterprise_operation_config",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260927230000_enterprise_lifecycle_management",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260928010000_customer_operations_minimal_loop",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20260929100000_unified_account_identity",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20261005090000_wecom_current_conversation_reply",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20261005140000_conversation_operations_center_v01",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20261009190000_wecom_existing_tenant_binding",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20261010170000_email_password_reset",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20261011000100_datazone_conversation_scope",
+      "completed": true,
+      "rolled_back": false
+    },
+    {
+      "migration_name": "20261022090000_customer_handover",
+      "completed": true,
+      "rolled_back": false
+    }
+  ],
+  "dataZoneConfig": {
+    "programBound": false,
+    "modelAbilityBound": false,
+    "privateKeyPresent": false
+  },
+  "knowledgeComparison": {
+    "expected": 29,
+    "actual": 34,
+    "matched": 29,
+    "items": [
+      {
+        "id": "YAI-01",
+        "key": "yuanpei.sales.fact-boundary",
+        "matches": [
+          {
+            "id": "cmv0s70nf0044qf0q3ze4pn16",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-02",
+        "key": "yuanpei.delivery.urgent-order-boundary",
+        "matches": [
+          {
+            "id": "cmv0s9xif0049qf0qenpst9vf",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-03",
+        "key": "yuanpei.sales.trial-method",
+        "matches": [
+          {
+            "id": "cmv0scnxk004eqf0qrydxechl",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-04",
+        "key": "yuanpei.sales.existing-supplier",
+        "matches": [
+          {
+            "id": "cmv0sgdu8004jqf0qziv0g9z7",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-05",
+        "key": "yuanpei.sales.price-objection",
+        "matches": [
+          {
+            "id": "cmv0sin9o004oqf0qgnfk8nqh",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-06",
+        "key": "yuanpei.quality.batch-validation",
+        "matches": [
+          {
+            "id": "cmv0skx4z004tqf0q01d46531",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-07",
+        "key": "yuanpei.customer.stage-method",
+        "matches": [
+          {
+            "id": "cmv0sn6vd004yqf0qmroyj4t9",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YAI-08",
+        "key": "yuanpei.customer.long-term-cooperation",
+        "matches": [
+          {
+            "id": "cmv0srx960053qf0q1dn34g4p",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-01",
+        "key": "yuanpei.enterprise.introduction",
+        "matches": [
+          {
+            "id": "cmv0su6y40058qf0qt21iyai4",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-02",
+        "key": "yuanpei.product.catalog-governance",
+        "matches": [
+          {
+            "id": "cmv0swgol005dqf0qf2xkshgq",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-03",
+        "key": "yuanpei.product.specification-boundary",
+        "matches": [
+          {
+            "id": "cmv0szjab005iqf0q2046y1a2",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-04",
+        "key": "yuanpei.product.wood-species-boundary",
+        "matches": [
+          {
+            "id": "cmv0typnl005nqf0qbo3m5h8l",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-05",
+        "key": "yuanpei.product.cherry-one-product-one-standard",
+        "matches": [
+          {
+            "id": "cmv0tys3k005sqf0qyw1o4fqw",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-06",
+        "key": "yuanpei.craft.secondary-drying",
+        "matches": [
+          {
+            "id": "cmv0u0exn005xqf0quxwygjbv",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-07",
+        "key": "yuanpei.craft.waterless-pressing",
+        "matches": [
+          {
+            "id": "cmv0u1t5o0062qf0q8g0w3wwo",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-08",
+        "key": "yuanpei.craft.hot-press-panel",
+        "matches": [
+          {
+            "id": "cmv0u42h70067qf0qh8p4kcp4",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-09",
+        "key": "yuanpei.craft.carbonization-conditioning",
+        "matches": [
+          {
+            "id": "cmv0u8g06006cqf0qay894ft7",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-10",
+        "key": "yuanpei.quality.color-grading",
+        "matches": [
+          {
+            "id": "cmv0ub8pn006hqf0qdkgv9ebo",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-11",
+        "key": "yuanpei.quality.moisture-standard",
+        "matches": [
+          {
+            "id": "cmv0udjl7006mqf0q27ytts5f",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-12",
+        "key": "yuanpei.delivery.72-change-urgent-replenishment",
+        "matches": [
+          {
+            "id": "cmv0ufuh8006rqf0qya1hx9pu",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-13",
+        "key": "yuanpei.delivery.urgent-replenishment-trial-process",
+        "matches": [
+          {
+            "id": "cmv0uit1m006wqf0qtu2leq4q",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-14",
+        "key": "yuanpei.delivery.inventory-lead-time-sop",
+        "matches": [
+          {
+            "id": "cmv0ul37v0071qf0qgkl3gbf8",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-15",
+        "key": "yuanpei.sales.quotation-policy",
+        "matches": [
+          {
+            "id": "cmv0une3u0076qf0q2y46vquo",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-16",
+        "key": "yuanpei.sales.first-order-discount-policy",
+        "matches": [
+          {
+            "id": "cmv0uqayr007bqf0qzim2w3pv",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-17",
+        "key": "yuanpei.quality.after-sales-returns-compensation-process",
+        "matches": [
+          {
+            "id": "cmv0usm5k007gqf0qi35h5vs2",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-18",
+        "key": "yuanpei.customer.core-30-operation-policy",
+        "matches": [
+          {
+            "id": "cmv0uuwz2007lqf0qdhy69ib3",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-19",
+        "key": "yuanpei.customer.one-customer-one-strategy-policy",
+        "matches": [
+          {
+            "id": "cmv0uxux1007qqf0qs7ms2n44",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-21A",
+        "key": "yuanpei.brand.canonical-expression",
+        "matches": [
+          {
+            "id": "cmv0v04p4007vqf0qv45gmj6q",
+            "lifecycle": "imported"
+          }
+        ]
+      },
+      {
+        "id": "YF-21B",
+        "key": "yuanpei.brand.wood-craft-research-institute-name",
+        "matches": [
+          {
+            "id": "cmv0v2ehb0080qf0qu9rwt6ha",
+            "lifecycle": "imported"
+          }
+        ]
+      }
+    ]
+  },
+  "officialProbe": {
+    "atUTC": "2026-11-01T15:06:41.340Z",
+    "corp": "wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w",
+    "suite": "wwae11000262742fc3",
+    "localAuthorizationStatus": "cancelled",
+    "authorizationMutated": false,
+    "providerCredentialEnvironmentNames": [],
+    "suiteTokenResult": 0,
+    "officialAuthInfo": {
+      "errcode": 40084
+    },
+    "corpTokenRequested": false,
+    "reason": "Cancelled local authorization is preserved; no corporation token, message reads, permission changes, or grant exchange attempted"
+  },
+  "supplement": {
+    "atUTC": "2026-11-01T15:10:19.157Z",
+    "arsenalStatus": [
+      {
+        "_count": {
+          "_all": 20
+        },
+        "status": "published"
+      }
+    ],
+    "knowledgeLifecycle": [
+      {
+        "_count": {
+          "_all": 34
+        },
+        "lifecycle": "imported"
+      }
+    ],
+    "battleRecords": 1,
+    "customerStageLinked": 4,
+    "authorizationHistory": [
+      {
+        "_count": {
+          "_all": 4
+        },
+        "status": "exchanged"
+      },
+      {
+        "_count": {
+          "_all": 1
+        },
+        "status": "completed"
+      }
+    ]
+  },
+  "registryProbe": {
+    "atUTC": "2026-11-01T15:10:50.335132+00:00",
+    "status": "NOT_VERIFIED",
+    "errorType": "HTTPError",
+    "imageLayersPulled": false
+  },
+  "candidateJobs": [
+    {
+      "runId": 41271156523,
+      "jobs": [
+        {
+          "id": 124744041185,
+          "name": "typecheck",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041247,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041275,
+          "name": "Fast Sales acceptance",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041279,
+          "name": "Deep contract safety",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041289,
+          "name": "prisma validate",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041294,
+          "name": "database tenant isolation",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041313,
+          "name": "lint",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041390,
+          "name": "shared-host release chain",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124744041443,
+          "name": "security scan",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        }
+      ]
+    },
+    {
+      "runId": 41271163908,
+      "jobs": [
+        {
+          "id": 124744061699,
+          "name": "release-gate",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        }
+      ]
+    },
+    {
+      "runId": 41271582448,
+      "jobs": [
+        {
+          "id": 124745273430,
+          "name": "release image build and publish",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        },
+        {
+          "id": 124746086227,
+          "name": "independent immutable image pull and startup",
+          "status": "completed",
+          "conclusion": "success",
+          "nonSuccessSteps": []
+        }
+      ]
+    }
+  ],
+  "candidateLogProofs": [
+    {
+      "job": 124744041390,
+      "lines": [
+        "2026-11-01T03:57:20.1449147Z   ref: 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:57:22.0208029Z [command]/usr/bin/git rev-parse --verify --quiet 9199211c02ec3845fa53680e0790b69322243c69^{object}",
+        "2026-11-01T03:57:22.0209868Z 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:57:22.0222594Z [command]/usr/bin/git checkout --progress --force 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:57:22.1338723Z Note: switching to '9199211c02ec3845fa53680e0790b69322243c69'.",
+        "2026-11-01T03:57:22.1437005Z 9199211c02ec3845fa53680e0790b69322243c69"
+      ]
+    },
+    {
+      "job": 124744061699,
+      "lines": [
+        "2026-11-01T03:57:50.3673762Z   ref: 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:57:51.7032872Z [command]/usr/bin/git rev-parse --verify --quiet 9199211c02ec3845fa53680e0790b69322243c69^{object}",
+        "2026-11-01T03:57:51.7033240Z 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:57:51.7091191Z [command]/usr/bin/git checkout --progress --force 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:57:51.8131066Z Note: switching to '9199211c02ec3845fa53680e0790b69322243c69'.",
+        "2026-11-01T03:57:51.8242941Z 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T03:58:28.6227332Z {\"suite\":\"WECOM_AUTHORIZATION_NOTIFICATION_DATABASE\",\"status\":\"PASS\",\"databaseTestsExecuted\":true,\"stageMilliseconds\":24,\"productionCallbackTimingVerified\":false,\"providerTransport\":\"SYNTHETIC_NO_NETWORK\",\"tests\":{\"DURABLE_STAGE_AND_CONCURRENT_DEDUPLICATION\":\"PASS\",\"BOUNDED_WAIT_FAILURE_REDELIVERY\":\"PASS\",\"STAGE_INDEPENDENT_OF_SLOW_PROVIDER\":\"PASS\",\"DATABASE_EXCHANGE_CLAIM\":\"PASS\",\"EXCHANGED_RECOVERY_WITHOUT_REEXCHANGE\":\"PASS\",\"CANCEL_TOMBSTONE_BLOCKS_FIRST_PROVISION\":\"PASS\",\"LATER_CREATE_AND_STALE_CANCEL_ORDERING\":\"PASS\",\"OWN_FIXTURE_CLEANUP\":\"PASS\"},\"credentialValuesOutput\":false}",
+        "2026-11-01T04:00:36.7941370Z   MARKETCLAW_BUILD_COMMIT: 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T04:00:57.2158250Z ##[group]Run docker build --build-arg MARKETCLAW_BUILD_COMMIT=9199211c02ec3845fa53680e0790b69322243c69 --build-arg MARKETCLAW_RELEASE_TAG=\"$GATE_RELEASE_TAG\" --tag marketclaw-v1:9199211c02ec3845fa53680e0790b69322243c69 .",
+        "2026-11-01T04:00:57.2160800Z \u001b[36;1mdocker build --build-arg MARKETCLAW_BUILD_COMMIT=9199211c02ec3845fa53680e0790b69322243c69 --build-arg MARKETCLAW_RELEASE_TAG=\"$GATE_RELEASE_TAG\" --tag marketclaw-v1:9199211c02ec3845fa53680e0790b69322243c69 .\u001b[0m",
+        "2026-11-01T04:02:33.7255192Z #26 naming to docker.io/library/marketclaw-v1:9199211c02ec3845fa53680e0790b69322243c69 done",
+        "2026-11-01T04:02:33.7428911Z \u001b[36;1mMARKETCLAW_IMAGE=marketclaw-v1:9199211c02ec3845fa53680e0790b69322243c69\u001b[0m",
+        "2026-11-01T04:02:33.7444619Z \u001b[36;1mimage_id=$(docker image inspect \"marketclaw-v1:9199211c02ec3845fa53680e0790b69322243c69\" --format '{{.Id}}')\u001b[0m",
+        "2026-11-01T04:02:33.7465634Z \u001b[36;1mgrep -Fq '\"commit\":\"9199211c02ec3845fa53680e0790b69322243c69\"' <<< \"$authenticated_build_info\"\u001b[0m"
+      ]
+    },
+    {
+      "job": 124746086227,
+      "lines": [
+        "2026-11-01T04:08:10.0955739Z \u001b[36;1mtest \"$(docker run --rm --network none --entrypoint cat \"$image\" .next/BUILD_ID)\" = \"${EXPECTED_COMMIT:0:12}\"\u001b[0m",
+        "2026-11-01T04:08:10.0978194Z   EXPECTED_DIGEST: sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+        "2026-11-01T04:08:10.0978704Z   EXPECTED_COMMIT: 9199211c02ec3845fa53680e0790b69322243c69",
+        "2026-11-01T04:08:10.5409940Z ghcr.io/yinuocheng123-cloud/marketclaw@sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24: Pulling from yinuocheng123-cloud/marketclaw",
+        "2026-11-01T04:08:25.5216369Z Digest: sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+        "2026-11-01T04:08:25.5239798Z Status: Downloaded newer image for ghcr.io/yinuocheng123-cloud/marketclaw@sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+        "2026-11-01T04:08:25.5242333Z ghcr.io/yinuocheng123-cloud/marketclaw@sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24",
+        "2026-11-01T04:08:25.8376320Z \u001b[36;1mecho 'Independent pull, digest, labels, BUILD_ID, model, isolated migrations and startup: PASS. Production backup compatibility and real WeCom acceptance remain separate.' >> \"$GITHUB_STEP_SUMMARY\"\u001b[0m",
+        "2026-11-01T04:08:25.8392031Z   EXPECTED_DIGEST: sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24"
+      ]
+    }
+  ],
+  "accessLimits": [
+    "Windows Computer Use stopped because current browser URL could not be determined reliably; no further app control attempted",
+    "Current official license quantities/activation/expiry not available",
+    "Official auth query returned 40084; no corporation token requested after observing cancelled local state",
+    "No real phone/admin/sales interaction or approval captured",
+    "Current direct registry query unavailable; prior official independent pull verified by actual job/log records"
+  ],
+  "acceptance": "NOT_VERIFIED; not eligible for formal delivery",
+  "templateMarkerProbe": {
+    "atUTC": "2026-11-01T15:16:57.198Z",
+    "sourceField": "contentJson.operationConfig (actual parseArsenalSolutionContent contract)",
+    "count": 20,
+    "templateMarkers": [
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      },
+      {
+        "templateId": "whole_wood_v1",
+        "templateVersion": "1.0"
+      }
+    ],
+    "nonemptyMarkers": 20
+  },
+  "templateProbeClarification": "Initial top-level JSON probe was not authoritative; existing parser reads contentJson.operationConfig; all 20 markers there are whole_wood_v1 / 1.0. Original attempt retained outside repository.",
+  "documentValidation": {
+    "at": "2026-11-01T15:19:36.674Z",
+    "status": "PASS",
+    "scope": "DOCUMENTATION_ONLY_NEW_CONTENT",
+    "files": 10,
+    "sopSteps": 22,
+    "requiredFieldsPerStep": 10,
+    "allNewLinksResolve": true,
+    "evidenceConsistent": true,
+    "gitDiffCheck": true,
+    "applicationChanged": false,
+    "pr93RefUnchanged": true,
+    "applicationTestsRerun": false,
+    "priorChecks": "All ten fields per 22 steps, new-document links and evidence assertions passed before whitespace check; task-added trailing blank line corrected and diff check now passes.",
+    "legacyIssue": "Broad initial link check found pre-existing INDEX link to absent 2026-09-30-wecom-datazone-debug-prerequisites-v1.md; outside changed content, retained as historical issue.",
+    "reason": "Documentation-only; prior exact-SHA CI/Gate evidence remains separate from real acceptance"
+  },
+  "historicalOfficialObservations": {
+    "notice": "Prior same-day actual read-only observations, not new browser actions in this round; original internal order screenshots/records are NOT published",
+    "enterprise": {
+      "observedAt": "2026-10-31T16:27:36.609Z",
+      "exactCorpIdMatched": true,
+      "certification": "已认证",
+      "authorizedApplications": "暂未授权应用"
+    },
+    "testList": {
+      "observedAt": "2026-10-31T16:29:09.006Z",
+      "rowCount": 3,
+      "yuanpeiListed": false
+    },
+    "applicationOrder": {
+      "observedAt": "2026-10-31T17:15:48.235Z",
+      "status": "已支付",
+      "paymentMethod": "免支付",
+      "edition": "专业版",
+      "duration": "365天",
+      "exactCorpIdMappingVerified": false,
+      "entitlementStartVerified": false,
+      "entitlementEndVerified": false
+    },
+    "licenseDistinct": true
+  }
+}

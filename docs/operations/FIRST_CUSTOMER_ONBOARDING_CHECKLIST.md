@@ -1,5 +1,7 @@
 # First Customer Onboarding Checklist
 
+> 历史测试检查表，不能作为原配精材正式交付通过依据。当前企业开通流程、实际状态和真实验收要求统一见 [MarketClaw Master](../../marketclaw_master.md)；本表的旧模型版本、模拟数据与历史环境条件不得直接用于当前生产。
+
 适用范围：第一批不超过 15 家企业的受控试点。每家企业单独保存一份脱敏验收记录；不得记录密码、API Key、Session Cookie 或真实客户完整对话。
 
 ## A. 商务与数据边界
