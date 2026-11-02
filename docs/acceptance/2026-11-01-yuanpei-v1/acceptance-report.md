@@ -371,3 +371,54 @@ A01 的身份范围、潘爱根系统账号事实是真实只读结果；C10 仅
 
 UNIQUE_GOAL=取得原配精材真实现场验收成果，推动正式交付；GOAL_PROGRESS=三方已确认，会议组织停止，已执行平台最小只读核验并逐项处置 28 项；PROGRESS_DELTA=新增潘爱根真实系统身份、李果姓名匹配缺口及当前授权/DataZone 的实测证据。
 已完成=上述平台检查、证据与逐项责任登记；BLOCKER=有效安装/授权、本人员工映射、DataZone 绑定及本人现场证据尚未闭合；NEXT_SINGLE_ACTION=潘爱根打开现有应用授权信息页，程道敖据此核对 cancelled/40084；DEVIATION_VALUE=0；DEVIATION_STATUS=无越权变更或客户发送，正式交付仍 BLOCKED，非 CLOSED。
+
+## 11. 安装失败只读溯源：WECOM_INSTRUCTION_FAILED
+
+2026-11-02，A02/B02 已按用户调整由**程道敖**负责，不再要求潘爱根重复操作。用户现场报告：原应用可见范围只有潘爱根，现扩大为 5 人；点击“同意以上授权并添加”后出现 WECOM_INSTRUCTION_FAILED / 安装应用失败。可见范围变更和授权点击是用户提供的现场事实，不是 Codex 执行。本轮仅诊断，未修复、重新扫码、提交授权、购单或改数据。
+
+### 11.1 唯一已证实根因
+
+**生产 v1.4.25 的服务端授权落库流程，因正式 Tenant 仍有历史 `test_pending` 意图且本次 create_auth 不带受验证的绑定上下文，命中测试安装保护，抛出 `WECOM_BROWSER_AUTHORIZATION_REQUIRED`。同步指令接口将它包装成 HTTP 503 / `WECOM_INSTRUCTION_FAILED`，使本次安装未完成。** 保护检查本身必须保留；实际兼容性缺口是当前运行版本尚没有已准备的受控正式转换路径，不能直接把历史保护删掉。
+
+确切运行身份仍为 v1.4.25 / `90f05d763617a6e7f05beb1e4e9c393aea905716` / `sha256:329cf6b921ee4002c282fe784b271cd446f58fa827ee1b422afd6c2e7eb7b804`，healthy。诊断读取窗口为北京时间 **16:40:00—18:46:38**，匹配到下列两次真实事件，均发生于用户本轮报障前；不推断其为人工重试还是另一路触发，不伪造单次点击的客户端追踪。
+
+| 北京时间 / 脱敏尝试引用 | 真实回调日志 | 授权码/保存结果 |
+| --- | --- | --- |
+| 18:34:59.092 / 4981652718312e7b77a5 | 18:34:59.693，route=command、operation=handle_instruction、instructionType=create_auth、errorCode=WECOM_BROWSER_AUTHORIZATION_REQUIRED；correlationId=6f1e92b8-9bde-4fa6-b0dd-cf6ff760c436 | 18:34:59.677 已 exchanged，原 AuthCode 密文已清空，交换结果密文存在；completedAt=null |
+| 18:39:08.496 / a07b6b29ab8be6ef59a5 | 18:39:08.879，同一路由/操作/指令/错误；correlationId=7e5e73c7-c91a-45c1-8197-e24c2b9f4632 | 18:39:08.872 已 exchanged，原 AuthCode 密文已清空，交换结果密文存在；completedAt=null |
+
+实际技术操作人：Codex；数据库事务明确 READ ONLY。上述 ref 为哈希再摘要，不含授权码、Token 或 Secret。两条授权码已在**原安装处理**中被消费交换，本次诊断没有交换、消费或重放它们。`lastErrorCode=null` 是暂存表在交换成功后留下的值，不代表安装成功；最终异常在回调日志中。
+
+### 11.2 代码与分支排除证据
+
+以生产准确 SHA 的源码为依据，不用 main 新逻辑冒充生产：
+
+- [command 路由](https://github.com/yinuocheng123-cloud/qiweimarket/blob/90f05d763617a6e7f05beb1e4e9c393aea905716/app/api/wecom/command/route.ts#L14)：先验证/解密回调，再同步执行 handleWecomInstruction；第 21 行在异常后返回上述 503 状态。因此这两次 create_auth 已通过前置回调验证并到达业务处理，不是授权码没到服务器。
+- [授权服务第 263—279 行](https://github.com/yinuocheng123-cloud/qiweimarket/blob/90f05d763617a6e7f05beb1e4e9c393aea905716/lib/wecom/authorization-service.ts#L263)：同一错误有两个候选分支。18:48:18 的补充只读查询证明本次两条尝试在全表中对应的 claimed binding intent 数为 **0**，排除第 264 行“已被绑定意图占用”分支；目标企业有两条 10/15 的 `test_pending`，第 276 行没有过期过滤，所以即使 expiresAt 已过去仍命中第 279 行历史保护。不能用“过期”作为直接删除理由。
+- [create_auth 入口](https://github.com/yinuocheng123-cloud/qiweimarket/blob/90f05d763617a6e7f05beb1e4e9c393aea905716/lib/wecom/authorization-service.ts#L443) 调用 installAuthorization(authCode)，没有 testBinding/浏览器绑定状态；保护发生在授权改为 provisioning/active 和成员绑定处理之前。
+- 正式 CorpID `wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w` 与 Suite `wwae11000262742fc3` 的已有授权仍唯一指向 `cmuhz51bl0000ox0rj6jluaqv`。本次两条交换结果的 CorpID 也一致，不存在已观察到的错 Tenant/错 CorpID 分支证据。
+- 正式授权记录仍 cancelled，updatedAt/cancelledAt 保持 10/28，lastAttemptRef 仍是 10/10 已完成尝试。新交换结果只保存在尝试暂存层，没有提交为正式 active 授权；没有发生数据库写入错误的日志证据。
+- cancelled 行仍存在，使旧保护可以关联到原 Tenant；但本次实际抛错不是 `WECOM_AUTHORIZATION_NOT_ACTIVE`。40084 也不是这次 create_auth 的抛错原因：旧记录查询曾返回 40084，本轮使用最新已交换结果进行一次官方**只读** get_auth_info 也返回 40084；不能据此断言收费问题或腾讯平台故障。
+- 生产没有 WecomAuthorizationNotification 表，符合旧版同步处理基线；不能拿候选的通知持久化/恢复结果当生产事实。本轮没有执行迁移。
+
+### 11.3 安装指令、五人范围及同名身份的核验边界
+
+安装指令的**送达**已证实：两条 command/create_auth 日志和对应交换记录相互吻合；**成功确认/正式安装提交未通过**：处理函数抛错、代码返回 503、正式授权未更新。没有另一个被本次证据支持的“服务商后台尚未提交指令”根因。项目专属 Nginx 访问日志未能从当前 vhost 配置中定位，故未声称取得独立 HTTP access-log 503 或浏览器 install/callback 的到达记录；没有 browser_install 错误日志也不能证明浏览器回调完全没到。
+
+成员核验取得的真实结果：本次两条交换记录的 authUserRef 都为 `df19f8cab2567fb3cbff`，历史授权人为 `161f276206423612fe50`；这些是同一 Suite/Corp 下官方返回 UserID 的一致算法摘要，证明**新两次授权人为同一 UserID，且与历史授权人不同**。不能仅据此给二者都贴“程道敖”姓名，也不能认定同名即同一人。另一个既有员工绑定摘要为 `a845914edb34dd449628`。
+
+**五个可见成员的完整真实 UserID 与姓名映射仍 NOT_VERIFIED。** 官方只读 get_auth_info=40084，没有返回 allow_user 列表；本次程序不申请企业访问令牌、不绕过 cancelled 保护去读通讯录，不使用姓名推导 UserID。因此不宣称五人全部有效、不推断同名程道敖是否确为两账号。该缺项需由程道敖通过既有合法企业/服务商成员详情取得只读证据后对账，不要求重授权或新建应用。它不影响本次根因定位：实际异常在可见成员处理之前的历史保护分支，增加人数不是该分支的判断条件。
+
+### 11.4 最小修复方案与腾讯支持判断（未执行）
+
+1. 保留两条历史 test_pending、原正式 Tenant、旧取消记录及两条新 exchanged 暂存；不删除保护、不 SQL 改 active、不重放已消费 AuthCode，不通过只返回 success 伪造安装完成。
+2. 优先复用已存在的 PR92 受控 formal_install 转换及 PR91 回调通知确认/恢复实现；唯一既有候选仍为 v1.4.28 / `9199211c02ec3845fa53680e0790b69322243c69`。候选代码要求准确 Suite/Corp/Tenant、受验证的正式绑定意图和授权时序，保留历史记录并以 test_retired_ 记录受控转换；不是移除白名单或测试保护。本轮不开发新状态机，也不部署该候选，不合并 PR93。
+3. 执行修复前仍需独立满足容量、备份/恢复、精确制品/发布工具与正式批准。现有“生产保持 v1.4.25、不部署”决定未改变。修复部署及真实回调准备通过后，才按既有受控正式转换路径进行获准的授权；本轮不要求用户再点击“同意以上授权并添加”。
+4. 后续验收须同时确认正式授权 active、原 Tenant/业务资产保留、回调正常确认、5 人准确 UserID/可见范围对应及李果本人手机。仅 ACK 成功或交换成功不足以关闭故障。
+
+**腾讯服务商支持当前不是修复本故障的前置。** 现有证据已锁定我方生产代码保护分支，先修服务端受控转换与回调流程。如果我方修复并通过准确身份/回调验收后仍出现官方 40084、安装状态不一致或无法获得同名成员的官方 ID 对应，再向腾讯提交 Suite/脱敏 Corp、上述北京时间、关联 ID、错误码与脱敏日志；不得提交授权码、永久码、Secret 或 Token。本轮未联系腾讯或向外部发送记录。
+
+原始脱敏诊断文件在本地 docs/acceptance/yuanpei-install-incident-20261102-readonly.json，SHA256=`a5a08e00c762d400840be354061279eee4d522ca3e617fd54a5e7f7427321bce`；分支补证 yuanpei-install-incident-20261102-branch-check.json，SHA256=`433c95444d70c3079cf9c6ebab718e35c29aabcb32618ebc408a6cd9a5c80427`。本节为同一验收报告内的故障记录，不新增重复报告。
+
+UNIQUE_GOAL=只读查明本次安装失败根因；GOAL_PROGRESS=根因已由实际日志、暂存/正式记录和生产源码三方对齐；PROGRESS_DELTA=确认两次真实 create_auth 已交换、历史保护精确抛错分支及新旧授权人 UserID 不同。
+已完成=本轮只读溯源、最小方案及支持判断；BLOCKER=修复未执行、五人官方映射仍缺、真实安装未通过；NEXT_SINGLE_ACTION=程道敖按本方案审议受控修复范围，当前不重授权；DEVIATION_VALUE=0；DEVIATION_STATUS=无生产/授权记录修改、无新扫码/购单/应用/消息；正式交付仍 BLOCKED。
