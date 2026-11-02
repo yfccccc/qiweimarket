@@ -422,3 +422,60 @@ UNIQUE_GOAL=取得原配精材真实现场验收成果，推动正式交付；GO
 
 UNIQUE_GOAL=只读查明本次安装失败根因；GOAL_PROGRESS=根因已由实际日志、暂存/正式记录和生产源码三方对齐；PROGRESS_DELTA=确认两次真实 create_auth 已交换、历史保护精确抛错分支及新旧授权人 UserID 不同。
 已完成=本轮只读溯源、最小方案及支持判断；BLOCKER=修复未执行、五人官方映射仍缺、真实安装未通过；NEXT_SINGLE_ACTION=程道敖按本方案审议受控修复范围，当前不重授权；DEVIATION_VALUE=0；DEVIATION_STATUS=无生产/授权记录修改、无新扫码/购单/应用/消息；正式交付仍 BLOCKED。
+
+## 12. 授权修复候选复核：复用既有 PR91 / PR92
+
+2026-11-02，执行人 Codex。用户授权最小代码修复、候选验证和 GitHub PR，禁止合并、正式标签/镜像、生产部署和再次提交授权；随后明确确认：**保留协议 ACK；正式授权落库后才算业务成功。** 本节接续第 11 节，不替换历史诊断或新增现场 PASS_REAL。
+
+### 12.1 实际实现与准确候选
+
+GitHub 当前 main 仍为 `9199211c02ec3845fa53680e0790b69322243c69`，PR92 已于此前合并；既有 v1.4.28 包含 PR91 回调修复及 PR92 受控转换。本轮没有合并任何 PR。当前文档分支运行代码、测试、Schema、依赖和工作流与该候选无差异，没有证据支持再加补丁、重复 PR 或新建授权流程。
+
+复用 `lib/wecom/authorization-service.ts` 的单次换码、加密暂存、行锁/企业事务锁和正式转换；`tenant-binding-intent.ts`、`browser-state.ts`、`provider-client.ts` 的服务端目标选择、签名状态及正式会话；`app/api/admin/wecom/connect/route.ts`、`app/api/wecom/install/callback/route.ts` 及既有后台入口提供验证后的正式流程。PR91 的 command/events 路由、`authorization-notifications.ts` 和运行时恢复仅在通知持久化后 ACK；安装回跳只有在授权事务成功后进入 AUTHORIZED 状态。ACK 不改变正式授权状态，也不作为业务验收成功证据。
+
+正式转换只在准确 Suite/Corp/Tenant、有效签名/Cookie/绑定意图和授权时序全部满足时提交；同一事务完成 active、attempt completed 与历史保护退役记录。原 test_ 前缀及历史行保留，旧版本回退继续保守拒绝；不存在全局删除保护或直接 SQL 改 active。
+
+### 12.2 十项回归及证据边界
+
+本轮实际运行七个现有测试文件：wecom-test-reauthorization、wecom-authorization-notification、wecom-authorization-runtime、wecom-existing-tenant-binding、wecom-toolbar-configuration、wecom-real-entry-routing、wecom-entry-recovery，结果 **73/73 PASS，0 skipped**。回调协议检查 PASS；第三方生命周期合成检查 PASS，其中三项需要 DATABASE_URL 的分支明确 NOT_RUN_NO_DATABASE_URL，不计作本轮数据库通过。
+
+本轮复用已有依赖 Next 16.3.3，而候选锁定 16.4.3；上述本地结果是源码回归，不冒充锁定依赖构建。准确候选的锁定依赖由下述云端结果证明。未安装依赖或启动本地服务、Docker、WSL、数据库。
+
+既有 [PostgreSQL 17.4 证据](../2026-11-01-wecom-formal-transition-database.json) 的 5 个源码 SHA256 与当前文件全部匹配，复用此前真实隔离数据库 **14/14** 及通知数据库 **8/8** 结果，不谎称本轮重新运行。腾讯响应为测试替身，没有真实企业授权。
+
+| 要求 | 结果 | 已执行/复用证据 |
+| --- | --- | --- |
+| 1 正常正式转换 | PASS_TEST | cancelled 原 Tenant 经验证的 formal_install 转换，业务资产不变 |
+| 2 两条历史 test_pending 不误阻断合法转换 | PASS_TEST | 同一事务退役两条历史保护，保留原行、原状态后缀及审计字段 |
+| 3 未验证浏览器上下文拒绝 | PASS_TEST | 缺 Cookie、错误签名、过期、普通 tenant-install 和未绑定通知不能绕过保护 |
+| 4 错误 CorpID 拒绝 | PASS_TEST | 同名不同 CorpID 不移动/合并 Tenant；原授权不变 |
+| 5 重复回调幂等 | PASS_TEST | 单次换码、单一完成；已消费 formal state 拒绝重放，不重复创建 |
+| 6 并发回调安全 | PASS_TEST | 复用真实数据库同状态/不同状态竞争、企业锁与事务回滚结果 |
+| 7 取消记录不被错误覆盖 | PASS_TEST | active/cancelled 两种起点的在途取消均优先；旧取消不误撤销更新授权 |
+| 8 加密暂存安全恢复 | PASS_TEST（受控路径） | 已持久化通知跨进程恢复且不重复换码；无合法绑定的历史暂存继续拒绝，见 12.3 |
+| 9 授权失败不虚报业务成功 | PASS_TEST | 持久化失败不能 ACK；业务失败不完成授权，浏览器成功跳转在事务提交之后；协议 ACK 按用户确认保留 |
+| 10 历史测试保护有效 | PASS_TEST | 失败/过期不退役保护，普通通知不能使测试授权自动转正式，退役审计兼容旧版保守检查 |
+
+### 12.3 两条真实暂存：已核验保存证据，不具备自动恢复资格
+
+第 11 节两份脱敏证据文件 SHA256 本轮再次核对一致。其 18:46—18:48 只读快照显示，两条尝试为 exchanged、永久码密文存在、原 AuthCode 密文已清空、completedAt 为空、全表 claimed binding intent 为 0。这里复用既有时间戳，不冒充本轮重新读取生产。
+
+当前恢复入口只接受真实持久化的 create_auth 通知，且不转移浏览器授权身份；生产旧版没有通知表。正式转换还拒绝早于新 intent 的旧尝试。因此，**不能为这两条结果补造通知、补签 state、重放已消费授权码、删除保护或强制 active；仅部署候选也不会让它们自动完成。** 本轮未消费、解密输出、删除或修改这些生产记录。它们的真实恢复结果仍为 BLOCKED，不属于上表测试场景已通过的实例。
+
+### 12.4 云端验证及交付状态
+
+本轮从 GitHub 重新读取运行元数据和全部返回的 Job/step：
+
+- [完整 CI](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/41271156523)：completed/success，9/9 Job success，所列步骤无 skipped。
+- [Release Gate](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/41271163908)：completed/success，1/1 Job success，所列步骤无 skipped。
+- 两组均为 attempt 1，head_sha 均为 `9199211c02ec3845fa53680e0790b69322243c69`；复用 2026-11-01 已完成的准确 SHA 检查，没有重复触发或新构建。
+- PR93 仍 Open/Draft，HEAD `1ecc51d2ab773269b8a958dab9fc62e2549f1663`，不依赖其未合并代码。
+
+CHANGE_SCOPE：本轮只追加本验收报告；运行代码变更 0，无新补丁提交/候选 PR。DATABASE_CHANGE：本轮 NONE；PR92 无 Schema 变更，但既有候选相对生产 v1.4.25 仍包含 PR91 的 ADD ONLY 通知表迁移，未在生产执行。
+
+CODE_FIXED=既有 PR91/PR92 已实现、本轮复核，无新增代码；CANDIDATE_VERIFIED=既有 v1.4.28 的代码/测试及准确 SHA 云门禁通过；PRODUCTION_DEPLOYED=NO。前两项仅限具备合法上下文的受控流程，不代表两条现场暂存可自动恢复，不代表真实企业交付完成。生产仍保持 v1.4.25；本轮未访问生产、重授权、合并、发布标签/镜像或部署。
+
+上下文已阅读：最近 joint-acceptance-plan / no-expansion-capacity / onboarding-readonly 原始记录，直接相关 callback-ack-recovery / formal-transition / formal-transition-database / pr92-ci-scope / test-authorization-contract-fix / test-authorization-origin-fix。决定依据是保留已验证 ACK、正式转换及浏览器保护，不重复实现或借旧码构造新身份。本轮无行为修改，未另建版本或重复报告。
+
+UNIQUE_GOAL=授权修复及候选验证；DEVIATION_VALUE=0；DEVIATION_STATUS=复用有效实现，无越权操作；GOAL_PROGRESS=候选代码验证完成，真实授权仍 BLOCKED；PROGRESS_DELTA=73项本轮回归、5个源码哈希及同 SHA 全部云端 Job 复核，明确旧暂存不可自动接续。
+已完成=现有修复/恢复机制审查和十项测试证据对照；BLOCKER=两条暂存缺有效浏览器绑定，生产发布容量/独立恢复/制品核验及五人映射门槛仍独立保留；NEXT_SINGLE_ACTION=程道敖核实五名员工官方 UserID 与正式 Tenant 映射，不重授权、不部署；真实企业验收仍 NOT_VERIFIED，正式交付 BLOCKED。
