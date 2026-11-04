@@ -19,7 +19,7 @@ const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').pro
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
-const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion].includes(selectedScope?.version);
+const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion, 'v1.4.28-deployment-test'].includes(selectedScope?.version);
 const callbackTestScripts = isCallbackTest ? Object.freeze({
   'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
   'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
@@ -62,6 +62,14 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.28-deployment-test') {
+    assert.equal(selectedScope.baseline, '9199211c02ec3845fa53680e0790b69322243c69');
+    assert.equal(selectedScope.application, selectedScope.baseline);
+    assert.deepEqual(pkg, previousPackage, 'release tool repair cannot change application dependencies');
+    assert.deepEqual(lock, previousLock, 'approved application lock remains exact');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (selectedScope?.version === formalTestVersion) {
     assert.equal(selectedScope.baseline, 'efa020a98949833c5de4f17ba27b56e77490f9c9');
     assert.equal(selectedScope.application, '0badde312cb2c95079d2c43cfbc1a41addab3abd');

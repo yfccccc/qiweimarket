@@ -236,6 +236,27 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  // Release tooling only; the approved v1.4.28 application and historical profiles stay frozen.
+  if (version === 'v1.4.28-deployment-test') return {
+    version, baseline: '9199211c02ec3845fa53680e0790b69322243c69', application: '9199211c02ec3845fa53680e0790b69322243c69',
+    files: [
+    ".github/workflows/v1-ci.yml",
+    ".github/workflows/v1-release-gate.yml",
+    "deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties",
+    "deployment/shared-host/scripts/release-formal-slot.sh",
+    "deployment/shared-host/tools/runtime-dependency-lock.js",
+    "docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md",
+    "docs/version-history/2026-11-05-v1428-deployment-repair.md",
+    "docs/version-history/INDEX.md",
+    "scripts/release-capacity-exception.cjs",
+    "scripts/release-capacity-exception.test.js",
+    "scripts/release-production.ps1",
+    "scripts/release-production.test.js",
+    "scripts/security-patch-contract.test.js",
+    "scripts/wecom-p0-release-scope.js",
+    "scripts/wecom-p0-release-scope.test.js"
+]
+  };
   // PR92 is a nonproduction candidate on the merged PR91 baseline.
   // Historical releases remain immutable; the reviewed auth implementation is frozen.
   if (version === 'v1.4.27-wecom-formal-test') return {

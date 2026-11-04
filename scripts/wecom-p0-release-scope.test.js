@@ -436,7 +436,7 @@ test('PR92 freezes reviewed runtime, migration, dependency and release inputs', 
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
 
-test('both PR92 workflows check out and build the same immutable PR head and test profile', () => {
+test('current release tooling workflows check out and build the same immutable PR head and test profile', () => {
   const fs = require('node:fs');
   const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
   for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
@@ -445,9 +445,27 @@ test('both PR92 workflows check out and build the same immutable PR head and tes
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.27-wecom-formal-test'));
+    assert.ok(source.includes('v1.4.28-deployment-test'));
+    assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));
     assert.match(source, /test:rc8-shared-host -- --scope-version/);
     assert.match(source, /persist-credentials: false/);
   }
+});
+
+
+test('v1428 deployment repair has an exact separate scope and freezes every application input', () => {
+ const p=profileForVersion('v1.4.28-deployment-test');
+ assert.equal(p.baseline,'9199211c02ec3845fa53680e0790b69322243c69');
+ assert.equal(p.application,p.baseline); assert.equal(p.files.length,15);
+ assertScope(p.files,p.version,p.baseline);
+ for(const file of p.files) assert.throws(()=>assertScope(p.files.filter(x=>x!==file),p.version,p.baseline));
+ for(const file of ['app/api/wecom/command/route.ts','lib/auth-mode.ts','prisma/schema.prisma','package-lock.json','deployment/shared-host/compose.yml']) assert.throws(()=>assertScope([...p.files,file],p.version,p.baseline));
+ const run=changed=>(_cmd,args)=>{
+  if(args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD')return '';
+  if(args.includes('--')) { for(const file of ['app','lib','prisma','package.json','package-lock.json','instrumentation.ts','scripts/start.js'])assert.ok(args.includes(file)); return changed; }
+  return p.files.join('\n');
+ };
+ assert.equal(verifyCommittedCandidate(run(''),p.version).files,15);
+ assert.throws(()=>verifyCommittedCandidate(run('lib/auth-mode.ts'),p.version),/fixed application changed/);
 });
