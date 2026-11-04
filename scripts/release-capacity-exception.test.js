@@ -23,7 +23,7 @@ test('expired, future, excessively long and missing owner approvals fail closed'
   }
 });
 test('other versions, commits, digests, hosts, environments and approval IDs cannot reuse exception', () => {
-  for (const [key, value] of Object.entries({ version: 'v1.4.29', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', environment: 'staging', approvalId: 'new-attempt' })) {
+  for (const [key, value] of Object.entries({ version: 'v1.4.29', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
     assert.throws(() => validatePlan({ ...plan(), [key]: value }, TARGET, now));
   }
   assert.throws(() => validatePlan(plan(), { ...TARGET, digest: 'latest' }, now));

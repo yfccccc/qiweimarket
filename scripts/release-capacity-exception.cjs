@@ -9,6 +9,7 @@ const TARGET = Object.freeze({
   version: 'v1.4.28', commit: '9199211c02ec3845fa53680e0790b69322243c69',
   digest: 'sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24',
   instanceId: '665f5c30-fa77-4a19-90be-e078c3203a32', publicUrl: 'https://market.zhengmu.cn',
+  enterpriseId: 'cmuhz51bl0000ox0rj6jluaqv', corpId: 'wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w',
   approvalId: 'yuanpei-v1428-20261105'
 });
 const ROOT = '/opt/marketclaw/release-artifacts/1.4.28-9199211c';
@@ -21,7 +22,7 @@ function validatePlan(plan, identity, now = Date.now()) {
     assert.equal(identity[key], TARGET[key], 'release outside one-time approval');
     assert.equal(plan[key], TARGET[key], 'approval identity mismatch');
   }
-  for (const key of ['instanceId', 'publicUrl', 'approvalId']) assert.equal(plan[key], TARGET[key]);
+  for (const key of ['instanceId', 'publicUrl', 'enterpriseId', 'corpId', 'approvalId']) assert.equal(plan[key], TARGET[key]);
   assert.equal(plan.environment, 'production');
   assert.equal(plan.ownerApproved, true);
   for (const key of ['approvedBy', 'operator', 'reason']) assert.ok(typeof plan[key] === 'string' && plan[key].trim().length > 0 && plan[key].length <= 300);
@@ -107,6 +108,14 @@ async function main(args) {
   }
   const plan = JSON.parse(privateFile(file));
   validatePlan(plan, { version, commit, digest });
+  const profilePath = '/opt/marketclaw/release-runner/production.env';
+  const profile = privateFile(profilePath).toString('utf8');
+  for (const [key, expected] of Object.entries({ MC_EXPECTED_ENTERPRISE_ID: TARGET.enterpriseId, MC_EXPECTED_CORP_ID: TARGET.corpId, MC_PUBLIC_URL: TARGET.publicUrl })) {
+    const lines = profile.split(/\r?\n/).filter(line => line.startsWith(key + '='));
+    assert.equal(lines.length, 1, 'ambiguous production identity');
+    const raw = lines[0].slice(key.length + 1);
+    assert.ok([expected, `'${expected}'`, `"${expected}"`].includes(raw), 'wrong enterprise deployment profile');
+  }
   const identity = JSON.parse(fs.readFileSync(metadata, 'utf8'));
   assert.equal(identity.commitSHA, commit); assert.equal(identity.imageDigest, digest); assert.equal(identity.releaseTag, version);
   const baseline = availableBytes(); checkCapacity(plan, baseline, baseline);
@@ -127,7 +136,7 @@ async function main(args) {
   for (const signal of signals) process.on(signal, stop);
   try {
     child = spawn('sh', [runner, version, commit, metadata, archive, checksum, smoke, digest], {
-      detached: true, stdio: 'inherit', env: { ...process.env, MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT: RECEIPT, MARKETCLAW_CAPACITY_EXCEPTION_SESSION: session }
+      detached: true, stdio: 'inherit', env: { ...process.env, MARKETCLAW_FORMAL_SLOT_PROFILE: profilePath, MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT: RECEIPT, MARKETCLAW_CAPACITY_EXCEPTION_SESSION: session }
     });
     timer = setInterval(() => {
       try {
