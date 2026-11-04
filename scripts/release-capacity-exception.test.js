@@ -75,12 +75,13 @@ test('registry acquisition validates exact digest, labels and build ID before ru
   const start = runner.indexOf('if [ "$image_source" = registry ]; then');
   const end = runner.indexOf('# Read the contract from the verified new image', start);
   const segment = runner.slice(start, end);
-  for (const fault of ['none', 'digest', 'version', 'commit', 'build']) {
+  for (const fault of ['none', 'missing', 'digest', 'version', 'commit', 'build']) {
     const image = 'ghcr.io/yinuocheng123-cloud/marketclaw@' + TARGET.digest;
-    const input = `set -eu\nimage_source=registry\nimmutable_image='${image}'\nversion=${TARGET.version}\ncommit=${TARGET.commit}\ndocker() { case "$*" in pull*) return 0;; *RepoDigests*) printf '%s' '["${fault === 'digest' ? 'wrong' : image}"]';; *image.version*) printf '%s' '${fault === 'version' ? 'wrong' : TARGET.version}';; *image.revision*) printf '%s' '${fault === 'commit' ? 'wrong' : TARGET.commit}';; *BUILD_ID*) printf '%s' '${fault === 'build' ? 'wrong' : TARGET.commit.slice(0, 12)}';; *'{{.Id}}'*) printf '%s' 'sha256:${'a'.repeat(64)}';; *) return 1;; esac; }\n${segment}\nprintf VERIFIED\n`;
+    const input = `set -eu\ndelivered=${fault === 'missing' ? 0 : 1}\nimage_source=registry\nimmutable_image='${image}'\nversion=${TARGET.version}\ncommit=${TARGET.commit}\ndocker() { case "$*" in pull*) delivered=1; printf PULL >&2; return 0;; *RepoDigests*) printf '%s' '["${fault === 'digest' ? 'wrong' : image}"]';; *image.version*) printf '%s' '${fault === 'version' ? 'wrong' : TARGET.version}';; *image.revision*) printf '%s' '${fault === 'commit' ? 'wrong' : TARGET.commit}';; *BUILD_ID*) printf '%s' '${fault === 'build' ? 'wrong' : TARGET.commit.slice(0, 12)}';; *'{{.Id}}'*) [ "$delivered" = 1 ] || return 1; printf '%s' 'sha256:${'a'.repeat(64)}';; *) return 1;; esac; }\n${segment}\nprintf VERIFIED\n`;
     const result = spawnSync(shell, ['-s'], { input, encoding: 'utf8' });
-    assert.equal(result.status === 0, fault === 'none', result.stderr);
-    assert.equal(result.stdout.includes('VERIFIED'), fault === 'none');
+    assert.equal(result.status === 0, ['none', 'missing'].includes(fault), result.stderr);
+    assert.equal(result.stdout.includes('VERIFIED'), ['none', 'missing'].includes(fault));
+    assert.equal((result.stderr.match(/PULL/g) || []).length, fault === 'missing' ? 1 : 0);
   }
 });
 test('rollback never restores a production database and default shared capacity gate is unchanged', () => {

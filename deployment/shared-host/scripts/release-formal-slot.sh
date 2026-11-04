@@ -134,7 +134,11 @@ restored_tables=$(docker exec "$restore_name" psql -U postgres -d restore_check 
 [ "$restored_tables" -gt 0 ]
 
 if [ "$image_source" = registry ]; then
-  docker pull "$immutable_image" >/dev/null
+  # A prior authorized pull may have already delivered this exact artifact.
+  # Reuse it after identity verification; do not require another registry login.
+  if ! docker image inspect "$immutable_image" --format '{{.Id}}' >/dev/null 2>&1; then
+    docker pull "$immutable_image" >/dev/null
+  fi
   docker image inspect "$immutable_image" --format '{{json .RepoDigests}}' |
     node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{if(!JSON.parse(s).includes(process.argv[1]))process.exit(1)})' "$immutable_image"
   image_id=$(docker image inspect "$immutable_image" --format '{{.Id}}')
