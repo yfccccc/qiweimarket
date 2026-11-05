@@ -30,6 +30,12 @@ const commandRoute = loadTypescriptModule(path.join(root, "app/api/wecom/command
     processWecomAuthorizationNotifications: async () => { throw new Error("Unexpected background processing in protocol acceptance"); }
   }
 });
+const eventsRoute = loadTypescriptModule(path.join(root, "app/api/wecom/events/route.ts"), {
+  "next/server": { NextResponse: Response },
+  "@/lib/wecom/authorization-service": {},
+  "@/lib/wecom/authorization-notifications": {},
+  "@/lib/wecom/datazone-notification": {}
+});
 
 function alphanumeric(length) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -217,7 +223,9 @@ const previous = {
   }
   for (const [eventName, record] of diagnosticRecords) {
     assert.equal(eventName, "wecom_callback_verification_failure");
-    assert.deepEqual(Object.keys(record).sort(), ["correlationId", "elapsedMs", "httpStatus", "method", "route", "status"]);
+    assert.deepEqual(Object.keys(record).sort(), ["correlationId", "elapsedMs", "httpStatus", "method", "path", "phase", "route", "status", "timestamp"]);
+    assert.equal(record.path, "/api/wecom/command");
+    assert.equal(Number.isNaN(Date.parse(record.timestamp)), false);
     assert.match(record.correlationId, /^[a-f0-9-]{36}$/);
     assert.equal(record.route, "command");
     assert.equal(record.method, "GET");
@@ -228,6 +236,72 @@ const previous = {
   assert.equal(diagnosticRecords[1][1].status, "UNCLASSIFIED");
   assert.equal(diagnosticRecords[1][1].httpStatus, 500);
   assert.equal(diagnosticRecords[1][1].elapsedMs, null);
+
+  // Both real GET handlers must preserve their protocol body while emitting only
+  // the fixed diagnostic fields. These are synthetic challenges, not Tencent evidence.
+  const invalidCipher = Buffer.alloc(16).toString("base64");
+  const invalidCipherParams = new URLSearchParams({ msg_signature: signature(token, timestamp, nonce, invalidCipher), timestamp, nonce, echostr: invalidCipher });
+  const invalidParameterParams = new URLSearchParams(validGet);
+  invalidParameterParams.set("timestamp", "invalid");
+  const getCases = [
+    ["success", validGet, 200, "synthetic-verification-echo", "complete"],
+    ["signature", invalidGet, 403, "INVALID_SIGNATURE", "signature"],
+    ["receiver", wrongReceiverGet, 403, "INVALID_RECEIVER", "receiver"],
+    ["decryption", invalidCipherParams, 400, "INVALID_CIPHERTEXT", "decryption"],
+    ["missing", new URLSearchParams(), 400, "MISSING_PARAMETERS", "parameters"],
+    ["invalid", invalidParameterParams, 400, "INVALID_PARAMETERS", "parameters"],
+    ["configuration", validGet, 503, "VERIFICATION_NOT_CONFIGURED", "configuration"],
+    ["repeat-success", validGet, 200, "synthetic-verification-echo", "complete"]
+  ];
+  const correlationIds = new Set();
+  let getDiagnosticChecks = 0;
+  for (const [routeName, route] of [["command", commandRoute], ["events", eventsRoute]]) {
+    for (const [name, params, expectedStatus, expectedBody, expectedPhase] of getCases) {
+      const records = [];
+      const previousInfo = console.info;
+      const originalWarn = console.warn;
+      const url = new URL(`https://market.zhengmu.cn/api/wecom/${routeName}`);
+      url.search = params.toString();
+      url.searchParams.set("auth_code", "synthetic-private-auth-code");
+      let response;
+      try {
+        console.info = (...args) => records.push(args);
+        console.warn = (...args) => records.push(args);
+        if (name === "configuration") delete process.env.WECOM_CALLBACK_TOKEN;
+        response = await route.GET(new Request(url, { headers: { Cookie: "synthetic-private-cookie", Authorization: "synthetic-private-bearer" } }));
+      } finally {
+        process.env.WECOM_CALLBACK_TOKEN = token;
+        console.info = previousInfo;
+        console.warn = originalWarn;
+      }
+      assert.equal(response.status, expectedStatus);
+      assert.equal(await response.text(), expectedStatus === 200 ? expectedBody : JSON.stringify({ status: expectedBody }));
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(records.length, 1);
+      const [event, record] = records[0];
+      assert.equal(event, expectedStatus === 200 ? "wecom_callback_verification_success" : "wecom_callback_verification_failure");
+      assert.deepEqual(Object.keys(record).sort(), ["correlationId", "elapsedMs", "httpStatus", "method", "path", "phase", "route", "status", "timestamp"]);
+      assert.equal(record.correlationId, response.headers.get("x-correlation-id"));
+      assert.match(record.correlationId, /^[a-f0-9-]{36}$/);
+      assert.equal(correlationIds.has(record.correlationId), false);
+      correlationIds.add(record.correlationId);
+      assert.equal(record.route, routeName);
+      assert.equal(record.path, `/api/wecom/${routeName}`);
+      assert.equal(record.phase, expectedPhase);
+      assert.equal(record.method, "GET");
+      assert.equal(record.httpStatus, expectedStatus);
+      assert.equal(record.status, expectedStatus === 200 ? "URL_VERIFIED" : expectedBody);
+      assert.equal(Number.isNaN(Date.parse(record.timestamp)), false);
+      assert.ok(Number.isFinite(record.elapsedMs) && record.elapsedMs >= 0);
+      const serialized = JSON.stringify(records);
+      for (const secret of [token, encodingAesKey, nonce, encryptedEcho, receiverId, "synthetic-verification-echo", "synthetic-private-auth-code", "synthetic-private-cookie", "synthetic-private-bearer"]) {
+        assert.equal(serialized.includes(secret), false, "GET diagnostics must not contain request or decrypted fields");
+      }
+      getDiagnosticChecks++;
+    }
+  }
+  assert.deepEqual(routeInstructions, [eventXml], "GET verification must not enter authorization handling");
+  assert.equal(deferredTasks.length, 0);
 
   console.log(JSON.stringify({
     suite: "WECOM_CALLBACK_PROTOCOL_ACCEPTANCE",
@@ -253,7 +327,8 @@ const previous = {
       credentialAndLogRedaction: "PASS",
       callbackVerificationDiagnosticsRedaction: "PASS"
     },
-    credentialValueOutput: false
+    credentialValueOutput: false,
+    getDiagnosticChecks
   }));
 })().finally(() => {
   if (previous.token === undefined) delete process.env.WECOM_CALLBACK_TOKEN; else process.env.WECOM_CALLBACK_TOKEN = previous.token;
