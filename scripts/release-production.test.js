@@ -13,7 +13,7 @@ test("one-click entry exposes the complete ordered plan without external writes"
   const declaration = psSource.match(/\$stages\s*=\s*@\(([^)]+)\)/);
   assert.ok(declaration, "ordered stage declaration missing");
   const stages = [...declaration[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
-  assert.deepEqual(stages, ["local-gate", "push-branch", "github-pr-gate", "immutable-tag", "github-image", "server-capacity-before-transfer", "artifact-verify", "server-backup-and-restore", "candidate", "production", "post-acceptance"]);
+  assert.deepEqual(stages, ["fixed-artifact-identity", "server-capacity-before-transfer", "artifact-acquire", "server-backup-and-restore", "candidate", "production", "technical-acceptance", "owner-business-acceptance"]);
   assert.match(psSource, /if \(\$PlanOnly\) \{ Write-Output \('oneClickPlan=' \+ \(\$stages -join ' -> '\)\); exit 0 \}/);
 });
 
@@ -39,7 +39,7 @@ test('formal entry actually rejects low capacity before any operation; exact thr
     assert.equal(accepted.status, 2, accepted.stderr); assert.match(accepted.stdout, /capacityGate=PASS/);
     assert.match(accepted.stderr, /usage: release-formal-slot/);
     for (const target of ['docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy', 'if ! docker compose --env-file "$release/.active.env"']) {
-      const at = remote.indexOf(target); assert.ok(at > 0); assert.ok(remote.slice(0, at).trimEnd().endsWith('capacity_gate'));
+      const at = remote.indexOf(target); assert.ok(at > 0); assert.match(remote.slice(0, at).trimEnd(), /capacity_gate(?:\r?\nactivation_started=1)?$/);
       const guarded = remote.slice(remote.lastIndexOf('capacity_gate', at), at) + 'printf NEXT_OPERATION';
       for (const [free, use, pass] of [[36700159, 70, false], [40000000, 71, false], [36700160, 70, true]]) {
         const result = spawnSync(shell, ['-s'], { cwd: dir, input: `set -eu\n. ./common.sh\ndf() { printf '%s\\n' '${prefix}/dev/mock 200000000 100000000 ${free} ${use}% /'; }\n${guarded}`, encoding: 'utf8' });
@@ -54,8 +54,9 @@ test('PowerShell transport invokes the actual capacity preflight and halts downs
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-transport-gate-'));
   const pwsh = process.platform === 'win32' ? 'powershell.exe' : 'pwsh';
   const shell = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/sh';
-  const func = psSource.slice(psSource.indexOf('function Assert-ServerCapacity {'), psSource.indexOf("Run npm.cmd @('ci')"));
-  assert.ok(psSource.indexOf('\nAssert-ServerCapacity\n') < psSource.indexOf("Run gh @('run','download'"));
+  const func = psSource.slice(psSource.indexOf('function Assert-ServerCapacity {'), psSource.indexOf("# End reusable capacity preflight."));
+  assert.ok(psSource.indexOf('\nAssert-ServerCapacity\n') < psSource.indexOf('  Run ssh ($sshOptions'));
+  assert.doesNotMatch(psSource, /Run gh|Run npm|git push|git tag/);
   assert.match(psSource, /Join-Path \$root 'deployment\/shared-host\/scripts\/common.sh'/);
   assert.match(func, /StrictHostKeyChecking=yes/);
   try {
@@ -71,7 +72,7 @@ test('PowerShell transport invokes the actual capacity preflight and halts downs
 });
 
 test("remote entry is fail-closed, restores backup, and rolls back only the MarketClaw app", () => {
-  for (const marker of ["FORMAL_RELEASE_APPROVED", "database.dump", "pg_restore", "migrate deploy", "old_index", "new_index", "rollback()", "sourceDatabaseRestored=false", "$knowledge_count_before|1|1"]) assert.match(remote, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  for (const marker of ["FORMAL_RELEASE_APPROVED", "database.dump", "pg_restore", "migrate deploy", "old_index", "new_index", "rollback()", "sourceDatabaseRestored=false", "$authorization_after\" = \"$authorization_before"]) assert.match(remote, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.doesNotMatch(remote, /docker system prune|docker volume rm|DROP TABLE|git pull|git clone/);
 });
 
@@ -197,7 +198,7 @@ test('formal release validates both effective slot configurations before product
     assert.ok(beforeMigration.includes(`--env-file "$release/.${slot}.env" -f "$MC_${slot.toUpperCase()}_ROOT/compose.yml" -f "$MC_${slot.toUpperCase()}_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime`));
   }
   assert.match(remote,/--network none --read-only "\$image_id" node scripts\/start.js --print-runtime-contract/);
-  assert.match(remote,/rollback\(\) \{\s+docker compose --env-file "\$backup\/rollback.env"/);
+  assert.match(remote,/rollback\(\) \{\s+activation_started=0\s+docker compose --env-file "\$backup\/rollback.env"/);
   assert.match(remote,/aiRollback=UNAVAILABLE retiredModel=260215/);
   assert.match(psSource,/scripts\/prepare-release-model.cjs/);
 });

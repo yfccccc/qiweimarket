@@ -38,6 +38,7 @@ const deliveryInputs = Object.freeze({
   MARKETCLAW_TARGET_ENVIRONMENT: 'one_click_entry_requires_explicit_production_target'
 });
 function classificationForEnvironment(name) {
+  if (['MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT', 'MARKETCLAW_CAPACITY_EXCEPTION_SESSION'].includes(name)) return 'GENERATED_WITHIN_WINDOW';
   if (name === "MARKETCLAW_PASSWORD_RESET_FROM" || name === "MARKETCLAW_PASSWORD_RESET_RESEND_API_KEY") return "VERIFIED_PRODUCTION_FACT";
   if (Object.hasOwn(deliveryInputs, name)) return 'VERIFIED_PRODUCTION_FACT';
   if (name === "MARKETCLAW_DEPLOYMENT_PHASE") return "VERIFIED_PRODUCTION_FACT";

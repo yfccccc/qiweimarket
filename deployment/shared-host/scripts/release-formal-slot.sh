@@ -1,25 +1,40 @@
 #!/usr/bin/env sh
-# Version-independent shared-host release entry. The operator supplies an exact
-# GitHub artifact; topology facts live in a root-readable server profile.
+# Consume the previously verified immutable application artifact; never rebuild.
 set -eu
 umask 077
 
 # Use the same reviewed gate as the other shared-host entry points. Recheck
 # after transport, before backup/unpacking can add further disk usage.
 . "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/common.sh"
-capacity_gate
+if [ -z "${MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT-}" ]; then capacity_gate; fi
 
-[ "$#" -eq 6 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE SHA256_FILE SMOKE_SCRIPT' >&2; exit 2; }
-version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6
+[ "$#" -eq 7 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE_OR_DASH SHA256_OR_DASH SMOKE_SCRIPT EXPECTED_DIGEST' >&2; exit 2; }
+version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6; expected_digest=$7
+formal_capacity_gate() {
+  if [ -n "${MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT-}" ]; then
+    node "$(dirname -- "$0")/release-capacity-exception.cjs" check "$version" "$commit" "$expected_digest"
+  else
+    capacity_gate
+  fi
+}
+formal_capacity_gate
+image_source=offline
+if [ "$archive" = - ] && [ "$checksum" = - ]; then image_source=registry; fi
 profile=${MARKETCLAW_FORMAL_SLOT_PROFILE:-/opt/marketclaw/release-runner/production.env}
 model_helper=$(dirname -- "$0")/prepare-release-model.cjs
 
 printf '%s' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { printf '%s\n' 'invalid release version' >&2; exit 1; }
 printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || { printf '%s\n' 'invalid release commit' >&2; exit 1; }
-for path in "$profile" "$metadata" "$archive" "$checksum" "$smoke" "$model_helper"; do
+for path in "$profile" "$metadata" "$smoke" "$model_helper"; do
   case "$path" in /opt/marketclaw/*) ;; *) printf 'path outside MarketClaw root: %s\n' "$path" >&2; exit 1 ;; esac
   [ -f "$path" ] || { printf 'missing release input: %s\n' "$path" >&2; exit 1; }
 done
+if [ "$image_source" = offline ]; then
+  for path in "$archive" "$checksum"; do
+    case "$path" in /opt/marketclaw/*) ;; *) exit 1 ;; esac
+    [ -f "$path" ] || exit 1
+  done
+fi
 # shellcheck disable=SC1090
 . "$profile"
 for variable in MC_ACTIVE_ROOT MC_CANDIDATE_ROOT MC_ACTIVE_ENV MC_CANDIDATE_ENV MC_ACTIVE_APP MC_ACTIVE_CADDY MC_CANDIDATE_APP MC_CANDIDATE_CADDY MC_DB_CONTAINER MC_STORAGE_VOLUME MC_POSTGRES_IMAGE MC_PUBLIC_URL MC_ACTIVE_PORT MC_CANDIDATE_PORT MC_EXPECTED_ENTERPRISE_ID MC_EXPECTED_CORP_ID; do
@@ -37,16 +52,24 @@ backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeplo
 [ "$(dirname "$metadata")" = "$release" ] || { printf '%s\n' 'metadata is not in exact release directory' >&2; exit 1; }
 [ ! -e "$backup" ] || { printf '%s\n' 'backup target already exists' >&2; exit 1; }
 
-node - "$metadata" "$version" "$commit" <<'NODE'
+node - "$metadata" "$version" "$commit" "$expected_digest" <<'NODE'
 const fs = require('node:fs');
-const [file, version, commit] = process.argv.slice(2);
+const [file, version, commit, digest] = process.argv.slice(2);
 const value = JSON.parse(fs.readFileSync(file, 'utf8'));
-if (value.releaseTag !== version || value.commitSHA !== commit || !/^sha256:[0-9a-f]{64}$/.test(value.imageDigest) || !/^ghcr\.io\/yinuocheng123-cloud\/marketclaw@sha256:[0-9a-f]{64}$/.test(value.immutableImage)) process.exit(1);
+if (value.releaseTag !== version || value.commitSHA !== commit || !/^sha256:[0-9a-f]{64}$/.test(digest) || value.imageDigest !== digest || value.immutableImage !== 'ghcr.io/yinuocheng123-cloud/marketclaw@' + digest || value.imageTag !== 'ghcr.io/yinuocheng123-cloud/marketclaw:' + version) process.exit(1);
 NODE
-archive_name=$(basename "$archive")
-(cd "$(dirname "$archive")" && sha256sum -c "$(basename "$checksum")")
+if [ "$image_source" = offline ]; then
+  [ "$(dirname "$archive")" = "$release" ] && [ "$(dirname "$checksum")" = "$release" ] || exit 1
+  (cd "$release" && sha256sum -c "$(basename "$checksum")")
+fi
 metadata_digest=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).imageDigest' "$metadata")
 image_tag=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).imageTag' "$metadata")
+immutable_image=ghcr.io/yinuocheng123-cloud/marketclaw@$metadata_digest
+
+# Candidate names must not already belong to a previous invocation or another service.
+for name in "$MC_CANDIDATE_APP" "$MC_CANDIDATE_CADDY"; do
+  if docker container inspect "$name" >/dev/null 2>&1; then printf '%s\n' 'candidate slot is occupied; preserve it' >&2; exit 1; fi
+done
 
 current_version=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
 current_commit=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
@@ -61,6 +84,12 @@ SQL
 )
 case "$knowledge_count_before" in ''|*[!0-9]*) printf '%s\n' 'invalid knowledge baseline' >&2; exit 1 ;; esac
 [ "$knowledge_count_before" -gt 0 ]
+
+authorization_before=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
+SELECT count(*)::text || ':' || md5(COALESCE(jsonb_agg(to_jsonb(a) ORDER BY a."suiteId",a."corpId")::text,'[]')) FROM "WecomAuthorization" a WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID';
+SQL
+)
+case "$authorization_before" in *[!0-9a-f:]*|'') printf '%s\n' 'invalid authorization baseline' >&2; exit 1 ;; esac
 
 mkdir -p "$backup"
 snapshot_containers() {
@@ -104,10 +133,18 @@ docker exec -i "$restore_name" pg_restore -U postgres -d restore_check --no-owne
 restored_tables=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
 [ "$restored_tables" -gt 0 ]
 
+if [ "$image_source" = registry ]; then
+  # A prior authorized pull may have already delivered this exact artifact.
+  # Reuse it after identity verification; do not require another registry login.
+  if ! docker image inspect "$immutable_image" --format '{{.Id}}' >/dev/null 2>&1; then
+    docker pull "$immutable_image" >/dev/null
+  fi
+  docker image inspect "$immutable_image" --format '{{json .RepoDigests}}' |
+    node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{if(!JSON.parse(s).includes(process.argv[1]))process.exit(1)})' "$immutable_image"
+  image_id=$(docker image inspect "$immutable_image" --format '{{.Id}}')
+else
 docker load -i "$archive" >/dev/null
 image_id=$(docker image inspect "$image_tag" --format '{{.Id}}')
-[ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$version" ]
-[ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit" ]
 # docker save exports the selected platform manifest, not its registry index.
 # Bind the loaded image to the exact archive hash emitted by the trusted build.
 archive_sha=$(sha256sum "$archive" | cut -d ' ' -f 1)
@@ -131,6 +168,10 @@ const manifest = JSON.parse(bytes);
 assert.ok(loaded === descriptor.digest || loaded === manifest.config.digest, 'loaded image differs from official platform');
 console.log('officialArchiveLoadedIdentity=PASS');
 ARCHIVE_IDENTITY
+fi
+[ "$(docker image inspect "$image_id" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$version" ]
+[ "$(docker image inspect "$image_id" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit" ]
+[ "$(docker run --rm --network none --read-only --entrypoint cat "$image_id" .next/BUILD_ID)" = "${commit%${commit#????????????}}" ]
 
 # Read the contract from the verified new image, without starting the app or
 # contacting any service. Runtime env snapshots are private, release-specific.
@@ -163,7 +204,7 @@ new_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "
 cleanup_restore
 trap - EXIT HUP INT TERM
 
-capacity_gate
+formal_capacity_gate
 docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy
 printf '%s\n' 'databaseRestoreVerified=true' >> "$backup/manifest.txt"
 (cd "$backup" && sha256sum database.dump database-restore-list.txt storage.tar.gz deployment.tar.gz rollback.env rollback.runtime.env manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS && tar -tzf storage.tar.gz >/dev/null)
@@ -175,30 +216,52 @@ docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compo
 node "$smoke" "http://127.0.0.1:$MC_CANDIDATE_PORT" "$version" "$commit"
 
 rollback() {
-  docker compose --env-file "$backup/rollback.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy
-  [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$current_image" ]
-  curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
-  [ "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')" = "$previous_model" ]
+  activation_started=0
+  docker compose --env-file "$backup/rollback.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy || return 1
+  [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$current_image" ] || return 1
+  curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null || return 1
+  [ "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')" = "$previous_model" ] || return 1
+  cp "$backup/rollback.env" /opt/marketclaw/release-runner/current-active.env || return 1
   printf 'applicationRollback=PASS version=%s commit=%s sourceDatabaseRestored=false\n' "$current_version" "$current_commit"
   if [ "$previous_model" = doubao-seed-2-0-lite-260215 ]; then printf '%s\n' 'aiRollback=UNAVAILABLE retiredModel=260215'; fi
 }
-capacity_gate
+activation_started=0
+finish_release() {
+  release_exit=$?
+  trap - EXIT HUP INT TERM
+  if [ "$release_exit" -ne 0 ] && [ "$activation_started" -eq 1 ]; then
+    if ! rollback; then printf '%s\n' 'applicationRollback=FAIL preserve evidence; manual recovery required' >&2; fi
+  fi
+  stop_candidate
+  exit "$release_exit"
+}
+trap finish_release EXIT
+trap 'exit 130' HUP INT TERM
+formal_capacity_gate
+activation_started=1
 if ! docker compose --env-file "$release/.active.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy; then rollback; exit 1; fi
 if ! node "$smoke" "$MC_PUBLIC_URL" "$version" "$commit"; then rollback; exit 1; fi
 if ! test "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$image_id"; then rollback; exit 1; fi
 if ! test "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')" = "$model"; then rollback; exit 1; fi
 if ! test "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(require("fs").readFileSync(".next/BUILD_ID","utf8").trim())')" = "${commit%${commit#????????????}}"; then rollback; exit 1; fi
 
-db_facts=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
-SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID'),(SELECT count(*) FROM "WecomAuthorization" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID' AND "corpId"='$MC_EXPECTED_CORP_ID' AND "authorizationStatus"='active'),(SELECT count(*) FROM "_prisma_migrations" WHERE migration_name='20261011000100_datazone_conversation_scope');
+# Deployment must preserve authorization; only the real Tencent flow may change it.
+authorization_after=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
+SELECT count(*)::text || ':' || md5(COALESCE(jsonb_agg(to_jsonb(a) ORDER BY a."suiteId",a."corpId")::text,'[]')) FROM "WecomAuthorization" a WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID';
 SQL
 )
-[ "$db_facts" = "$knowledge_count_before|1|1" ] || { rollback; printf 'databaseAcceptance=FAIL facts=%s\n' "$db_facts" >&2; exit 1; }
+[ "$authorization_after" = "$authorization_before" ] || { rollback; printf '%s\n' 'authorizationPreservation=FAIL' >&2; exit 1; }
+db_facts=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL
+SELECT (SELECT count(*) FROM "KnowledgeSource" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID'),(SELECT count(*) FROM "_prisma_migrations" WHERE migration_name='20261011000100_datazone_conversation_scope' AND finished_at IS NOT NULL AND rolled_back_at IS NULL),(SELECT CASE WHEN count(*)=1 THEN 'AUTHORIZED_AWAITING_ACCEPTANCE' ELSE 'DEPLOYED_AWAITING_AUTHORIZATION' END FROM "WecomAuthorization" WHERE "enterpriseId"='$MC_EXPECTED_ENTERPRISE_ID' AND "corpId"='$MC_EXPECTED_CORP_ID' AND "authorizationStatus"='active' AND "cancelledAt" IS NULL);
+SQL
+)
+case "$db_facts" in "$knowledge_count_before|1|AUTHORIZED_AWAITING_ACCEPTANCE") lifecycle=AUTHORIZED_AWAITING_ACCEPTANCE ;; "$knowledge_count_before|1|DEPLOYED_AWAITING_AUTHORIZATION") lifecycle=DEPLOYED_AWAITING_AUTHORIZATION ;; *) rollback; printf '%s\n' 'databaseAcceptance=FAIL' >&2; exit 1 ;; esac
 snapshot_containers > "$backup/containers-after.txt"
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-after.txt" > "$backup/unrelated-after.txt"
 if ! cmp -s "$backup/unrelated-before.txt" "$backup/unrelated-after.txt"; then rollback; printf '%s\n' 'unrelatedContainerIdentity=FAIL' >&2; exit 1; fi
 cp "$release/.active.env" /opt/marketclaw/release-runner/current-active.env
 cp "$release/.candidate.env" /opt/marketclaw/release-runner/current-candidate.env
+activation_started=0
 stop_candidate
 trap - EXIT HUP INT TERM
-printf 'release=PASS version=%s commit=%s image=%s backup=%s health=PASS database=PASS rollbackReady=%s\n' "$version" "$commit" "$image_id" "$backup" "$current_version"
+printf 'release=PASS version=%s commit=%s image=%s backup=%s health=PASS lifecycle=%s businessAcceptance=PENDING\n' "$version" "$commit" "$image_id" "$backup" "$lifecycle"

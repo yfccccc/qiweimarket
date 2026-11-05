@@ -1,0 +1,108 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
+const { TARGET, validatePlan, checkCapacity, consumeOnce, checkReceipt, hash } = require('./release-capacity-exception.cjs');
+const now = Date.parse('2026-11-05T01:00:00Z');
+const GiB = 1024 ** 3;
+function plan() {
+  return { ...TARGET, environment: 'production', ownerApproved: true, approvedBy: 'synthetic-owner', operator: 'synthetic-operator', reason: 'synthetic-test-only',
+    approvedAt: new Date(now - 60000).toISOString(), expiresAt: new Date(now + 60000).toISOString(),
+    budget: { imageCompressedBytes: 368845732, imageUnpackedBytes: GiB, backupBytes: GiB / 8, restoreBytes: GiB / 4, migrationWalBytes: GiB / 4, startupTemporaryBytes: GiB / 4 },
+    rollbackReserveBytes: 4 * GiB, evidence: ['a'.repeat(64)] };
+}
+test('exact owner-approved release with measured components fits its dynamic budget', () => {
+  const p = plan(); assert.ok(validatePlan(p, TARGET, now) > 2 * GiB);
+  checkCapacity(p, 18 * GiB, 17 * GiB, now);
+});
+test('expired, future, excessively long and missing owner approvals fail closed', () => {
+  for (const delta of [{ expiresAt: new Date(now).toISOString() }, { approvedAt: new Date(now + 1).toISOString() }, { expiresAt: new Date(now + 3 * 3600000).toISOString() }, { ownerApproved: false }, { approvedBy: '' }]) {
+    assert.throws(() => validatePlan({ ...plan(), ...delta }, TARGET, now));
+  }
+});
+test('other versions, commits, digests, hosts, environments and approval IDs cannot reuse exception', () => {
+  for (const [key, value] of Object.entries({ version: 'v1.4.29', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
+    assert.throws(() => validatePlan({ ...plan(), [key]: value }, TARGET, now));
+  }
+  assert.throws(() => validatePlan(plan(), { ...TARGET, digest: 'latest' }, now));
+});
+test('missing growth components, unknown image size, understated compressed bytes and absent evidence are rejected', () => {
+  const p = plan();
+  for (const key of Object.keys(p.budget)) assert.throws(() => validatePlan({ ...p, budget: { ...p.budget, [key]: 0 } }, TARGET, now));
+  assert.throws(() => validatePlan({ ...p, budget: { ...p.budget, imageCompressedBytes: 1 } }, TARGET, now));
+  assert.throws(() => validatePlan({ ...p, evidence: [] }, TARGET, now));
+  assert.throws(() => validatePlan({ ...p, rollbackReserveBytes: 1 }, TARGET, now));
+});
+test('insufficient actual space, reserve crossing, growth overrun and expiry stop the window', () => {
+  const p = plan();
+  for (const [baseline, free, at] of [[5 * GiB, 5 * GiB, now], [18 * GiB, 4 * GiB, now], [18 * GiB, 10 * GiB, now], [18 * GiB, 18 * GiB, now + 60001]]) assert.throws(() => checkCapacity(p, baseline, free, at));
+});
+test('one-use receipt is exclusive and survives a failed or completed invocation', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-exception-test-'));
+  try {
+    const file = path.join(dir, 'one-use.json');
+    consumeOnce(file, { status: 'RUNNING' });
+    assert.throws(() => consumeOnce(file, {}), { code: 'EEXIST' });
+    fs.writeFileSync(file, JSON.stringify({ status: 'ENDED' }));
+    assert.throws(() => consumeOnce(file, {}), { code: 'EEXIST' });
+  } finally { fs.rmSync(dir, { recursive: true }); }
+});
+test('ended, tampered, stale-process and different-session receipts cannot authorize a step', () => {
+  const p = plan(), r = { status: 'RUNNING', sessionHash: hash('synthetic'), planHash: hash(JSON.stringify(p)), parentBirth: '123' };
+  checkReceipt(r, p, 'synthetic', now, '123');
+  for (const delta of [{ status: 'ENDED' }, { sessionHash: hash('different') }, { planHash: 'changed' }, { parentBirth: '456' }]) assert.throws(() => checkReceipt({ ...r, ...delta }, p, 'synthetic', now, '123'));
+  assert.throws(() => checkReceipt(r, p, 'synthetic', now + 60001, '123'));
+});
+
+const root = path.resolve(__dirname, '..');
+const runner = fs.readFileSync(path.join(root, 'deployment/shared-host/scripts/release-formal-slot.sh'), 'utf8').replace(/\r/g, '');
+const shell = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/sh';
+test('deployment accepts unchanged cancelled or absent authorization; active still awaits business acceptance', () => {
+  const start = runner.indexOf('[ "$authorization_after" = "$authorization_before" ]');
+  const end = runner.indexOf('snapshot_containers > "$backup/containers-after.txt"', start);
+  const segment = runner.slice(start, end);
+  for (const lifecycle of ['DEPLOYED_AWAITING_AUTHORIZATION', 'AUTHORIZED_AWAITING_ACCEPTANCE']) {
+    const input = `set -eu\nknowledge_count_before=29\nauthorization_before=original\nauthorization_after=original\nMC_DB_CONTAINER=synthetic\nMC_EXPECTED_ENTERPRISE_ID=synthetic\nMC_EXPECTED_CORP_ID=synthetic\nrollback() { printf ROLLBACK; }\ndocker() { cat >/dev/null; printf '29|1|${lifecycle}'; }\n${segment}\nprintf '%s' "$lifecycle"\n`;
+    const result = spawnSync(shell, ['-s'], { input, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr); assert.equal(result.stdout, lifecycle);
+    const changed = spawnSync(shell, ['-s'], { input: input.replace('authorization_after=original', 'authorization_after=changed'), encoding: 'utf8' });
+    assert.equal(changed.status, 1); assert.match(changed.stdout, /ROLLBACK/);
+  }
+});
+test('registry acquisition validates exact digest, labels and build ID before runtime or migration', () => {
+  const start = runner.indexOf('if [ "$image_source" = registry ]; then');
+  const end = runner.indexOf('# Read the contract from the verified new image', start);
+  const segment = runner.slice(start, end);
+  for (const fault of ['none', 'missing', 'digest', 'version', 'commit', 'build']) {
+    const image = 'ghcr.io/yinuocheng123-cloud/marketclaw@' + TARGET.digest;
+    const input = `set -eu\ndelivered=${fault === 'missing' ? 0 : 1}\nimage_source=registry\nimmutable_image='${image}'\nversion=${TARGET.version}\ncommit=${TARGET.commit}\ndocker() { case "$*" in pull*) delivered=1; printf PULL >&2; return 0;; *RepoDigests*) printf '%s' '["${fault === 'digest' ? 'wrong' : image}"]';; *image.version*) printf '%s' '${fault === 'version' ? 'wrong' : TARGET.version}';; *image.revision*) printf '%s' '${fault === 'commit' ? 'wrong' : TARGET.commit}';; *BUILD_ID*) printf '%s' '${fault === 'build' ? 'wrong' : TARGET.commit.slice(0, 12)}';; *'{{.Id}}'*) [ "$delivered" = 1 ] || return 1; printf '%s' 'sha256:${'a'.repeat(64)}';; *) return 1;; esac; }\n${segment}\nprintf VERIFIED\n`;
+    const result = spawnSync(shell, ['-s'], { input, encoding: 'utf8' });
+    assert.equal(result.status === 0, ['none', 'missing'].includes(fault), result.stderr);
+    assert.equal(result.stdout.includes('VERIFIED'), ['none', 'missing'].includes(fault));
+    assert.equal((result.stderr.match(/PULL/g) || []).length, fault === 'missing' ? 1 : 0);
+  }
+});
+test('rollback never restores a production database and default shared capacity gate is unchanged', () => {
+  const common = fs.readFileSync(path.join(root, 'deployment/shared-host/scripts/common.sh'), 'utf8');
+  assert.match(common, /available_kb" -ge 36700160.*used_percent" -le 70/);
+  assert.doesNotMatch(common, /CAPACITY_EXCEPTION/);
+  const rollback = runner.slice(runner.indexOf('rollback() {'), runner.indexOf('\nformal_capacity_gate', runner.indexOf('rollback() {')));
+  assert.match(rollback, /sourceDatabaseRestored=false/);
+  assert.doesNotMatch(rollback, /pg_restore|DROP|UPDATE|DELETE/);
+  assert.doesNotMatch(runner, /UPDATE "WecomAuthorization"|DELETE FROM|resourceFinalization|docker image rm/);
+});
+
+test('interruption or unexpected failure after activation runs application rollback once and stops candidate', () => {
+  const start = runner.indexOf('activation_started=0\nfinish_release()');
+  const end = runner.indexOf('\nformal_capacity_gate', start);
+  assert.ok(start > 0 && end > start);
+  const traps = runner.slice(start, end);
+  for (const [action, expected, activated] of [['exit 7', 7, 1], ['kill -TERM $$', 130, 1], ['exit 7', 7, 0], ['exit 0', 0, 1]]) {
+    const result = spawnSync(shell, ['-s'], { encoding: 'utf8', input: `set -eu\nrollback() { printf 'ROLLBACK\\n'; activation_started=0; }\nstop_candidate() { printf 'STOP_CANDIDATE\\n'; }\n${traps}\nactivation_started=${activated}\n${action}\n` });
+    assert.equal(result.status, expected, result.stderr);
+    assert.equal((result.stdout.match(/ROLLBACK/g) || []).length, activated && expected !== 0 ? 1 : 0);
+    assert.equal((result.stdout.match(/STOP_CANDIDATE/g) || []).length, 1);
+  }
+});
