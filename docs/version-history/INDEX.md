@@ -22,6 +22,8 @@
 
 # MarketClaw Version History Index
 
+- [WECOM_CALLBACK_OBSERVATION_V1429](2026-11-05-wecom-callback-observation.md): minimal GET diagnostics for both callback routes; sixteen added cases and four real local HTTP requests PASS. No signature, authorization, schema or proxy change. Cloud checks, new release and real Tencent/phone acceptance pending.
+
 - [MARKETCLAW_V1415_GENERIC_REPLY_RELEASE](2026-10-12-marketclaw-v1415-release.md): two genericity corrections; minimum real-Ark validation passed; exact new version approval pending.
 
 - [MARKETCLAW_V1414_RELEASE_CANDIDATE](2026-10-12-marketclaw-v1414-release.md): accepted four-file Ark/page repair; pending explicit release approval.
