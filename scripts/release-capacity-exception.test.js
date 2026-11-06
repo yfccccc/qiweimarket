@@ -5,12 +5,12 @@ const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { TARGET, validatePlan, checkCapacity, consumeOnce, checkReceipt, hash } = require('./release-capacity-exception.cjs');
-const now = Date.parse('2026-11-05T01:00:00Z');
+const now = Date.parse('2026-11-06T03:00:00Z');
 const GiB = 1024 ** 3;
 function plan() {
   return { ...TARGET, environment: 'production', ownerApproved: true, approvedBy: 'synthetic-owner', operator: 'synthetic-operator', reason: 'synthetic-test-only',
     approvedAt: new Date(now - 60000).toISOString(), expiresAt: new Date(now + 60000).toISOString(),
-    budget: { imageCompressedBytes: 368845732, imageUnpackedBytes: GiB, backupBytes: GiB / 8, restoreBytes: GiB / 4, migrationWalBytes: GiB / 4, startupTemporaryBytes: GiB / 4 },
+    budget: { imageCompressedBytes: 1.25 * GiB, imageUnpackedBytes: 1.25 * GiB, backupBytes: GiB / 8, restoreBytes: GiB / 4, migrationWalBytes: GiB / 4, startupTemporaryBytes: GiB / 4 },
     rollbackReserveBytes: 4 * GiB, evidence: ['a'.repeat(64)] };
 }
 test('exact owner-approved release with measured components fits its dynamic budget', () => {
@@ -23,7 +23,7 @@ test('expired, future, excessively long and missing owner approvals fail closed'
   }
 });
 test('other versions, commits, digests, hosts, environments and approval IDs cannot reuse exception', () => {
-  for (const [key, value] of Object.entries({ version: 'v1.4.29', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
+  for (const [key, value] of Object.entries({ version: 'v1.4.30', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
     assert.throws(() => validatePlan({ ...plan(), [key]: value }, TARGET, now));
   }
   assert.throws(() => validatePlan(plan(), { ...TARGET, digest: 'latest' }, now));
@@ -32,8 +32,18 @@ test('missing growth components, unknown image size, understated compressed byte
   const p = plan();
   for (const key of Object.keys(p.budget)) assert.throws(() => validatePlan({ ...p, budget: { ...p.budget, [key]: 0 } }, TARGET, now));
   assert.throws(() => validatePlan({ ...p, budget: { ...p.budget, imageCompressedBytes: 1 } }, TARGET, now));
+  assert.throws(() => validatePlan({ ...p, budget: { ...p.budget, imageUnpackedBytes: GiB } }, TARGET, now));
   assert.throws(() => validatePlan({ ...p, evidence: [] }, TARGET, now));
   assert.throws(() => validatePlan({ ...p, rollbackReserveBytes: 1 }, TARGET, now));
+});
+
+test('v1429 target is exact and cannot accept the consumed v1428 identity or receipt', () => {
+  assert.equal(TARGET.version, 'v1.4.29');
+  assert.equal(TARGET.commit, 'f641be5ab6a0de74b2572ce7b72044d5426457a5');
+  assert.equal(TARGET.digest, 'sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97');
+  for (const delta of [{ version: 'v1.4.28' }, { approvalId: 'yuanpei-v1428-20261105' }, { approvedAt: '2026-11-05T00:47:25Z' }]) {
+    assert.throws(() => validatePlan({ ...plan(), ...delta }, TARGET, now));
+  }
 });
 test('insufficient actual space, reserve crossing, growth overrun and expiry stop the window', () => {
   const p = plan();

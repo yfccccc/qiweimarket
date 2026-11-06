@@ -453,6 +453,24 @@ test('current callback logging workflows check out and build the same immutable 
   }
 });
 
+test('v1429 deployment binding preserves the released application and exact tool-only scope', () => {
+  const p = profileForVersion('v1.4.29-deployment-test');
+  assert.equal(p.baseline, 'f641be5ab6a0de74b2572ce7b72044d5426457a5');
+  assert.equal(p.application, p.baseline);
+  assert.equal(p.files.length, 9);
+  assertScope(p.files, p.version, p.baseline);
+  for (const file of p.files) assert.throws(() => assertScope(p.files.filter(x => x !== file), p.version, p.baseline));
+  for (const file of ['lib/auth-mode.ts', 'app/api/wecom/events/route.ts', 'prisma/schema.prisma', 'deployment/shared-host/scripts/common.sh']) {
+    assert.throws(() => assertScope([...p.files, file], p.version, p.baseline));
+  }
+  const run = changed => (_cmd, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    return args.includes('--') ? changed : p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(run(''), p.version).files, 9);
+  assert.throws(() => verifyCommittedCandidate(run('lib/auth-mode.ts'), p.version), /fixed application changed/);
+});
+
 test('v1429 callback logs freeze the verified runtime and allow only the eleven reviewed files', () => {
   const p = profileForVersion('v1.4.29');
   assert.equal(p.baseline, '77cce8a38b52766683277b16c1f394d693bebb4e');

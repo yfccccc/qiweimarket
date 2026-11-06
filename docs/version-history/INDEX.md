@@ -22,6 +22,8 @@
 
 # MarketClaw Version History Index
 
+- [V1429_DEPLOYMENT_BINDING](2026-11-06-v1429-deployment-binding.md): owner-approved one-use capacity target binding for the already published v1.4.29 digest; application remains frozen, no rebuild or schema change.
+
 - [WECOM_CALLBACK_OBSERVATION_V1429](2026-11-05-wecom-callback-observation.md): minimal GET diagnostics for both callback routes; sixteen added cases and four real local HTTP requests PASS. No signature, authorization, schema or proxy change. Cloud checks, new release and real Tencent/phone acceptance pending.
 
 - [MARKETCLAW_V1415_GENERIC_REPLY_RELEASE](2026-10-12-marketclaw-v1415-release.md): two genericity corrections; minimum real-Ark validation passed; exact new version approval pending.
