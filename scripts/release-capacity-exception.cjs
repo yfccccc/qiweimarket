@@ -6,14 +6,14 @@ const crypto = require('node:crypto');
 const { execFileSync, spawn } = require('node:child_process');
 
 const TARGET = Object.freeze({
-  version: 'v1.4.28', commit: '9199211c02ec3845fa53680e0790b69322243c69',
-  digest: 'sha256:da50dd84506ad28a7346dfb19c64c32cefde146d2f4fdfaf16f43d79e0afea24',
+  version: 'v1.4.29', commit: 'f641be5ab6a0de74b2572ce7b72044d5426457a5',
+  digest: 'sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97',
   instanceId: '665f5c30-fa77-4a19-90be-e078c3203a32', publicUrl: 'https://market.zhengmu.cn',
   enterpriseId: 'cmuhz51bl0000ox0rj6jluaqv', corpId: 'wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w',
-  approvalId: 'yuanpei-v1428-20261105'
+  approvalId: 'yuanpei-v1429-20261106'
 });
-const ROOT = '/opt/marketclaw/release-artifacts/1.4.28-9199211c';
-const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1428-20261105.json';
+const ROOT = '/opt/marketclaw/release-artifacts/1.4.29-f641be5a';
+const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1429-20261106.json';
 const budgetKeys = ['imageCompressedBytes', 'imageUnpackedBytes', 'backupBytes', 'restoreBytes', 'migrationWalBytes', 'startupTemporaryBytes'];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -28,7 +28,7 @@ function validatePlan(plan, identity, now = Date.now()) {
   for (const key of ['approvedBy', 'operator', 'reason']) assert.ok(typeof plan[key] === 'string' && plan[key].trim().length > 0 && plan[key].length <= 300);
   const issued = Date.parse(plan.approvedAt), expires = Date.parse(plan.expiresAt);
   assert.ok(Number.isFinite(issued) && Number.isFinite(expires) && issued <= now && now < expires, 'approval expired or not yet valid');
-  assert.ok(issued >= Date.parse('2026-11-04T16:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
+  assert.ok(issued >= Date.parse('2026-11-06T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
   let required = 0;
   for (const key of budgetKeys) {
     assert.ok(Number.isSafeInteger(plan.budget?.[key]) && plan.budget[key] > 0, 'missing measured capacity component');
@@ -37,7 +37,8 @@ function validatePlan(plan, identity, now = Date.now()) {
   // Account for both compressed content and unpack staging, without counting any cleanup.
   required += plan.budget.imageCompressedBytes + plan.budget.imageUnpackedBytes;
   assert.ok(Number.isSafeInteger(required));
-  assert.ok(plan.budget.imageCompressedBytes >= 368845732, 'official compressed size understated');
+  assert.ok(plan.budget.imageCompressedBytes >= 1.25 * 1024 ** 3, 'approved compressed-space allowance understated');
+  assert.ok(plan.budget.imageUnpackedBytes >= 1.25 * 1024 ** 3, 'approved unpacked-space allowance understated');
   assert.ok(Number.isSafeInteger(plan.rollbackReserveBytes) && plan.rollbackReserveBytes >= 4 * 1024 ** 3, 'rollback reserve below four GiB');
   assert.ok(Array.isArray(plan.evidence) && plan.evidence.length > 0 && plan.evidence.every(x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)), 'measured evidence hashes required');
   return required;
