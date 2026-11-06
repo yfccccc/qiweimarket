@@ -236,6 +236,22 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.29') return {
+    version, baseline: '77cce8a38b52766683277b16c1f394d693bebb4e', application: '45707c5711024ad66b70f9a3ec75dd8f452db1ad',
+    files: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      'app/api/wecom/command/route.ts',
+      'app/api/wecom/events/route.ts',
+      'docs/version-history/2026-11-05-wecom-callback-observation.md',
+      'docs/version-history/INDEX.md',
+      'lib/wecom/callback-observability.ts',
+      'scripts/security-patch-contract.test.js',
+      'scripts/wecom-callback-protocol-acceptance.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js'
+    ].sort()
+  };
   // Release tooling only; the approved v1.4.28 application and historical profiles stay frozen.
   if (version === 'v1.4.28-deployment-test') return {
     version, baseline: '9199211c02ec3845fa53680e0790b69322243c69', application: '9199211c02ec3845fa53680e0790b69322243c69',

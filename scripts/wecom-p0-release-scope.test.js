@@ -436,7 +436,7 @@ test('PR92 freezes reviewed runtime, migration, dependency and release inputs', 
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
 
-test('current release tooling workflows check out and build the same immutable PR head and test profile', () => {
+test('current callback logging workflows check out and build the same immutable PR head and scope', () => {
   const fs = require('node:fs');
   const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
   for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
@@ -445,12 +445,31 @@ test('current release tooling workflows check out and build the same immutable P
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.28-deployment-test'));
+    assert.ok(source.includes('v1.4.29'));
     assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));
     assert.match(source, /test:rc8-shared-host -- --scope-version/);
     assert.match(source, /persist-credentials: false/);
   }
+});
+
+test('v1429 callback logs freeze the verified runtime and allow only the eleven reviewed files', () => {
+  const p = profileForVersion('v1.4.29');
+  assert.equal(p.baseline, '77cce8a38b52766683277b16c1f394d693bebb4e');
+  assert.equal(p.application, '45707c5711024ad66b70f9a3ec75dd8f452db1ad');
+  assert.equal(p.files.length, 11);
+  assertScope(p.files, p.version, p.baseline);
+  for (const file of p.files) assert.throws(() => assertScope(p.files.filter(x => x !== file), p.version, p.baseline));
+  for (const file of ['lib/wecom/callback-service-adapter.ts', 'lib/wecom/authorization-service.ts', 'prisma/schema.prisma', 'lib/auth-mode.ts', 'deployment/shared-host/Caddyfile', 'package-lock.json']) {
+    assert.throws(() => assertScope([...p.files, file], p.version, p.baseline));
+  }
+  const run = changed => (_cmd, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    if (args.includes('--')) { assert.ok(args.includes(p.application)); return changed; }
+    return p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(run(''), p.version).files, 11);
+  assert.throws(() => verifyCommittedCandidate(run('app/api/wecom/events/route.ts'), p.version), /fixed application changed/);
 });
 
 
