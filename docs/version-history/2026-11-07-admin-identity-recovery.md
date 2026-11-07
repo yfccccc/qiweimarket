@@ -1,0 +1,48 @@
+# WECOM_ADMIN_IDENTITY_INSTALLED_RECOVERY
+
+Date: 2026-11-07. Author: Codex. Status: local candidate; production approval and real administrator/phone acceptance pending.
+
+## Objective and baseline
+
+Keep the existing installed application and employee configuration. Verify the current operator through third-party OAuth, then require a separate explicit confirmation before reconciling an installed grant. Do not repeat the already-installed website authorization flow, exchange old AuthCodes, create formal_pending, or convert ordinary binding intents.
+
+Development baseline: main 8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791. Earlier local handoff work and evidence are preserved on codex/installed-authorization-handoff at edd112d; they are not silently promoted into this runtime. Its Master and original version evidence are retained for continuity. PR93 and PR97 are unchanged.
+
+Read-only production inspection this round: app, Caddy and PostgreSQL healthy; image ghcr.io/yinuocheng123-cloud/marketclaw@sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97; version v1.4.29, commit f641be5ab6a0de74b2572ce7b72044d5426457a5, BUILD_ID f641be5ab6a0. No production writes or new provider calls were performed.
+
+## Change scope
+
+- Dedicated /admin/wecom-identity page and /api/wecom/admin-identity start, callback, confirm handlers. Platform impersonation session selects the tenant; no client-supplied tenant or agent selects the target.
+- Read-only OAuth uses fixed server callback origin, SuiteID, snsapi_base, signed 96-character alphanumeric state, host-only HttpOnly cookie and exact session binding. Five-minute, bounded in-process one-use state/code-hash registry. Process restart or cross-process routing fails closed. No account, employee binding or authorization intent is created by verification.
+- Official getuserinfo3rd identity must contain matching CorpID and unambiguous UserID. No OpenId/name/open_userid fallback. Live get_auth_info and get_admin_list must establish an unambiguous installed administrator-authorized agent and exact auth_type=1 UserID. This proves application administration, not corporate super-administration. Existing suite credential cache is reused; a cache miss in this path requires a fresh persisted suite ticket before a single bounded token request. No retry or credential output.
+- Explicit same-origin POST and checkbox consent are separate from OAuth. Immediately recheck current grant and application-admin permission, then use the existing Suite+Corp advisory lock. Require unchanged cancelled target, latest unclaimed exchanged credential, correct tenant and active platform impersonation. Reject later cancellation, same-second cancellation, credential changes and competing recovery. Expired temporary AuthCode dates do not invalidate an already-exchanged permanent credential; the credential is revalidated through Tencent and never redeemed again.
+- Snapshot the entire historical cancelled canonical row and official/admin evidence using existing AES-GCM in AccountAuditEvent before atomically updating the canonical authorization. The composite Suite+Corp primary key remains unchanged. Existing attempts, test guards, intents, employee bindings and business data are not edited. No fake create_auth notification or lastAuthCodeHash is manufactured.
+- Cancellation handling recognizes only a matching committed recovery audit when deciding whether a late, older cancellation predates recovery. Same-second/newer cancellation still wins. A delayed historical create_auth is still superseded, but an exact committed recovery audit prevents deletion of its retained exchanged evidence. Other AuthCode-based authorization behavior is unchanged.
+- Page reads current authorization again after a completed recovery; a later cancellation cannot be shown as current success. Error output is limited to fixed result codes, with no raw provider text, request URLs, credentials or identity payloads.
+
+DATABASE_CHANGE: no schema or migration. The prospective production confirmation transaction changes only the selected canonical authorization and inserts one encrypted audit. Nothing has been executed on production. No deployment assets, dependencies, normal employee OAuth callback or permission rules changed. No incidental refactoring.
+
+## Verification and limits
+
+- TypeScript no-emit: PASS.
+- 82 relevant automated checks (54 identity/authorization, 22 notification and 6 session): PASS, including twelve new identity/state/provider checks and original affected authorization/employee-entry protections.
+- Real isolated PostgreSQL with all 31 repository migrations: 13/13 PASS. Read-only verification, explicit confirmation, 12 historical attempts/guards/bindings retained, exact encrypted cancelled snapshot, expired proof, wrong tenant, changed credentials, concurrent cancellation, same-second cancellation, stale cancellation, duplicate recovery, transaction rollback, delayed historical notification evidence retention and other enterprise isolation. Tencent was simulated; no production data used.
+- Local actual Next routes and headless Edge, 390px viewport: 8/8 PASS_TEST. Signed platform session, real start POST and redirect configuration, local OAuth callback with synthetic provider, read-only database assertions, unchecked consent, cross-origin rejection, explicit recovery/audit, replay and anonymous rejection. Source hashes/results: docs/acceptance/2026-11-07-admin-identity-recovery.json; screenshot: docs/acceptance/2026-11-07-admin-identity-mobile.png. Not real Tencent/phone acceptance.
+- Initial local browser runner failed due Windows preload-path escaping; fixed in test runner. External browser navigation simulation did not reach the expected page twice; stopped that approach, verified the real local start response without external navigation, and explicitly simulated only Tencent before exercising the real callback. No product security check was disabled.
+- Initial cloud CI passed 9/9 on b2aae70; Release Gate correctly rejected a synthetic administrator password placeholder under the migration constraint. Both test fixtures now use the existing password hash function; no constraint was weakened. Migrated local database and browser checks pass. The late-notification retention reproducer first failed and now passes after the limited audited-recovery guard. Final candidate cloud CI/Release Gate pending. No official tag/image/release/deployment created. Real owner acceptance remains BLOCKED_OWNER_ACCEPTANCE_MISSING.
+
+## Production conditions and rollback
+
+New exact commit/version approval is required before official merge/tag/deployment; past capacity exceptions do not apply. Verify callback trusted-domain coverage, callback-query log redaction, actual backup/restore/space and rollback assets before deployment. Runtime state is ephemeral and single-process: a restart requires a new read-only OAuth verification, never implicit restoration. This is a deliberate current limitation, not a distributed session system.
+
+After approved deployment, the administrator must use the existing platform target session inside the same enterprise-WeChat browser, verify identity, then explicitly consent on the page showing company, AgentID and Tenant. Do not present this development path as a working production link before deployment. Validate authorization and audit, then real employee phone login and the four existing toolbar pages. Application rollback must retain the recovery audit and all new business data; never restore an old database snapshot over new records.
+
+## Related Versions / context read
+
+- 2026-11-07-installed-authorization-handoff: prior complete agent parsing, code/expiry tests and actual already-installed preview. Its 79+14 results do not establish this new recovery path; no repeated preview or AuthCode use.
+- 2026-11-06-v1429-deployment-binding: immutable production identity and one-use deployment approval; not reusable approval for this candidate.
+- 2026-11-05-wecom-callback-observation: production diagnostic boundary, no inferred real callback/phone success.
+- 2026-11-01-wecom-formal-transition-database: same corporate lock, durable cancellation ordering, same-second cancellation, rollback and other-tenant preservation must remain effective.
+- 2026-11-01-pr92-ci-scope: pin the exact changed runtime and file scope; keep dependency/security gates and historical profiles.
+
+Official references: https://developer.work.weixin.qq.com/document/path/91121 (third-party identity); /90597 (website authorization); /100964 (events); /90600 (suite ticket); /100073 (application administrators). The existing suite-scoped get_admin_list compatibility endpoint was verified in this project's prior official read. It is documented as legacy; an API error must stop verification, not prompt privilege widening or a silent endpoint fallback.

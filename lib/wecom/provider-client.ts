@@ -63,11 +63,16 @@ async function cached(key: string, loader: () => Promise<{ value: string; expire
   return operation;
 }
 
-export async function getSuiteAccessToken(fetcher: Fetcher = fetch) {
+export async function getSuiteAccessToken(fetcher: Fetcher = fetch, options?: { requireFreshTicket: boolean }) {
   const { suiteId, suiteSecret } = thirdPartyConfiguration();
   return cached(`suite:${suiteId}`, async () => {
     const credential = await prisma.wecomSuiteCredential.findUnique({ where: { suiteId } });
     if (!credential) throw new WecomProviderError("SUITE_TICKET_MISSING");
+    if (options?.requireFreshTicket && (!credential.ticketUpdatedAt
+      || Date.now() - credential.ticketUpdatedAt.getTime() >= 30 * 60_000
+      || credential.ticketUpdatedAt.getTime() > Date.now() + 60_000)) {
+      throw new WecomProviderError("SUITE_TICKET_EXPIRED");
+    }
     const reply = await post("/cgi-bin/service/get_suite_token", {
       suite_id: suiteId,
       suite_secret: suiteSecret,

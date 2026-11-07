@@ -7,6 +7,18 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+test('administrator recovery pins its reviewed runtime without changing production or normal login', () => {
+  const version = 'v1.4.29-admin-recovery-test', profile = profileForVersion(version);
+  assert.equal(profile.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');
+  assert.equal(profile.application, 'e314ef599d3287b1e519365a52b99542df2dd3fd');
+  assert.equal(profile.files.length, 24);
+  assertScope(profile.files, version, profile.baseline);
+  for (const path of ['prisma/schema.prisma', 'app/api/wecom/oauth/callback/route.ts', 'deployment/shared-host/Caddyfile', 'package-lock.json']) {
+    assert.throws(() => assertScope([...profile.files, path], version, profile.baseline), /exact reviewed/);
+  }
+  assert.throws(() => assertScope(profile.files.slice(1), version, profile.baseline), /exact reviewed/);
+});
+
 test('OAuth toolbar patch includes the complete undeployed toolbar UI and exact four-entry OAuth runtime', () => {
   assertScope(OAUTH_TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE);
   assert.equal(profileForVersion(OAUTH_TOOLBAR_VERSION).application, OAUTH_TOOLBAR_APPLICATION);

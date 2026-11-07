@@ -32,7 +32,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.29-deployment-test
+      GATE_RELEASE_TAG: v1.4.29-admin-recovery-test
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -52,6 +52,14 @@ jobs:
       - run: npx prisma validate
       - run: npx prisma generate
       - run: npx prisma migrate deploy
+      - name: Verify read-only administrator identity and replay boundaries
+        run: node --test scripts/wecom-admin-verification.test.js
+      - name: Verify installed recovery with a separate synthetic database
+        run: |
+          node -e 'const {PrismaClient}=require("@prisma/client"); const db=new PrismaClient(); db.$executeRawUnsafe("CREATE DATABASE marketclaw_admin_recovery_test").finally(()=>db.$disconnect()).catch(()=>process.exit(1));'
+          export DATABASE_URL="${DATABASE_URL%/*}/marketclaw_admin_recovery_test"
+          npx prisma migrate deploy
+          node scripts/wecom-installed-recovery-database.js
       - name: Verify WeCom unified identity and tenant-scoped revocation
         run: node scripts/wecom-unified-identity-database.js
       - run: npm run test:database-tenant-attack
