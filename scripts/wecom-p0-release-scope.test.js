@@ -457,7 +457,7 @@ test('PR92 freezes reviewed runtime, migration, dependency and release inputs', 
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
 
-test('current callback logging workflows check out and build the same immutable PR head and scope', () => {
+test('current deployment workflows check out and build the same immutable PR head and exact scope', () => {
   const fs = require('node:fs');
   const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
   for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
@@ -466,7 +466,8 @@ test('current callback logging workflows check out and build the same immutable 
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.29'));
+    assert.ok(source.includes('v1.4.30-deployment-test'));
+    assert.ok(!source.includes('v1.4.29-admin-recovery-test'));
     assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));
     assert.match(source, /test:rc8-shared-host -- --scope-version/);
