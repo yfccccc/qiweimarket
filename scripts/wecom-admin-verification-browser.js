@@ -66,6 +66,72 @@ async function main() {
   await context.addCookies([{ name: sessions.MARKETCLAW_SESSION_COOKIE, value: token, url: base }]);
   const page = await context.newPage();
   page.setDefaultTimeout(30000); page.setDefaultNavigationTimeout(60000);
+  if (process.env.ADMIN_PHONE_ACCEPTANCE === '1') {
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 MicroMessenger wxwork' });
+    const mobile = await phone.newPage();
+    await mobile.goto(`${base}/admin/wecom-identity`, { waitUntil: 'networkidle' });
+    assert.equal(new URL(mobile.url()).pathname, '/wecom/admin-identity');
+    assert.equal(await mobile.getByLabel('密码', { exact: true }).count(), 0);
+    mark('PHONE_WITHOUT_PLATFORM_COOKIE_NO_PASSWORD_REDIRECT');
+    await page.goto(`${base}/admin/wecom-identity`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: '生成手机核验链接' }).click();
+    const link = await page.getByLabel('复制到管理员手机企业微信').inputValue();
+    const challenge = new URLSearchParams(new URL(link).hash.slice(1)).get('challenge');
+    assert.ok(challenge); assert.equal(new URL(link).search, '');
+    mark('AUTHENTICATED_DESKTOP_ISSUES_TENANT_BOUND_FRAGMENT_LINK');
+    const crossOrigin = await phone.request.post(`${base}/api/wecom/admin-identity/mobile/start`, {
+      headers: { origin: 'https://attacker.invalid' }, form: { challenge } });
+    assert.equal(crossOrigin.status(), 403);
+    mark('CROSS_ORIGIN_PHONE_CLAIM_REJECTED_WITHOUT_CONSUMPTION');
+    let phoneCallback;
+    // Only Tencent is simulated; actual local phone start/cookies/callback are used.
+    await mobile.route('https://open.weixin.qq.com/**', async route => {
+      const url = new URL(route.request().url());
+      assert.equal(url.searchParams.get('scope'), 'snsapi_base'); assert.equal(url.searchParams.get('appid'), suiteId);
+      assert.equal(url.searchParams.get('redirect_uri'), `${base}/api/wecom/admin-identity/mobile/callback`);
+      phoneCallback = `${base}/api/wecom/admin-identity/mobile/callback?state=${url.searchParams.get('state')}&code=synthetic-phone-${runId}`;
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<p>SIMULATED_TENCENT_PHONE_IDENTITY</p>' });
+    });
+    await mobile.goto(link, { waitUntil: 'domcontentloaded' });
+    await mobile.getByText('SIMULATED_TENCENT_PHONE_IDENTITY').waitFor({ timeout: 90000 });
+    assert.ok(phoneCallback);
+    const phoneCookies = await phone.cookies(base);
+    assert.equal(phoneCookies.some(c => c.name === sessions.MARKETCLAW_SESSION_COOKIE), false);
+    assert.ok(phoneCookies.some(c => c.name === 'marketclaw_wecom_admin_phone' && c.httpOnly));
+    const replay = await phone.request.post(`${base}/api/wecom/admin-identity/mobile/start`, { headers: { origin: base }, form: { challenge } });
+    assert.equal(replay.status(), 403);
+    mark('PHONE_COOKIE_ISOLATED_AND_CHALLENGE_CANNOT_BE_REUSED');
+    await mobile.goto(phoneCallback, { waitUntil: 'networkidle' });
+    await mobile.getByText('核验完成，结果已关联发起核验的后台会话。请通知平台负责人。').waitFor({ timeout: 90000 });
+    assert.equal(await mobile.getByRole('button', { name: '确认恢复本企业连接' }).count(), 0);
+    assert.equal(new URL(mobile.url()).search, '');
+    assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await mobile.screenshot({ path: path.join(work, 'phone-identity-only.png'), fullPage: true });
+    const forbidden = await phone.request.post(`${base}/api/wecom/admin-identity/confirm`, {
+      headers: { origin: base }, form: { confirmation: 'restore-installed-authorization' } });
+    assert.equal(forbidden.status(), 401);
+    mark('PHONE_OAUTH_SUCCESS_NO_PLATFORM_SESSION_OR_RECOVERY_PERMISSION');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.getByRole('heading', { name: '确认恢复已安装应用的连接' }).waitFor();
+    mark('RESULT_BOUND_TO_ORIGINAL_AUTHENTICATED_DESKTOP');
+    await mobile.goto(phoneCallback, { waitUntil: 'networkidle' });
+    await mobile.getByRole('alert').waitFor();
+    mark('DUPLICATE_CALLBACK_NOT_REEXCHANGED_OR_SHOWN_AS_SUCCESS');
+    const authorization = await db.wecomAuthorization.findUniqueOrThrow({ where: { suiteId_corpId: { suiteId, corpId } } });
+    assert.equal(authorization.authorizationStatus, 'cancelled'); assert.equal(authorization.agentId, '1000002');
+    assert.equal(await db.wecomAuthorizationAttempt.count({ where: { suiteId, status: 'exchanged' } }), 1);
+    for (const model of ['accountAuditEvent', 'user', 'wecomEmployeeBinding', 'wecomTenantBindingIntent'])
+      assert.equal(await db[model].count({ where: { enterpriseId: enterprise.id } }), 0);
+    mark('IDENTITY_FLOW_NO_ACCOUNT_BINDING_INTENT_AUTHORIZATION_OR_AUDIT_WRITES');
+    await db.platformImpersonationSession.update({ where: { id: impersonation.id }, data: { endedAt: new Date() } });
+    await mobile.goto(`${base}/wecom/admin-identity`, { waitUntil: 'networkidle' });
+    assert.equal(await mobile.getByText('已验证', { exact: true }).count(), 0);
+    mark('SPONSOR_REVOCATION_HIDES_PHONE_PROOF');
+    await phone.close(); await context.close();
+    fs.writeFileSync(path.join(work, 'phone-result.json'), JSON.stringify({ status: 'PASS_TEST', checks,
+      simulatedTencent: true, realPhoneAcceptance: 'NOT_VERIFIED', productionModified: false }, null, 2));
+    return;
+  }
   let callback;
   // Exercise the real local POST, inspect its official redirect, then simulate
   // only the provider page. No browser/network request is sent to Tencent.

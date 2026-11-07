@@ -1,0 +1,43 @@
+# WECOM_ADMIN_PHONE_HANDOFF
+
+2026-11-07 / Codex / LOCAL_ACCEPTANCE_PASS_CLOUD_PENDING. Same market19 execution chain; no new timed goal.
+
+## Root cause and baseline
+
+Owner's real WeCom phone opening of v1.4.30 `/admin/wecom-identity` reached email/password login. Bounded public HTTPS reproduced HTTP307 to `/login?redirect=%2Fadmin%2Fwecom-identity`. Proxy requires a MarketClaw cookie; page/start/callback additionally require platform impersonation. Earlier browser acceptance supplied that cookie in the same browser, missing the separate phone browser case. This is not evidence of a Tencent identity or authorization failure.
+
+Baseline dd136406f867ab5a66d59cffc6a658a63d093652 retains the deployed v1.4.30 code and deployment/handoff records. Production application remains c7b0ba4538904d3e6e090b0b36ee9e287b74d82a. Concurrent AGENTS.md changes and prior untracked files are excluded.
+
+## CHANGE_SCOPE / DATABASE_CHANGE
+
+- Authenticated start/page issues a signed five-minute one-use phone challenge, capped by the original session expiry. Target comes from the authenticated impersonation and existing credential checks. Link fragment is removed before OAuth and never sent in HTTP URLs. No platform cookie is transferred.
+- Exact public phone page/start/callback use a separate random HttpOnly/SameSite=Lax cookie, signed state and atomic in-process invitation/code claims. Reuse SuiteID/snsapi_base, fixed server callback and exact CorpID/UserID/application-admin proof. No ordinary employee-login callback.
+- Before and after verification, SELECT-only checks require the originating enabled platform administrator/authVersion, exact active impersonation and usable enterprise. Only that original authenticated session can read the proof and separately confirm recovery; phone cannot access confirmation.
+- Anonymous legacy entry routes to the phone explanation rather than password login. Only three exact paths are public. Phone shows results without recovery or account navigation. Same-page fragment navigation is handled once.
+- Extend existing tests, browser harness and exact CI scope. No provider API, recovery transaction, schema, dependency, employee-login or deployment configuration changes. DATABASE_CHANGE=NONE. No production/provider operations.
+
+## Verification
+
+17 identity/provider/phone-route tests PASS: tampering, replay, wrong tenant/session, source expiry/revocation, origin, cookie isolation and no platform session minting. Six employee-entry/session regressions and V1 authentication-boundary acceptance PASS.
+
+Actual local Next + Edge with two independent browser contexts and a 31-migration synthetic PostgreSQL: 9/9 PASS_TEST. Password redirect removed; authenticated fragment issuance; wrong-origin rejection; independent phone cookie and one-use claim; simulated official OAuth; phone confirm401; original-desktop result; callback replay; no account/binding/intent/audit writes, cancelled1000002 retained; revoked sponsor hides proof. Tencent was simulated; real phone acceptance NOT_VERIFIED.
+
+First browser attempt found same-page fragment navigation did not remount. Fixed hashchange handling and reran all nine affected checks. Sandbox initdb initially failed restricted-token creation; elevated task-only local launch succeeded. No safety assertion relaxed. Temporary environment is closed after evidence preservation. Bounded ephemeral single-process proof fails closed on restart.
+
+Evidence: docs/acceptance/2026-11-07-admin-phone-mobile.png and 2026-11-07-admin-phone-handoff.json. Cloud results, cleanup and production eligibility are updated in unique Master as completed.
+
+## Acceptance boundary
+
+Do not claim the new phone route exists in production until released. Finish GitHub gates, applicable version/owner acceptance and backup/space/rollback conditions before switching. The v1.4.30 receipt cannot cover a new artifact. Then generate one fresh challenge from the authenticated target session and supply one phone link. Bare entry cannot choose a tenant or grant recovery. Identity success is not active authorization; recovery still requires explicit consent and unchanged transaction checks.
+
+## Related Versions / original context read
+
+- 2026-11-07-admin-identity-recovery: exact provider checks and recovery authority retained; correct same-browser assumption.
+- 2026-11-07-installed-authorization-handoff: installed website path is not consent; no reinstall/preauthorization/old AuthCode consumption.
+- 2026-11-01-pr92-ci-scope: exact candidate scope, no stale deployment profile or relaxed checks.
+- 2026-11-01-wecom-formal-transition-database: cancellation ordering/audited transactions unchanged.
+- 2026-11-06-v1429-deployment-binding and 2026-11-05-wecom-callback-observation: distinguish production identity, consumed approval and real callback evidence.
+
+UNIQUE_GOAL=原配精材管理员手机核验及正式授权登录；DEVIATION_VALUE=0；DEVIATION_STATUS=限定入口修复；GOAL_PROGRESS=本地隔离浏览器通过；PROGRESS_DELTA=覆盖Cookie隔离缺口；已完成=最小代码和隔离验证；BLOCKER=云端及正式发布/真实管理员验收未完成；NEXT_SINGLE_ACTION=精确候选GitHub门禁。
+
+Final review bounded the new public challenge request stream to200bytes before parsing (including missing Content-Length), with malformed/oversized input rejected before claim. Runtime freeze now038f419cdff4e78cc17a6a252f51acc9fd35e1da;17focused tests rerun PASS. This does not alter the verified normal browser flow. DraftPR100 opened; cloud validation will use the updated exact head, superseding the earlier in-progress head.

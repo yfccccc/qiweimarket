@@ -7,6 +7,16 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+test('phone identity pins accepted runtime and exact scope while preserving recovery and employees', () => {
+  const p = profileForVersion('v1.4.30-admin-phone-test');
+  assert.equal(p.baseline, 'dd136406f867ab5a66d59cffc6a658a63d093652');
+  assert.equal(p.application, '038f419cdff4e78cc17a6a252f51acc9fd35e1da');
+  assert.equal(p.files.length, 23); assertScope(p.files, p.version, p.baseline);
+  for (const file of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== file), p.version, p.baseline));
+  for (const file of ['lib/wecom/installed-recovery.ts', 'app/api/wecom/oauth/callback/route.ts', 'prisma/schema.prisma', 'package-lock.json', 'scripts/release-capacity-exception.cjs'])
+    assert.throws(() => assertScope([...p.files, file], p.version, p.baseline));
+});
+
 test('v1430 offline deployment pins the released runtime and exact thirteen-file scope', () => {
   const p = profileForVersion('v1.4.30-deployment-test');
   assert.equal(p.baseline, 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a');
@@ -466,7 +476,8 @@ test('current deployment workflows check out and build the same immutable PR hea
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.30-deployment-test'));
+    assert.ok(source.includes('v1.4.30-admin-phone-test'));
+    assert.ok(!source.includes('v1.4.30-deployment-test'));
     assert.ok(!source.includes('v1.4.29-admin-recovery-test'));
     assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));

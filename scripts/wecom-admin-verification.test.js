@@ -126,3 +126,98 @@ test('controlled token acquisition refuses stale tickets; existing cache reused'
   assert.equal(await client.getSuiteAccessToken(fetcher, { requireFreshTicket: true }), 'synthetic-cached');
   assert.equal(calls, 1); client.clearWecomProviderCaches();
 });
+
+const sponsor = () => ({ platformAdminId: 'platform-a', identityId: 'identity-a', impersonationId: 'impersonation-a',
+  authVersion: 2, impersonationStartedAt: Date.now() - 10000, sessionExpiresAt: Date.now() + 60000 });
+test('separate phone cookie verifies identity without granting the originating platform session', () => {
+  const item = sessions.createAdminPhoneVerification(target, cookie, sponsor());
+  const issued = sessions.claimAdminPhoneInvitation(item.phone.invitation);
+  assert.notEqual(issued.cookie, cookie);
+  assert.equal(sessions.readAdminPhoneVerification(issued.cookie), item);
+  assert.throws(() => sessions.readAdminVerification(item.id, issued.cookie, target.enterpriseId));
+  assert.throws(() => sessions.claimAdminOAuth(item.id, item.id, cookie, target.enterpriseId, 'bypass-phone'));
+  assert.equal(sessions.claimAdminPhoneOAuth(item.id, issued.cookie, 'phone-code-once'), item);
+  Object.assign(item, { phase: 'verified', userId: 'official-user', agentId: '1000014', verifiedAt: Date.now() });
+  assert.equal(sessions.readAdminVerification(item.id, cookie, target.enterpriseId), item);
+  assert.throws(() => sessions.readAdminVerification(item.id, 'other-platform', target.enterpriseId));
+  assert.throws(() => sessions.readAdminVerification(item.id, cookie, 'other-tenant'));
+});
+test('phone invitation, browser proof, and OAuth code reject tampering and replay', () => {
+  const item = sessions.createAdminPhoneVerification(target, cookie, sponsor());
+  const invite = item.phone.invitation;
+  assert.throws(() => sessions.claimAdminPhoneInvitation(invite.slice(0, -1) + (invite.endsWith('0') ? '1' : '0')));
+  const { cookie: phone } = sessions.claimAdminPhoneInvitation(invite);
+  assert.throws(() => sessions.claimAdminPhoneInvitation(invite), /REPLAY/);
+  assert.throws(() => sessions.claimAdminPhoneOAuth(item.id, item.id, 'code'));
+  assert.throws(() => sessions.claimAdminPhoneOAuth('wrong-state', phone, 'code'));
+  assert.throws(() => sessions.claimAdminPhoneOAuth(item.id, phone, ''), /INVALID/);
+  assert.throws(() => sessions.claimAdminPhoneOAuth(item.id, phone, 'phone-code-once'), /REPLAY/);
+  sessions.claimAdminPhoneOAuth(item.id, phone, 'phone-code-two');
+  assert.throws(() => sessions.claimAdminPhoneOAuth(item.id, phone, 'phone-code-three'), /REPLAY/);
+});
+test('phone verification expires with sponsoring session, not a fresh five-minute extension', () => {
+  const now = Date.now();
+  const item = sessions.createAdminPhoneVerification(target, cookie, { ...sponsor(), sessionExpiresAt: now + 1000 }, now);
+  const { cookie: phone } = sessions.claimAdminPhoneInvitation(item.phone.invitation, now);
+  assert.equal(item.expiresAt, now + 1000);
+  assert.throws(() => sessions.claimAdminPhoneOAuth(item.id, phone, 'expired-code', now + 1000));
+  assert.throws(() => sessions.createAdminPhoneVerification(target, cookie, { ...sponsor(), sessionExpiresAt: now }, now));
+});
+test('phone sponsor rechecks live platform privilege, auth version and exact impersonation without writes', async () => {
+  let admin = { id: 'platform-a' }, ended = false, status = 'active', wrongStart = false;
+  const context = sponsor();
+  const item = sessions.createAdminPhoneVerification(target, cookie, context);
+  const service = load('lib/wecom/admin-phone-verification.ts', { '@/lib/prisma': { prisma: {
+    platformAdmin: { findFirst: async ({ where }) => { assert.equal(where.identity.authVersion, 2); assert.equal(where.identity.mustChangePassword, false); return admin; } },
+    platformImpersonationSession: { findFirst: async ({ where }) => {
+      assert.equal(where.enterpriseId, target.enterpriseId); assert.equal(where.endedAt, null);
+      return ended ? null : { startedAt: new Date(context.impersonationStartedAt + (wrongStart ? 1 : 0)), enterprise: { enterpriseStatus: status } };
+    } }
+  } } });
+  await service.assertAdminPhoneSponsor(item);
+  admin = null; await assert.rejects(service.assertAdminPhoneSponsor(item), /SPONSOR_REVOKED/);
+  admin = { id: 'platform-a' }; ended = true; await assert.rejects(service.assertAdminPhoneSponsor(item), /SPONSOR_REVOKED/);
+  ended = false; status = 'disabled'; await assert.rejects(service.assertAdminPhoneSponsor(item), /SPONSOR_REVOKED/);
+  status = 'active'; wrongStart = true; await assert.rejects(service.assertAdminPhoneSponsor(item), /SPONSOR_REVOKED/);
+});
+
+test('public phone routes enforce one claim, cookie, state, and one provider call; no platform login cookie', async () => {
+  const { NextRequest, NextResponse } = require('next/server');
+  let providerCalls = 0, sponsorCalls = 0, revoked = false;
+  const overrides = {
+    '@/lib/wecom/admin-verification-http': { verificationFailure: () => NextResponse.json({ code: 'REJECTED' }, { status: 403 }), verificationErrorCode: () => 'ADMIN_VERIFICATION_REJECTED' },
+    '@/lib/wecom/admin-phone-verification': { adminPhoneOrigin: () => 'https://verification.invalid', ADMIN_PHONE_PAGE: '/wecom/admin-identity',
+      adminPhoneOAuthUrl: item => `https://open.weixin.qq.com/connect/oauth2/authorize?state=${item.id}`,
+      assertAdminPhoneSponsor: async () => { sponsorCalls++; if (revoked) throw new Error('ADMIN_VERIFICATION_SPONSOR_REVOKED'); } },
+    '@/lib/wecom/installed-recovery': { verifyInstalledAdministrator: async item => { providerCalls++; item.phase = 'verified'; } }
+  };
+  const start = load('app/api/wecom/admin-identity/mobile/start/route.ts', overrides);
+  const callback = load('app/api/wecom/admin-identity/mobile/callback/route.ts', overrides);
+  const item = sessions.createAdminPhoneVerification(target, cookie, sponsor());
+  const request = (origin, challenge, extra = '') => new NextRequest('https://verification.invalid/api/wecom/admin-identity/mobile/start', {
+    method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: `challenge=${challenge}${extra}` });
+  assert.equal((await start.POST(request('https://wrong.invalid', item.phone.invitation))).status, 403);
+  assert.equal((await start.POST(request('https://verification.invalid', 'x'.repeat(201)))).status, 403);
+  assert.equal((await start.POST(request('https://verification.invalid', item.phone.invitation, '&tenant=other'))).status, 403);
+  const response = await start.POST(request('https://verification.invalid', item.phone.invitation));
+  assert.equal(response.status, 200);
+  assert.doesNotMatch(response.headers.get('set-cookie'), /marketclaw_v1_session/);
+  const phone = response.cookies.get(sessions.ADMIN_PHONE_COOKIE).value;
+  assert.equal((await start.POST(request('https://verification.invalid', item.phone.invitation))).status, 403);
+  const cb = (query, value = phone) => new NextRequest(`https://verification.invalid/api/wecom/admin-identity/mobile/callback?${query}`, {
+    headers: { cookie: `${sessions.ADMIN_PHONE_COOKIE}=${value}` } });
+  await callback.GET(cb(`state=${item.id}&code=phone-route-code`, 'wrong'));
+  await callback.GET(cb(`state=${item.id}&code=phone-route-code&code=extra`));
+  assert.equal(providerCalls, 0);
+  const result = await callback.GET(cb(`state=${item.id}&code=phone-route-code`));
+  assert.equal(result.status, 303); assert.equal(new URL(result.headers.get('location')).search, '');
+  assert.equal(result.headers.get('set-cookie'), null);
+  assert.equal(providerCalls, 1); assert.equal(item.phase, 'verified');
+  const replay = await callback.GET(cb(`state=${item.id}&code=phone-route-code`));
+  assert.equal(new URL(replay.headers.get('location')).search, '?result=failed'); assert.equal(providerCalls, 1);
+  const other = sessions.createAdminPhoneVerification(target, cookie, sponsor());
+  const issued = sessions.claimAdminPhoneInvitation(other.phone.invitation);
+  revoked = true;
+  await callback.GET(cb(`state=${other.id}&code=revoked-code`, issued.cookie));
+  assert.equal(other.phase, 'failed'); assert.equal(providerCalls, 1); assert.ok(sponsorCalls >= 4);
+});
