@@ -1,5 +1,58 @@
 # MarketClaw 企业开通 SOP
 
+## v1.4.31 正式制品已验证，待限定生产切换（2026-11-07）
+
+PR100已合并为 c750f9e2ec62d037587dda34680777576f67f561，完整树与负责人验收候选相同。唯一v1.4.31标签对象fbe6dfa199a84cee6598c38cbe48b27fe44c3d71。正式镜像 sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1；BUILD_ID c750f9e2ec62。构建42381649019两个job均成功且无跳过，独立拉取身份、模型、隔离迁移和启动通过；未重复构建或已有候选回归。正式身份及原始job结果见 docs/acceptance/2026-11-07-v1431-formal-artifact.json。
+
+负责人真实手机页面验收仅记为可达/可显示 PASS_REAL；无挑战占位状态不计管理员身份失败或成功。临时预览已关闭，本轮缓存65,715,384bytes及下载工具55,390,512bytes回收；截图/日志保留，Next自动修改的tsconfig与next-env恢复。没有新目标、真实OAuth、恢复事务或生产写入。
+
+生产实测仍v1.4.30、三服务健康，新手机入口未上线。固定HTTPS origin及SuiteID匹配，新回调沿同域名。已有备份7项摘要通过；新备份、当前回滚配置保护和新镜像实测空间仍属获批后的切换前硬门槛。当前约11.11GiB可用/91%，旧例外不复用。准确目标、两个退出容器身份及拟议动态限制见 [v1.4.31限定切换确认](docs/acceptance/2026-11-07-v1431-production-confirmation.md)。不提前创建或消费手机挑战，亦不提交恢复。
+
+UNIQUE_GOAL=真实管理员核验入口及原配精材正式可用；DEVIATION_VALUE=0；DEVIATION_STATUS=限定批准范围；GOAL_PROGRESS=手机页面验收关闭、PR100与正式v1.4.31制品完成；PROGRESS_DELTA=候选已成为经过独立验证的正式制品；已完成=合并、唯一Tag、构建、独立验证、当前生产与备份只读核查；BLOCKER=v1.4.31生产切换及当次容量例外未批准；NEXT_SINGLE_ACTION=批准准确v1.4.31切换确认，动态门禁通过后上线并由有效后台会话签发一次手机核验链接。
+
+
+## PR100 真实手机页面验收通过，限定正式发布批准生效（2026-11-07）
+
+负责人本轮明确回传：手机企业微信正常显示企业微信管理员核验，无此前预览拒绝文案和平台密码框。仅将手机预览页可达、可显示标记 PASS_REAL，并结束此项重复检查；等待有效核验链接是无挑战占位状态，管理员身份/权限均 NOT_VERIFIED，不能记为权限不足或核验通过。
+
+此前批准在手机预览通过后执行PR100候选 a90bc87a4b2302ba7bf365c8a76fed2409fd2b95 合并main、唯一v1.4.31标签、构建及独立验证，条件现已满足。不含生产部署、真实恢复、数据库或员工绑定修改。CHANGE_SCOPE=已审查PR100手机Cookie隔离与只读手机核验10个运行文件及必要测试/范围/记录，运行冻结038f419cdff4e78cc17a6a252f51acc9fd35e1da，不混入临时代理或用户AGENTS修改。DATABASE_CHANGE=NONE。复用准确候选CI9/9及Release Gate通过结果，不重跑完整测试。
+
+本轮生产只读核实：app423898d3d87e / Caddy d19ae10628ed / PostgreSQL07995178be3c健康；实际镜像6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039，标签v1.4.30、revision c7b0ba4538904d3e6e090b0b36ee9e287b74d82a，BUILD_ID c7b0ba453890，health ok。容器运行环境残留旧版本变量v1.4.6/58db28a，但Next编译时注入身份及镜像标签/BUILD_ID一致为v1.4.30，不能据环境变量误报版本。根盘实测可用11928985600 bytes，使用91%。PR100本轮尚未进入生产。旧容量例外不沿用。
+
+UNIQUE_GOAL=正式只读管理员手机入口及原配精材可用；DEVIATION_VALUE=0；DEVIATION_STATUS=已批准范围内；GOAL_PROGRESS=手机页面验收关闭、正式发布获准；PROGRESS_DELTA=由待手机确认转为负责人真实页面验收通过；已完成=Master同步及当前生产身份只读核查；BLOCKER=正式制品尚待构建、新版本生产切换未批准；NEXT_SINGLE_ACTION=合并准确PR100并完成v1.4.31正式制品验证，随后形成精确生产切换确认。真实短期链接须在生产就绪且原配精材有效后台会话内生成，不提前消费。
+
+
+## PR100 只读预览拒绝修复（2026-11-07 22:14 北京时间）
+
+真实手机本轮仍未通过，负责人看到 Not available in preview；此前条件发布批准未触发。精确搜索确认唯一来源为本轮 release-artifacts/admin-phone-owner-preview-20261107/readonly-preview.cjs 的404分支：未知路径或核验页带任意查询参数即拒绝。修复前复现原入口307/核验页200，而两条核验路径带参数和根路径均返回该文案。原代理未留请求证据，无法证明手机具体命中了哪项，不能归因腾讯或OAuth。
+
+仅修复临时代理：两个核验路径忽略查询参数（不传入应用），根路径固定307到核验页，兼容末尾斜线；上游跳转仅允许这两个路径，继续剥离Cookie、拒绝API/后台及所有写请求。新增随机请求ID、已知路由类别、状态及是否带参数的脱敏日志，不记录参数值、Cookie、身份信息。PR100运行代码未改，生产未动，没有创建账号、绑定或恢复授权。
+
+代理重启导致Windows子进程旧隧道退出，旧地址出现530，已如实识别并更换临时通道。新HTTPS入口 https://abu-seq-featured-barrier.trycloudflare.com/ 。独立干净Edge手机尺寸及企微UA（并非真实手机）验证三种入口：原/admin路径、附加from参数、根路径，均307→/wecom/admin-identity 200；均显示企业微信管理员核验、等待有效核验链接、未通过，密码框0、拒绝文案0、脚本错误0、六项JS/CSS全部200、API调用0。隔离边界6项通过：后台/API404，写入405。实际截图及逐跳结果见 docs/acceptance/2026-11-07-pr100-preview-proxy-fixed.png / .json。上游22:58:23到期，负责人入口告知可用至22:55。
+
+UNIQUE_GOAL=PR100手机预览可访问；DEVIATION_VALUE=0；DEVIATION_STATUS=仅临时预览链路修复；GOAL_PROGRESS=外网真实渲染3/3通过；PROGRESS_DELTA=消除已复现的预览参数/根路径误拒绝；已完成=精确归因、最小代理修复、外网跳转与资源验证、隔离检查；BLOCKER=BLOCKED_OWNER_ACCEPTANCE_MISSING，真实手机未验证；NEXT_SINGLE_ACTION=负责人手机企微打开新HTTPS根入口一次验收。禁止据此合并、发布、部署或恢复授权。
+
+
+## PR100 手机预览网络通道修复（2026-11-07 22:05 北京时间）
+
+负责人手机反馈原局域网地址无法打开，本次归类为访问通道未通过，不推断OAuth失败。原进程存活、IP仍192.168.1.72，原监听仅该IP，localhost拒绝；本轮仅重启独立无数据库预览为0.0.0.0:33533，localhost/LAN均200。Windows当前入站默认BlockInbound；读取完整规则和新增仅本地子网33533规则均系统拒绝访问，没有修改防火墙。手机AP隔离/VPN/HTTP限制未经直接证实，不猜测原因。
+
+按负责人允许的HTTPS备用路径，使用Cloudflare官方2026.10.7二进制（SHA256 2493dbc168923bb3e59e5e7716f71deced92992eea9acd6e9d74f84ac7751343），临时只读代理仅允许两条候选身份页面及静态资源，剥离Cookie、阻止API和写入，不连接生产数据。实际公网独立Edge手机尺寸验收：HTTPS页面200、7个页面/静态资源全部200、密码框0、页面脚本错误0，GET /api/health=404、POST mobile/start=405。Node网络探测曾ECONNRESET，但真实Edge外网访问通过；不以该结果保证所有手机网络已通过。
+
+新入口：https://encoding-yellow-performs-teams.trycloudflare.com/admin/wecom-identity 。页面保持候选真实未验证状态，不注入企业或伪造管理员身份。截图及机器证据分别为 docs/acceptance/2026-11-07-pr100-https-preview.png、2026-11-07-pr100-preview-network.json。临时工具约53MiB，代理/通道限时1小时；上游预览于22:58:23到期，因此告知负责人有效至22:55。验收后停止并清理本轮可重建工具缓存，不清历史证据。
+
+UNIQUE_GOAL=解决PR100手机预览访问；DEVIATION_VALUE=0；DEVIATION_STATUS=无生产改动；GOAL_PROGRESS=真实HTTPS候选页面及资源验证通过；PROGRESS_DELTA=原LAN不可达替换为已验证HTTPS只读入口；已完成=监听/网络排查、隔离预览与证据留档；BLOCKER=BLOCKED_OWNER_ACCEPTANCE_MISSING；NEXT_SINGLE_ACTION=负责人手机企业微信打开新HTTPS入口一次确认。条件发布批准仍以本人验收通过为前提；未合并、打标签、部署或恢复授权。
+
+
+## PR100 负责人手机预览待验收（2026-11-07）
+
+负责人确认手机可连接电脑同一 Wi-Fi；手机预览验收通过后，条件批准 PR100 候选 a90bc87a4b2302ba7bf365c8a76fed2409fd2b95 合并、v1.4.31 唯一标签、正式构建及独立制品验证。不含生产部署、授权恢复、数据库或员工绑定修改；不再重复请求同范围发布批准。
+
+当前副本临时 LAN 预览：http://192.168.1.72:33533/admin/wecom-identity 。运行代码与候选一致；未连接数据库、腾讯接口，未启动 Docker/WSL。实测原入口307转 /wecom/admin-identity，目标200，显示企业微信管理员核验、等待有效核验链接、未通过，不含密码输入框。此结果仅证明无平台 Cookie 时进入候选只读页面，不代表真实腾讯 OAuth 或管理员验证成功。预览限时至北京时间22:50:39；结束后回收本轮缓存并还原 Next 自动生成配置变更，保留历史资料和用户 AGENTS 修改。
+
+UNIQUE_GOAL=PR100真实手机预览及验收后限定发布；DEVIATION_VALUE=0；DEVIATION_STATUS=未扩大范围；GOAL_PROGRESS=LAN预览启动且HTTP跳转实测通过；PROGRESS_DELTA=已有可供本人手机打开的候选入口；已完成=无Cookie入口检查及Master同步；BLOCKER=BLOCKED_OWNER_ACCEPTANCE_MISSING；NEXT_SINGLE_ACTION=负责人手机企业微信打开预览并确认未出现邮箱密码页。
+
+
 ## market19 手机管理员核验修复：云端完整通过（2026-11-07 21:45 北京时间）
 
 Draft [PR100](https://github.com/yinuocheng123-cloud/qiweimarket/pull/100) 最终候选 `a90bc87a4b2302ba7bf365c8a76fed2409fd2b95`，运行代码冻结 `038f419cdff4e78cc17a6a252f51acc9fd35e1da`。完整CI [42377771159](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42377771159) 9/9成功；Release Gate [42377771606](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42377771606) 成功，无失败步骤。旧头Gate42377661765已明确取消为superseded，不计为最终候选验收。

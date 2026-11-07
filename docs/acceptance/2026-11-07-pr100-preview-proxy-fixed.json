@@ -1,0 +1,198 @@
+{
+  "time": "2026-11-07T14:13:40.080Z",
+  "candidate": "a90bc87a4b2302ba7bf365c8a76fed2409fd2b95",
+  "results": [
+    {
+      "inputPath": "/admin/wecom-identity",
+      "hasQuery": false,
+      "chain": [
+        {
+          "path": "/admin/wecom-identity",
+          "hasQuery": false,
+          "status": 307,
+          "location": "/wecom/admin-identity"
+        },
+        {
+          "path": "/wecom/admin-identity",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        }
+      ],
+      "heading": 1,
+      "pending": true,
+      "unverified": true,
+      "proxyDenied": false,
+      "passwordFields": 0,
+      "errors": [],
+      "resources": [
+        {
+          "path": "/_next/static/css/app/layout.css",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app/layout.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/webpack.js",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app-pages-internals.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/main-app.js",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app/wecom/admin-identity/page.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        }
+      ],
+      "apiRequests": 0
+    },
+    {
+      "inputPath": "/admin/wecom-identity",
+      "hasQuery": true,
+      "chain": [
+        {
+          "path": "/admin/wecom-identity",
+          "hasQuery": true,
+          "status": 307,
+          "location": "/wecom/admin-identity"
+        },
+        {
+          "path": "/wecom/admin-identity",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        }
+      ],
+      "heading": 1,
+      "pending": true,
+      "unverified": true,
+      "proxyDenied": false,
+      "passwordFields": 0,
+      "errors": [],
+      "resources": [
+        {
+          "path": "/_next/static/css/app/layout.css",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/webpack.js",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app/layout.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app-pages-internals.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/main-app.js",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app/wecom/admin-identity/page.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        }
+      ],
+      "apiRequests": 0
+    },
+    {
+      "inputPath": "/",
+      "hasQuery": false,
+      "chain": [
+        {
+          "path": "/",
+          "hasQuery": false,
+          "status": 307,
+          "location": "/wecom/admin-identity"
+        },
+        {
+          "path": "/wecom/admin-identity",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        }
+      ],
+      "heading": 1,
+      "pending": true,
+      "unverified": true,
+      "proxyDenied": false,
+      "passwordFields": 0,
+      "errors": [],
+      "resources": [
+        {
+          "path": "/_next/static/css/app/layout.css",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/webpack.js",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app-pages-internals.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app/layout.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/main-app.js",
+          "hasQuery": true,
+          "status": 200,
+          "location": null
+        },
+        {
+          "path": "/_next/static/chunks/app/wecom/admin-identity/page.js",
+          "hasQuery": false,
+          "status": 200,
+          "location": null
+        }
+      ],
+      "apiRequests": 0
+    }
+  ],
+  "realWeComPhone": "NOT_VERIFIED",
+  "productionChanged": false,
+  "authorizationRestoration": "NOT_EXECUTED"
+}

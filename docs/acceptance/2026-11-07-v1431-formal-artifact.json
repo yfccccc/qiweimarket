@@ -1,0 +1,270 @@
+{
+  "recordedAt": "2026-11-07T14:33:26.091Z",
+  "release": {
+    "repository": "yinuocheng123-cloud/qiweimarket",
+    "releaseTag": "v1.4.31",
+    "tagObjectSHA": "fbe6dfa199a84cee6598c38cbe48b27fe44c3d71",
+    "commitSHA": "c750f9e2ec62d037587dda34680777576f67f561",
+    "sourceDateEpoch": "1794061595",
+    "baseImage": "node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6",
+    "imageTag": "ghcr.io/yinuocheng123-cloud/marketclaw:v1.4.31",
+    "imageDigest": "sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1",
+    "immutableImage": "ghcr.io/yinuocheng123-cloud/marketclaw@sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1",
+    "dockerfileSHA256": "ba974313c46607e716f300bbb178e320d52cbb5953635eef1d9b6616e4baff68",
+    "offlineArchiveName": "marketclaw-v1.4.31-c750f9e2ec62d037587dda34680777576f67f561.tar",
+    "offlineArchiveSHA256": "89a4af12b319353ec055f66ecab0c06d87e7fe53a5f4aa0a5464ce3e9ebc5928",
+    "workflow": "MarketClaw V1 Release Image",
+    "runID": "42381649019",
+    "runAttempt": "1",
+    "generatedAt": "2026-11-07T14:31:04Z",
+    "registryPush": true,
+    "deployment": false
+  },
+  "buildId": "c750f9e2ec62",
+  "acceptedCandidate": "a90bc87a4b2302ba7bf365c8a76fed2409fd2b95",
+  "identicalGitTree": "493a7338f92da004142d652368091b91a17395b3",
+  "workflow": {
+    "conclusion": "success",
+    "databaseId": 42381649019,
+    "headSha": "c750f9e2ec62d037587dda34680777576f67f561",
+    "jobs": [
+      {
+        "completedAt": "2026-11-07T14:31:39Z",
+        "conclusion": "success",
+        "databaseId": 128430340023,
+        "name": "release image build and publish",
+        "startedAt": "2026-11-07T14:27:06Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T14:27:09Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T14:27:07Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:27:11Z",
+            "conclusion": "success",
+            "name": "Checkout exact release tag",
+            "number": 2,
+            "startedAt": "2026-11-07T14:27:09Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:27:11Z",
+            "conclusion": "success",
+            "name": "Verify release tag identity",
+            "number": 3,
+            "startedAt": "2026-11-07T14:27:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:27:22Z",
+            "conclusion": "success",
+            "name": "Set up Docker Buildx",
+            "number": 4,
+            "startedAt": "2026-11-07T14:27:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:27:23Z",
+            "conclusion": "success",
+            "name": "Authenticate to GHCR",
+            "number": 5,
+            "startedAt": "2026-11-07T14:27:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:27:23Z",
+            "conclusion": "success",
+            "name": "Refuse an existing release image tag",
+            "number": 6,
+            "startedAt": "2026-11-07T14:27:23Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:30:26Z",
+            "conclusion": "success",
+            "name": "Build and publish immutable release image",
+            "number": 7,
+            "startedAt": "2026-11-07T14:27:23Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:04Z",
+            "conclusion": "success",
+            "name": "Prepare offline deployment image",
+            "number": 8,
+            "startedAt": "2026-11-07T14:30:26Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:04Z",
+            "conclusion": "success",
+            "name": "Record release build metadata",
+            "number": 9,
+            "startedAt": "2026-11-07T14:31:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:06Z",
+            "conclusion": "success",
+            "name": "Upload release metadata",
+            "number": 10,
+            "startedAt": "2026-11-07T14:31:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:19Z",
+            "conclusion": "success",
+            "name": "Upload offline deployment image",
+            "number": 11,
+            "startedAt": "2026-11-07T14:31:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:21Z",
+            "conclusion": "success",
+            "name": "Post Build and publish immutable release image",
+            "number": 19,
+            "startedAt": "2026-11-07T14:31:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:21Z",
+            "conclusion": "success",
+            "name": "Post Authenticate to GHCR",
+            "number": 20,
+            "startedAt": "2026-11-07T14:31:21Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:37Z",
+            "conclusion": "success",
+            "name": "Post Set up Docker Buildx",
+            "number": 21,
+            "startedAt": "2026-11-07T14:31:21Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:37Z",
+            "conclusion": "success",
+            "name": "Post Checkout exact release tag",
+            "number": 22,
+            "startedAt": "2026-11-07T14:31:37Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:31:37Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 23,
+            "startedAt": "2026-11-07T14:31:37Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42381649019/job/128430340023"
+      },
+      {
+        "completedAt": "2026-11-07T14:32:36Z",
+        "conclusion": "success",
+        "databaseId": 128431420120,
+        "name": "independent immutable image pull and startup",
+        "startedAt": "2026-11-07T14:31:41Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T14:31:44Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T14:31:43Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:01Z",
+            "conclusion": "success",
+            "name": "Initialize containers",
+            "number": 2,
+            "startedAt": "2026-11-07T14:31:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:02Z",
+            "conclusion": "success",
+            "name": "Authenticate independent runner to GHCR",
+            "number": 3,
+            "startedAt": "2026-11-07T14:32:01Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:28Z",
+            "conclusion": "success",
+            "name": "Pull exact digest and verify release identity",
+            "number": 4,
+            "startedAt": "2026-11-07T14:32:02Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:33Z",
+            "conclusion": "success",
+            "name": "Apply isolated migrations and start the pulled image",
+            "number": 5,
+            "startedAt": "2026-11-07T14:32:28Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:33Z",
+            "conclusion": "success",
+            "name": "Post Authenticate independent runner to GHCR",
+            "number": 9,
+            "startedAt": "2026-11-07T14:32:33Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:34Z",
+            "conclusion": "success",
+            "name": "Stop containers",
+            "number": 10,
+            "startedAt": "2026-11-07T14:32:33Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T14:32:34Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 11,
+            "startedAt": "2026-11-07T14:32:34Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42381649019/job/128431420120"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42381649019"
+  },
+  "ownerPhonePage": {
+    "status": "PASS_REAL",
+    "source": "Owner explicit reply in current market19 chat",
+    "scope": "Page reachable/displays; no preview denial or password form"
+  },
+  "administratorIdentity": "NOT_VERIFIED",
+  "administratorPermission": "NOT_VERIFIED",
+  "production": {
+    "version": "v1.4.30",
+    "commit": "c7b0ba4538904d3e6e090b0b36ee9e287b74d82a",
+    "buildId": "c7b0ba453890",
+    "platformDigest": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+    "services": "3/3 healthy",
+    "freeBytes": 11928104960,
+    "diskUsedPercent": 91,
+    "freeInodes": 6685225
+  },
+  "databaseSchemaDiff": [],
+  "deployment": "NOT_APPROVED_NOT_EXECUTED",
+  "authorizationRecovery": "NOT_EXECUTED",
+  "phoneLink": "NOT_CREATED"
+}

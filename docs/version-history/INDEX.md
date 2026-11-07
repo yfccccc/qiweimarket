@@ -1,4 +1,7 @@
+- [WECOM_ADMIN_PHONE_HANDOFF — v1.4.31 formal artifact](2026-11-07-admin-phone-handoff.md): owner phone page accepted; PR100 merged, unique tag/build/independent verification PASS; production v1.4.30, exact v1.4.31 switch approval pending.
 - [WECOM_ADMIN_PHONE_HANDOFF](2026-11-07-admin-phone-handoff.md): real phone password redirect reproduced; independent-browser OAuth challenge local acceptance PASS_TEST, cloud and production/real-phone validation pending.
+
+2026-11-07 preview-only update: [PR100 phone handoff](2026-11-07-admin-phone-handoff.md) — external preview routing corrected; owner phone acceptance still pending, no release.
 - [WECOM_ADMIN_IDENTITY_INSTALLED_RECOVERY](2026-11-07-admin-identity-recovery.md): approved v1.4.30 deployed and verified; real phone found cookie isolation failure, next scoped correction above.
 - [INSTALLED_AUTHORIZATION_HANDOFF](2026-11-07-installed-authorization-handoff.md): preserved prior local evidence; already-installed website path is not a new confirmation.
 - [PR92_CI_SCOPE_20261101](2026-11-01-pr92-ci-scope.md): stale PR91 selector corrected with a separate exact PR92 test profile; frozen authorization runtime and all existing safety checks retained. Exact final-head cloud checks required; Draft only.
