@@ -2,6 +2,8 @@
 
 2026-11-07 / Codex / LOCAL_ACCEPTANCE_PASS_CLOUD_PENDING. Same market19 execution chain; no new timed goal.
 
+Final update: PR100 head a90bc87a4b2302ba7bf365c8a76fed2409fd2b95 passed full CI42377771159 (9/9) and Release Gate42377771606. Runtime038f419cdff4e78cc17a6a252f51acc9fd35e1da frozen. Task PostgreSQL/Next/Edge stopped;142228851bytes of task-generated data/cache removed after evidence preservation. This post-check record does not change the verified candidate or authorize a new production release. New version approval and real phone OAuth remain pending; production remainsv1.4.30. Original timed goal stays stopped.
+
 ## Root cause and baseline
 
 Owner's real WeCom phone opening of v1.4.30 `/admin/wecom-identity` reached email/password login. Bounded public HTTPS reproduced HTTP307 to `/login?redirect=%2Fadmin%2Fwecom-identity`. Proxy requires a MarketClaw cookie; page/start/callback additionally require platform impersonation. Earlier browser acceptance supplied that cookie in the same browser, missing the separate phone browser case. This is not evidence of a Tencent identity or authorization failure.

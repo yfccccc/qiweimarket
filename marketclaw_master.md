@@ -1,5 +1,17 @@
 # MarketClaw 企业开通 SOP
 
+## market19 手机管理员核验修复：云端完整通过（2026-11-07 21:45 北京时间）
+
+Draft [PR100](https://github.com/yinuocheng123-cloud/qiweimarket/pull/100) 最终候选 `a90bc87a4b2302ba7bf365c8a76fed2409fd2b95`，运行代码冻结 `038f419cdff4e78cc17a6a252f51acc9fd35e1da`。完整CI [42377771159](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42377771159) 9/9成功；Release Gate [42377771606](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42377771606) 成功，无失败步骤。旧头Gate42377661765已明确取消为superseded，不计为最终候选验收。
+
+本轮产出为修复手机浏览器隔离造成的普通登录页拦截：后台签发一次性短期挑战、手机只读OAuth、精确官方应用管理员匹配、结果绑定原后台会话。17项身份/路由安全、6项员工入口/会话、37项范围、认证边界、TypeScript、依赖锁及9项实际双浏览器验收通过；真实腾讯未调用。最终代码审查补充公开挑战请求流200字节上限，17项测试再次通过，其余正常浏览器流程证据复用。
+
+CHANGE_SCOPE=10个限定运行文件、3个测试文件、5个必要CI选择/范围文件及5个证据/版本/Master文件；PR另保留3份此前未进入main的部署结果原始记录，不含新运行变更。DATABASE_CHANGE=NONE；恢复事务、普通员工登录、授权状态、既有员工绑定、Schema、依赖、生产配置未改变。用户并行AGENTS.md修改及历史未跟踪资料保留未提交。临时合成数据库正常停止，Next/Edge退出；仅移除本轮创建的数据库目录69,616,903bytes和Next缓存72,611,948bytes，原始证据保留，未启动Docker/WSL。
+
+生产仍为此前已验收v1.4.30，新手机入口尚未上线。v1.4.31标签只读确认尚不存在；新正式发布尚未批准或执行。下一阶段需批准上述准确候选的正式修订发布；正式制品取得后按实际安全条件处理生产切换，旧容量例外不复用，不执行原配精材恢复。旧五小时目标继续停止，不新建或恢复目标；仍沿market19。
+
+UNIQUE_GOAL=原配精材正式授权及员工手机正常登录；DEVIATION_VALUE=0；DEVIATION_STATUS=限定手机身份入口修复；GOAL_PROGRESS=本地真实隔离浏览器与云端门禁均通过；PROGRESS_DELTA=修复候选由本地推进至CI9/9及Gate成功；已完成=故障复现、最小修复、GitHub留痕、完整候选验证和临时资源关闭；BLOCKER=新运行修订的明确版本发布批准及后续真实管理员/手机验收；NEXT_SINGLE_ACTION=批准PR100准确候选作为v1.4.31正式修订，保持恢复未执行。
+
 ## market19 连续执行：手机身份核验入口修复（2026-11-07）
 
 本地修复已提交为 `08a5e3777205421fab996ffd20b5c8c560c7d5e7`，仅10个运行文件和3个测试文件。公网无Cookie实测307到普通登录，根因与用户手机一致。新路径由已认证后台发起短期挑战、手机独立Cookie只读OAuth、结果绑定原后台；手机无法获取平台会话或调用恢复确认。17项身份/接口安全测试、6项员工入口/会话回归、认证边界检查、TypeScript及范围检查通过。真实Next/Edge双浏览器、31迁移合成数据库验收9/9 PASS_TEST；腾讯为模拟，未触发真实授权。首次浏览器暴露同页fragment未重挂载，已修复hashchange并完整复测9项。照片与结果见[本轮证据](docs/acceptance/2026-11-07-admin-phone-handoff.json)、[手机页面](docs/acceptance/2026-11-07-admin-phone-mobile.png)、[原始版本记录](docs/version-history/2026-11-07-admin-phone-handoff.md)。
