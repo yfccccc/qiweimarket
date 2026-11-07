@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-07T08:02:40.271Z",
+  "recordedAt": "2026-11-07T08:12:14.094Z",
   "status": "PASS_TEST",
   "productionModified": false,
   "realTencent": false,
@@ -9,9 +9,11 @@
     "failed": 0
   },
   "postgres": {
-    "passed": 12,
+    "passed": 13,
     "failed": 0,
-    "syntheticDataOnly": true
+    "syntheticDataOnly": true,
+    "migrationsApplied": 31,
+    "additional": "Delayed historical create_auth cannot erase exchanged evidence after audited recovery"
   },
   "browser": {
     "status": "PASS_TEST",
@@ -35,10 +37,11 @@
     "lib/wecom/admin-verification-http.ts": "6b8f001f8b1b764da66a8b1243f313853c482072724310e8e0c5ecfe99f5eb2c",
     "lib/wecom/installed-recovery.ts": "ff40f78cf3805bfd480dae9fd8c3f36a53280cc2580ddd0a1f29cb4894b1a176",
     "lib/wecom/provider-client.ts": "3fadb70a7ac6b18f924ee5fd2d9e952be67df0c38d8c9250841599d8ac93c1ac",
-    "lib/wecom/authorization-service.ts": "8ba3dca4c6b057a5536633a002f86857da935dbcdcdd9adc59ba12d1b78c70d7",
+    "lib/wecom/authorization-service.ts": "c61c9e83e1c0fae56cc3b895b7f4bbb63b86e74d9f548484f4efae653330fd3a",
     "app/admin/wecom-identity/page.tsx": "0ec20c5212401f0f910149aa963a3f6f6bf04cc439a4deb5bb38622cffbfb2f1",
     "app/api/wecom/admin-identity/start/route.ts": "f94e7bac6521355ba725e3e0014cefc4ad3ecb002a3b288dffc44b7d543180a4",
     "app/api/wecom/admin-identity/callback/route.ts": "20b18dd51b7e444313ff6e134eb824bed1b0d15c82519da16125126f3588106c",
     "app/api/wecom/admin-identity/confirm/route.ts": "c563444459e5dfe54f98b3e772d76383e7e23ec826e4fd9ebaa2eaa4ee45d594"
-  }
+  },
+  "ciFixtureCorrection": "Use existing hashUserPassword for synthetic administrator; database password format constraint retained"
 }

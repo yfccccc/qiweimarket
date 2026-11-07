@@ -80,8 +80,9 @@ const cancel = (f, second = Math.floor(Date.now() / 1000)) => authorizationServi
 async function main() {
   assert.equal(await db.wecomSuiteCredential.count(), 0, 'ISOLATED_EMPTY_DATABASE_REQUIRED');
   await db.wecomSuiteCredential.create({ data: { suiteId, suiteTicketCiphertext: 'synthetic-unused', ticketUpdatedAt: new Date() } });
-  const identity = await db.unifiedUser.create({ data: { name: 'Synthetic platform admin', email: 'recovery-admin@test.invalid', passwordHash: 'synthetic-unused' } });
-  const admin = await db.platformAdmin.create({ data: { identityId: identity.id, name: identity.name, email: identity.email, passwordHash: 'synthetic-unused' } });
+  const passwordHash = await load('lib/auth/production-credentials.ts').hashUserPassword(randomBytes(24).toString('hex'));
+  const identity = await db.unifiedUser.create({ data: { name: 'Synthetic platform admin', email: 'recovery-admin@test.invalid', passwordHash } });
+  const admin = await db.platformAdmin.create({ data: { identityId: identity.id, name: identity.name, email: identity.email, passwordHash } });
   actorBase = { identityId: identity.id, platformAdminId: admin.id };
   const unrelated = await fixture('unrelated');
   await check('VERIFICATION_READ_ONLY_AND_EXPLICIT_CONFIRMATION_REQUIRED', async () => {
@@ -136,6 +137,17 @@ async function main() {
   await check('OLDER_CANCEL_CANNOT_UNDO_AUDITED_RECOVERY', async () => {
     const f = await fixture('older-cancel'); await recover(f);
     await cancel(f, Math.floor(f.item.confirmedAt / 1000) - 1);
+    assert.equal((await snapshot(f)).auth.authorizationStatus, 'active');
+  });
+  await check('DELAYED_OLD_NOTIFICATION_PRESERVES_EXCHANGED_EVIDENCE', async () => {
+    const f = await fixture('old-notification');
+    const attempt = await db.wecomAuthorizationAttempt.findUniqueOrThrow({ where: { authCodeHash: f.item.target.attemptHash } });
+    const eventKey = 'delayed-create-after-recovery';
+    await db.wecomAuthorizationNotification.create({ data: { eventKey, suiteId, corpId: f.corpId,
+      eventType: 'create_auth', authCodeHash: attempt.authCodeHash, status: 'pending', providerEventAt: attempt.createdAt } });
+    await recover(f);
+    assert.equal(await authorizationService.resumeWecomAuthorizationNotification(eventKey), 'superseded');
+    assert.deepEqual(await db.wecomAuthorizationAttempt.findUnique({ where: { authCodeHash: attempt.authCodeHash } }), attempt);
     assert.equal((await snapshot(f)).auth.authorizationStatus, 'active');
   });
   await check('CONCURRENT_DISTINCT_CONFIRMATIONS_ONE_COMMIT', async () => {

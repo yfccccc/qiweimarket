@@ -2,9 +2,9 @@
 
 ## 管理员核验与已安装恢复候选（2026-11-07）
 
-当前生产只读实测仍为 v1.4.29，三个服务 healthy，本轮未部署。独立 OAuth 身份核验及明确确认后的恢复事务已在本地实现：不调用普通员工绑定回调，不创建 formal_pending，不消费旧 AuthCode，保留12条 exchanged、test_pending、员工绑定与完整加密取消历史。82项相关自动化、12项真实隔离数据库、8项本地浏览器检查通过；腾讯响应为合成，真实管理员身份与手机验收仍 NOT_VERIFIED。
+当前生产只读实测仍为 v1.4.29，三个服务 healthy，本轮未部署。独立 OAuth 身份核验及明确确认后的恢复事务已在本地实现：不调用普通员工绑定回调，不创建 formal_pending，不消费旧 AuthCode，保留12条 exchanged、test_pending、员工绑定与完整加密取消历史。82项相关自动化、13项完整迁移隔离数据库、8项本地浏览器检查通过；腾讯响应为合成，真实管理员身份与手机验收仍 NOT_VERIFIED。
 
-原本地修复分支保存为 edd112d，本次候选分支 codex/admin-identity-readonly 基于 main 8d535fb；不得将候选当作生产版本。完整依据和范围见 [本轮版本记录](docs/version-history/2026-11-07-admin-identity-recovery.md)。正式发布与部署需要绑定新提交的负责人批准；此前批准不自动延用。
+原本地修复分支保存为 edd112d，本次候选分支 codex/admin-identity-readonly 基于 main 8d535fb；不得将候选当作生产版本。完整依据和范围见 [本轮版本记录](docs/version-history/2026-11-07-admin-identity-recovery.md)。Draft PR98 已创建。初次CI 9/9通过，Release Gate发现合成管理员密码占位值不符合迁移约束，现已使用既有摘要函数修正；另已复现并修复恢复后迟到通知清空旧交换证据的问题。最终提交云端验证待完成。正式发布与部署需要绑定新提交的负责人批准；此前批准不自动延用。
 
 UNIQUE_GOAL=原配精材正式授权及手机四入口可用；DEVIATION_VALUE=0；DEVIATION_STATUS=限定范围；GOAL_PROGRESS=核验与受控恢复本地闭环已验证；PROGRESS_DELTA=从无只读入口推进到可测试候选；已完成=本地实现和隔离验证；BLOCKER=云端门禁及新版本批准、真实管理员确认尚缺；NEXT_SINGLE_ACTION=完成当前候选 GitHub 门禁。
 

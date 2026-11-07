@@ -29,8 +29,9 @@ const mark = name => { checks.push(name); console.log(JSON.stringify({ name, sta
 async function main() {
   fs.mkdirSync(work, { recursive: true });
   const enterprise = await db.enterprise.create({ data: { name: '合成企业 · 管理员核验' } });
-  const identity = await db.unifiedUser.create({ data: { name: 'Synthetic admin', email: `browser-${runId}@test.invalid`, passwordHash: 'synthetic-unused' } });
-  const admin = await db.platformAdmin.create({ data: { identityId: identity.id, email: identity.email, name: identity.name, passwordHash: 'synthetic-unused' } });
+  const passwordHash = await load('lib/auth/production-credentials.ts').hashUserPassword(randomBytes(24).toString('hex'));
+  const identity = await db.unifiedUser.create({ data: { name: 'Synthetic admin', email: `browser-${runId}@test.invalid`, passwordHash } });
+  const admin = await db.platformAdmin.create({ data: { identityId: identity.id, email: identity.email, name: identity.name, passwordHash } });
   const impersonation = await db.platformImpersonationSession.create({ data: { platformAdminId: admin.id, enterpriseId: enterprise.id } });
   await db.wecomSuiteCredential.create({ data: { suiteId, suiteTicketCiphertext: secrets.encryptWecomCredential('synthetic-ticket'), ticketUpdatedAt: new Date() } });
   await db.wecomAuthorization.create({ data: { suiteId, corpId, enterpriseId: enterprise.id,

@@ -414,7 +414,20 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
         ));
         if (cancelled || superseded) {
           const failure = cancelled ? "WECOM_AUTHORIZATION_CANCELLED" : "WECOM_AUTHORIZATION_SUPERSEDED";
-          await tx.wecomAuthorizationAttempt.update({
+          // A committed recovery retains the exchanged evidence it reviewed. A late
+          // historical create receipt is terminal, but must not erase that evidence.
+          const recovered = authorization?.authorizationStatus === "active" && authorization.agentId
+            && authorization.lastAuthCodeHash === null && attempt.createdAt < authorization.authorizedAt
+            ? await tx.accountAuditEvent.findFirst({ where: {
+              enterpriseId: authorization.enterpriseId, action: "wecom_installed_recovery", outcome: "success",
+              AND: [
+                { metadata: { path: ["suiteId"], equals: attempt.suiteId } },
+                { metadata: { path: ["corpId"], equals: attempt.corpId } },
+                { metadata: { path: ["agentId"], equals: authorization.agentId } },
+                { metadata: { path: ["confirmedAt"], equals: authorization.authorizedAt.toISOString() } }
+              ]
+            } }) : null;
+          if (!recovered) await tx.wecomAuthorizationAttempt.update({
             where: { authCodeHash },
             data: {
               status: "reauthorization_required", authCodeCiphertext: null, permanentCodeCiphertext: null,
