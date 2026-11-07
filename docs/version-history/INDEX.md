@@ -1,3 +1,4 @@
+- [V1431_PRODUCTION_ACCEPTED](2026-11-07-admin-phone-handoff.md): exact c750f9e2 / bd18c226 deployed; three services/data protection/rollback PASS; real phone OAuth pending owner session, no authorization recovery.
 - [WECOM_ADMIN_PHONE_HANDOFF — v1.4.31 formal artifact](2026-11-07-admin-phone-handoff.md): owner phone page accepted; PR100 merged, unique tag/build/independent verification PASS; production v1.4.30, exact v1.4.31 switch approval pending.
 - [WECOM_ADMIN_PHONE_HANDOFF](2026-11-07-admin-phone-handoff.md): real phone password redirect reproduced; independent-browser OAuth challenge local acceptance PASS_TEST, cloud and production/real-phone validation pending.
 

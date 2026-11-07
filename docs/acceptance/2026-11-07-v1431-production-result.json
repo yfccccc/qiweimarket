@@ -1,0 +1,241 @@
+{
+  "status": "DEPLOYED_AWAITING_AUTHORIZATION",
+  "verifiedAt": "2026-11-07T15:13:31Z",
+  "version": "v1.4.31",
+  "commit": "c750f9e2ec62d037587dda34680777576f67f561",
+  "buildId": "c750f9e2ec62",
+  "registryIndexDigest": "sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1",
+  "actualPlatformImageId": "sha256:1bcf6b55372aa617b166dc7ed99756233b325f186482e677f01d3ef054c76292",
+  "imageSizeBytes": 1058255307,
+  "services": [
+    {
+      "name": "marketclaw-v145-7dd942a-app-1",
+      "id": "55b60434cdbeead60a0d1ac4115aa75af89b37026a6c1b5d08e1ff12d01997f9",
+      "image": "sha256:1bcf6b55372aa617b166dc7ed99756233b325f186482e677f01d3ef054c76292",
+      "health": "healthy",
+      "startedAt": "2026-11-07T15:12:30.098980957Z",
+      "restartCount": 0
+    },
+    {
+      "name": "marketclaw-v145-7dd942a-caddy-1",
+      "id": "ba5303073fdd1d5ff867fa33bfc70176e77e8f5e30e7c40cc2005eca89440811",
+      "image": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+      "health": "healthy",
+      "startedAt": "2026-11-07T15:12:35.836334499Z",
+      "restartCount": 0
+    },
+    {
+      "name": "marketclaw-shared-host-internal-pilot-postgres-1",
+      "id": "07995178be3c314bb29153a62ae1ae09c92c4bb942a1ec345c3e6531b1be2509",
+      "image": "sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+      "health": "healthy",
+      "startedAt": "2026-09-02T10:56:09.268787258Z",
+      "restartCount": 0
+    }
+  ],
+  "backup": "/opt/marketclaw/backups/1.4.31-c750f9e-predeploy-20261107T151113Z",
+  "backupChecksums": "PASS",
+  "isolatedRestoreAndMigration": "PASS",
+  "dataPreservation": "PASS",
+  "counts": {
+    "customers": 8,
+    "knowledge": 38,
+    "bindings": 8,
+    "authorizations": 5,
+    "attempts": 27
+  },
+  "bindingAndAuthorizationHashesUnchanged": true,
+  "unrelatedServicesUnchanged": true,
+  "rollbackVersion": "v1.4.30",
+  "rollbackImage": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+  "rollbackConfigurationVerified": true,
+  "capacity": {
+    "operationStartFreeBytes": 11899781120,
+    "minimumFreeBytes": 9016479744,
+    "peakGrowthBytes": 2883301376,
+    "currentFreeBytes": 9016442880,
+    "freeInodes": 6667424,
+    "receiptStatus": "ENDED",
+    "finalObservedFreeBytes": 9015898112,
+    "minimumObservedFreeBytes": 9015898112,
+    "maximumObservedGrowthBytes": 2883883008
+  },
+  "startedAt": "2026-11-07T15:11:13.525Z",
+  "endedAt": "2026-11-07T15:12:43.348Z",
+  "realOAuth": "NOT_VERIFIED",
+  "authorizationRecoveryExecuted": false,
+  "encryptedBackup": {
+    "ciphertextSHA256": "1fc16fe6ba7ac8b225e990c666b2cad298cd3b809099c3167a9e80ba32694efd",
+    "sourceStreamSHA256": "963198c13cecee80a007aba79c2eb643e2bded76c719811abd2eb6bcf90084e4",
+    "archiveEntries": 383,
+    "actualRestore": "PASS",
+    "plaintextFileCreated": false,
+    "restoreFacts": {
+      "tables": 48,
+      "migrations": 31,
+      "customers": 8,
+      "employeeBindings": 8,
+      "authorizations": 5,
+      "attempts": 27
+    }
+  },
+  "publicEntry": {
+    "status": "PASS_HTTP_ONLY",
+    "realOAuth": "NOT_VERIFIED",
+    "challengeCreated": false,
+    "rows": [
+      {
+        "path": "/api/health",
+        "status": 200,
+        "location": null,
+        "release": "v1.4.31",
+        "commit": null,
+        "heading": false,
+        "waiting": false,
+        "passwordInput": false,
+        "previewDenial": false
+      },
+      {
+        "path": "/admin/wecom-identity",
+        "status": 307,
+        "location": "/wecom/admin-identity",
+        "release": "v1.4.31",
+        "commit": null,
+        "heading": false,
+        "waiting": false,
+        "passwordInput": false,
+        "previewDenial": false
+      },
+      {
+        "path": "/wecom/admin-identity",
+        "status": 200,
+        "location": null,
+        "release": "v1.4.31",
+        "commit": null,
+        "heading": true,
+        "waiting": true,
+        "passwordInput": false,
+        "previewDenial": false
+      },
+      {
+        "assetPath": "/_next/static/chunks/1w2_8q-gcgzgp.css",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/1x6obpmlu1_c2.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/3q28ipnjwuxed.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/3wbm-994r45kr.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/34goyxc2anvlg.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/turbopack-2c3mg3r-05n1w.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/1bl49gptgkpaa.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/076nd4wir6pt6.js",
+        "status": 200
+      },
+      {
+        "assetPath": "/_next/static/chunks/0cz1d0mv5g_q7.js",
+        "status": 200
+      }
+    ]
+  },
+  "resourceCloseout": {
+    "taskRestoreNetworkRemoved": true,
+    "imagesDeleted": false,
+    "volumesDeleted": false,
+    "currentVersion": "v1.4.31",
+    "rollbackVersion": "v1.4.30",
+    "historicalImageInventory": [
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "v1.4.31",
+        "imageShortId": "1bcf6b55372a",
+        "size": "2.16GB"
+      },
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "v1.4.30",
+        "imageShortId": "6ac75b66d9ad",
+        "size": "2.16GB"
+      },
+      {
+        "repository": "marketclaw-rollback",
+        "tag": "v1.4.29-f641be5ab6a0",
+        "imageShortId": "256830874d0e",
+        "size": "1.47GB"
+      },
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "<none>",
+        "imageShortId": "256830874d0e",
+        "size": "1.47GB"
+      },
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "<none>",
+        "imageShortId": "da50dd84506a",
+        "size": "1.47GB"
+      },
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "v1.4.25",
+        "imageShortId": "329cf6b921ee",
+        "size": "1.34GB"
+      },
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "v1.4.4",
+        "imageShortId": "62ddefac4a32",
+        "size": "1.63GB"
+      },
+      {
+        "repository": "ghcr.io/yinuocheng123-cloud/marketclaw",
+        "tag": "v1.4.3",
+        "imageShortId": "fa74146aba2f",
+        "size": "1.63GB"
+      },
+      {
+        "repository": "marketclaw-v1",
+        "tag": "v1.4.0-f24ff5f",
+        "imageShortId": "5896ebca78d6",
+        "size": "2.28GB"
+      }
+    ],
+    "retirementAction": "NONE; preserve all images under this approval",
+    "currentFreeBytes": 9015898112
+  },
+  "toolPR": 101,
+  "toolCommit": "e519728e63fd12fbdc6694ba78b7592a80472051",
+  "toolMerge": "6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4",
+  "ci": {
+    "run": 42382890362,
+    "jobsPassed": 9,
+    "jobsFailed": 0
+  },
+  "releaseGate": {
+    "run": 42382890364,
+    "result": "SUCCESS",
+    "skippedSteps": 0
+  },
+  "phoneChallenge": {
+    "created": false,
+    "consumed": false,
+    "blocker": "Computer Use stopped: current browser URL could not be reliably identified. No alternative access to browser cookies or authenticated session attempted."
+  }
+}
