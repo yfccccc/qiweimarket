@@ -236,6 +236,27 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.29-admin-recovery-test') return {
+    version, baseline: '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791', application: '0fe438faf44695dd85f1f2c2308a6fb7457cd1a4',
+    files: [
+      '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+      'app/admin/wecom-identity/page.tsx',
+      'app/api/wecom/admin-identity/callback/route.ts',
+      'app/api/wecom/admin-identity/confirm/route.ts',
+      'app/api/wecom/admin-identity/start/route.ts',
+      'docs/acceptance/2026-11-07-admin-identity-mobile.png',
+      'docs/acceptance/2026-11-07-admin-identity-recovery.json',
+      'docs/version-history/2026-11-07-admin-identity-recovery.md',
+      'docs/version-history/2026-11-07-installed-authorization-handoff.md',
+      'docs/version-history/INDEX.md',
+      'lib/wecom/admin-verification-http.ts', 'lib/wecom/admin-verification-provider.ts',
+      'lib/wecom/admin-verification-session.ts', 'lib/wecom/authorization-service.ts',
+      'lib/wecom/installed-recovery.ts', 'lib/wecom/provider-client.ts', 'marketclaw_master.md',
+      'scripts/wecom-admin-verification-browser.js', 'scripts/wecom-admin-verification.test.js',
+      'scripts/wecom-installed-recovery-database.js', 'scripts/security-patch-contract.test.js',
+      'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+    ].sort()
+  };
   if (version === 'v1.4.29-deployment-test') return {
     version, baseline: 'f641be5ab6a0de74b2572ce7b72044d5426457a5', application: 'f641be5ab6a0de74b2572ce7b72044d5426457a5',
     files: [
