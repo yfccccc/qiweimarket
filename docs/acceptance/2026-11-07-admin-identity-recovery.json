@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-11-07T08:02:40.271Z",
+  "status": "PASS_TEST",
+  "productionModified": false,
+  "realTencent": false,
+  "realPhoneAcceptance": "NOT_VERIFIED",
+  "unitAndRelated": {
+    "passed": 82,
+    "failed": 0
+  },
+  "postgres": {
+    "passed": 12,
+    "failed": 0,
+    "syntheticDataOnly": true
+  },
+  "browser": {
+    "status": "PASS_TEST",
+    "checks": [
+      "INITIAL_MOBILE_PAGE_HAS_NO_RECOVERY_ACTION",
+      "REAL_LOCAL_OAUTH_CALLBACK_READ_ONLY_SYNTHETIC_PROVIDER",
+      "MOBILE_LAYOUT_AND_CLEAN_CALLBACK_REDIRECT",
+      "UNCHECKED_CONSENT_CANNOT_SUBMIT",
+      "CROSS_ORIGIN_CONFIRMATION_REJECTED",
+      "EXPLICIT_BROWSER_CONSENT_COMMITS_WITH_AUDIT",
+      "CALLBACK_REPLAY_NO_EXTRA_RECOVERY_OR_OLD_CODE_CONSUMPTION",
+      "ANONYMOUS_ACCESS_REJECTED"
+    ],
+    "simulatedTencent": true,
+    "realPhoneAcceptance": "NOT_VERIFIED",
+    "productionModified": false
+  },
+  "sourceSha256": {
+    "lib/wecom/admin-verification-session.ts": "833c83c9079543becf1cc226a7f14e70e193cfe56c1678b286b79c5f593b5d39",
+    "lib/wecom/admin-verification-provider.ts": "24efddd58ffd10492f9a506733dde0736f5ce5111cf0338f5ed063079d8145d3",
+    "lib/wecom/admin-verification-http.ts": "6b8f001f8b1b764da66a8b1243f313853c482072724310e8e0c5ecfe99f5eb2c",
+    "lib/wecom/installed-recovery.ts": "ff40f78cf3805bfd480dae9fd8c3f36a53280cc2580ddd0a1f29cb4894b1a176",
+    "lib/wecom/provider-client.ts": "3fadb70a7ac6b18f924ee5fd2d9e952be67df0c38d8c9250841599d8ac93c1ac",
+    "lib/wecom/authorization-service.ts": "8ba3dca4c6b057a5536633a002f86857da935dbcdcdd9adc59ba12d1b78c70d7",
+    "app/admin/wecom-identity/page.tsx": "0ec20c5212401f0f910149aa963a3f6f6bf04cc439a4deb5bb38622cffbfb2f1",
+    "app/api/wecom/admin-identity/start/route.ts": "f94e7bac6521355ba725e3e0014cefc4ad3ecb002a3b288dffc44b7d543180a4",
+    "app/api/wecom/admin-identity/callback/route.ts": "20b18dd51b7e444313ff6e134eb824bed1b0d15c82519da16125126f3588106c",
+    "app/api/wecom/admin-identity/confirm/route.ts": "c563444459e5dfe54f98b3e772d76383e7e23ec826e4fd9ebaa2eaa4ee45d594"
+  }
+}

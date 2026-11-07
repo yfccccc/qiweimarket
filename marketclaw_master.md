@@ -1,5 +1,370 @@
 # MarketClaw 企业开通 SOP
 
+## 管理员核验与已安装恢复候选（2026-11-07）
+
+当前生产只读实测仍为 v1.4.29，三个服务 healthy，本轮未部署。独立 OAuth 身份核验及明确确认后的恢复事务已在本地实现：不调用普通员工绑定回调，不创建 formal_pending，不消费旧 AuthCode，保留12条 exchanged、test_pending、员工绑定与完整加密取消历史。82项相关自动化、12项真实隔离数据库、8项本地浏览器检查通过；腾讯响应为合成，真实管理员身份与手机验收仍 NOT_VERIFIED。
+
+原本地修复分支保存为 edd112d，本次候选分支 codex/admin-identity-readonly 基于 main 8d535fb；不得将候选当作生产版本。完整依据和范围见 [本轮版本记录](docs/version-history/2026-11-07-admin-identity-recovery.md)。正式发布与部署需要绑定新提交的负责人批准；此前批准不自动延用。
+
+UNIQUE_GOAL=原配精材正式授权及手机四入口可用；DEVIATION_VALUE=0；DEVIATION_STATUS=限定范围；GOAL_PROGRESS=核验与受控恢复本地闭环已验证；PROGRESS_DELTA=从无只读入口推进到可测试候选；已完成=本地实现和隔离验证；BLOCKER=云端门禁及新版本批准、真实管理员确认尚缺；NEXT_SINGLE_ACTION=完成当前候选 GitHub 门禁。
+
+
+## 应用管理员官方只读查询（2026-11-07 15:33 北京时间）
+
+本轮负责人仅批准一次短期suite token和一次管理员名单查询。最新suite_ticket事件15:28:32，落库15:28:32.925，查询时270秒，Suite匹配；来源为验签解密后的suite_ticket处理器持久化记录。get_suite_token一次HTTP200（264ms，expires_in=7200），get_admin_list一次HTTP200/errcode0（289ms），Agent1000014/原配精材正式Corp与Tenant上下文一致。没有刷新或重试，没有生成预授权码，没有生产写入或授权恢复。
+
+官方返回3条UserID，auth_type均为1；此值只证明对应用有管理权限，不证明企业超级管理员，也不能凭姓名认领。完整非凭据身份标识及来源记入同一版本记录。当前操作人的OAuth CorpID/UserID尚未取得，身份结论UNKNOWN，恢复前置尚未满足。
+
+OAuth未执行：现有/api/wecom/oauth/callback调用会自动刷新凭证的getTrustedEmployeeIdentity；对active企业还可能调用onboardAuthorizedSalesMember及ensureWecomMemberIdentity写账号/绑定。没有现成只读回调能将当前人员身份与本次管理员名单安全匹配。本轮不引导用户走该登录入口，不冒险依赖cancelled提前返回作为通用只读保障。后续只需解决只读OAuth身份接收与匹配，不再重复安装或预授权预览。
+
+## 已安装分支真实预览结果（2026-11-07 15:22 北京时间）
+
+本节更新此前“网站入口待预览”的结论，不覆盖历史记录：负责人实际打开本轮唯一预览链接，腾讯显示“你已添加该应用”，只有“前往查看”；点击后进入既有 MarketClaw 专业版详情，AgentID=1000014、管理员授权、5人、有效期至2027-10-28。未出现新管理员确认页。这是现有安装证据，不是新的授权或正式转换验收。
+
+15:22:27生产只读核查（窗口从15:12:45开始）：新增/更新授权尝试0、目标或未解析企业授权通知0、目标正式/普通意图0；目标12条exchanged不变；历史1000002仍cancelled，updatedAt仍2026-10-28 10:17:58.647。最近formal_pending仍597633180f50，13:16:18创建、13:26:18过期、未领取/消费。应用与Caddy日志未发现相关条目；非完整HTTP访问日志，不据此声称腾讯绝未发请求或绝未生成AuthCode。
+
+官方90597说明网站成功确认后通过redirect_uri返回auth_code；100964说明网站流程不推送create_auth，change_auth仅在真实授权配置变更时推送且不携带新AuthCode。本次实际安装入口已进入已安装分支；未找到适用于“不改变安装/权限、再次确认同一已安装应用”的官方通用入口，也不能声称腾讯所有场景均不支持。禁止重复取码、改变可见范围、卸载或重装来制造事件。
+
+最低影响替代方向是“已安装授权的受控对账恢复”，不是重复安装：须先证明目标企业当前管理员身份及新的明确恢复确认，结合当前官方授权信息、既有永久凭证归属、取消事件排序及审计，再评估复用正式事务的最小适配。现有代码不支持直接这样恢复；本轮仅记录候选，不调用接口、不实施、不改生产授权。唯一下一步：核实官方管理员身份确认能力能否安全满足该恢复前置。
+
+状态BLOCKED；本轮仅只读生产查询及本地证据更新，无授权状态/员工/应用配置变更。
+
+本轮预览补查（2026-11-07）：D / 未生成预览。现有进程私有 token 缓存没有受支持的只读读取入口，不能确认可复用有效凭证；未调用会自动刷新 token 的取码函数，无生产写入。网站回调 expires_in 本地校验及截止时间约束已补齐，新增5项针对性测试和类型检查通过；未重跑79+14项、未部署。详见下方同一版本记录的 Follow-up。
+
+## 已安装企业受控衔接本地修复（2026-11-07）
+
+**BLOCKED：本地必要修复已验证，原配精材真实正式授权和手机登录尚未完成。** 无生产操作、无腾讯授权调用、无旧码消费。本地分支codex/installed-authorization-handoff，原HEAD caf130fd；没有推送/合并/发布，未把PR97候选当作生产代码。
+
+- 官方现行通知文档100964确认change_auth由真实授权配置变更触发但不携带新AuthCode；现有处理器只更新active，不具备本次正式转换资格。没有证明普通后台操作会携带新formal意图State，因此未新增按时间窗口自动恢复cancelled的分支。
+- 唯一推荐验证候选是既有服务商网站正式确认链路：通过redirect_uri取得auth_code，不等待create_auth。但文档90597未保证已安装企业能再次确认；保持此缺口，不要求管理员反复点击或改变可见范围。应用市场再次打开也不能被视为新的create_auth。
+- 本地修复：完整Agent数组无歧义解析；成功交换完整响应使用既有AES-GCM与AccountAuditEvent加密留存；正式事务核对Corp/Suite/永久码/Agent/auth_mode=0，先保存旧cancelled授权完整加密快照，再原子完成既有事务。无schema变化，不自动迁移12条旧记录。
+- 新发现并修复正式state违反官方128字节字母数字约束：原目标长度218字节，新格式实测117字节；完整HMAC-SHA256、144位nonce、Suite/Corp绑定及10分钟有效期保留。未声称它已被证明是“已安装”页面根因。
+- 最终79/79自动化、14/14真实本地PostgreSQL隔离测试通过，失败0；类型检查通过。腾讯响应均为合成，非真实验收。此前测试夹具兼容失败已修正并保留记录；本次临时本机数据库已停止并清理81,304,140字节，不影响其他资源。
+- 完整改动/依据/失败记录/十类测试映射：[版本记录](docs/version-history/2026-11-07-installed-authorization-handoff.md)。[最终自动化日志](../release-artifacts/callback-observation-20261105/installed-handoff-final-tests.log)、[最终真实隔离数据库日志](../release-artifacts/callback-observation-20261105/installed-handoff-database-final.log)。
+
+UNIQUE_GOAL=原配精材无卸载正式授权及手机登录
+DEVIATION_VALUE=0
+DEVIATION_STATUS=本地最小修复；未扩大生产权限
+GOAL_PROGRESS=必要协议与审计修复完成，真实已安装确认路径待验证
+PROGRESS_DELTA=新增可运行候选与79+14测试证据，未恢复生产授权
+已完成=三种官方路径核查、代码修复、隔离验证、临时资源清理
+BLOCKER=已安装企业仍无新的可信正式确认回调；候选未发布部署
+NEXT_SINGLE_ACTION=核实已安装企业可用的受控网站确认入口，确认前不要求管理员点击
+
+## 正式授权落库链路只读追踪（2026-11-07 14:13 CST）
+
+本轮转换资格结论：**D．当前仍缺少必要条件，不能直接转换。** 此D是“能否执行正式转换”的分类，不推翻14:04官方身份关联结论A。没有证据证明并发状态机发生错误；已证实的是现有正式入口依赖新的有效浏览器授权回调，而当前已安装企业没有形成符合条件的已领取正式意图。未实施代码/数据库修改、恢复、重新授权或接口查询。
+
+### 生产记录与阻断
+
+- 14:13:02 CST只读查询：f81ce7c87862仍exchanged、agentId=null、永久码密文存在、无占用、无completedAt、lastErrorCode=null，updatedAt仍11月5日09:04:45.075。lastErrorCode空不等于业务成功。
+- 普通意图a435014593be：11月5日09:03:58.550创建，09:04:44.725领取f81ce7c87862；09:13:58.549到期；outcome=null、consumedAt=null。它不是formal_pending，不能因get_auth_info成功而升级用途。
+- 两个test_pending：daa3b6715b9f、62713b630823，均未退役。保护查询不按过期自动忽略，设计上要求正式事务成功才退役。
+- 今天formal_pending：0c7b1bed453b（13:00:57.883创建、13:10:57.873到期）、597633180f50（13:16:18.258创建、13:26:18.254到期），均claimedAt=null、claimedAuthCodeHash=null、consumedAt=null。没有正式完成证据，不能把“pending”理解为仍有可恢复事务。
+- 授权仍AgentID1000002/cancelled，cancelledAt10月28日10:17:58.645；原Tenant、Suite正确，lastAuthCodeHash前缀0c6e24e6e8ab。现存相关notification为0；不能据此断言历史腾讯从未通知。
+- 员工绑定2条，绑定与User的Tenant不一致计数0。本轮不推断员工实名或手机登录通过。
+- 证据：[本轮脱敏数据库结果](../release-artifacts/callback-observation-20261105/formal-transition-readonly-20261107.json)。首次SQL使用逻辑列enterpriseStatus失败，按schema的enterprise_status纠正；随后JSON多行解析失败，改用单一JSONB解析成功。这些均为只读操作，不是授权重试。
+
+### 代码链路（与生产v1.4.29提交f641be5的相关文件diff为空）
+
+1. app/api/admin/wecom/connect/route.ts GET：transition=formal要求平台代入身份，选唯一Suite+Tenant历史授权（active或cancelled），签名绑定Suite+Corp，调用setFormalAuthorizationSession(auth_type=0)，创建formal_pending并写10分钟Cookie，跳转腾讯install入口。
+2. app/api/wecom/install/callback/route.ts GET：必须有auth_code、state等于Cookie、签名及用途/时效正确；然后installAuthorization才会领取意图。
+3. lib/wecom/authorization-service.ts persistAuthorization/provisionAuthorization：正式分支要求formal_pending、同一claimedAuthCodeHash、意图未过期、Suite/Corp/Tenant精确匹配，attempt创建不得早于正式意图。11月5日旧attempt不能嫁接今天的新formal意图。
+4. 普通分支在provisionAuthorization第431—436行命中未退役test_保护，抛WECOM_BROWSER_AUTHORIZATION_REQUIRED；无浏览器上下文且已有领取意图时，第369—371行也会拒绝。cancelled不是正式分支的绝对禁入条件；取消时序和旧事件覆盖检查另外保留。
+5. 成功时在同一事务更新现有Suite+Corp授权行、active、attempt completed、formal_completed、test_retired_；不是在同一Suite+Corp下另建第二行（schema为复合主键）。只读查询和get_auth_info自身不执行这些操作。
+6. resumeWecomAuthorizationNotification只处理持久化pending create_auth，且拒绝browser-owned attempt；当前无相关notification，不能拿它恢复该普通意图。refreshAuthorization只允许active记录更新AgentID；getAuthorizedAgentId也先检查active，且已有AgentID时直接返回，不是cancelled修复入口。
+7. app/api/wecom/oauth/callback/route.ts在员工绑定前和最终签发会话前均检查active且无cancelledAt；当前即使员工身份正确仍会UNAUTHORIZED_ENTERPRISE。只修改AgentID不能解决。
+
+### Agent解析问题的证据边界
+
+provider-client.ts authorizationDetails确实只读auth_info.agent[0].agentid，忽略其他元素，空数组/首项结构不符产生null；persistExchangeResult不保存rawAuthInfo。存在通用映射遗漏风险，但历史原始JSON已丢失，**不能证明本次由多Agent或顺序造成**。14:04实际get_auth_info只返回一条1000014；查询使用非v2接口，历史exchange使用v2，不能把两种响应结构未经验证视为相同。现有getAuthInfo(v2)要求agent数量恰好1，不能直接假定它已兼容本次非v2实际返回。Agent null不参与上述test_保护判定，属于后续映射完整性问题而非已确认的保护异常根因。
+
+### 最小修复方向及资格限制
+
+当前不能选择“只改AgentID即可恢复”，也不能新建重复Suite+Corp授权、直接调用内部provisionAuthorization或将旧普通意图改成formal_pending。现有正常正式转换事务可复用，但现有代码没有“已安装且不返回新auth_code”的受控衔接入口；前端已安装页面与今天未领取正式意图共同说明当前流程未闭环，不证明腾讯为何未产生回调。
+
+最小候选是仅在既有正式转换入口增加已安装授权对账的受控衔接，复用企业锁、唯一Tenant校验、事务和历史保护；必须先明确新的真实管理员确认与企业身份验证契约、当次授权信息的可信校验、与最新取消事件的先后规则以及旧永久码可否用于本次受控恢复。不能以平台代入或get_auth_info成功代替企业管理员确认，不能伪造新create_auth时间，也不能沿用已过期Cookie/state。本轮只提出方案，不批准或执行旧结果消费；若无法满足这些条件，保持BLOCKED。如官方已有适用于已安装应用的授权入口，应先核实其受支持契约再复用，不能猜URL或让管理员反复添加。
+
+不需要仅为Agent更新而修改数据库结构；但既有正式事务会更新当前授权行并清除cancelledAt，不是保留该行的cancelled快照。若未来采用受控恢复，必须在同一审计链保留原取消事实和变更前字段，不能宣称现有意图记录已完整保存取消快照。
+
+### 验证条件（本轮设计，未执行、未宣称通过）
+
+- 精确复现本次普通意图+两条test_pending+cancelled：只补AgentID仍必须拒绝；过期意图、旧attempt嫁接新formal均拒绝。
+- 已安装衔接只有新的真实管理员/企业确认和可信官方Suite+Corp+Agent证据完整时可提交；缺任一条件拒绝，不自动消费12条旧结果。
+- Agent为空、首项无ID但后项有ID、多Agent/顺序变化及v2/非v2实际契约分别验证；只有唯一、明确匹配时允许选择，歧义拒绝，禁止硬编码1000014。
+- 相同请求幂等、并发取消/更新、同秒取消优先、新授权不得被旧结果覆盖；事务故障时授权/意图/保护全部回滚。
+- 保存原取消和转换审计；只改精确Suite+Corp当前授权，其他企业active与客户/两条员工绑定保持不变。
+- 转换成功后实际OAuth按可信员工身份解析到原Tenant，未授权企业继续拒绝；手机工作台/客户入口另做真实验收。
+
+已阅读现有wecom-test-reauthorization.test.js中正式转换、普通意图拒绝、过期、旧码、并发和事务失败用例，以及wecom-sales-p0-provider.test.js多Agent拒绝用例；未重复执行历史已通过测试，未启动本地环境。
+
+UNIQUE_GOAL=定位原配精材正式授权未落库原因及最小修复
+DEVIATION_VALUE=0
+DEVIATION_STATUS=只读追踪及测试设计，未扩展为生产修复
+GOAL_PROGRESS=定位普通意图保护与已安装正式回调缺口
+PROGRESS_DELTA=确认身份正确但无可用formal转换事件，排除只更新AgentID即可修复
+已完成=生产记录对账、完整代码链路及登录依赖核查、最小候选方案与验证条件
+BLOCKER=缺有效正式浏览器确认/事件；现有机制不能直接恢复该过期普通意图
+NEXT_SINGLE_ACTION=核实并确定已安装企业的受控正式转换衔接契约，复用现有事务前先验证安全条件
+
+## AgentID 1000014 官方单次查询已恢复身份关联（2026-11-07 14:04 CST）
+
+**唯一身份结论：A．同一企业、同一应用的历史授权更新。** 官方实时响应证明当前 AgentID 1000014 属于原配精材及历史 Suite；平台历史 AgentID 1000002/cancelled 与当前官方身份需要后续受控对账。本次不能证明 AgentID 变更的具体时间或是否由重新安装触发，也不等于正式授权已在平台落库完成。
+
+负责人明确授权本轮使用有效既有 suite_ticket 获取一次短期 suite_access_token，再用 f81ce7c87862 对应既有永久码只查询一次 get_auth_info。没有使用 get_permanent_code，没有重新安装/授权、消费 AuthCode、修改 AgentID/cancelled 或重启服务。
+
+### 实际官方响应
+
+执行时间：2026-11-07 14:04:01.157 至 14:04:02.837 CST。ticket 事件时间13:58:22，保存时间13:58:22.870；执行时年龄339秒，Suite匹配。既有 suite_secret、解密密钥在容器内部使用；服务模块私有缓存无既有安全读取入口，因此按本轮授权获取短期接口凭证，未读取原始进程内存。
+
+| 项目 | 官方响应及对账结果 |
+| --- | --- |
+| get_suite_token | 1次；HTTP 200；263ms；有效期7200秒；成功响应未返回errcode/errmsg |
+| get_auth_info | 1次；POST /cgi-bin/service/get_auth_info；HTTP 200；1397ms；返回完整企业/agent对象；未返回errcode/errmsg（未补填0） |
+| SuiteID | wwae11000262742fc3；由本次凭证请求及对应交换记录确定，不伪称响应正文包含SuiteID |
+| CorpID | wpBti9Dw…N42w；官方响应完整值与历史CorpID逐字一致 |
+| 企业名称 | 原配精材 |
+| AgentID / 应用名 | 1000014 / MarketClaw |
+| auth_mode | 0，保留官方原值 |
+| edition_info.agent | agentid=1000014；edition_id=spd9672455525250d1；edition_name=专业版；user_limit=4294967295；expired_time=1824709620 |
+| edition附加字段 | 响应另有app_status、is_virtual_version字段；本次白名单未保留其值，不推断含义，不为补齐字段再次请求 |
+| Tenant关联 | cmuhz51bl0000ox0rj6jluaqv；依据既有WecomAuthorization的SuiteID+完整CorpID关联，不伪称腾讯返回TenantID |
+| 永久码来源 | exchanged主键前缀f81ce7c87862，创建于2026-11-05 09:04:44.732 CST；已有密文进程内解密 |
+| 生产记录保护 | 目标交换及授权行读取前后指纹一致；record_and_authorization_unchanged=true |
+
+1397ms是本次主动get_auth_info查询的响应耗时，不是腾讯GET回调校验耗时，不能据此判断回调1000ms要求。没有捕获新的安装事件时间，专业版有效期也不能充当安装时间。
+
+证据：[官方查询脱敏结果](../release-artifacts/callback-observation-20261105/agent-get-auth-info-once-result.json)；[一次性查询源码](../release-artifacts/callback-observation-20261105/agent-get-auth-info-once.py)。所有凭证仅在服务器核验进程内存使用，未输出、未写普通文件；结果不含原始响应、密钥或永久码。原有历史记录全部保留。
+
+**唯一下一步：基于此次已证实的Suite+Corp+Tenant+Agent身份，审查既有受控正式授权转换对“腾讯已安装、平台cancelled”的衔接条件，确定最小修复；暂不执行生产写入、不重复添加或授权。** 本轮单次查询完成后停止。
+
+UNIQUE_GOAL=恢复原配精材AgentID1000014官方身份关联
+DEVIATION_VALUE=0
+DEVIATION_STATUS=单次官方只读查询；未扩大到生产修复
+GOAL_PROGRESS=官方身份关联已恢复，结论由D更新为A
+PROGRESS_DELTA=取得1000014、原配精材完整CorpID匹配、正确Suite及历史Tenant关联的直接证据
+已完成=有效ticket核查、一次短期凭证获取、一次get_auth_info、脱敏取证及记录不变核验
+BLOCKER=平台历史cancelled尚未通过受控流程完成正式授权落库；具体Agent更新事件时间仍未知
+NEXT_SINGLE_ACTION=审查既有正式转换对已安装企业的衔接条件，确定最小修复
+
+## 12条交换记录进程内解密核查（2026-11-07 13:48 CST）
+
+负责人本轮明确授权在进程内使用现有密钥及项目解密服务解析12条exchanged；禁止输出秘密、明文落盘、生成新Token或再次交换AuthCode。执行结果：**D．在本轮现有凭证可访问范围内，仍无法恢复1000014的官方关联**。本次没有调用任何腾讯接口或修改生产数据。
+
+### 实际执行与证据
+
+- 检查了生产真实表结构：WecomAuthorizationAttempt没有原始JSON响应/原始auth_info归档字段，仅有authCodeCiphertext、permanentCodeCiphertext及单独身份元数据。并非只依据本地schema推测。
+- 从已发布提交f641be5ab6a0de74b2572ce7b72044d5426457a5读取原有secret-store.ts与configuration.ts，在本机用既有TypeScript仅去除类型，再通过SSH stdin送到现有应用容器的独立只读核验进程；调用原有decryptWecomCredential及容器现有密钥。密文在服务器内经管道传递；明文仅在该进程内解析，未返回、未打印、未落盘。未修改服务器源码、未启动调试器、未读取生产进程堆或重启服务。
+- **12/12 AES-GCM解密成功；12/12均为非JSON的永久授权码字符串；原始官方响应0条；可解析的auth_info.agent对象0条；提取1000014为0条。** 这里的0不证明腾讯没有1000014，只证明这些密文不是官方响应归档。
+- 12条Suite均为wwae11000262742fc3；CorpID内部完整逐字比对均匹配正式原配历史Corp，对外仅显示wpBti9Dw…N42w；corpName均为原配精材。12条通过现有授权行的Suite+Corp关联到正式Tenant cmuhz51bl0000ox0rj6jluaqv。此关系证明这些交换所属企业，不证明截图1000014的归属。
+- 12条AuthCode密文均已为空、永久码密文均存在、占用均为false，现存agentId均null。前后对同一组记录及其意图/事件关联作完整指纹比对，records_unchanged=true。
+- [完整脱敏逐条结果（含authCodeHash主键、意图哈希与源码摘要）](../release-artifacts/callback-observation-20261105/agent-identity-decrypt-readonly-result.json)；[一次性只读核验源码](../release-artifacts/callback-observation-20261105/agent-identity-decrypt-readonly.py)。完整主键是数据库既存SHA-256哈希，不是AuthCode明文；没有秘密值或密文载荷存入结果文件。
+
+### 逐条结果（主键展示前12位，时间为北京时间）
+
+各行共同结果：Suite/Corp/Tenant一致；解密成功；仅永久码、无原始响应；AgentID null；无关联授权通知事件ID；无1000014提取结果。
+
+| # | authCodeHash主键前缀 | 创建时间（CST） | 绑定意图 | 密文解析 |
+| --- | --- | --- | --- | --- |
+| 1 | 48a3ac9d9da2 | 10-28 10:25:29.370 | 无 | 仅永久码 |
+| 2 | 128fc57156c1 | 10-28 13:53:56.530 | 无 | 仅永久码 |
+| 3 | 26357f93d345 | 10-28 16:06:18.010 | 无 | 仅永久码 |
+| 4 | c7fc1aa65699 | 10-28 16:59:45.064 | 无 | 仅永久码 |
+| 5 | 34439c00afb8 | 11-02 18:34:59.092 | 无 | 仅永久码 |
+| 6 | 2e715a919e0b | 11-02 18:39:08.496 | 无 | 仅永久码 |
+| 7 | f8c67bffb262 | 11-02 21:59:23.028 | 无 | 仅永久码 |
+| 8 | f7bbfbe01886 | 11-03 17:06:00.511 | 无 | 仅永久码 |
+| 9 | 835d190d2de4 | 11-03 17:10:35.343 | 无 | 仅永久码 |
+| 10 | 3e345382c72f | 11-04 00:28:03.659 | 无 | 仅永久码 |
+| 11 | 6a952e964832 | 11-04 15:36:09.546 | 无 | 仅永久码 |
+| 12 | f81ce7c87862 | 11-05 09:04:44.732 | a435014593be…，正式Tenant，outcome=null，已领取未消费 | 仅永久码 |
+
+第12条意图领取时间09:04:44.725，过期时间09:13:58.549；不是formal_pending。前11条只由Suite+Corp关联Tenant，没有已保存的浏览器绑定意图。数据库只存stateHash，没有可返回的原state；没有补造或恢复state。
+
+### AgentID空值的已知原因与不可恢复边界
+
+核对这些交换发生时的v1.4.25/v1.4.28源码：authorizationDetails只取auth_info.agent[0].agentid，string或number则保存，否则为null；返回给调用者的rawAuthInfo未被persistExchangeResult保存。持久化只加密details.permanentCode，并保存提取后的corp/name/agent字段。因此已明确定位**原始授权结构未持久化**这一信息缺口。没有原响应，不能进一步判定每条是agent数组缺失、为空、首项字段无效还是其他原始结构差异；不能把猜测写成腾讯未返回AgentID的事实，更不能把null填成1000014。
+
+### 第二优先级：已有Token只读查询受阻
+
+生产WeCom表无suite_access_token持久化字段；应用容器没有配置suite_access_token环境项。源码缓存为provider-client模块私有Map，仅存在于服务进程内，无现有只读导出/查询通道。**不能断言当前服务进程一定没有有效Token**；只能确认本次安全核验进程无法复用该私有缓存。新进程直接调用getAuthInfo/getSuiteAccessToken会在空缓存时自动申请新Token，违反本轮边界，因此未调用。没有注入生产进程、打开调试器或提取内存来绕过限制。
+
+### 第三优先级：历史事件
+
+再次核对现存通知表：该Suite+Corp未取得create_auth/change_auth/cancel_auth事件行；12条attempt关联通知事件均为空。当前应用容器日志始于11月7日10:58:08 CST，无法覆盖10月28日及12次历史交换的原始请求；未发现可复核的原始事件归档。既有11月3日实际日志核查保留了create_auth/保护错误时间证据，但没有原始State、AuthCorpId/TimeStamp载荷或cancel_auth事件编号。取消落库时间10月28日10:17:58.645不等于已取得腾讯原始取消事件。
+
+**唯一下一步**：补足可安全使用且与该Suite绑定的有效suite_access_token后，用最后一条既有永久码及精确auth_corpid执行一次官方get_auth_info只读查询，提取Agent列表及企业身份；不重新安装/授权，不调用get_permanent_code。本轮按要求只报告Token可访问性缺口，不生成新Token、不请求重复审批。原1000002与截图1000014关系仍未知，不执行任何生产映射修复。
+
+UNIQUE_GOAL=从现有交换恢复1000014官方身份关联
+DEVIATION_VALUE=0
+DEVIATION_STATUS=只读解密与元数据核查，未越过Token生成限制
+GOAL_PROGRESS=12条密文实际解析完成；确认无完整官方响应
+PROGRESS_DELTA=从表结构判断推进到12条逐条解密验证，记录前后不变
+已完成=12条主键/时点/意图/事件/密文/身份对账，Token存储及历史事件核查
+BLOCKER=原auth_info未保存；现有服务私有Token缓存无法通过既有只读通道复用
+NEXT_SINGLE_ACTION=具备可复用有效SuiteToken后执行一次get_auth_info只读查询
+
+## 正式授权身份补查与四入口验收要求（2026-11-07，当前范围冻结）
+
+负责人本轮明确：首先只取得AgentID1000014的官方安装身份关联；不重新安装、授权或生成Token，不重复浏览器操作，不修改生产映射、AgentID、cancelled或其他企业授权。四入口属于正式产品需求，本轮仅纳入验收标准。
+
+### 身份补查结果：D，未取得新的官方关联证据
+
+- 复用下节13:27生产READ ONLY结果，不重复执行相同数据库查询。现有授权/暂存元数据、历史诊断和截图仍不能将1000014与正式原配Corp/Suite绑定。
+- 新增补查范围：Codex 2026年10月、11月现有文本记录，以及这些月份的压缩历史。231份候选文件被检查，其中172份按本项目工作区元数据筛选为相关记录，在内存解压检索；没有导出原始会话或凭据。
+- 1000014的历史文字命中只有本轮截图后的讨论/查询，以及10月9日一条token_count统计数字。后者不是AgentID证据。未找到更早官方DOM/API/回调工具输出中的1000014身份三元组。其他对话转述本轮结论不构成独立官方证据。
+- 这只能证明本次可读取的本地归档未取得所需记录，不能证明腾讯没有记录。截图中已安装/专业版/5人/使用期限保持有效，但SuiteID、CorpID、官方企业身份关联和安装/授权事件时间仍缺失。使用期限不可代替安装时间。
+- 当前可用SSH只读数据源是MarketClaw自身数据库/日志，并非腾讯安装记录库；本轮禁止重新操作浏览器或生成Token，不能通过这些动作补造一条“官方查询成功”。没有新的凭据使用、安装、授权、暂存消费、服务重启、发布或映射修复。
+- 唯一下一步仍是取得腾讯服务商**既有**安装/授权记录中，同一条目明确关联的SuiteID、CorpID、AgentID1000014、企业名称、事件时间和授权状态。取得前维持D，不选择A/B/C，也不将缺失证据包装成产品验收通过。本轮未再要求负责人重复点击、登录或提供凭据。
+
+### 四入口正式产品验收标准（需求已接收，实施/真实验收未完成）
+
+四个独立入口固定为：智能回复、客户参谋、销售武器、跟进记录，不合并为一个总入口。优先复用现有四个页面、OAuth入口和统一企业微信连接页面，不因“自动初始化”另建重复页面或重复绑定。
+
+| 必须达到的结果 | 验收边界 | 当前状态 |
+| --- | --- | --- |
+| 一次合法正式安装授权 | 由真实授权事务确定有效企业及Tenant；不由页面参数、名称或AgentID数字猜测 | NOT_VERIFIED，身份关联D且平台cancelled |
+| 自动准备四个独立入口及地址 | 幂等；刷新或重进不重复创建；身份来自服务端可信会话，不跨企业引用数据 | 现有页面/地址可复用，授权后完整开通闭环NOT_VERIFIED |
+| 页面与员工权限检查 | 分开验证页面存在、已授权员工可访问、无权员工被拒绝；HTTP200不能代替手机验收 | NOT_VERIFIED |
+| 官方支持时自动添加工具栏 | 先有官方API/SDK支持及当前授权范围证据；幂等、重复检测、失败重试及结果记录 | 官方自动配置能力NOT_VERIFIED，本轮未研究或调用 |
+| 不支持自动添加时集中配置 | 四入口一次展示、逐项复制、官方后台路径指引、逐入口真实状态及失败原因、统一验收 | 部分展示/复制已有；完整状态闭环NOT_VERIFIED |
+| 手机统一验收 | 四入口逐一真实打开，员工/企业身份正确，核心功能及跨企业/员工权限边界通过 | NOT_VERIFIED |
+
+统一验收必须同时覆盖：有效授权、Tenant一致、四页面就绪、四独立地址可访问、工具栏配置状态明确、真实员工手机打开、企业隔离、无重复入口及错误授权关联。未完成项必须展示具体原因；“已生成地址”“复制成功”“页面可访问”都不得冒充“腾讯工具栏已配置”或“手机已通过”。不使用未经支持的腾讯接口，不扩大权限，不自动发送客户消息。
+
+UNIQUE_GOAL=原配精材正式授权及四入口手机可用
+DEVIATION_VALUE=0
+DEVIATION_STATUS=本轮限定身份只读取证；四入口仅登记验收要求
+GOAL_PROGRESS=补充历史原始记录检索完成，结论仍D
+PROGRESS_DELTA=排除压缩历史文字中1000014的伪命中；明确四入口真实验收边界
+已完成=已有证据复用、相关历史补查、现有Master同步
+BLOCKER=1000014缺同一官方条目的Suite/Corp/企业及事件时间关联，当前可读取归档无法补足
+NEXT_SINGLE_ACTION=取得1000014既有官方安装/授权条目的关联字段后重新对账
+
+## AgentID 1000014／1000002 身份专项：唯一结论 D（2026-11-07 13:27 CST）
+
+本轮限定只读身份对账；没有浏览器操作、官方接口调用、重新安装/授权、密文解密/消费、生产配置或数据库修改。以下为同一时点 READ ONLY 数据库查询、现有历史原始记录与用户提供官方截图的对照。**唯一结论 D：证据不足，不能判定同企业历史升级、不同应用实例或跨企业错绑。** AgentID 不同或相同都不单独证明企业身份。
+
+| 字段 | 腾讯当前 AgentID 1000014 | 平台原配精材历史 AgentID 1000002 |
+| --- | --- | --- |
+| SuiteID | UNKNOWN；截图未显示，现有安装/交换元数据未找到1000014对应值 | wwae11000262742fc3 |
+| CorpID（脱敏） | UNKNOWN；不能拿正式授权入口的目标Corp替代腾讯实际安装Corp | wpBti9Dw…N42w |
+| TenantID | 尚不能证明该腾讯安装对应哪个Tenant | cmuhz51bl0000ox0rj6jluaqv |
+| 主体 | 用户确认是在原配精材后台；截图未显示企业名称或CorpID，独立映射未闭合 | Enterprise名称原配精材；历史官方交换保存corpName同名 |
+| 应用名称/状态 | MarketClaw，专业版，已存在应用详情，企业管理员授权使用，已使用5人 | 授权状态cancelled；历史应用身份记录，不代表腾讯当前安装属性 |
+| 时间 | 安装时间UNKNOWN。截图2026-10-28至2027-10-28是使用期限，不是安装时间 | authorizedAt为2026-10-10 15:05:05.004 CST；schema没有独立授权行createdAt，不伪造创建时间 |
+| 取消 | 截图未显示取消 | cancelledAt为2026-10-28 10:17:58.645 CST，最后更新10:17:58.647 |
+| 后续交换 | 未找到agentId=1000014的授权行或暂存元数据 | 取消之后12条exchanged，agentId全部null，无法建立1000002→1000014历史转换 |
+
+### AgentID 1000002 对应的全部当前授权行
+
+| TenantID | 企业 | SuiteID | CorpID（脱敏） | 状态 | authorizedAt（北京时间） |
+| --- | --- | --- | --- | --- | --- |
+| cmuhz51bl0000ox0rj6jluaqv | 原配精材 | wwae11000262742fc3 | wpBti9Dw…N42w | cancelled | 2026-10-10 15:05:05.004 |
+| cmvjbl7240006pj0r9vmlhkrd | 湖州云木宝供应链管理有限公司 | wwae11000262742fc3 | wpBti9Dw…mq7A | active | 2026-10-22 17:09:44.570 |
+
+本轮精确查询AgentID IN (1000002,1000014)只返回上述两行，无1000014行。这不是“1000014不存在于腾讯”的结论。10月24日云木宝官方get_auth_info曾确认1000002，证据只属于云木宝；此前创始记1000002截图也不得挪作原配证据。
+
+### 交换、取消及重复关联核查
+
+- 原配10月10日一条completed交换，agentId=null；云木宝10月22日一条completed交换，agentId=null。云木宝1000002字段来自既有单行官方核验维护，不能套用其维护授权或修复脚本到原配。
+- 原配取消后12条exchanged创建时间（CST）：10月28日10:25:29、13:53:56、16:06:18、16:59:45；11月2日18:34:59、18:39:08、21:59:23；11月3日17:06:00、17:10:35；11月4日00:28:03、15:36:09；11月5日09:04:44。均未completed、均无消费占用、交换结果密文保留。新请求/交换存在，不等于重新安装成功或产生新AgentID已获证明。
+- 暂存保存的是永久码密文及单独身份字段，不是可离线恢复全部官方auth_info的原响应归档；agentId=null的缺口不能靠读取密钥或解密永久码补足。本轮没有执行任何此类操作。
+- 当前通知表中，按这些授权Suite/Corp及关联attempt匹配未取得create/cancel事件行。10月28日取消发生于通知表正式部署前；现有11月3日只读取证记录也未保存原始cancel_auth事件编号、腾讯业务原因或操作者。**取消时点已核实，取消具体原因UNKNOWN**，不能把源码中的cancel处理函数当作那次真实调用证据。
+- 现有历史日志证明多个新交换随后触发WECOM_BROWSER_AUTHORIZATION_REQUIRED，未完成正式落库。这证明历史流程受保护阻断，不证明1000014与之属于同一安装实例。
+- 原配Corp在当前授权表只有一行、一个Suite、一个Tenant；未发现该Corp重复授权关联。另有同名Tenant `cmv21unsg001xpa0rp7jjfjrr`，当前授权0、员工绑定0；正式Tenant授权1、绑定2。不能由同名空Tenant推定它承接了1000014，也不合并/删除。
+
+### 可复核来源与唯一下一步
+
+- 本轮生产只读查询：2026-11-07T05:27:16.050764Z；WecomAuthorization、WecomAuthorizationAttempt、WecomAuthorizationNotification、Enterprise/WecomEmployeeBinding聚合；事务READ ONLY，CorpID服务器内脱敏，无凭据输出。
+- [用户本次官方应用详情截图](docs/acceptance/2026-11-07-yuanpei-installed-agent1000014.png)：AgentID1000014、专业版、5人及使用期限。未包含Suite/Corp/安装时间，不将截图缺失信息推断为已验证。
+- [11月3日只读取证原记录](docs/acceptance/2026-11-03-yuanpei-install-failure-readonly-investigation.md)：历史交换、测试保护和取消原始事件缺口。
+- [10月31日历史诊断](docs/acceptance/2026-10-31-yuanpei-onboarding-diagnosis.md)：原配正式Tenant、同名空Tenant及取消后交换记录。
+- [10月24日云木宝官方核验及维护记录](docs/version-history/2026-10-24-yunmubao-agentid-maintenance.md)：用于证明1000002另有不同Corp的授权，不能移作原配安装证明。Git历史检索及现有docs/release-artifacts文本检索未取得1000014的官方Suite/Corp三元组。受保护备份目录未读取或解密，没有用备份内容未知冒充已检索。
+- **唯一下一步**：由服务商侧调取现有腾讯安装/授权详情或既有投递记录中，同一安装条目明确关联的 `SuiteID + CorpID + AgentID=1000014`，并附安装/授权事件时间及企业名称；若官方CorpID为不同表示形式，须有官方身份映射。只读取证，不重新授权、不获取新授权码、不改变安装。取得这条缺失的官方关联证据后再与历史行对账；本轮不执行映射修复。
+
+UNIQUE_GOAL=核实两个AgentID的真实身份关系
+DEVIATION_VALUE=0
+DEVIATION_STATUS=严格只读，结论限定D
+GOAL_PROGRESS=完成现有字段、全部1000002授权行和后续交换对账
+PROGRESS_DELTA=确认1000002跨两个Corp存在；1000014缺官方Suite/Corp关联
+已完成=字段对账、事件时点核查、重复Tenant及重复关联核查、证据留档
+BLOCKER=1000014官方SuiteID/CorpID/安装事件时间缺失；取消原始原因未留存
+NEXT_SINGLE_ACTION=调取1000014现有官方安装/授权条目的身份三元组与事件时间
+
+## 腾讯提示已添加，平台授权尚未完成（2026-11-07 13:17 CST）
+
+- 负责人在按要求重新进入正式授权入口后反馈“显示已经添加该应用”。这是腾讯页面的真实人工反馈，不等同于本平台授权 active，也尚不足以确认该提示对应的企业、应用版本及正式/测试安装属性。
+- 13:17:20 CST READ ONLY 回查：13:16:18 创建的新 formal_pending 意图存在，Suite 匹配，至13:26:18有效，claimedAt/consumedAt均为空。正式原配精材授权仍 cancelled，更新时刻仍为10月28日；暂存仍12条exchanged，最新创建于11月5日09:04:44 CST，没有本次新增交换记录。
+- 当前容器13:00 CST之后的脱敏错误日志未提取到连接/授权错误；日志缺失不代表请求没有到达。数据库尚无本次领取或落库证据，不能仅凭“已添加”宣布正式授权成功。
+- 已停止重复发起、重新添加和卸载。仅请求负责人提供当前“已添加”结果页实际按钮文字，以使用页面已有后续入口；不猜测按钮、不要求提供完整授权地址或凭据。收到结果前不继续点击、不手工更新active、不消费旧暂存。
+
+UNIQUE_GOAL=原配精材正式授权及员工正常登录
+DEVIATION_VALUE=0
+DEVIATION_STATUS=只读核验；未重复添加、未修改授权
+GOAL_PROGRESS=腾讯页面已提示应用已添加；平台正式授权仍未完成
+PROGRESS_DELTA=第二次正式意图真实建立，但没有新授权交换或落库
+已完成=本次意图、交换记录、正式状态及安全日志回查
+BLOCKER=腾讯已添加提示与平台cancelled尚未形成一致结果，当前页面后续入口待确认
+NEXT_SINGLE_ACTION=读取已添加结果页的实际按钮，沿现有入口继续而不重复添加
+
+## 管理员切换企业后的时效核查（2026-11-07 13:15 CST）
+
+- 负责人反馈已手动登录原配精材企业微信管理后台。这是本人登录状态反馈，不等于腾讯授权完成，也不证明此前已打开的授权页同步切换了企业。
+- 13:15:34 CST 服务器 READ ONLY 回查：13:00:57 创建的 formal_pending 意图已在 **13:10:57 CST** 到期，still_valid=false，claimedAt/consumedAt 均为空；企业授权仍 cancelled，CorpID 匹配正式原配精材。没有新授权落库证据，本轮未修改任何状态。
+- 已要求关闭过期授权页，不延长/复用旧 state、不消费旧 exchanged。仅在当前同一浏览器已登录原配精材的前提下，从 MarketClaw 原配精材页面的“测试企业转正式授权 → 发起正式授权”重建一次，先核对新腾讯确认页的企业、版本和人数。基础版试用/专业版及1人/5人的差异尚未解决，确认前不提交、不购买、不修改范围，不从腾讯后台重复添加。
+- 最新状态：BLOCKED_PENDING_TENCENT_ENTERPRISE_AND_EDITION_CONFIRMATION。下一项唯一行动为核对新确认页身份及范围；不能把此次管理后台登录写成正式授权或手机登录验收通过。
+
+## 本次正式入口操作结果（2026-11-07 13:03 CST，只读回查）
+
+- 负责人反馈进入了“创始记”的企微页面，随后提供当前腾讯同意授权页截图。页面显示“MarketClaw - 基础版”“免费试用7天”、可见范围已选1人，以及“添加创始记科技客服为外部联系人”；**截图没有显示授权企业名称或 CorpID**。客服名称不是授权企业身份的证明；不能按单个成员显示名推断企业或 UserID。基础版/1人与历史专业版/5人记录的差异暂未解释，不得认定已匹配既有订单或擅自购买/改变可见范围。
+- 服务器 READ ONLY 回查确认：`2026-11-07T05:00:57.883Z`（13:00:57 CST）产生新的 `formal_pending` 意图，Tenant 为正式原配精材、SuiteID 匹配；claimedAt、consumedAt 均为空。此项覆盖上一节“尚无正式意图”的旧状态，**本次确实使用了正式转换入口**。授权仍为 cancelled，本轮没有提交腾讯同意、交换或消费授权结果。
+- 依当前已部署源码，formal_pending 仅在正式会话配置 `auth_type=0` 返回成功且原企业身份检查通过后创建。不能把页面的商业试用文案直接判作 test_install；也不能据此确认付费权益或腾讯当前登录企业。
+- 已明确要求停在确认页，不点击“同意以上授权并添加”。由于腾讯当前登录企业不能从本截图或尚未提交的授权意图读取，只请求管理员打开现有“可见范围 → 修改”以查看企业/组织根名称，不选成员、不保存、不授权、不重新发起。该项尚待实际页面证据；不假定腾讯弹窗必定显示企业名称。原意图到期时间 13:10:57 CST，过期后不得复用或延长，不能为赶时效跳过企业核实。
+- 原始截图：[腾讯当前确认页](docs/acceptance/2026-11-07-yuanpei-formal-consent-page.png)。保留其事实，不以截图中的服务商客服身份替代企业身份。
+
+UNIQUE_GOAL=原配精材正式授权及员工正常登录
+DEVIATION_VALUE=0
+DEVIATION_STATUS=只读核验，未跨企业授权
+GOAL_PROGRESS=正式转换意图已真实建立，腾讯当前登录企业仍待确认
+PROGRESS_DELTA=从普通连接历史记录推进到本次formal_pending；尚未授权成功
+已完成=截图判读、目标Tenant与Suite核对、未消费状态核对
+BLOCKER=腾讯确认页未显示可核实企业身份；基础版/专业版及可见范围差异未解释；GET修复仍未上线
+NEXT_SINGLE_ACTION=只读确认当前腾讯页面的企业或组织根名称，确认前不提交授权
+
+## 当前事实与授权故障分层（2026-11-07 12:53–12:56 CST）
+
+本节是当前执行状态；下方历次版本记录保留原文，不作为当前生产版本判断。负责人已暂停 v1.4.30 正式发布审批；本轮仅只读核验并更新本 Master，没有合并、标签、镜像构建、部署、生产配置或数据库修改，没有触发新的腾讯校验、安装或授权。
+
+- **正式代码与制品 VERIFIED**：GitHub PR95 已合并，`v1.4.29` 标签解析为 `f641be5ab6a0de74b2572ce7b72044d5426457a5`；正式构建及独立拉取启动 run `42144618845` 两个 Job 均 SUCCESS。不是 PR97 候选制品。
+- **生产运行 VERIFIED**：本轮 SSH 在 12:53 CST 读取实际应用容器及镜像：OCI version `v1.4.29`、revision `f641be5ab6a0de74b2572ce7b72044d5426457a5`、BUILD_ID `f641be5ab6a0`，RepoDigest `sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97`。应用、MarketClaw Caddy、专用 PostgreSQL 均 running/healthy。容器继承的两个旧 release 环境变量仍为历史 v1.4.6 值，不能拿它们代替实际镜像/BUILD_ID；本轮未改它们。公开 `/api/build-info` 请求被身份守卫拒绝，未将其当作版本证据。
+- **数据 GET 故障 VERIFIED**：当前应用日志仍可读到 `2026-11-07T04:20:58.978086219Z`（北京时间 12:20:58）`/api/wecom/events` 的 `INVALID_RECEIVER` / HTTP 403，关联 ID `e95cc33a-2e62-405f-984a-5957f7f02850`，阶段 receiver。签名校验与 AES 结构解密已先通过；0 ms 为四舍五入的应用处理时间，不能证明腾讯端到端 1000 ms 要求。服务端选用 SuiteID，服务商 `WECOM_CORP_ID` 配置仍缺失。官方数据 URL GET 校验需服务商 CorpID，不能换成客户 CorpID、Tenant 或关闭接收方校验。
+- **身份对应 VERIFIED**：服务商 `wwabcb206414b351ae`（杭州创始记科技发展有限公司）；应用 SuiteID `wwae11000262742fc3`；原配精材授权 CorpID `wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w`；正式 Tenant `cmuhz51bl0000ox0rj6jluaqv`。生产授权行的 Suite/Corp/Tenant 与此对应一致；服务商身份使用下节已恢复的官方历史记录，不冒充今日腾讯后台复核。
+- **正式授权现状 VERIFIED**：12:54 CST 的 READ ONLY 数据库事务确认仍为 `cancelled`，取消时间 `2026-10-28T02:17:58.645Z`；该企业两条员工绑定保留。该 Suite/Corp 有 **12 条 exchanged** 暂存记录，12 条交换结果密文仍在，消费占用为 0，另有一条历史 completed。此前“11 条”已过时；这些不是 12 个仍可使用的临时授权码。本轮没有消费、解密、覆盖或恢复它们。
+- **浏览器连接与正式转换是不同路径**：最新绑定意图创建于 `2026-11-05T01:03:58.550Z`，01:04:44.725Z 被领取，outcome 为 null、consumedAt 为 null，对应 exchanged 结果的企业匹配。本次该 Tenant 查询返回的全部 10 条意图中，无 formal_pending/正式转换完成标记，保留两条 test_pending。现有源码中普通连接 `/api/admin/wecom/connect` 创建 outcome=null 的意图；正式入口 `?transition=formal` 才创建经过签名、企业绑定及管理员上下文校验的 formal_pending。当前记录与普通连接路径相符，**不能声称已经执行过合法正式转换**。
+- **历史授权错误的证据边界**：现有正式版本会对“普通连接 + 历史测试保护”抛出 `WECOM_BROWSER_AUTHORIZATION_REQUIRED`，浏览器路由将该安全阻断显示为“企业连接请求无效”；已有回归测试明确保留该保护。数据库状态支持此路径解释，但当前应用容器始于 11 月 7 日，未取得 11 月 5 日该次浏览器回调原始错误日志，故不能把代码推导写成那一次回调已取证的唯一错误码。GET 校验与正式转换不是同一个接口；修复 GET 不等于企业已 active。
+- **修复边界**：PR97 `caf130fdba0adbedbe6d926ae431d6192a002e29` 仍 Open/Draft，完整 CI 9/9 与 Release Gate 已通过。它只修复数据 GET 接收方选择，部署时仍须配置已核实的服务商身份；当前未进入生产。正式转换入口、浏览器回调、state/Cookie、绑定意图及授权状态机与 v1.4.29 无差异，本轮未发现有证据支持改动它们。保留 POST、历史测试保护、数据库和企业隔离。
+- **实际业务验收 NOT_VERIFIED**：腾讯数据 URL 校验成功、原配精材正式授权、当前安装状态、员工手机登录及客户业务读取/同步均未完成本轮真实验收，不用构建或模拟请求替代。未要求负责人再次点击，避免在线上仍有已确认 GET 缺陷时重复失败。
+
+准确正式授权入口已由代码核实：平台总后台 → 进入原配精材 → `/admin/wecom-toolbar` → **测试企业转正式授权 → 发起正式授权**（服务端路径含 `transition=formal`）。普通“连接企业微信”和腾讯“安装测试”均不能替代它。该入口及浏览器安装回调已包含在实际 v1.4.29 中，与数据 URL GET 校验是不同路径；本轮已请求程道敖及真实企微管理员仅执行此正确入口一次，回报结果与时间，尚未收到操作结果。若腾讯平台要求先通过数据 URL 校验或报错，停止重试并保留证据。既有 exchanged 结果不复用，不把请求管理员操作写成已授权成功。
+
+UNIQUE_GOAL=原配精材正式授权及员工正常登录
+DEVIATION_VALUE=0
+DEVIATION_STATUS=只读核验与现有 Master 更新；正式发布暂停
+GOAL_PROGRESS=生产身份、GET接收方故障与浏览器正式转换状态已分层核实
+PROGRESS_DELTA=确认线上v1.4.29；确认12条暂存及普通连接意图，未把PR97等同完整授权修复
+已完成=官方标签/合并/构建核实、实际容器身份及健康核实、授权状态只读核实、入口和安全路径对照
+BLOCKER=生产GET仍有已确认缺陷且缺少服务商身份配置；正式修订发布暂停，真实腾讯及手机验收未完成
+NEXT_SINGLE_ACTION=只读核对管理员从已部署正式转换入口完成一次真实确认后的结果；数据GET修复及身份配置仍保持未部署，不重新提出版本升级计划
+
+## 服务商身份权威索引（2026-11-07 历史回收）
+
+- MarketClaw 服务商品牌：**创始记科技**；官方企业全称：**杭州创始记科技发展有限公司**；服务商 CorpID：**`wwabcb206414b351ae`**。
+- 来源：2026-10-24 08:32:51 CST，Codex `market17` 会话读取腾讯服务商后台「服务商信息」页面，同页明确显示以上三项。2026-08-27 及 2026-10-15 历史记录出现同一值。原始记录位置、行号、SHA-256 和身份分类见[数据回调修复与身份证据](docs/version-history/2026-11-07-data-callback-receiver.md#recovered-provider-identity)。这是历史官方页面证据，不冒充本日重新登录核验。
+- 原配精材授权 CorpID `wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w`、正式 Tenant `cmuhz51bl0000ox0rj6jluaqv`、应用 SuiteID `wwae11000262742fc3` 均不是服务商 CorpID；不得互换，不得按名称推断员工 UserID。
+- 2026-11-07 数据回调 GET 的真实失败为 `INVALID_RECEIVER`；线上误用 SuiteID 且缺少服务商 CorpID 配置。数据 URL 校验须严格比对上述服务商身份；不接受 URL 参数自选身份，不改变 POST、授权或租户数据。
+- 本条回收不执行生产配置修改或再次腾讯校验。后续无需再次要求负责人提供已回收的服务商 CorpID；任何身份变更必须以新的官方证据覆盖状态并保留历史。
+
 ## v1.4.10 正式发布入口（2026-10-11）
 
 - 负责人已批准 v1.4.10 主应用按本地 → GitHub → 生产连续发布。DataZone 程序审核包仍独立，不随主应用自动上传、送审或开权。

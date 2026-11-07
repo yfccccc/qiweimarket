@@ -1,0 +1,134 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomBytes, createHash } = require('node:crypto');
+const { spawn, spawnSync } = require('node:child_process');
+const { PrismaClient } = require('@prisma/client');
+const { chromium } = require('playwright');
+const { loadTypescriptModule } = require('./typescript-module-loader');
+const root = path.resolve(__dirname, '..');
+const database = new URL(process.env.DATABASE_URL || '');
+assert.equal(database.hostname, '127.0.0.1'); assert.equal(database.pathname, '/marketclaw_admin_recovery_test');
+assert.notEqual(process.env.NODE_ENV, 'production');
+const base = 'http://127.0.0.1:33531';
+const work = path.join(root, 'acceptance-artifacts', 'admin-verification-browser');
+const runId = randomBytes(8).toString('hex');
+const suiteId = `browser-suite-${runId}`, corpId = `browser-corp-${runId}`;
+Object.assign(process.env, { AUTH_MODE: 'required', WECOM_SUITE_ID: suiteId, WECOM_SUITE_SECRET: 'synthetic-suite-secret',
+  WECOM_APP_ORIGIN: base, MARKETCLAW_SESSION_SECRET: randomBytes(48).toString('hex'),
+  WECOM_CREDENTIAL_ENCRYPTION_KEY: randomBytes(32).toString('base64'), MARKETCLAW_NEXT_DIST_DIR: '.next-admin-verification' });
+const db = new PrismaClient();
+const load = file => loadTypescriptModule(path.join(root, file));
+const secrets = load('lib/wecom/secret-store.ts');
+const sessions = load('lib/auth/session.ts');
+let server, browser, serverOutput = '';
+const originalTsconfig = fs.readFileSync(path.join(root, 'tsconfig.json'));
+const originalNextEnv = fs.readFileSync(path.join(root, 'next-env.d.ts'));
+const checks = [];
+const mark = name => { checks.push(name); console.log(JSON.stringify({ name, status: 'PASS_TEST' })); };
+async function main() {
+  fs.mkdirSync(work, { recursive: true });
+  const enterprise = await db.enterprise.create({ data: { name: '合成企业 · 管理员核验' } });
+  const identity = await db.unifiedUser.create({ data: { name: 'Synthetic admin', email: `browser-${runId}@test.invalid`, passwordHash: 'synthetic-unused' } });
+  const admin = await db.platformAdmin.create({ data: { identityId: identity.id, email: identity.email, name: identity.name, passwordHash: 'synthetic-unused' } });
+  const impersonation = await db.platformImpersonationSession.create({ data: { platformAdminId: admin.id, enterpriseId: enterprise.id } });
+  await db.wecomSuiteCredential.create({ data: { suiteId, suiteTicketCiphertext: secrets.encryptWecomCredential('synthetic-ticket'), ticketUpdatedAt: new Date() } });
+  await db.wecomAuthorization.create({ data: { suiteId, corpId, enterpriseId: enterprise.id,
+    agentId: '1000002', permanentCodeCiphertext: secrets.encryptWecomCredential('synthetic-old'), authorizationStatus: 'cancelled',
+    authorizedAt: new Date(Date.now() - 180000), cancelledAt: new Date(Date.now() - 120000) } });
+  await db.wecomAuthorizationAttempt.create({ data: { suiteId, corpId, corpName: enterprise.name, status: 'exchanged',
+    authCodeHash: createHash('sha256').update(runId).digest('hex'), permanentCodeCiphertext: secrets.encryptWecomCredential('synthetic-current'),
+    expiresAt: new Date(Date.now() - 20000), createdAt: new Date(Date.now() - 60000) } });
+  const preload = path.join(work, 'synthetic-provider.cjs');
+  fs.writeFileSync(preload, `const original=global.fetch; global.fetch=async(input,init)=>{
+    const u=new URL(typeof input==='string'||input instanceof URL?input:input.url);
+    if(u.hostname!=='qyapi.weixin.qq.com') return original(input,init);
+    const p=u.pathname;
+    if(p.endsWith('/get_suite_token')) return Response.json({suite_access_token:'synthetic-token',expires_in:7200});
+    if(p.endsWith('/getuserinfo3rd')) return Response.json({corpid:${JSON.stringify(corpId)},userid:'synthetic-admin'});
+    if(p.endsWith('/get_auth_info')) return Response.json({auth_corp_info:{corpid:${JSON.stringify(corpId)},corp_name:'Synthetic company'},auth_info:{agent:[{agentid:1000014,auth_mode:0}]}});
+    if(p.endsWith('/get_admin_list')) return Response.json({admin:[{userid:'synthetic-admin',auth_type:1}]});
+    throw new Error('UNEXPECTED_SYNTHETIC_PROVIDER_CALL'); };`);
+  server = spawn(process.execPath, ['--require', preload, 'node_modules/next/dist/bin/next', 'dev', '--webpack', '-H', '127.0.0.1', '-p', '33531'], {
+    cwd: root, env: { ...process.env, NODE_OPTIONS: `--require="${preload.replace(/\\/g, '/')}"` }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  server.stdout.on('data', data => { serverOutput += data; }); server.stderr.on('data', data => { serverOutput += data; });
+  const deadline = Date.now() + 90000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error('LOCAL_SERVER_EXITED');
+    try { if ((await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(2000) })).status === 200) break; } catch {}
+    await new Promise(r => setTimeout(r, 500));
+  }
+  const token = await sessions.createPlatformImpersonationSession({ email: admin.email, enterpriseId: enterprise.id,
+    impersonationId: impersonation.id, startedAt: impersonation.startedAt.getTime(), authVersion: 0 });
+  browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addCookies([{ name: sessions.MARKETCLAW_SESSION_COOKIE, value: token, url: base }]);
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000); page.setDefaultNavigationTimeout(60000);
+  let callback;
+  // Exercise the real local POST, inspect its official redirect, then simulate
+  // only the provider page. No browser/network request is sent to Tencent.
+  await page.route(`${base}/api/wecom/admin-identity/start`, async route => {
+    const response = await route.fetch({ maxRedirects: 0, timeout: 30000 });
+    assert.equal(response.status(), 303);
+    const url = new URL(response.headers().location);
+    assert.equal(url.origin, 'https://open.weixin.qq.com');
+    assert.equal(url.searchParams.get('appid'), suiteId); assert.equal(url.searchParams.get('scope'), 'snsapi_base');
+    assert.equal(url.searchParams.get('redirect_uri'), `${base}/api/wecom/admin-identity/callback`);
+    callback = `${base}/api/wecom/admin-identity/callback?state=${url.searchParams.get('state')}&code=synthetic-browser-code-${runId}`;
+    const headers = { ...response.headers(), 'content-type': 'text/html' }; delete headers.location;
+    await route.fulfill({ status: 200, headers, body: '<!doctype html><p>SIMULATED_TENCENT_OAUTH</p>' });
+  });
+  await page.goto(`${base}/admin/wecom-identity`, { waitUntil: 'networkidle', timeout: 90000 });
+  await page.getByRole('heading', { name: '企业微信管理员核验', exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: '确认恢复本企业连接' }).count(), 0);
+  mark('INITIAL_MOBILE_PAGE_HAS_NO_RECOVERY_ACTION');
+  await page.getByRole('button', { name: '核验我的应用管理员身份' }).click();
+  await page.getByText('SIMULATED_TENCENT_OAUTH').waitFor();
+  assert.ok(callback); await page.goto(callback, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: '确认恢复已安装应用的连接' }).waitFor({ timeout: 90000 });
+  const current = await db.wecomAuthorization.findUniqueOrThrow({ where: { suiteId_corpId: { suiteId, corpId } } });
+  assert.equal(current.authorizationStatus, 'cancelled');
+  assert.equal(await db.accountAuditEvent.count({ where: { enterpriseId: enterprise.id } }), 0);
+  assert.equal(await db.user.count({ where: { enterpriseId: enterprise.id } }), 0);
+  assert.equal(await db.wecomTenantBindingIntent.count({ where: { enterpriseId: enterprise.id } }), 0);
+  mark('REAL_LOCAL_OAUTH_CALLBACK_READ_ONLY_SYNTHETIC_PROVIDER');
+  assert.ok(!(await page.url()).includes('code='));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.screenshot({ path: path.join(work, 'mobile-confirmation.png'), fullPage: true });
+  mark('MOBILE_LAYOUT_AND_CLEAN_CALLBACK_REDIRECT');
+  await page.getByRole('button', { name: '确认恢复本企业连接' }).click();
+  assert.equal((await db.wecomAuthorization.findUniqueOrThrow({ where: { suiteId_corpId: { suiteId, corpId } } })).authorizationStatus, 'cancelled');
+  mark('UNCHECKED_CONSENT_CANNOT_SUBMIT');
+  const csrf = await context.request.post(`${base}/api/wecom/admin-identity/confirm`, { headers: { origin: 'https://attacker.invalid' }, form: { confirmation: 'restore-installed-authorization' } });
+  assert.equal(csrf.status(), 403); mark('CROSS_ORIGIN_CONFIRMATION_REJECTED');
+  await page.getByRole('checkbox').check(); await page.getByRole('button', { name: '确认恢复本企业连接' }).click();
+  await page.getByRole('status').filter({ hasText: '恢复事务已完成' }).waitFor({ timeout: 30000 });
+  const active = await db.wecomAuthorization.findUniqueOrThrow({ where: { suiteId_corpId: { suiteId, corpId } } });
+  assert.equal(active.authorizationStatus, 'active'); assert.equal(active.agentId, '1000014');
+  assert.equal(await db.accountAuditEvent.count({ where: { enterpriseId: enterprise.id } }), 1);
+  mark('EXPLICIT_BROWSER_CONSENT_COMMITS_WITH_AUDIT');
+  await page.goto(callback, { waitUntil: 'networkidle' });
+  assert.equal(await db.accountAuditEvent.count({ where: { enterpriseId: enterprise.id } }), 1);
+  assert.equal(await db.wecomAuthorizationAttempt.count({ where: { suiteId, status: 'exchanged' } }), 1);
+  mark('CALLBACK_REPLAY_NO_EXTRA_RECOVERY_OR_OLD_CODE_CONSUMPTION');
+  await context.close();
+  const anonymous = await browser.newContext(); const anonymousPage = await anonymous.newPage();
+  const denied = await anonymousPage.goto(`${base}/api/wecom/admin-identity/start`);
+  assert.equal(denied.status(), 401); mark('ANONYMOUS_ACCESS_REJECTED'); await anonymous.close();
+  fs.writeFileSync(path.join(work, 'result.json'), JSON.stringify({ status: 'PASS_TEST', checks,
+    simulatedTencent: true, realPhoneAcceptance: 'NOT_VERIFIED', productionModified: false }, null, 2));
+}
+main().catch(error => { console.error(JSON.stringify({ status: 'FAIL', error: error.message, stack: error.stack?.split('\n').slice(0, 3) })); process.exitCode = 1; })
+  .finally(async () => {
+    if (browser) await browser.close();
+    if (server && server.exitCode === null) {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(server.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 10000 });
+      else server.kill('SIGTERM');
+    }
+    fs.writeFileSync(path.join(work, 'server.log'), serverOutput.replace(/([?&](?:code|state)=)[^&\s]*/g, '$1[REDACTED]'));
+    fs.rmSync(path.join(work, 'synthetic-provider.cjs'), { force: true });
+    fs.writeFileSync(path.join(root, 'tsconfig.json'), originalTsconfig);
+    fs.writeFileSync(path.join(root, 'next-env.d.ts'), originalNextEnv);
+    await db.$disconnect();
+  });

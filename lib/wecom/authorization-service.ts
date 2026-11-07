@@ -722,6 +722,20 @@ export async function cancelAuthorization(message: string) {
     // A redelivery of an old cancellation must not revoke a later installation.
     if (saved.count === 0) return;
     const authorization = await tx.wecomAuthorization.findUnique({ where: { suiteId_corpId: { suiteId, corpId } } });
+    if (authorization?.authorizationStatus === "active" && authorization.agentId && !authorization.lastAuthCodeHash) {
+      // A recovery is a separate, explicitly confirmed transaction, not a new
+      // create_auth. Only its committed audit may prove an old cancellation stale.
+      const recovery = await tx.accountAuditEvent.findFirst({ where: {
+        enterpriseId: authorization.enterpriseId, action: "wecom_installed_recovery", outcome: "success",
+        AND: [
+          { metadata: { path: ["suiteId"], equals: suiteId } },
+          { metadata: { path: ["corpId"], equals: corpId } },
+          { metadata: { path: ["agentId"], equals: authorization.agentId } },
+          { metadata: { path: ["confirmedAt"], equals: authorization.authorizedAt.toISOString() } }
+        ]
+      } });
+      if (recovery && Math.floor(authorization.authorizedAt.getTime() / 1_000) * 1_000 > providerEventAt.getTime()) return;
+    }
     const currentNotification = authorization?.lastAuthCodeHash
       ? await tx.wecomAuthorizationNotification.findUnique({ where: { authCodeHash: authorization.lastAuthCodeHash } })
       : null;
