@@ -237,7 +237,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
 ].sort();
 function profileForVersion(version) {
   if (version === 'v1.4.29-admin-recovery-test') return {
-    version, baseline: '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791', application: '0fe438faf44695dd85f1f2c2308a6fb7457cd1a4',
+    version, baseline: '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791', application: 'e314ef599d3287b1e519365a52b99542df2dd3fd',
     files: [
       '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
       'app/admin/wecom-identity/page.tsx',
