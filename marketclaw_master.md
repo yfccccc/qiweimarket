@@ -1,5 +1,9 @@
 # MarketClaw 企业开通 SOP
 
+## v1.4.30 生产切换获限定批准（2026-11-07）
+
+负责人已明确批准既有确认单的v1.4.30切换，精确目标沿用问题及确认单完整SHA `c7b0ba4538904d3e6e090b0b36ee9e287b74d82a` / index Digest `230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b`；回复中的省略SHA不是另一个目标。额外明确新增占用不得超过3.5GiB、剩余至少4GiB。既有监督器保守启动容量计算保持不变，另加仅本次3.5GiB实际增长硬上限；对应边界测试后走原PR99门禁。不得以旧6GiB增长上限执行本次批准。只允许两个确认过的退出候选容器本体移除；保留镜像、卷、数据、回滚配置。未批准授权恢复、改active或删除企业。
+
 ## v1.4.30 预览及限定部署工具门禁完成（2026-11-07 20:16 北京时间）
 
 Draft [PR99](https://github.com/yinuocheng123-cloud/qiweimarket/pull/99) 最终工具提交 `284f7ac34d0da24249479cfc989c11f1432ad95d`：完整 CI [42371181056](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42371181056) 9/9成功；Release Gate [42371181033](https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42371181033) 成功、无跳过步骤。首次门禁暴露当前工作流测试仍检查旧v1.4.29字面值；改为精确新profile并拒绝旧profile，36项范围回归通过，其他安全断言未删减。没有修改应用或重新构建正式镜像；正式制品仍对应c7b0ba4及已记录的index230cf82e/平台6ac75b66。

@@ -62,6 +62,12 @@ test('insufficient actual space, reserve crossing, growth overrun and expiry sto
   const p = plan();
   for (const [baseline, free, at] of [[5 * GiB, 5 * GiB, now], [18 * GiB, 4 * GiB, now], [18 * GiB, 10 * GiB, now], [18 * GiB, 18 * GiB, now + 60001]]) assert.throws(() => checkCapacity(p, baseline, free, at));
 });
+
+test('v1430 owner ceiling stops growth above 3.5 GiB even when conservative staging budget fits', () => {
+  const p = plan();
+  checkCapacity(p, 12 * GiB, 8.5 * GiB, now);
+  assert.throws(() => checkCapacity(p, 12 * GiB, 8.5 * GiB - 1, now), /owner-approved v1430 growth ceiling/);
+});
 test('one-use receipt is exclusive and survives a failed or completed invocation', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-exception-test-'));
   try {
