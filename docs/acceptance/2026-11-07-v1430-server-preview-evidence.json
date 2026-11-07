@@ -82,5 +82,66 @@
     "syntheticIdentities": 1
   },
   "recordedAtUTC": "2026-11-07T19:55:17.275741+08:00",
-  "currentFreeBytes": 12830494720
+  "currentFreeBytes": 12830494720,
+  "productionDeployment": {
+    "checkedAtUTC": "2026-11-07T12:33:02.884392+00:00",
+    "status": "DEPLOYED_AWAITING_AUTHORIZATION",
+    "version": "v1.4.30",
+    "commit": "c7b0ba4538904d3e6e090b0b36ee9e287b74d82a",
+    "buildId": "c7b0ba453890",
+    "registryIndexDigest": "sha256:230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b",
+    "runningPlatformDigest": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+    "services": [
+      {
+        "name": "/marketclaw-v145-7dd942a-app-1",
+        "id": "423898d3d87e55d5f5f84bff8658ec5da5d74fb3264c7aa90ccba074143bef81",
+        "image": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+        "health": "healthy",
+        "restarts": 0
+      },
+      {
+        "name": "/marketclaw-v145-7dd942a-caddy-1",
+        "id": "d19ae10628ed888732fafef856d2f605e2685d3f8a4cbf0f4f2420293b9202c0",
+        "image": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+        "health": "healthy",
+        "restarts": 0
+      },
+      {
+        "name": "/marketclaw-shared-host-internal-pilot-postgres-1",
+        "id": "07995178be3c314bb29153a62ae1ae09c92c4bb942a1ec345c3e6531b1be2509",
+        "image": "sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+        "health": "healthy",
+        "restarts": 0
+      }
+    ],
+    "publicHealthHTTP": 200,
+    "dataBaselineUnchanged": true,
+    "unrelatedServicesUnchanged": true,
+    "backupSHA256Verified": true,
+    "databaseRestoreVerified": true,
+    "rollbackImageRetained": true,
+    "backupPath": "/opt/marketclaw/backups/1.4.30-c7b0ba4-predeploy-20261107T123019Z",
+    "freeBytes": 11971203072,
+    "minimumFreeBytesSampled1s": 11183271936,
+    "maximumTotalGrowthBytesSampled1s": 1851375616,
+    "authorizationRecoveryExecuted": false,
+    "cutoverCompletedAtUTC": "2026-11-07T12:31:36.480Z",
+    "toolCommit": "16755f79e68b0391c62bc08fe4dc604992f748a2",
+    "toolMergeCommit": "1e017a088c22b8b19b43c4758f1565d0438854ef",
+    "encryptedBackup": {
+      "ciphertextSHA256": "742c52debfb87b538f42beae2ce644336ca7d00a34efe89f2593391941c7a0af",
+      "archiveEntries": 383,
+      "actualRestore": "PASS",
+      "plaintextFileCreated": false,
+      "restoreFacts": {
+        "tables": 48,
+        "migrations": 31,
+        "customers": 8,
+        "employeeBindings": 8,
+        "authorizations": 5,
+        "attempts": 27
+      }
+    },
+    "taskTemporaryResourcesClosed": true
+  }
 }
