@@ -457,7 +457,7 @@ test('data URL receiver repair freezes two runtime files and rejects unrelated s
   const p = profileForVersion('v1.4.30-data-callback-test');
   assert.equal(p.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');
   assert.equal(p.application, '50895358d63d599f353918564f856e99b77c197b');
-  assert.equal(p.files.length, 10);
+  assert.equal(p.files.length, 11);
   assertScope(p.files, p.version, p.baseline);
   for (const file of p.files) assert.throws(() => assertScope(p.files.filter(x => x !== file), p.version, p.baseline));
   for (const file of ['app/api/wecom/command/route.ts', 'lib/wecom/authorization-service.ts', 'prisma/schema.prisma', 'lib/auth-mode.ts', 'deployment/shared-host/compose.yml', 'package-lock.json', 'scripts/release-capacity-exception.cjs']) {
@@ -467,7 +467,7 @@ test('data URL receiver repair freezes two runtime files and rejects unrelated s
     if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
     return args.includes('--') ? changed : p.files.join('\n');
   };
-  assert.equal(verifyCommittedCandidate(run(''), p.version).files, 10);
+  assert.equal(verifyCommittedCandidate(run(''), p.version).files, 11);
   assert.throws(() => verifyCommittedCandidate(run('lib/wecom/callback-service-adapter.ts'), p.version), /fixed application changed/);
 });
 

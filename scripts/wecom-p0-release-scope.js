@@ -243,7 +243,7 @@ function profileForVersion(version) {
       'app/api/wecom/events/route.ts', 'lib/wecom/callback-service-adapter.ts',
       'scripts/wecom-callback-protocol-acceptance.js', 'scripts/security-patch-contract.test.js',
       'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
-      'docs/version-history/2026-11-07-data-callback-receiver.md', 'docs/version-history/INDEX.md'
+      'docs/version-history/2026-11-07-data-callback-receiver.md', 'docs/version-history/INDEX.md', 'marketclaw_master.md'
     ].sort()
   };
   if (version === 'v1.4.29-deployment-test') return {
