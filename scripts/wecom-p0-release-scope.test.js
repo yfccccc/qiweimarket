@@ -7,6 +7,15 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+test('v1430 offline deployment pins the released runtime and exact thirteen-file scope', () => {
+  const p = profileForVersion('v1.4.30-deployment-test');
+  assert.equal(p.baseline, 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a');
+  assert.equal(p.application, p.baseline); assert.equal(p.files.length, 13);
+  assertScope(p.files, p.version, p.baseline);
+  for (const f of ['app/api/wecom/oauth/callback/route.ts', 'prisma/schema.prisma', 'package-lock.json', 'deployment/shared-host/scripts/release-formal-slot.sh']) assert.throws(() => assertScope([...p.files, f], p.version, p.baseline), /exact reviewed/);
+  for (const f of p.files) assert.throws(() => assertScope(p.files.filter(x => x !== f), p.version, p.baseline), /exact reviewed/);
+});
+
 test('administrator recovery pins its reviewed runtime without changing production or normal login', () => {
   const version = 'v1.4.29-admin-recovery-test', profile = profileForVersion(version);
   assert.equal(profile.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');

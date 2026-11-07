@@ -6,14 +6,14 @@ const crypto = require('node:crypto');
 const { execFileSync, spawn } = require('node:child_process');
 
 const TARGET = Object.freeze({
-  version: 'v1.4.29', commit: 'f641be5ab6a0de74b2572ce7b72044d5426457a5',
-  digest: 'sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97',
+  version: 'v1.4.30', commit: 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a',
+  digest: 'sha256:230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b',
   instanceId: '665f5c30-fa77-4a19-90be-e078c3203a32', publicUrl: 'https://market.zhengmu.cn',
   enterpriseId: 'cmuhz51bl0000ox0rj6jluaqv', corpId: 'wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w',
-  approvalId: 'yuanpei-v1429-20261106'
+  approvalId: 'yuanpei-v1430-20261107'
 });
-const ROOT = '/opt/marketclaw/release-artifacts/1.4.29-f641be5a';
-const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1429-20261106.json';
+const ROOT = '/opt/marketclaw/release-artifacts/1.4.30-c7b0ba45';
+const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1430-20261107.json';
 const budgetKeys = ['imageCompressedBytes', 'imageUnpackedBytes', 'backupBytes', 'restoreBytes', 'migrationWalBytes', 'startupTemporaryBytes'];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -28,7 +28,7 @@ function validatePlan(plan, identity, now = Date.now()) {
   for (const key of ['approvedBy', 'operator', 'reason']) assert.ok(typeof plan[key] === 'string' && plan[key].trim().length > 0 && plan[key].length <= 300);
   const issued = Date.parse(plan.approvedAt), expires = Date.parse(plan.expiresAt);
   assert.ok(Number.isFinite(issued) && Number.isFinite(expires) && issued <= now && now < expires, 'approval expired or not yet valid');
-  assert.ok(issued >= Date.parse('2026-11-06T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
+  assert.ok(issued >= Date.parse('2026-11-07T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
   let required = 0;
   for (const key of budgetKeys) {
     assert.ok(Number.isSafeInteger(plan.budget?.[key]) && plan.budget[key] > 0, 'missing measured capacity component');
@@ -50,6 +50,13 @@ function checkCapacity(plan, baseline, free, now = Date.now()) {
   assert.ok(baseline >= required + plan.rollbackReserveBytes, 'dynamic peak plus rollback reserve cannot fit');
   assert.ok(free >= plan.rollbackReserveBytes + 256 * 1024 ** 2, 'dynamic reserve early-stop threshold');
   assert.ok(baseline - free <= required, 'observed growth exceeds measured budget');
+}
+
+function artifactSource(archive, checksum) {
+  if (archive === '-' && checksum === '-') return 'registry';
+  assert.equal(archive, ROOT + '/image.tar', 'offline archive outside exact release');
+  assert.equal(checksum, ROOT + '/image.tar.sha256', 'offline checksum outside exact release');
+  return 'offline';
 }
 
 function availableBytes() {
@@ -102,7 +109,14 @@ async function main(args) {
   assert.equal(runner, ROOT + '/release-formal-slot.sh');
   assert.equal(metadata, ROOT + '/release-build.json');
   assert.equal(smoke, ROOT + '/release-production-smoke.cjs');
-  assert.equal(archive, '-'); assert.equal(checksum, '-', 'exception supports registry mode only');
+  if (artifactSource(archive, checksum) === 'offline') {
+    // The existing runner checks the checksum and the official archive identity.
+    // Reject aliases and externally writable input before creating a one-use receipt.
+    for (const p of [archive, checksum]) {
+      const st = fs.lstatSync(p);
+      assert.ok(st.isFile() && !st.isSymbolicLink() && st.uid === 0 && (st.mode & 0o077) === 0, 'root-private offline input required');
+    }
+  }
   for (const p of [ROOT, path.dirname(RECEIPT)]) {
     if (!fs.existsSync(p)) fs.mkdirSync(p, { mode: 0o700 });
     const st = fs.lstatSync(p); assert.ok(st.isDirectory() && !st.isSymbolicLink() && st.uid === 0 && (st.mode & 0o022) === 0);
@@ -154,5 +168,5 @@ async function main(args) {
     fs.writeFileSync(RECEIPT, JSON.stringify(record), { mode: 0o600 });
   }
 }
-module.exports = { TARGET, validatePlan, checkCapacity, checkReceipt, consumeOnce, hash };
+module.exports = { TARGET, validatePlan, checkCapacity, checkReceipt, consumeOnce, hash, artifactSource };
 if (require.main === module) main(process.argv.slice(2)).catch(() => { console.error('capacityException=FAIL closed; inspect non-secret approval and budget evidence'); process.exitCode = 1; });

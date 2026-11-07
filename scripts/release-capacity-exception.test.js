@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { TARGET, validatePlan, checkCapacity, consumeOnce, checkReceipt, hash } = require('./release-capacity-exception.cjs');
-const now = Date.parse('2026-11-06T03:00:00Z');
+const { TARGET, validatePlan, checkCapacity, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
+const now = Date.parse('2026-11-07T12:00:00Z');
 const GiB = 1024 ** 3;
 function plan() {
   return { ...TARGET, environment: 'production', ownerApproved: true, approvedBy: 'synthetic-owner', operator: 'synthetic-operator', reason: 'synthetic-test-only',
@@ -23,7 +23,7 @@ test('expired, future, excessively long and missing owner approvals fail closed'
   }
 });
 test('other versions, commits, digests, hosts, environments and approval IDs cannot reuse exception', () => {
-  for (const [key, value] of Object.entries({ version: 'v1.4.30', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
+  for (const [key, value] of Object.entries({ version: 'v1.4.31', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
     assert.throws(() => validatePlan({ ...plan(), [key]: value }, TARGET, now));
   }
   assert.throws(() => validatePlan(plan(), { ...TARGET, digest: 'latest' }, now));
@@ -37,13 +37,26 @@ test('missing growth components, unknown image size, understated compressed byte
   assert.throws(() => validatePlan({ ...p, rollbackReserveBytes: 1 }, TARGET, now));
 });
 
-test('v1429 target is exact and cannot accept the consumed v1428 identity or receipt', () => {
-  assert.equal(TARGET.version, 'v1.4.29');
-  assert.equal(TARGET.commit, 'f641be5ab6a0de74b2572ce7b72044d5426457a5');
-  assert.equal(TARGET.digest, 'sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97');
-  for (const delta of [{ version: 'v1.4.28' }, { approvalId: 'yuanpei-v1428-20261105' }, { approvedAt: '2026-11-05T00:47:25Z' }]) {
+test('v1430 target is exact and cannot accept consumed v1428 or v1429 identities or receipts', () => {
+  assert.equal(TARGET.version, 'v1.4.30');
+  assert.equal(TARGET.commit, 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a');
+  assert.equal(TARGET.digest, 'sha256:230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b');
+  for (const delta of [{ version: 'v1.4.28' }, { version: 'v1.4.29' }, { approvalId: 'yuanpei-v1428-20261105' }, { approvalId: 'yuanpei-v1429-20261106' }, { approvedAt: '2026-11-06T00:47:25Z' }]) {
     assert.throws(() => validatePlan({ ...plan(), ...delta }, TARGET, now));
   }
+});
+test('offline input uses the existing runner only for the exact paired release paths', () => {
+  const root = '/opt/marketclaw/release-artifacts/1.4.30-c7b0ba45';
+  assert.equal(artifactSource('-', '-'), 'registry');
+  assert.equal(artifactSource(root + '/image.tar', root + '/image.tar.sha256'), 'offline');
+  for (const [archive, checksum] of [['-', root + '/image.tar.sha256'], [root + '/image.tar', '-'], ['/tmp/image.tar', root + '/image.tar.sha256'], [root + '/../image.tar', root + '/image.tar.sha256'], [root + '/image.tar', '/tmp/hash']]) assert.throws(() => artifactSource(archive, checksum));
+});
+test('dynamic budget includes both transport and unpack staging plus rollback reserve', () => {
+  const p = plan();
+  p.budget = { imageCompressedBytes: 1.25 * GiB, imageUnpackedBytes: 1.25 * GiB, backupBytes: GiB / 8, restoreBytes: GiB / 8, migrationWalBytes: GiB / 4, startupTemporaryBytes: GiB / 2 };
+  assert.equal(validatePlan(p, TARGET, now), 6 * GiB);
+  assert.throws(() => checkCapacity(p, 10 * GiB - 1, 10 * GiB - 1, now));
+  checkCapacity(p, 10 * GiB, 10 * GiB, now);
 });
 test('insufficient actual space, reserve crossing, growth overrun and expiry stop the window', () => {
   const p = plan();
