@@ -18,6 +18,9 @@ const EXACT_PUBLIC_PATHS = new Set([
   "/api/wecom/install/callback",
   "/api/wecom/oauth/start",
   "/api/wecom/oauth/callback",
+  "/api/wecom/admin-identity/mobile/start",
+  "/api/wecom/admin-identity/mobile/callback",
+  "/wecom/admin-identity",
   "/wecom",
   "/wecom/status",
   "/WW_verify_7VkMZloyPsZ6hAPH.txt"
@@ -62,6 +65,10 @@ export async function proxy(request: NextRequest) {
     return noStore(NextResponse.json({ error: "Authentication configuration is unavailable" }, { status: 503 }));
   }
   const session = await verifyMarketClawSession(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value);
+  if (!session && pathname === "/admin/wecom-identity") {
+    const mobile = request.nextUrl.clone(); mobile.pathname = "/wecom/admin-identity"; mobile.search = "";
+    return noStore(NextResponse.redirect(mobile, 307));
+  }
   // Toolbar URLs are OAuth entries even when the embedded browser omits wxwork.
   // A WeCom client must refresh its identity instead of trusting a stale signed cookie.
   if (wecomTarget && !oauthReturn && (!session || isWecomClient(request))) {

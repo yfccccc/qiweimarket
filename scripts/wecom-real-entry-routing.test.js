@@ -5,6 +5,24 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
 
+test("phone identity public paths do not expose platform creation, confirmation or ordinary administration", async () => {
+  process.env.AUTH_MODE = "required";
+  delete require.cache[require.resolve('./typescript-module-loader')];
+  const { loadTypescriptModule: load } = require('./typescript-module-loader');
+  const middleware = load(path.join(root, 'proxy.ts'), {
+    '@/lib/auth/session': { MARKETCLAW_SESSION_COOKIE: 'marketclaw_v1_session', verifyMarketClawSession: async () => null },
+    '@/lib/wecom/oauth-observability': { logWecomOAuth: () => {} }
+  });
+  for (const route of ['/wecom/admin-identity', '/api/wecom/admin-identity/mobile/start', '/api/wecom/admin-identity/mobile/callback']) {
+    const response = await middleware.proxy(request(route));
+    assert.equal(response.headers.get('location'), null); assert.equal(response.status, 200);
+  }
+  assert.equal((await middleware.proxy(request('/admin/wecom-identity'))).headers.get('location'), 'https://market.zhengmu.cn/wecom/admin-identity');
+  for (const route of ['/api/wecom/admin-identity/start', '/api/wecom/admin-identity/confirm', '/api/wecom/admin-identity/mobile/confirm', '/api/admin'])
+    assert.equal((await middleware.proxy(request(route))).status, 401);
+  assert.ok((await middleware.proxy(request('/admin/members'))).headers.get('location').includes('/login?'));
+});
+
 function request(pathname, userAgent = "Mozilla/5.0", cookie) {
   const nextUrl = new URL(`https://market.zhengmu.cn${pathname}`);
   nextUrl.clone = () => new URL(nextUrl.href);

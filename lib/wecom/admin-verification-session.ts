@@ -2,6 +2,11 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 
 export const ADMIN_VERIFICATION_COOKIE = "marketclaw_wecom_admin_verification";
 export const ADMIN_VERIFICATION_TTL = 5 * 60_000;
+export const ADMIN_PHONE_COOKIE = "marketclaw_wecom_admin_phone";
+export type VerificationSponsor = {
+  platformAdminId: string; identityId: string; impersonationId: string;
+  authVersion: number; impersonationStartedAt: number; sessionExpiresAt: number;
+};
 export type VerificationTarget = {
   enterpriseId: string; enterpriseName: string; suiteId: string; corpId: string;
   attemptHash: string; authorizationUpdatedAt: string; credentialHash: string;
@@ -10,6 +15,7 @@ export type AdminVerification = {
   id: string; sessionHash: string; target: VerificationTarget; createdAt: number; expiresAt: number;
   phase: "oauth" | "checking" | "verified" | "recovering" | "completed" | "failed";
   userId?: string; agentId?: string; verifiedAt?: number; confirmedAt?: number; failure?: string;
+  phone?: { invitation: string; claimed: boolean; cookieHash?: string; sponsor: VerificationSponsor };
 };
 // Ephemeral and fail closed: a restart or different process cannot reconstruct a
 // verified identity from a cookie. No account, binding or formal intent is written.
@@ -40,18 +46,28 @@ export function createAdminVerification(target: VerificationTarget, session: str
     createdAt: now, expiresAt: now + ADMIN_VERIFICATION_TTL, phase: "oauth" });
   return id;
 }
-export function readAdminVerification(id: string, session: string, enterpriseId: string, now = Date.now()) {
-  if (!/^[a-f0-9]{96}$/.test(id) || !session) throw new Error("ADMIN_VERIFICATION_INVALID");
+function readSignedVerification(id: string, now: number) {
+  if (!/^[a-f0-9]{96}$/.test(id)) throw new Error("ADMIN_VERIFICATION_INVALID");
   const expected = createHmac("sha256", signingKey()).update(`admin-verification:${id.slice(0, 32)}`).digest("hex");
   if (!equal(expected, id.slice(32))) throw new Error("ADMIN_VERIFICATION_INVALID");
   const item = store.sessions.get(id);
-  if (!item || item.expiresAt <= now || item.createdAt > now || item.target.enterpriseId !== enterpriseId
+  if (!item || item.expiresAt <= now || item.createdAt > now) throw new Error("ADMIN_VERIFICATION_EXPIRED_OR_CONTEXT_CHANGED");
+  return item;
+}
+export function readAdminVerification(id: string, session: string, enterpriseId: string, now = Date.now()) {
+  const item = readSignedVerification(id, now);
+  if (!session || item.target.enterpriseId !== enterpriseId
     || !equal(item.sessionHash, verificationHash(session))) throw new Error("ADMIN_VERIFICATION_EXPIRED_OR_CONTEXT_CHANGED");
   return item;
 }
 export function claimAdminOAuth(id: string, cookie: string, session: string, enterpriseId: string, code: string, now = Date.now()) {
   if (!equal(id, cookie) || !code || Buffer.byteLength(code) > 512) throw new Error("ADMIN_VERIFICATION_INVALID");
   const item = readAdminVerification(id, session, enterpriseId, now);
+  if (item.phone) throw new Error("ADMIN_VERIFICATION_INVALID");
+  return claimCode(item, code, now);
+}
+function claimCode(item: AdminVerification, code: string, now: number) {
+  if (!code || Buffer.byteLength(code) > 512) throw new Error("ADMIN_VERIFICATION_INVALID");
   const codeHash = verificationHash(code);
   sweep(now);
   if (item.phase !== "oauth" || store.codes.has(codeHash) || store.codes.size >= 512) throw new Error("ADMIN_VERIFICATION_REPLAY");
@@ -59,6 +75,37 @@ export function claimAdminOAuth(id: string, cookie: string, session: string, ent
   item.phase = "checking";
   store.codes.set(codeHash, now + ADMIN_VERIFICATION_TTL);
   return item;
+}
+// A phone challenge grants identity verification only. The original platform
+// session remains required to read/adopt the proof and explicitly confirm recovery.
+export function createAdminPhoneVerification(target: VerificationTarget, session: string, sponsor: VerificationSponsor, now = Date.now()) {
+  if (!Number.isSafeInteger(sponsor.sessionExpiresAt) || sponsor.sessionExpiresAt <= now) throw new Error("ADMIN_VERIFICATION_EXPIRED");
+  const id = createAdminVerification(target, session, now);
+  const item = readAdminVerification(id, session, target.enterpriseId, now);
+  const signature = createHmac("sha256", signingKey()).update(`admin-phone:${id}`).digest("hex");
+  item.phone = { invitation: `${id}.${signature}`, claimed: false, sponsor: { ...sponsor } };
+  item.expiresAt = Math.min(item.expiresAt, sponsor.sessionExpiresAt);
+  return item;
+}
+export function claimAdminPhoneInvitation(invitation: string, now = Date.now()) {
+  if (!/^[a-f0-9]{96}\.[a-f0-9]{64}$/.test(invitation)) throw new Error("ADMIN_VERIFICATION_INVALID");
+  const item = readSignedVerification(invitation.slice(0, 96), now);
+  if (!item.phone || !equal(invitation, item.phone.invitation)) throw new Error("ADMIN_VERIFICATION_INVALID");
+  if (item.phone.claimed || item.phase !== "oauth") throw new Error("ADMIN_VERIFICATION_REPLAY");
+  const cookie = `${item.id}.${randomBytes(32).toString("hex")}`;
+  item.phone.claimed = true; item.phone.cookieHash = verificationHash(cookie);
+  return { item, cookie };
+}
+export function readAdminPhoneVerification(cookie: string, now = Date.now()) {
+  if (!/^[a-f0-9]{96}\.[a-f0-9]{64}$/.test(cookie)) throw new Error("ADMIN_VERIFICATION_INVALID");
+  const item = readSignedVerification(cookie.slice(0, 96), now);
+  if (!item.phone?.claimed || !item.phone.cookieHash || !equal(item.phone.cookieHash, verificationHash(cookie))) throw new Error("ADMIN_VERIFICATION_INVALID");
+  return item;
+}
+export function claimAdminPhoneOAuth(state: string, cookie: string, code: string, now = Date.now()) {
+  const item = readAdminPhoneVerification(cookie, now);
+  if (!equal(state, item.id)) throw new Error("ADMIN_VERIFICATION_INVALID");
+  return claimCode(item, code, now);
 }
 export function claimAdminRecovery(item: AdminVerification, now = Date.now()) {
   if (item.phase === "completed") return false;
