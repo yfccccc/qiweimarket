@@ -10,7 +10,7 @@ const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICAT
 test('administrator recovery pins its reviewed runtime without changing production or normal login', () => {
   const version = 'v1.4.29-admin-recovery-test', profile = profileForVersion(version);
   assert.equal(profile.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');
-  assert.equal(profile.application, '0fe438faf44695dd85f1f2c2308a6fb7457cd1a4');
+  assert.equal(profile.application, 'e314ef599d3287b1e519365a52b99542df2dd3fd');
   assert.equal(profile.files.length, 24);
   assertScope(profile.files, version, profile.baseline);
   for (const path of ['prisma/schema.prisma', 'app/api/wecom/oauth/callback/route.ts', 'deployment/shared-host/Caddyfile', 'package-lock.json']) {
