@@ -197,6 +197,7 @@ test('public phone routes enforce one claim, cookie, state, and one provider cal
   const request = (origin, challenge, extra = '') => new NextRequest('https://verification.invalid/api/wecom/admin-identity/mobile/start', {
     method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: `challenge=${challenge}${extra}` });
   assert.equal((await start.POST(request('https://wrong.invalid', item.phone.invitation))).status, 403);
+  assert.equal((await start.POST(request('https://verification.invalid', 'x'.repeat(201)))).status, 403);
   assert.equal((await start.POST(request('https://verification.invalid', item.phone.invitation, '&tenant=other'))).status, 403);
   const response = await start.POST(request('https://verification.invalid', item.phone.invitation));
   assert.equal(response.status, 200);
