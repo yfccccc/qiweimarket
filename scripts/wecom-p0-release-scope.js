@@ -236,6 +236,20 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.30-admin-phone-test') return {
+    version, baseline: 'dd136406f867ab5a66d59cffc6a658a63d093652', application: '08a5e3777205421fab996ffd20b5c8c560c7d5e7',
+    files: [
+      '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+      'app/admin/wecom-identity/page.tsx', 'app/api/wecom/admin-identity/start/route.ts',
+      'app/api/wecom/admin-identity/mobile/start/route.ts', 'app/api/wecom/admin-identity/mobile/callback/route.ts',
+      'app/wecom/admin-identity/page.tsx', 'components/session-actions.tsx', 'components/wecom-admin-phone-start.tsx',
+      'lib/wecom/admin-phone-verification.ts', 'lib/wecom/admin-verification-session.ts', 'proxy.ts',
+      'scripts/wecom-admin-verification.test.js', 'scripts/wecom-admin-verification-browser.js', 'scripts/wecom-real-entry-routing.test.js',
+      'scripts/security-patch-contract.test.js', 'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
+      'docs/version-history/2026-11-07-admin-phone-handoff.md', 'docs/version-history/INDEX.md', 'marketclaw_master.md',
+      'docs/acceptance/2026-11-07-admin-phone-handoff.json', 'docs/acceptance/2026-11-07-admin-phone-mobile.png'
+    ].sort()
+  };
   if (version === 'v1.4.30-deployment-test') return {
     version, baseline: 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a', application: 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a',
     files: [
