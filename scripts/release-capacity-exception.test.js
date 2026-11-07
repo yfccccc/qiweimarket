@@ -67,6 +67,11 @@ test('v1430 owner ceiling stops growth above 3.5 GiB even when conservative stag
   const p = plan();
   checkCapacity(p, 12 * GiB, 8.5 * GiB, now);
   assert.throws(() => checkCapacity(p, 12 * GiB, 8.5 * GiB - 1, now), /owner-approved v1430 growth ceiling/);
+  p.operationStartFreeBytes = 13 * GiB;
+  checkCapacity(p, 12 * GiB, 9.5 * GiB, now);
+  assert.throws(() => checkCapacity(p, 12 * GiB, 9.5 * GiB - 1, now), /owner-approved v1430 growth ceiling/);
+  p.operationStartFreeBytes = 'unknown';
+  assert.throws(() => checkCapacity(p, 12 * GiB, 12 * GiB, now), /invalid operation-start measurement/);
 });
 test('one-use receipt is exclusive and survives a failed or completed invocation', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marketclaw-exception-test-'));

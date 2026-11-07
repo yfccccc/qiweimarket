@@ -50,7 +50,9 @@ function checkCapacity(plan, baseline, free, now = Date.now()) {
   assert.ok(baseline >= required + plan.rollbackReserveBytes, 'dynamic peak plus rollback reserve cannot fit');
   assert.ok(free >= plan.rollbackReserveBytes + 256 * 1024 ** 2, 'dynamic reserve early-stop threshold');
   assert.ok(baseline - free <= required, 'observed growth exceeds measured budget');
-  assert.ok(baseline - free <= 3.5 * 1024 ** 3, 'owner-approved v1430 growth ceiling exceeded');
+  const operationStart = plan.operationStartFreeBytes ?? baseline;
+  assert.ok(Number.isSafeInteger(operationStart) && operationStart >= 0, 'invalid operation-start measurement');
+  assert.ok(Math.max(baseline, operationStart) - free <= 3.5 * 1024 ** 3, 'owner-approved v1430 growth ceiling exceeded');
 }
 
 function artifactSource(archive, checksum) {
