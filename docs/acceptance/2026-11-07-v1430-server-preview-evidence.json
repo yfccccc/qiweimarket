@@ -1,0 +1,86 @@
+{
+  "loaded-image-identity": {
+    "status": "PASS",
+    "version": "v1.4.30",
+    "commit": "c7b0ba4538904d3e6e090b0b36ee9e287b74d82a",
+    "buildId": "c7b0ba453890",
+    "registryIndexDigest": "sha256:230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b",
+    "registryIndexSource": "verified release metadata and independent GHCR job; offline TAR hash binds platform",
+    "platformManifestDigest": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+    "imageConfigDigest": "sha256:fca1086b6de0d98be7d73a3a5a8311ab985f46b4c3e61aad23a1a024681b27db",
+    "localImageId": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+    "repoDigests": [
+      "ghcr.io/yinuocheng123-cloud/marketclaw@sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039"
+    ],
+    "dockerReportedImageSizeBytes": 1057103307,
+    "expandedRootfsBytes": 1077235712,
+    "freeBytesAfterLoad": 12830056448,
+    "minimumFreeBytesSampled1s": 12829966336,
+    "maximumGrowthBytesSampled1s": 1818509312,
+    "productionSwitched": false
+  },
+  "preview-result": {
+    "observedAtUTC": "2026-11-07T19:51:12.355793+08:00",
+    "status": "PREVIEW_READY",
+    "realTencent": false,
+    "productionSwitched": false,
+    "productionDatabaseConnected": false,
+    "networkInternal": true,
+    "privateCaddyIP": "172.19.0.4",
+    "privatePort": 8080,
+    "access": "SSH tunnel only",
+    "containers": [
+      {
+        "name": "/marketclaw-pr98-preview-app",
+        "id": "3bbd265ed0a7dd2fe72c0641eba3ccfdf84348f420cf3e3a6cffe2a075d400e0",
+        "imageId": "sha256:6ac75b66d9ad93a30078b3fca4bfaa1c2bf628e0da76c5f9c9d69f5855daf039",
+        "health": "healthy",
+        "restartCount": 0,
+        "memoryLimit": 536870912
+      },
+      {
+        "name": "/marketclaw-pr98-preview-caddy",
+        "id": "f1aa519dbf2e6fb5bc36ecc1aff4d04839359960efee9790debadbe0be03eee1",
+        "imageId": "sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+        "health": "healthy",
+        "restartCount": 0,
+        "memoryLimit": 67108864
+      },
+      {
+        "name": "/marketclaw-pr98-preview-postgres",
+        "id": "5ed6bcdca66f7d51dc10b767b750d3395bdc906e84b3303f377929e771e94751",
+        "imageId": "sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+        "health": "healthy",
+        "restartCount": 0,
+        "memoryLimit": 201326592
+      }
+    ],
+    "existingServicesUnchanged": 11,
+    "freeBytes": 12828348416,
+    "freeInodes": 6685203,
+    "memoryAvailableBytes": 1133424640,
+    "swapFreeBytes": 4210298880,
+    "databaseStorage": "isolated tmpfs; synthetic only",
+    "productionBackup": "existing verified backup retained; no new production DB export this round"
+  },
+  "source-identity": {
+    "candidateSHA": "c3ad1b5f73878eaa89f2bb72c5a127ebb262ad85",
+    "releaseSHA": "c7b0ba4538904d3e6e090b0b36ee9e287b74d82a",
+    "treesIdentical": true,
+    "archiveSHA256": "06c710a05b7cb044db165b8e42e41405fae9e15bf918fec969e066fb87465322"
+  },
+  "productionProtection": {
+    "indexSHA256": "bc1e2bcc0e8f5dc3f3500356f51bd352b62623dc5c4d7097e1d8de0b0e20df6c",
+    "configCount": 9,
+    "rollbackTag": "marketclaw-rollback:v1.4.29-f641be5ab6a0",
+    "rollbackImageId": "sha256:256830874d0ed4e4cc229b420b5f2e6ee209ac888bcecefd8c4cb59d17093c97"
+  },
+  "isolatedDatabaseAfterBrowser": {
+    "authorizations": 0,
+    "attempts": 0,
+    "bindings": 0,
+    "syntheticIdentities": 1
+  },
+  "recordedAtUTC": "2026-11-07T19:55:17.275741+08:00",
+  "currentFreeBytes": 12830494720
+}

@@ -7,6 +7,15 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+test('v1430 offline deployment pins the released runtime and exact thirteen-file scope', () => {
+  const p = profileForVersion('v1.4.30-deployment-test');
+  assert.equal(p.baseline, 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a');
+  assert.equal(p.application, p.baseline); assert.equal(p.files.length, 13);
+  assertScope(p.files, p.version, p.baseline);
+  for (const f of ['app/api/wecom/oauth/callback/route.ts', 'prisma/schema.prisma', 'package-lock.json', 'deployment/shared-host/scripts/release-formal-slot.sh']) assert.throws(() => assertScope([...p.files, f], p.version, p.baseline), /exact reviewed/);
+  for (const f of p.files) assert.throws(() => assertScope(p.files.filter(x => x !== f), p.version, p.baseline), /exact reviewed/);
+});
+
 test('administrator recovery pins its reviewed runtime without changing production or normal login', () => {
   const version = 'v1.4.29-admin-recovery-test', profile = profileForVersion(version);
   assert.equal(profile.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');
@@ -448,7 +457,7 @@ test('PR92 freezes reviewed runtime, migration, dependency and release inputs', 
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
 
-test('current callback logging workflows check out and build the same immutable PR head and scope', () => {
+test('current deployment workflows check out and build the same immutable PR head and exact scope', () => {
   const fs = require('node:fs');
   const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
   for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
@@ -457,7 +466,8 @@ test('current callback logging workflows check out and build the same immutable 
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.29'));
+    assert.ok(source.includes('v1.4.30-deployment-test'));
+    assert.ok(!source.includes('v1.4.29-admin-recovery-test'));
     assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));
     assert.match(source, /test:rc8-shared-host -- --scope-version/);
