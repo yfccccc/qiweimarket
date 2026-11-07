@@ -476,7 +476,8 @@ test('current deployment workflows check out and build the same immutable PR hea
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.30-admin-phone-test'));
+    assert.ok(source.includes('v1.4.31-deployment-test'));
+    assert.ok(!source.includes('v1.4.30-admin-phone-test'));
     assert.ok(!source.includes('v1.4.30-deployment-test'));
     assert.ok(!source.includes('v1.4.29-admin-recovery-test'));
     assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
@@ -538,4 +539,13 @@ test('v1428 deployment repair has an exact separate scope and freezes every appl
  };
  assert.equal(verifyCommittedCandidate(run(''),p.version).files,15);
  assert.throws(()=>verifyCommittedCandidate(run('lib/auth-mode.ts'),p.version),/fixed application changed/);
+});
+
+test('v1431 deployment pins all released runtime and exact sixteen-file tool/evidence scope', () => {
+  const p = profileForVersion('v1.4.31-deployment-test');
+  assert.equal(p.baseline, 'c750f9e2ec62d037587dda34680777576f67f561');
+  assert.equal(p.application, p.baseline); assert.equal(p.files.length, 16);
+  assertScope(p.files, p.version, p.baseline);
+  for (const f of p.files) assert.throws(() => assertScope(p.files.filter(x=>x!==f), p.version, p.baseline));
+  for (const f of ['app/api/wecom/admin-identity/confirm/route.ts','lib/wecom/installed-recovery.ts','prisma/schema.prisma','package-lock.json','deployment/shared-host/scripts/release-formal-slot.sh']) assert.throws(() => assertScope([...p.files,f],p.version,p.baseline));
 });

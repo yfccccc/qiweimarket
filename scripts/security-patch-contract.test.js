@@ -19,7 +19,7 @@ const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').pro
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
-const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion, 'v1.4.28-deployment-test', 'v1.4.29', 'v1.4.29-deployment-test', 'v1.4.29-admin-recovery-test', 'v1.4.30-deployment-test', 'v1.4.30-admin-phone-test'].includes(selectedScope?.version);
+const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion, 'v1.4.28-deployment-test', 'v1.4.29', 'v1.4.29-deployment-test', 'v1.4.29-admin-recovery-test', 'v1.4.30-deployment-test', 'v1.4.30-admin-phone-test', 'v1.4.31-deployment-test'].includes(selectedScope?.version);
 const callbackTestScripts = isCallbackTest ? Object.freeze({
   'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
   'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
@@ -62,6 +62,14 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.31-deployment-test') {
+    assert.equal(selectedScope.baseline, 'c750f9e2ec62d037587dda34680777576f67f561');
+    assert.equal(selectedScope.application, selectedScope.baseline);
+    assert.deepEqual(pkg, previousPackage, 'deployment must preserve released package');
+    assert.deepEqual(lock, previousLock, 'deployment must preserve released lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.30-admin-phone-test') {
     assert.equal(selectedScope.baseline, 'dd136406f867ab5a66d59cffc6a658a63d093652');
     assert.equal(selectedScope.application, '038f419cdff4e78cc17a6a252f51acc9fd35e1da');

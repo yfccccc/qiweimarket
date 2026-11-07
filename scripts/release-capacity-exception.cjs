@@ -6,14 +6,14 @@ const crypto = require('node:crypto');
 const { execFileSync, spawn } = require('node:child_process');
 
 const TARGET = Object.freeze({
-  version: 'v1.4.30', commit: 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a',
-  digest: 'sha256:230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b',
+  version: 'v1.4.31', commit: 'c750f9e2ec62d037587dda34680777576f67f561',
+  digest: 'sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1',
   instanceId: '665f5c30-fa77-4a19-90be-e078c3203a32', publicUrl: 'https://market.zhengmu.cn',
   enterpriseId: 'cmuhz51bl0000ox0rj6jluaqv', corpId: 'wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w',
-  approvalId: 'yuanpei-v1430-20261107'
+  approvalId: 'yuanpei-v1431-20261107'
 });
-const ROOT = '/opt/marketclaw/release-artifacts/1.4.30-c7b0ba45';
-const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1430-20261107.json';
+const ROOT = '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
+const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1431-20261107.json';
 const budgetKeys = ['imageCompressedBytes', 'imageUnpackedBytes', 'backupBytes', 'restoreBytes', 'migrationWalBytes', 'startupTemporaryBytes'];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -52,7 +52,7 @@ function checkCapacity(plan, baseline, free, now = Date.now()) {
   assert.ok(baseline - free <= required, 'observed growth exceeds measured budget');
   const operationStart = plan.operationStartFreeBytes ?? baseline;
   assert.ok(Number.isSafeInteger(operationStart) && operationStart >= 0, 'invalid operation-start measurement');
-  assert.ok(Math.max(baseline, operationStart) - free <= 3.5 * 1024 ** 3, 'owner-approved v1430 growth ceiling exceeded');
+  assert.ok(Math.max(baseline, operationStart) - free <= 3.5 * 1024 ** 3, 'owner-approved v1431 growth ceiling exceeded');
 }
 
 function artifactSource(archive, checksum) {
