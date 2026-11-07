@@ -2,6 +2,8 @@
 
 2026-11-07 / Codex / LOCAL_ACCEPTANCE_PASS_CLOUD_PENDING. Same market19 execution chain; no new timed goal.
 
+Final update: PR100 head a90bc87a4b2302ba7bf365c8a76fed2409fd2b95 passed full CI42377771159 (9/9) and Release Gate42377771606. Runtime038f419cdff4e78cc17a6a252f51acc9fd35e1da frozen. Task PostgreSQL/Next/Edge stopped;142228851bytes of task-generated data/cache removed after evidence preservation. This post-check record does not change the verified candidate or authorize a new production release. New version approval and real phone OAuth remain pending; production remainsv1.4.30. Original timed goal stays stopped.
+
 ## Root cause and baseline
 
 Owner's real WeCom phone opening of v1.4.30 `/admin/wecom-identity` reached email/password login. Bounded public HTTPS reproduced HTTP307 to `/login?redirect=%2Fadmin%2Fwecom-identity`. Proxy requires a MarketClaw cookie; page/start/callback additionally require platform impersonation. Earlier browser acceptance supplied that cookie in the same browser, missing the separate phone browser case. This is not evidence of a Tencent identity or authorization failure.
@@ -41,3 +43,15 @@ Do not claim the new phone route exists in production until released. Finish Git
 UNIQUE_GOAL=原配精材管理员手机核验及正式授权登录；DEVIATION_VALUE=0；DEVIATION_STATUS=限定入口修复；GOAL_PROGRESS=本地隔离浏览器通过；PROGRESS_DELTA=覆盖Cookie隔离缺口；已完成=最小代码和隔离验证；BLOCKER=云端及正式发布/真实管理员验收未完成；NEXT_SINGLE_ACTION=精确候选GitHub门禁。
 
 Final review bounded the new public challenge request stream to200bytes before parsing (including missing Content-Length), with malformed/oversized input rejected before claim. Runtime freeze now038f419cdff4e78cc17a6a252f51acc9fd35e1da;17focused tests rerun PASS. This does not alter the verified normal browser flow. DraftPR100 opened; cloud validation will use the updated exact head, superseding the earlier in-progress head.
+
+## Owner preview access correction (2026-11-07)
+
+Owner phone acceptance remains FAILED / pending recheck. Related Versions: this same PR100 phone handoff candidate remains unchanged; only its temporary local preview proxy was corrected. The previous proxy rejected any page query and root entry; both reproduced the reported text. Original mobile request was not logged, so its exact branch is UNKNOWN. Fixed query stripping and root-only redirect, retained API/write denial. Clean external mobile-sized Edge rendering passed three paths, with all assets loaded and no password form or API calls. Evidence: ../acceptance/2026-11-07-pr100-preview-proxy-fixed.json and .png. No merge, tag, production deploy or authorization restoration. See unique Master for active URL and expiry.
+
+## Owner page accepted and official artifact verified
+
+Owner confirmed the actual phone WeCom page displays correctly without preview denial/password input. Page accessibility/display only is PASS_REAL; administrator identity/permission and OAuth remain NOT_VERIFIED. Conditional release approval became effective. PR100 merged c750f9e2ec62d037587dda34680777576f67f561, identical accepted tree. v1.4.31 BUILD_ID c750f9e2ec62; official digest bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1. Run42381649019 both build and independent verification succeeded, no skipped steps. Production remainsv1.4.30. Exact cutover approval and new capacity exception remain pending; no production or recovery writes. See ../acceptance/2026-11-07-v1431-formal-artifact.json and ../acceptance/2026-11-07-v1431-production-confirmation.md. Temporary owner preview is closed and its generated cache/tool removed; evidence retained.
+
+## v1.4.31 approved deployment tooling
+
+Owner explicitly approved exact c750f9e2 / bd18c226 switch, one-use capacity exception, two identified exited candidate containers only, backup/restore, <=3.5GiB total growth including preparation and >=4GiB reserve. Adaptation changes only existing supervisor target/version/digest/path/receipt and corresponding exact tests/CI profile; default gates and runtime remain unchanged. 65 local relevant checks and package/lock contract25negative probes PASS. Current production remainsv1.4.30 pending cloud tool checks and dynamic gates. Related Versions: v1.4.30 deployment binding demonstrates existing audited supervisor, reused without redesign.

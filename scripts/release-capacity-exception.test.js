@@ -23,7 +23,7 @@ test('expired, future, excessively long and missing owner approvals fail closed'
   }
 });
 test('other versions, commits, digests, hosts, environments and approval IDs cannot reuse exception', () => {
-  for (const [key, value] of Object.entries({ version: 'v1.4.31', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
+  for (const [key, value] of Object.entries({ version: 'v1.4.32', commit: 'a'.repeat(40), digest: 'sha256:' + 'a'.repeat(64), instanceId: 'other-host', publicUrl: 'https://other.example', enterpriseId: 'other-tenant', corpId: 'other-corp', environment: 'staging', approvalId: 'new-attempt' })) {
     assert.throws(() => validatePlan({ ...plan(), [key]: value }, TARGET, now));
   }
   assert.throws(() => validatePlan(plan(), { ...TARGET, digest: 'latest' }, now));
@@ -37,16 +37,16 @@ test('missing growth components, unknown image size, understated compressed byte
   assert.throws(() => validatePlan({ ...p, rollbackReserveBytes: 1 }, TARGET, now));
 });
 
-test('v1430 target is exact and cannot accept consumed v1428 or v1429 identities or receipts', () => {
-  assert.equal(TARGET.version, 'v1.4.30');
-  assert.equal(TARGET.commit, 'c7b0ba4538904d3e6e090b0b36ee9e287b74d82a');
-  assert.equal(TARGET.digest, 'sha256:230cf82e6182e3377bfc3d73487305c813e64510e9fd91c44ba6611b3239ff7b');
-  for (const delta of [{ version: 'v1.4.28' }, { version: 'v1.4.29' }, { approvalId: 'yuanpei-v1428-20261105' }, { approvalId: 'yuanpei-v1429-20261106' }, { approvedAt: '2026-11-06T00:47:25Z' }]) {
+test('v1431 target is exact and cannot accept consumed v1428 or v1429 identities or receipts', () => {
+  assert.equal(TARGET.version, 'v1.4.31');
+  assert.equal(TARGET.commit, 'c750f9e2ec62d037587dda34680777576f67f561');
+  assert.equal(TARGET.digest, 'sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1');
+  for (const delta of [{ version: 'v1.4.30' }, { approvalId: 'yuanpei-v1430-20261107' }, { version: 'v1.4.28' }, { version: 'v1.4.29' }, { approvalId: 'yuanpei-v1428-20261105' }, { approvalId: 'yuanpei-v1429-20261106' }, { approvedAt: '2026-11-06T00:47:25Z' }]) {
     assert.throws(() => validatePlan({ ...plan(), ...delta }, TARGET, now));
   }
 });
 test('offline input uses the existing runner only for the exact paired release paths', () => {
-  const root = '/opt/marketclaw/release-artifacts/1.4.30-c7b0ba45';
+  const root = '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
   assert.equal(artifactSource('-', '-'), 'registry');
   assert.equal(artifactSource(root + '/image.tar', root + '/image.tar.sha256'), 'offline');
   for (const [archive, checksum] of [['-', root + '/image.tar.sha256'], [root + '/image.tar', '-'], ['/tmp/image.tar', root + '/image.tar.sha256'], [root + '/../image.tar', root + '/image.tar.sha256'], [root + '/image.tar', '/tmp/hash']]) assert.throws(() => artifactSource(archive, checksum));
@@ -63,13 +63,13 @@ test('insufficient actual space, reserve crossing, growth overrun and expiry sto
   for (const [baseline, free, at] of [[5 * GiB, 5 * GiB, now], [18 * GiB, 4 * GiB, now], [18 * GiB, 10 * GiB, now], [18 * GiB, 18 * GiB, now + 60001]]) assert.throws(() => checkCapacity(p, baseline, free, at));
 });
 
-test('v1430 owner ceiling stops growth above 3.5 GiB even when conservative staging budget fits', () => {
+test('v1431 owner ceiling stops growth above 3.5 GiB even when conservative staging budget fits', () => {
   const p = plan();
   checkCapacity(p, 12 * GiB, 8.5 * GiB, now);
-  assert.throws(() => checkCapacity(p, 12 * GiB, 8.5 * GiB - 1, now), /owner-approved v1430 growth ceiling/);
+  assert.throws(() => checkCapacity(p, 12 * GiB, 8.5 * GiB - 1, now), /owner-approved v1431 growth ceiling/);
   p.operationStartFreeBytes = 13 * GiB;
   checkCapacity(p, 12 * GiB, 9.5 * GiB, now);
-  assert.throws(() => checkCapacity(p, 12 * GiB, 9.5 * GiB - 1, now), /owner-approved v1430 growth ceiling/);
+  assert.throws(() => checkCapacity(p, 12 * GiB, 9.5 * GiB - 1, now), /owner-approved v1431 growth ceiling/);
   p.operationStartFreeBytes = 'unknown';
   assert.throws(() => checkCapacity(p, 12 * GiB, 12 * GiB, now), /invalid operation-start measurement/);
 });

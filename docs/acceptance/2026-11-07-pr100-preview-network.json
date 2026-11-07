@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-11-07T14:02:42.092Z",
+  "candidate": "a90bc87a4b2302ba7bf365c8a76fed2409fd2b95",
+  "url": "https://encoding-yellow-performs-teams.trycloudflare.com/wecom/admin-identity",
+  "heading": 1,
+  "passwordFields": 0,
+  "resources": [
+    {
+      "path": "/wecom/admin-identity",
+      "status": 200
+    },
+    {
+      "path": "/_next/static/css/app/layout.css",
+      "status": 200
+    },
+    {
+      "path": "/_next/static/chunks/app/layout.js",
+      "status": 200
+    },
+    {
+      "path": "/_next/static/chunks/webpack.js",
+      "status": 200
+    },
+    {
+      "path": "/_next/static/chunks/app-pages-internals.js",
+      "status": 200
+    },
+    {
+      "path": "/_next/static/chunks/main-app.js",
+      "status": 200
+    },
+    {
+      "path": "/_next/static/chunks/app/wecom/admin-identity/page.js",
+      "status": 200
+    },
+    {
+      "path": "/api/health",
+      "status": 404
+    },
+    {
+      "path": "/api/wecom/admin-identity/mobile/start",
+      "status": 405
+    }
+  ],
+  "protections": {
+    "api": 404,
+    "write": 405
+  },
+  "ownerPhone": "NOT_VERIFIED",
+  "tencentOAuth": "NOT_EXECUTED",
+  "productionChanged": false
+}

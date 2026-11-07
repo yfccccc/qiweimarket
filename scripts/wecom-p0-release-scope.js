@@ -236,6 +236,27 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.31-deployment-test') return {
+    version, baseline: 'c750f9e2ec62d037587dda34680777576f67f561', application: 'c750f9e2ec62d037587dda34680777576f67f561',
+    files: [
+      ".github/workflows/v1-ci.yml",
+      ".github/workflows/v1-release-gate.yml",
+      "docs/acceptance/2026-11-07-pr100-https-preview.png",
+      "docs/acceptance/2026-11-07-pr100-preview-network.json",
+      "docs/acceptance/2026-11-07-pr100-preview-proxy-fixed.json",
+      "docs/acceptance/2026-11-07-pr100-preview-proxy-fixed.png",
+      "docs/acceptance/2026-11-07-v1431-formal-artifact.json",
+      "docs/acceptance/2026-11-07-v1431-production-confirmation.md",
+      "docs/version-history/2026-11-07-admin-phone-handoff.md",
+      "docs/version-history/INDEX.md",
+      "marketclaw_master.md",
+      "scripts/release-capacity-exception.cjs",
+      "scripts/release-capacity-exception.test.js",
+      "scripts/security-patch-contract.test.js",
+      "scripts/wecom-p0-release-scope.js",
+      "scripts/wecom-p0-release-scope.test.js"
+]
+  };
   if (version === 'v1.4.30-admin-phone-test') return {
     version, baseline: 'dd136406f867ab5a66d59cffc6a658a63d093652', application: '038f419cdff4e78cc17a6a252f51acc9fd35e1da',
     files: [
