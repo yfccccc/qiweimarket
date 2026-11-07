@@ -64,7 +64,7 @@ for (const name of Object.keys(previousLock.packages)) {
 function verify(pkg, lock) {
   if (selectedScope?.version === 'v1.4.30-admin-phone-test') {
     assert.equal(selectedScope.baseline, 'dd136406f867ab5a66d59cffc6a658a63d093652');
-    assert.equal(selectedScope.application, '08a5e3777205421fab996ffd20b5c8c560c7d5e7');
+    assert.equal(selectedScope.application, '038f419cdff4e78cc17a6a252f51acc9fd35e1da');
     assert.deepEqual(pkg, previousPackage, 'phone identity must preserve dependencies and scripts');
     assert.deepEqual(lock, previousLock, 'phone identity must preserve the exact dependency lock');
     assert.equal(pkg.dependencies.next, '16.4.3');

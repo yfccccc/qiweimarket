@@ -39,3 +39,5 @@ Do not claim the new phone route exists in production until released. Finish Git
 - 2026-11-06-v1429-deployment-binding and 2026-11-05-wecom-callback-observation: distinguish production identity, consumed approval and real callback evidence.
 
 UNIQUE_GOAL=原配精材管理员手机核验及正式授权登录；DEVIATION_VALUE=0；DEVIATION_STATUS=限定入口修复；GOAL_PROGRESS=本地隔离浏览器通过；PROGRESS_DELTA=覆盖Cookie隔离缺口；已完成=最小代码和隔离验证；BLOCKER=云端及正式发布/真实管理员验收未完成；NEXT_SINGLE_ACTION=精确候选GitHub门禁。
+
+Final review bounded the new public challenge request stream to200bytes before parsing (including missing Content-Length), with malformed/oversized input rejected before claim. Runtime freeze now038f419cdff4e78cc17a6a252f51acc9fd35e1da;17focused tests rerun PASS. This does not alter the verified normal browser flow. DraftPR100 opened; cloud validation will use the updated exact head, superseding the earlier in-progress head.

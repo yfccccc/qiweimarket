@@ -10,7 +10,7 @@ const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICAT
 test('phone identity pins accepted runtime and exact scope while preserving recovery and employees', () => {
   const p = profileForVersion('v1.4.30-admin-phone-test');
   assert.equal(p.baseline, 'dd136406f867ab5a66d59cffc6a658a63d093652');
-  assert.equal(p.application, '08a5e3777205421fab996ffd20b5c8c560c7d5e7');
+  assert.equal(p.application, '038f419cdff4e78cc17a6a252f51acc9fd35e1da');
   assert.equal(p.files.length, 23); assertScope(p.files, p.version, p.baseline);
   for (const file of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== file), p.version, p.baseline));
   for (const file of ['lib/wecom/installed-recovery.ts', 'app/api/wecom/oauth/callback/route.ts', 'prisma/schema.prisma', 'package-lock.json', 'scripts/release-capacity-exception.cjs'])

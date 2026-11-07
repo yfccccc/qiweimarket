@@ -237,7 +237,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
 ].sort();
 function profileForVersion(version) {
   if (version === 'v1.4.30-admin-phone-test') return {
-    version, baseline: 'dd136406f867ab5a66d59cffc6a658a63d093652', application: '08a5e3777205421fab996ffd20b5c8c560c7d5e7',
+    version, baseline: 'dd136406f867ab5a66d59cffc6a658a63d093652', application: '038f419cdff4e78cc17a6a252f51acc9fd35e1da',
     files: [
       '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
       'app/admin/wecom-identity/page.tsx', 'app/api/wecom/admin-identity/start/route.ts',
