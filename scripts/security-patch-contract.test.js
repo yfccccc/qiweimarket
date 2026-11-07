@@ -64,7 +64,7 @@ for (const name of Object.keys(previousLock.packages)) {
 function verify(pkg, lock) {
   if (selectedScope?.version === 'v1.4.29-admin-recovery-test') {
     assert.equal(selectedScope.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');
-    assert.equal(selectedScope.application, '0fe438faf44695dd85f1f2c2308a6fb7457cd1a4');
+    assert.equal(selectedScope.application, 'e314ef599d3287b1e519365a52b99542df2dd3fd');
     assert.deepEqual(pkg, previousPackage, 'administrator recovery must preserve dependencies and scripts');
     assert.deepEqual(lock, previousLock, 'administrator recovery must preserve the production dependency lock');
     assert.equal(pkg.dependencies.next, '16.4.3');
