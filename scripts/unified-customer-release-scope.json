@@ -221,6 +221,7 @@
     "marketclaw_master.md",
     "package.json",
     "scripts/auth-mode-acceptance.js",
+    "scripts/customer-context-acceptance.js",
     "scripts/customer-operations-release-scope.js",
     "scripts/customer-operations-release-scope.json",
     "scripts/customer-operations-release-scope.test.js",
