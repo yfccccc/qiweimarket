@@ -25,6 +25,6 @@ test('integration retains dirty tree ancestry and runtime freeze rejection',()=>
 });
 test('one combined gate retains actual image and Compose verification plus both modules',()=>{
  const workflow=fs.readFileSync('.github/workflows/v1-release-gate.yml','utf8');
- for(const token of ['v1.4.32-integration-test','scripts/customer-reports-acceptance.js','scripts/wecom-unified-entry.test.js','docker build --build-arg','up -d --no-build app caddy','npm run test:auth-mode'])assert.ok(workflow.includes(token),token);
+ for(const token of ['v1.4.32-integration-test','scripts/customer-reports-acceptance.js','scripts/wecom-unified-entry.test.js','docker build --build-arg','up -d --no-build app caddy','npm run test:auth-mode','127.0.0.1:55449:5432','CREATE DATABASE customer_operations_v1'])assert.ok(workflow.includes(token),token);
  assert.equal((workflow.match(/run: docker build /g)||[]).length,1);
 });

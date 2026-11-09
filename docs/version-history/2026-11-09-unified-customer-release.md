@@ -24,3 +24,5 @@ Related Versions / 实际读取的原始记录：
 UNIQUE_GOAL=两项成果整合上线；DEVIATION_VALUE=0；DEVIATION_STATUS=整合与必要验证范围内；GOAL_PROGRESS=整合完成验证中；PROGRESS_DELTA=保留双亲历史并建立单一整合范围；已完成=源码合并及57+27项保护检查；BLOCKER=最终CI与生产确认尚未完成；NEXT_SINGLE_ACTION=完成一次整合浏览器与云端容器验收。PRODUCTION_DEPLOY_PERMISSION=NONE。
 
 真实Edge跨模块验收PASS_TEST：1440/390截图，七指标与下钻、团队、直接跳到第5页和筛选重置、第2页实际Excel包含全部30条正式记录、销售拒绝管理员查询/导出、四图标功能切换、默认reply OAuth路由。342客户/107记录完整行哈希前后一致，页面错误0；真实手机与生产仍未验证。临时3220实例和本轮编译缓存已停止清理，原3217与隔离库不动。
+
+云端启动后的复核发现客户经营脚本严格限制127.0.0.1:55449/customer_operations_v1，而综合门禁默认库是5432/marketclaw_gate。仅补充现有临时PostgreSQL服务的回环端口及独立合成数据库，并在该步骤迁移/执行；不放宽脚本隔离断言，不复用生产或其他测试业务库。工作流及回归断言同步，运行代码冻结不变。

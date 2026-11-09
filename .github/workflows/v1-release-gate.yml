@@ -27,6 +27,7 @@ jobs:
           POSTGRES_PASSWORD: marketclaw_gate_only
         ports:
           - 127.0.0.1:5432:5432
+          - 127.0.0.1:55449:5432
         options: >-
           --health-cmd "pg_isready -U marketclaw_gate -d marketclaw_gate"
           --health-interval 10s
@@ -93,6 +94,9 @@ jobs:
         if: env.GATE_RELEASE_TAG == 'v1.4.32-integration-test'
         run: |
           node --test scripts/unified-customer-integration.test.js scripts/customer-operations-release-scope.test.js scripts/wecom-unified-entry.test.js
+          node -e 'const {PrismaClient}=require("@prisma/client"); const db=new PrismaClient(); db.$executeRawUnsafe("CREATE DATABASE customer_operations_v1").finally(()=>db.$disconnect()).catch(()=>process.exit(1));'
+          export DATABASE_URL="postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:55449/customer_operations_v1"
+          npx prisma migrate deploy
           node scripts/customer-reports-acceptance.js
       - run: npm run test:customer-context
       - run: npm run test:weapon-scenario:recommendation
