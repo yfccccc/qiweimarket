@@ -1,0 +1,9 @@
+{
+  "businessApiSchemaFilesUnchanged": 207,
+  "onlySharedConfigChange": "REPORT_PAGE_SIZE 20 -> 10",
+  "exportLimitUnchanged": true,
+  "statsAndPermissionsUnchanged": true,
+  "typeCheck": "PASS",
+  "scopeGuard": "PASS",
+  "diffCheck": "PASS"
+}

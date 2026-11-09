@@ -1,4 +1,4 @@
-import { WECOM_OAUTH_ENTRIES, wecomOAuthEntryPath } from "@/lib/wecom/oauth-entry";
+import { wecomOAuthEntryPath } from "@/lib/wecom/oauth-entry";
 
 export type WecomToolbarConfigurationItem = {
   name: string;
@@ -16,10 +16,8 @@ export function normalizeAppOrigin(value: string) {
 
 export function buildWecomToolbarConfiguration(appOrigin: string): WecomToolbarConfigurationItem[] {
   const origin = normalizeAppOrigin(appOrigin);
-  return WECOM_OAUTH_ENTRIES.map(item => {
-    const path = wecomOAuthEntryPath(item.target);
-    return { name: item.name, path, url: new URL(path, origin).toString() };
-  });
+  const path = wecomOAuthEntryPath("reply");
+  return [{ name: "MarketClaw", path, url: new URL(path, origin).toString() }];
 }
 
 export function currentAppOrigin(environment: NodeJS.ProcessEnv = process.env) {

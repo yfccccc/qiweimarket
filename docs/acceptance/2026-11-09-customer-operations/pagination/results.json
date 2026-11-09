@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "status": "PASS",
+      "cases": [
+        "Enter and button jump",
+        "first/last/adjacent desktop or compact mobile",
+        "invalid/empty/noninteger/out-of-range: no request",
+        "filter reset and preserved query",
+        "10 rows and URL/list agreement",
+        "no horizontal overflow and touch heights",
+        "same-page no request"
+      ]
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "status": "PASS",
+      "cases": [
+        "Enter and button jump",
+        "first/last/adjacent desktop or compact mobile",
+        "invalid/empty/noninteger/out-of-range: no request",
+        "filter reset and preserved query",
+        "10 rows and URL/list agreement",
+        "no horizontal overflow and touch heights",
+        "same-page no request"
+      ]
+    },
+    {
+      "kind": "records",
+      "width": 1440,
+      "status": "PASS",
+      "cases": [
+        "Enter and button jump",
+        "first/last/adjacent desktop or compact mobile",
+        "invalid/empty/noninteger/out-of-range: no request",
+        "filter reset and preserved query",
+        "10 rows and URL/list agreement",
+        "no horizontal overflow and touch heights",
+        "same-page no request",
+        "25-row export identical to round3"
+      ]
+    },
+    {
+      "kind": "records",
+      "width": 390,
+      "status": "PASS",
+      "cases": [
+        "Enter and button jump",
+        "first/last/adjacent desktop or compact mobile",
+        "invalid/empty/noninteger/out-of-range: no request",
+        "filter reset and preserved query",
+        "10 rows and URL/list agreement",
+        "no horizontal overflow and touch heights",
+        "same-page no request",
+        "25-row export identical to round3"
+      ]
+    }
+  ],
+  "emptyState": "PASS",
+  "salesUnchanged": "PASS",
+  "errors": []
+}

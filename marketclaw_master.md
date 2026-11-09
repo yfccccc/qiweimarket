@@ -1,5 +1,66 @@
 # MarketClaw 企业开通 SOP
 
+## PR #102：云端后续真实失败修复，精确范围42项（2026-11-09）
+
+首轮修复HEAD 029a16b68a78f84e23427af55f5f84bee362ad90 的MarketClaw V1 CI（42561650550）9/9成功，Release Gate（42561650439）已成功越过范围检查，但在此前未执行到的综合回复步骤发现2个真实测试失败。错误位于manual-wecom-reply.test.js:70：旧助手假定导航按钮children[0]直接是名称，图标导航把文字放入span后无法找到按钮。其余业务断言没有被掩盖；本地原样复现13项中11通过、2失败。
+
+最小修复仅改测试助手：在aria-label为销售功能的nav内查找包含精确中文名称的按钮，并明确要求唯一匹配，再执行原onClick。保留未知客户不得借用历史身份/保存跟进、当前推荐优先等全部原业务断言。失败的整个综合步骤重跑47/47通过；范围回归39/39通过。白名单新增且仅新增scripts/manual-wecom-reply.test.js，因此最终42条硬编码精确路径；旧v1.4.31的16项Profile、application 0ee1d23bccde8691913a34e7a8e850796184fd4f和baseline 6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4不变。测试候选仍v1.4.32-unified-entry-test。
+
+此前已通过的完整本地共享主机门禁、构建、安全依赖与scope-guard代码未变化，复用有效结果；本次针对真实失败重跑47项、范围39项，并再次验证已提交HEAD的42项真实范围、冻结运行输入及lint。后续两条云端流水线将完整重新执行，不跳过门禁。本轮无业务代码/数据库/权限/生产变更，无合并或部署；DataZone独立BLOCKED。最终CI结果核验后更新本地唯一Master及PR，避免为结果记录反复改变已验证提交。
+
+## PR #102：独立统一入口候选本地完整门禁通过（2026-11-09）
+
+唯一目标为修复两条CI候选范围并完整验证，不重做统一入口功能、不合并、不部署。已核对PR原HEAD与本地/远程分支均为3bcf0b26582ba20a6cdba6fd9a004259d75719af。检查已有注册和远程标签后选定唯一测试版本v1.4.32-unified-entry-test；未创建正式标签。baseline固定6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4，application固定0ee1d23bccde8691913a34e7a8e850796184fd4f，当前HEAD由真实Git提交验证。
+
+CHANGE_SCOPE：精确41路径=原36+2工作流+Profile及测试2项+security-patch-contract.test.js。原预计38漏计Profile及测试；第41项是沿完整门禁调用链发现必须登记的新依赖安全分支。全部逐项硬编码，无目录通配符；旧v1.4.31的16项Profile逐字节不变。新分支锁定已验收application的package.json及baseline/application依赖锁，没有更改依赖。运行/构建输入冻结、祖先和脏工作区检查保留。应用、OAuth、员工绑定、DataZone实现与数据库不变。DATABASE_CHANGE=NONE。
+
+本地实测全部通过：真实已提交HEAD的41文件范围验收；范围回归39/39（包括旧v1.4.31、新版本逐文件缺失、额外/重复文件、错误baseline、运行变化、脏工作区和祖先拒绝）；依赖安全27个变异拒绝及真实PNG/AVIF回环；npm run test:rc8-shared-host -- --scope-version v1.4.32-unified-entry-test完整PASS；npm run test:scope-guard、npm run test:build-info、npm run lint、npm run build -- --webpack、git diff --check均PASS。本地构建身份ba41afb0e30b（本地冻结提交，随后仅补充本记录）；全部运行与门禁代码无后续变化。日志保留在原维护目录docs/acceptance/2026-11-09-unified-entry-ci-*.log及scope/security日志。Windows完整门禁较慢，拓扑、恢复、安全、传输、夹具故障注入、身份与运维dry-run全部实际跑完，无跳过。最终推送HEAD再核对真实范围和记录lint；云端两条完整结果在唯一Master/PR据实补充。
+
+原工作区全部历史修改与原分支/暂存区保留；使用工具创建的临时隔离检出，node_modules仅链接复用，不安装或复制依赖，不启动Docker/WSL/本地数据库。23个已完成scope-guard临时夹具已逐项清理；约200MB构建输出及隔离检出在云端验收后清理。未SSH、未部署、未发布、未改生产或授权。DataZone授权仍独立BLOCKED；企业微信后台一次性添加入口仍留待获准上线后执行。
+
+UNIQUE_GOAL=统一入口独立候选完整CI通过；DEVIATION_VALUE=预计38校正为41条精确路径，原因已逐项披露；DEVIATION_STATUS=仅必要候选及安全测试适配，无业务扩张；GOAL_PROGRESS=本地全部指定检查通过，云端待执行；PROGRESS_DELTA=解除旧版本范围绑定并完成全部本地后续门禁；已完成=Profile、五个必要CI/测试文件适配和完整本地验收；BLOCKER=云端最终结果待核验，DataZone独立BLOCKED；NEXT_SINGLE_ACTION=推送同一PR并核验两条完整CI。
+
+## 统一企微入口 V1：GitHub 已推送，CI 发布范围检查阻塞（2026-11-09）
+
+负责人本轮已明确确认本地验收通过并授权 GitHub 推送。应用提交 0ee1d23bccde8691913a34e7a8e850796184fd4f 已推送至 codex/wecom-unified-entry-v1，草稿 PR https://github.com/yinuocheng123-cloud/qiweimarket/pull/102 。远程比较确认以 main 6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4 为父提交，仅36个本次文件、无历史诊断提交混入。范围为5个运行文件、package.json、6个测试/验收/检查器脚本、版本记录与索引、唯一Master对应段落、18张截图与3份JSON验收结果。历史AGENTS、53个历史未跟踪文件、原工作分支/HEAD/暂存区及Master历史增量均经哈希或Git树校验保持原样。
+
+CI实测：应用提交的 MarketClaw V1 CI（https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42553919803）共9项，build、typecheck、lint、prisma validate、security scan、database tenant isolation、Fast Sales acceptance、Deep contract safety 共8项成功；shared-host release chain失败。MarketClaw V1 Release Gate（https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42553919883）失败。两者均在 test:rc8-shared-host 使用 v1.4.31-deployment-test 时触发同一断言：candidate requires the exact reviewed P0 file set。既有工作流绑定旧发布候选的完整白名单，新统一入口文件不属于旧候选；不是运行代码编译失败，也不是已通过项可替代的发布验收。Release Gate失败后的测试/镜像构建步骤未运行，不能记为通过。
+
+本轮只提交推送，不为消除红灯扩大旧发布白名单、跳过门禁或创建新正式版本。PR保持Draft，未合并、未发布、未部署，生产和企业配置无变化。数据库/权限/员工绑定/OAuth路由/DataZone均未修改；DataZone授权仍为独立BLOCKED，企业微信后台尚需获准上线后一次性添加统一入口。两轮78/78等本地证据仍有效，真实腾讯手机OAuth验收不由合成测试推断。
+
+UNIQUE_GOAL=仅统一入口V1提交推送GitHub并核查CI；DEVIATION_VALUE=0；DEVIATION_STATUS=范围内；GOAL_PROGRESS=提交推送、远程范围和CI结果核查已完成，CI未全绿；PROGRESS_DELTA=本地验收成果已形成独立远程提交及Draft PR，定位旧发布候选范围阻塞；已完成=36文件范围审计、推送、远程SHA核验、全部10项CI任务结果核查、历史工作保护和本记录；BLOCKER=CI_RELEASE_SCOPE_PROFILE_MISMATCH（2失败/8成功），DataZone独立BLOCKED；NEXT_SINGLE_ACTION=在统一入口候选范围内审查并适配CI版本范围后重新验证，未获合并/部署授权。
+
+## 统一企微入口 V1：负责人已确认，进入 GitHub 阶段（2026-11-09）
+
+负责人明确确认本地验收已经通过，并授权本轮只提交、推送 GitHub 和核查 CI。BLOCKED_OWNER_ACCEPTANCE_MISSING 对本次统一入口本地验收已解除；真实腾讯手机 OAuth、企微后台添加入口与 DataZone 状态仍按各自证据记录，不由本次验收推断。
+
+提交范围：统一入口配置、四图标导航、相关回归与浏览器脚本、必要 test 入口和已验收 scope-guard 修复、版本记录、18张合成数据截图及验收结果。使用远程 main 6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4 为父提交，专用分支 codex/wecom-unified-entry-v1；历史诊断提交、AGENTS 未提交修改、其他历史证据及 Master 历史增量均不纳入。原工作分支及暂存区保持不动。GitHub 推送与 CI 结果待下节据实补充。
+
+本轮不合并主线、不创建发布、不部署、不修改生产。企业微信后台仍需后续获准上线后一次性添加统一入口；DataZone授权保持独立 BLOCKED。
+
+## 统一企微入口 V1：本地自动验收通过，待负责人确认（2026-11-09）
+
+本轮按负责人新指令改造一个 MarketClaw 统一入口和四个内部功能按钮；仅本地开发、测试与浏览器验收。旧五小时目标保持清除，历史记录全部保留；管理员核验和 DataZone 历史状态不回退。
+
+当前配置只生成一项：名称 MarketClaw，完整地址 https://market.zhengmu.cn/wecom?target=reply 。平台与企业配置页共用一张卡片，显示“统一入口已生成”，一键复制名称和完整 URL，明确企业微信后台只需添加一次，生成配置不代表企微已安装或入口已添加。下文历史四入口配置表仅供追溯，不再作为新企业配置要求。企业微信后台实际添加尚未执行，须在后续获准上线后一次性添加统一入口。
+
+手机工作区沿用 SALES_TABS 和四个现有业务页面；四按钮为智能回复（对话气泡文字）、参谋部（脑回路）、武器库（资料书库）、跟进记录（勾选清单）。内联 SVG 统一24px/1.75线宽，无新增依赖；四列布局、中文标签、选中边框、键盘焦点及待确认数量保留。修复视觉复查发现的桌面悬停蓝底蓝字，只限定导航。统一入口默认 reply，内部继续使用原有 setTab/probe，不重新 OAuth。
+
+CHANGE_SCOPE：五个指定运行文件；package.json 增加原先缺失的 test 入口（78项本次相关回归，不冒充全仓所有验收脚本）；更新已有配置测试及浏览器脚本、新增统一入口专项测试和本地组件浏览器验收。附带必要最小修复：scope-guard 对唯一 Master 复用已有纯文字记录识别，保留配置代码/代理指令及其他禁项拒绝；增加5个正反例，原回归全部保留。未覆盖原有 AGENTS/历史未跟踪证据/既有 Master 内容。
+
+DATABASE_CHANGE=NONE。OAuth target/start/callback、四条历史路由、lib/auth、prisma、package-lock 和 DataZone 实现均无变更；去掉新增图标函数与导航标记后，工作区业务代码与 HEAD 字节一致。证据：docs/acceptance/2026-11-09-unified-entry/protected-scope.json。
+
+验收结果：npm run test 两轮各78/78，专项 node --test scripts/wecom-unified-entry.test.js 3/3；npm run lint PASS；scope-guard-regression 23组 PASS（含5个新增边界）；npm run build PASS（含 TypeScript 和四条历史入口）。git diff --check PASS。浏览器用本机 Edge、现有 Next/真实 React 组件和实际样式，接口为合成测试数据：390/1280/320三个宽度，平台/企业各一个配置卡、准确复制、四图标及名称、四列/选中/悬停对比度≥4.5、Tab/Enter/Space、无横向溢出、无重复 OAuth、无外部请求、无 React 错误；12组检查 PASS、18张截图。OAuth专项执行真实回调函数但提供商及数据库为模拟，验证 reply/四目标和跨企业拒绝；不冒充真实腾讯或手机登录验收。
+
+失败处理已如实保留：最初 npm test 缺脚本；独立组件打包缺 Next 内部加载器环境，停止适配后改用现有 Next；浏览器清理遇 Windows 权限后在获准权限下完成；首次 lint 因既有 Master 纯文字历史记录误报，修复限定路径识别并完成正反例；视觉发现悬停不可读后修复重验。最终测试以本节结果及日志为准。没有改测试预期掩盖认证/隔离失败。
+
+Git 状态：沿用 codex/yuanpei-reply-failure-diagnostics，HEAD仍为4efe0173b0bcf2723b3db140df4fc698aa120bcb。本轮变更保留工作区，未新增本地提交、未推送、未部署；既有诊断提交未被混合发布。完整本轮diff见 docs/acceptance/2026-11-09-unified-entry/local-changes.diff，截图与结果见同目录；新增版本原始记录见 docs/version-history/2026-11-09-wecom-unified-entry-v1.md。截图是本地合成数据，负责人本轮视觉确认尚未取得。
+
+DataZone授权继续为独立 BLOCKED：企业侧会话内容数据未授权、运行绑定/可信密钥及真实自动消息闭环缺口沿用先前记录，不因统一入口可用而视为解除。本轮未SSH、未操作服务器/腾讯授权/员工绑定/生产数据库。
+
+UNIQUE_GOAL=统一企微入口V1本地改造及验收；DEVIATION_VALUE=仅为指定lint修复唯一Master纯文字记录误报，另含必要专项测试入口；DEVIATION_STATUS=无业务范围扩张，附带检查器修改明确披露；GOAL_PROGRESS=本地实现和自动验收通过；PROGRESS_DELTA=四个外部配置项变为一个入口，内部四图标导航已验收；已完成=代码、两轮回归、专项测试、构建、浏览器截图及本记录；BLOCKER=BLOCKED_OWNER_ACCEPTANCE_MISSING（负责人视觉确认待定），DataZone独立BLOCKED；NEXT_SINGLE_ACTION=负责人审阅本地截图与diff，确认后再授权下一阶段GitHub推送。
+
+
 ## v1.4.31限定生产切换已批准，开始执行
 
 负责人明确批准本次确认单全部限定操作及一次性容量例外，不再重复申请。工具仅绑定新SHA/Digest/路径/receipt，原默认门槛、3.5GiB增长和4GiB余量不变，应用运行代码冻结。65项针对性部署/范围/容量检查通过，依赖锁契约通过。正式归档正在本机取得一次，再向生产仅传输TAR避免ZIP重复占用；本机临时空间预计约2GiB。新流式加密备份及源摘要/383项归档可读性检查通过，无明文落C盘，独立恢复待执行。生产未切换，授权恢复未批准。

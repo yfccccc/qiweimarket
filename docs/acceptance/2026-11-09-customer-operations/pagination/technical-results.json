@@ -1,0 +1,10 @@
+{
+  "types": "PASS: tsc --noEmit --incremental false",
+  "lint": "PASS: existing indexed scope-guard",
+  "diff": "PASS: git diff --check with original repository settings",
+  "build": "Not repeated: scoped component change verified in existing Next preview and typecheck; no release gates",
+  "sourceFiles": [
+    "components/customer-reports/report-controls.tsx",
+    "components/customer-reports/reports.module.css"
+  ]
+}

@@ -64,8 +64,13 @@
   cursor: pointer;
 }
 .workspace button:disabled { opacity: .55; cursor: wait; }
-.tabs button { border-color: transparent; color: var(--muted); background: transparent; padding: 9px 4px; }
-.tabs button[aria-current] { color: var(--brand-2); background: var(--panel); box-shadow: 0 1px 4px #1d1d1f12; }
+.tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 72px; border-color: transparent; color: var(--muted); background: transparent; padding: 10px 4px; }
+.tabs button[aria-current] { border-color: var(--brand-2); color: var(--brand-2); background: var(--panel); box-shadow: 0 1px 4px #1d1d1f12; }
+.tabs button:focus-visible { outline: 2px solid var(--brand-2); outline-offset: 2px; }
+.tabIconWrap { position: relative; display: flex; }
+.tabIcon { display: block; flex: none; }
+.tabLabel { white-space: nowrap; }
+.tabBadge { position: absolute; top: -6px; left: 18px; padding: 0 4px; border-radius: 8px; color: var(--panel); background: var(--brand-2); font-size: 10px; line-height: 16px; white-space: nowrap; }
 .workspace .secondary { border-color: var(--line); color: var(--ink); background: var(--panel); }
 
 .workspace label { display: block; margin-bottom: 10px; font-weight: 600; }
@@ -223,6 +228,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .workspace button:hover { background: var(--brand-2); }
+  .tabs button:hover { color: var(--brand-2); background: var(--soft); }
   .workspace .secondary:hover, .weaponActions a:hover { background: var(--paper); }
   .weaponCard summary:hover h3 { color: var(--brand-2); }
 }

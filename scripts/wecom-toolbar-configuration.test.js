@@ -24,7 +24,7 @@ test("formal transition action renders only for a platform administrator in an e
   assert.doesNotMatch(render({ ...status, corpId: null }), /transition=formal/);
 });
 
-test("builds the four approved OAuth toolbar URLs from the configured origin", () => {
+test("builds one MarketClaw entry from the configured origin", () => {
   const oauthEntry = loadTypescriptModule(path.join(root, "lib/wecom/oauth-entry.ts"));
   const { buildWecomToolbarConfiguration, currentAppOrigin } = loadTypescriptModule(path.join(root, "lib/wecom-toolbar-configuration.ts"), {
     "@/lib/wecom/oauth-entry": oauthEntry
@@ -32,10 +32,7 @@ test("builds the four approved OAuth toolbar URLs from the configured origin", (
   assert.equal(currentAppOrigin({ APP_ORIGIN: "https://example.invalid/base", WECOM_APP_ORIGIN: "https://fallback.invalid" }), "https://example.invalid");
   assert.equal(currentAppOrigin({ WECOM_APP_ORIGIN: "https://fallback.invalid" }), "https://fallback.invalid");
   assert.deepEqual(buildWecomToolbarConfiguration("https://example.invalid/base"), [
-    { name: "智能回复", path: "/wecom?target=reply", url: "https://example.invalid/wecom?target=reply" },
-    { name: "客户参谋", path: "/wecom?target=advisor", url: "https://example.invalid/wecom?target=advisor" },
-    { name: "销售武器", path: "/wecom?target=arsenal", url: "https://example.invalid/wecom?target=arsenal" },
-    { name: "跟进记录", path: "/wecom?target=action-log", url: "https://example.invalid/wecom?target=action-log" }
+    { name: "MarketClaw", path: "/wecom?target=reply", url: "https://example.invalid/wecom?target=reply" }
   ]);
   assert.throws(() => currentAppOrigin({}), /APP_ORIGIN_MISSING/);
   assert.throws(() => buildWecomToolbarConfiguration("javascript:alert(1)"), /APP_ORIGIN_INVALID/);
@@ -58,16 +55,14 @@ test("routes every toolbar entry through WeCom OAuth and returns to its own func
 test("keeps platform helper while enterprise administrators see connection state and exact copyable production links", () => {
   const component = fs.readFileSync(path.join(root, "components/admin/wecom-toolbar-configuration.tsx"), "utf8");
   const page = fs.readFileSync(path.join(root, "app/admin/wecom-toolbar/page.tsx"), "utf8");
-  assert.match(component, /复制全部配置/);
-  assert.match(component, /复制名称/);
-  assert.match(component, /复制 URL/);
-  assert.match(component, /MarketClaw 固有入口会保留/);
+  assert.match(component, /一键复制统一入口配置/);
+  assert.match(component, /统一入口已生成/);
+  assert.match(component, /生成配置不代表企微已安装或已添加入口/);
+  assert.match(component, /企业微信后台只需添加一次/);
   assert.match(component, /当前为内部验收环境，未连接真实企业微信/);
   assert.match(component, /企业微信授权后，连接状态和功能入口将自动同步/);
-  assert.match(component, /复制对应链接，粘贴到企业微信聊天工具栏配置中。/);
-  assert.match(component, /复制链接/);
-  assert.match(component, /setNotice\("复制成功"\)/);
-  assert.match(component, /writeClipboard\(item\.url\)/);
+  assert.match(component, /<WecomToolbarConfiguration items=\{items\}/);
+  assert.doesNotMatch(component, /复制全部配置|复制对应链接/);
   assert.match(page, /wecomAuthorization\.findFirst/);
   assert.match(page, /buildWecomToolbarConfiguration\("https:\/\/market\.zhengmu\.cn"\)/);
   assert.match(page, /items=\{toolbarItems\}/);

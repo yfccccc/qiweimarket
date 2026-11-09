@@ -1,0 +1,165 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "slug": "materials",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "行业最佳实践"
+    },
+    {
+      "slug": "materials",
+      "width": 1280,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "行业最佳实践"
+    },
+    {
+      "slug": "materials",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "行业最佳实践"
+    },
+    {
+      "slug": "materials",
+      "width": 320,
+      "height": 740,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "行业最佳实践"
+    },
+    {
+      "slug": "members",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "系统角色"
+    },
+    {
+      "slug": "members",
+      "width": 1280,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "系统角色"
+    },
+    {
+      "slug": "members",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "系统角色"
+    },
+    {
+      "slug": "members",
+      "width": 320,
+      "height": 740,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "系统角色"
+    },
+    {
+      "slug": "knowledge",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "企业知识库尚未启用"
+    },
+    {
+      "slug": "knowledge",
+      "width": 1280,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "企业知识库尚未启用"
+    },
+    {
+      "slug": "knowledge",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "企业知识库尚未启用"
+    },
+    {
+      "slug": "knowledge",
+      "width": 320,
+      "height": 740,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "企业知识库尚未启用"
+    },
+    {
+      "slug": "ai",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "当前模型"
+    },
+    {
+      "slug": "ai",
+      "width": 1280,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "当前模型"
+    },
+    {
+      "slug": "ai",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "当前模型"
+    },
+    {
+      "slug": "ai",
+      "width": 320,
+      "height": 740,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "当前模型"
+    },
+    {
+      "slug": "wecom",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "当前企业"
+    },
+    {
+      "slug": "wecom",
+      "width": 1280,
+      "height": 900,
+      "overflow": 0,
+      "navHeight": 900,
+      "contentReady": "当前企业"
+    },
+    {
+      "slug": "wecom",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "当前企业"
+    },
+    {
+      "slug": "wecom",
+      "width": 320,
+      "height": 740,
+      "overflow": 0,
+      "navHeight": 61,
+      "contentReady": "当前企业"
+    }
+  ]
+}

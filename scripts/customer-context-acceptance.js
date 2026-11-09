@@ -84,11 +84,11 @@ function sourceContracts() {
   assert.match(wecomAdapter, /不会读取聊天原文/);
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
   assert.match(adminRoute, /requireAdminIdentity/);
-  // Current production presents these summaries as definition-list terms.
-  // Preserve the visible member/service coverage and their real destinations.
-  assert.match(adminPage, /<dt>企业成员<\/dt><dd>\{data\.members\.length\} 人<\/dd>/);
+  // The accepted dashboard keeps member and AI operations as labeled entries.
+  // Preserve visible coverage and real destinations without requiring retired cards.
+  assert.match(adminPage, /<strong>企业成员<\/strong>/);
   assert.match(adminPage, /href="\/admin\/members"/);
-  assert.match(adminPage, /<dt>AI 服务<\/dt><dd>\{data\.aiStatus/);
+  assert.match(adminPage, /<strong>AI 运营<\/strong>/);
   assert.match(adminPage, /href="\/admin\/ai"/);
   assert.match(read("app/admin/materials/page.tsx"), /title="企业经营配置"/);
   assert.doesNotMatch(adminPage, /TEST_ONLY=true|example\.invalid|Provider：|Runtime：|试点基础配置/);

@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "materials",
+    "width": 1440,
+    "height": 900,
+    "heading": "企业经营配置",
+    "overflow": 0
+  },
+  {
+    "slug": "materials",
+    "width": 390,
+    "height": 844,
+    "heading": "企业经营配置",
+    "overflow": 0
+  },
+  {
+    "slug": "members",
+    "width": 1440,
+    "height": 900,
+    "heading": "成员与角色",
+    "overflow": 0
+  },
+  {
+    "slug": "members",
+    "width": 390,
+    "height": 844,
+    "heading": "成员与角色",
+    "overflow": 0
+  },
+  {
+    "slug": "knowledge",
+    "width": 1440,
+    "height": 900,
+    "heading": "企业知识库",
+    "overflow": 0
+  },
+  {
+    "slug": "knowledge",
+    "width": 390,
+    "height": 844,
+    "heading": "企业知识库",
+    "overflow": 0
+  },
+  {
+    "slug": "ai",
+    "width": 1440,
+    "height": 900,
+    "heading": "AI服务与用量",
+    "overflow": 0
+  },
+  {
+    "slug": "ai",
+    "width": 390,
+    "height": 844,
+    "heading": "AI服务与用量",
+    "overflow": 0
+  },
+  {
+    "slug": "wecom",
+    "width": 1440,
+    "height": 900,
+    "heading": "企业微信连接",
+    "overflow": 0
+  },
+  {
+    "slug": "wecom",
+    "width": 390,
+    "height": 844,
+    "heading": "企业微信连接",
+    "overflow": 0
+  },
+  {
+    "slug": "dashboard",
+    "width": 1280,
+    "height": 900,
+    "heading": "驾驶舱",
+    "overflow": 0
+  },
+  {
+    "slug": "records",
+    "width": 1280,
+    "height": 900,
+    "heading": "跟进记录",
+    "overflow": 0
+  }
+]

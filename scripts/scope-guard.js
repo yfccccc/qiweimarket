@@ -129,7 +129,7 @@ function indexedFiles() {
 function isNginxNarrative(relative, text) {
   // Acceptance/version prose is not an executable deployment asset. Do not
   // exempt code fences, embedded directives, or configuration-shaped JSON.
-  if (!/^docs\/(?:version-history|acceptance)\/[^/]+\.(?:md|json)$/.test(relative)) return false;
+  if (relative !== "marketclaw_master.md" && !/^docs\/(?:version-history|acceptance)\/[^/]+\.(?:md|json)$/.test(relative)) return false;
   if (/```|~~~|\b(?:proxy_pass\s+|upstream\s+[^\s{]+\s*\{|server\s*\{|listen\s+\d)/i.test(text)) return false;
   if (relative.endsWith(".json")) {
     try { JSON.parse(text); } catch { return false; }

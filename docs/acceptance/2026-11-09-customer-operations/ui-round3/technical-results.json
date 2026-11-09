@@ -1,0 +1,16 @@
+{
+  "lint": "PASS (existing indexed scope-guard)",
+  "types": "PASS (no-emit and final Next build TypeScript)",
+  "build": "PASS (final source, Next webpack)",
+  "buildAuthMode": "required",
+  "buildNodeEnv": "production",
+  "previewAuthMode": "test",
+  "listeners": [
+    "127.0.0.1:3217",
+    "127.0.0.1:55449"
+  ],
+  "generatedConfigs": "restored byte-for-byte by build wrapper",
+  "temporaryBuildRemoved": true,
+  "temporaryBuildBytes": 217360247.0,
+  "businessDatabase": "existing isolated synthetic database only"
+}

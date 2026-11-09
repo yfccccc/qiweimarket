@@ -42,6 +42,15 @@ const messages: Record<string, string> = {
   SEND_CHAT_MESSAGE_FAILED: "发送失败，回复内容已保留，可重试。"
 };
 
+function SalesTabIcon({ tab }: { tab: SalesTab }) {
+  return <svg className={styles.tabIcon} viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {tab === "reply" && <><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3Z" /><path d="M7 7h10M7 11h7" /></>}
+    {tab === "advisor" && <><path d="M12 18V5a3 3 0 0 0-5.8-1A4 4 0 0 0 3 10a4 4 0 0 0 1 7.5A4 4 0 0 0 12 18ZM7 4v3M3 10h4l2 2M4 17.5 7 16" /><path d="M12 8h4l2-3M12 15h6M16 15v5" /><circle cx="19" cy="4" r="2" /><circle cx="20" cy="15" r="2" /><circle cx="16" cy="21" r="1" /></>}
+    {tab === "arsenal" && <><rect x="3" y="3" width="4" height="18" rx="1" /><rect x="7" y="3" width="5" height="18" rx="1" /><path d="m15 3 6 17-4 1-6-17ZM3 7h9M3 17h9" /></>}
+    {tab === "followup" && <><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3" /><rect x="9" y="2" width="6" height="4" rx="1" /><path d="m8 13 3 3 5-6" /></>}
+  </svg>;
+}
+
 function wait(milliseconds: number) { return new Promise(resolve => window.setTimeout(resolve, milliseconds)); }
 
 const weaponCategoryLabels: Record<string, string> = {
@@ -404,7 +413,10 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       {context.status === "NO_CURRENT_CUSTOMER" && <div className={styles.actions}><button className={styles.secondary} onClick={() => void probe()}>重试识别</button><button className={styles.secondary} onClick={() => void openManualCustomers()}>手动选择客户</button></div>}
       {manual && !context.externalUserId && <label>手动选择客户<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </section>
-    <nav className={styles.tabs} aria-label="销售功能">{SALES_TABS.map(item => <button key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => { setTab(item.id); void probe(); }}>{item.label}{item.id === "followup" && history.pending.length > 0 ? ` · ${history.pending.length}` : ""}</button>)}</nav>
+    <nav className={styles.tabs} aria-label="销售功能">{SALES_TABS.map(item => <button type="button" key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => { setTab(item.id); void probe(); }}>
+      <span className={styles.tabIconWrap}><SalesTabIcon tab={item.id} />{item.id === "followup" && history.pending.length > 0 && <span className={styles.tabBadge} aria-label={`${history.pending.length} 条待确认`}>{history.pending.length > 99 ? "99+" : history.pending.length}</span>}</span>
+      <span className={styles.tabLabel}>{item.label}</span>
+    </button>)}</nav>
     {error && <p className={styles.error} role="alert" data-error-code={error}>{messages[error] || "操作未完成，请核对输入后重试。"}</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {warning && <p role="status" className={styles.notice}>{messages[warning]}</p>}

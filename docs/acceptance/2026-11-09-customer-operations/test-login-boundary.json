@@ -1,0 +1,10 @@
+{
+  "formalLoginAndPasswordResetUnchanged": true,
+  "authSessionProxyProductionGuardsUnchanged": true,
+  "productionTestModeStartupExit": 78,
+  "previewBind": "127.0.0.1:3217",
+  "databaseBind": "127.0.0.1:55449",
+  "database": "customer_operations_v1",
+  "nodeEnvironment": "development",
+  "authMode": "test"
+}

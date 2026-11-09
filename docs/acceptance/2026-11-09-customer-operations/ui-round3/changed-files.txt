@@ -1,0 +1,12 @@
+components/customer-reports/customer-dashboard.tsx
+components/customer-reports/followup-records.tsx
+components/customer-reports/reports.module.css
+components/admin/admin-shell.tsx
+components/session-actions.tsx
+app/admin/admin.css
+app/admin/layout.tsx
+scripts/customer-reports-ui-round3.browser.js
+docs/acceptance/2026-11-09-customer-operations/ui-round3/ (screenshots, comparisons, workbooks and results)
+docs/version-history/2026-11-09-customer-operations-ui-round3.md
+docs/version-history/INDEX.md
+C:/Users/Administrator/Documents/New project 14/marketclaw-pr91-maintenance/marketclaw_master.md

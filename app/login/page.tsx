@@ -5,12 +5,12 @@ import { loginTarget } from "@/lib/auth/login-target";
 import { PasswordInput } from "@/components/password-input";
 
 async function choose(identity: "test-sales" | "test-admin") {
-  await fetch("/api/auth/test-session", {
+  const response = await fetch("/api/auth/test-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ identity })
   });
-  window.location.href = "/";
+  if (response.ok) window.location.href = identity === "test-admin" ? "/admin" : "/";
 }
 
 async function clearSession() {
@@ -82,6 +82,7 @@ export default function LoginPage() {
       <p className="eyebrow">MarketClaw</p>
       <h1>登录客户作战台</h1>
       <p>平台管理员进入平台总后台；企业管理员进入本企业后台；员工进入本企业销售助手。</p>
+      {!testAuthAvailable ? <>
       <form className="auth-actions" onSubmit={event => void login(event)}>
         <label>邮箱<input name="email" type="email" autoComplete="username" required maxLength={320} /></label>
         <PasswordInput label="密码" name="password" autoComplete="current-password" required maxLength={512} />
@@ -89,10 +90,11 @@ export default function LoginPage() {
         <button className="primary-action" type="submit" disabled={submitting}>{submitting ? "正在登录…" : "登录"}</button>
       </form>
       <details className="forgot-password"><summary>忘记密码</summary><form className="auth-actions" onSubmit={event => void requestReset(event)}><p>输入注册邮箱，系统会发送一次性、30 分钟有效的重置链接。</p><label>注册邮箱<input type="email" autoComplete="email" required maxLength={320} value={resetEmail} onChange={event => setResetEmail(event.target.value)} /></label>{resetError ? <p role="alert">{resetError}</p> : null}{resetMessage ? <p role="status">{resetMessage}</p> : null}<button className="secondary-action" type="submit" disabled={resetSubmitting}>{resetSubmitting ? "正在发送…" : "发送重置邮件"}</button></form></details>
+      </> : null}
       {testAuthAvailable ? <div className="auth-actions">
         <small>以下入口仅在本地测试模式可用。</small>
-        <button className="secondary-action" type="button" onClick={() => void choose("test-sales")}>进入销售测试</button>
-        <button className="secondary-action" type="button" onClick={() => void choose("test-admin")}>进入管理员测试</button>
+        <button className="secondary-action" type="button" onClick={() => void choose("test-sales")}>一键进入销售测试</button>
+        <button className="secondary-action" type="button" onClick={() => void choose("test-admin")}>一键进入管理员测试</button>
         <button className="link-action" type="button" onClick={() => void clearSession()}>清除测试会话</button>
       </div> : null}
     </section>
