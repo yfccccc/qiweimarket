@@ -1,0 +1,34 @@
+{
+  "mode": "ISOLATED_SYNTHETIC_POSTGRESQL",
+  "realBusinessAcceptance": false,
+  "results": [
+    {
+      "name": "Beijing midnight, inclusive date end, leap date and reversed ranges",
+      "result": "PASS"
+    },
+    {
+      "name": "Full enterprise aggregation above 100, distinct customers and seven official metrics",
+      "result": "PASS"
+    },
+    {
+      "name": "Owner, stage, name and date filtering; other tenant and other employee denied",
+      "result": "PASS"
+    },
+    {
+      "name": "Empty enterprise, empty history, draft/proposal/synthetic exclusion and legacy blank fields",
+      "result": "PASS"
+    },
+    {
+      "name": "Single-customer export contains all 25 records, formula safety, UTF8 and material titles",
+      "result": "PASS"
+    },
+    {
+      "name": "Export caps are explicit, not silent truncation; empty workbook is valid",
+      "result": "PASS"
+    },
+    {
+      "name": "Actual manual followup transaction updates dashboard, plan and history together",
+      "result": "PASS"
+    }
+  ]
+}

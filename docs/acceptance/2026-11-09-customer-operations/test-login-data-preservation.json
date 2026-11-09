@@ -1,0 +1,16 @@
+{
+  "before": {
+    "customers": 342,
+    "records": 107,
+    "users": 15
+  },
+  "after": {
+    "customers": 342,
+    "records": 107,
+    "users": 15
+  },
+  "passwordsChanged": false,
+  "identitiesCreated": false,
+  "customerOwnershipChanged": false,
+  "testAliasesAttachedToExistingSyntheticUsers": true
+}

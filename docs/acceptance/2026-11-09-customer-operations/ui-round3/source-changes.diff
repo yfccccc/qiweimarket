@@ -1,0 +1,382 @@
+--- round2/components/customer-reports/customer-dashboard.tsx
++++ round3/components/customer-reports/customer-dashboard.tsx
+@@ -15,9 +15,12 @@
+   const profileUrl = (id: string) => `/wecom-sidebar/customer-sandbox?customerId=${encodeURIComponent(id)}&context=manual`;
+   return <section className={`${styles.report} ${sales ? "" : styles.compact}`} aria-label={sales ? "我的客户待办" : "驾驶舱"}>
+     <header className={styles.heading}><div><h1>{sales ? "我的客户待办" : "驾驶舱"}</h1><p>{sales ? "北京时间 · 看清经营遗漏，落实下一次跟进。" : "北京时间 · 客户经营"}</p></div><div className={styles.actions}>{!sales && <><a href="#team-overview">团队经营 ↓</a><Link href="/admin/followup-records">跟进记录与导出 →</Link></>}<button type="button" onClick={state.refresh}>刷新数据</button></div></header>
+-    <div className={styles.metrics}>{METRICS.map(([key, label]) => <button type="button" key={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong><small>查看客户 →</small></button>)}</div>
++    {sales ? <div className={styles.metrics}>{METRICS.map(([key, label]) => <button type="button" key={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong><small>查看客户 →</small></button>)}</div> : <div className={styles.metricGroups}>
++      <div className={styles.coreMetrics} role="group" aria-label="核心经营指标">{METRICS.slice(0, 3).map(([key, label]) => <button type="button" key={key} data-tone={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong></button>)}</div>
++      <div className={styles.riskMetrics} role="group" aria-label="经营风险指标">{METRICS.slice(3).map(([key, label]) => <button type="button" key={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong></button>)}</div>
++    </div>}
+     <div id={sales ? undefined : "customer-list"} className={styles.toolbar}><h2>{selected === "attention" ? "优先处理的客户" : selected === "all" ? "全部客户" : METRICS.find(([key]) => key === selected)?.[1]}</h2><button type="button" onClick={() => state.change({ status: "attention" })}>优先处理</button><button type="button" onClick={() => state.change({ status: "all" })}>全部客户</button></div>
+-    <details className={styles.filterPanel}><summary>筛选客户、负责人、阶段与计划日期{["q", "owner", "stage", "from", "to"].some(key => state.query.get(key)) ? " · 已筛选" : ""}</summary><form className={styles.filters} key={state.query.toString()} onSubmit={event => {
++    <details className={styles.filterPanel}><summary>筛选客户{["q", "owner", "stage", "from", "to"].some(key => state.query.get(key)) ? " · 已筛选" : ""}</summary><form className={styles.filters} key={state.query.toString()} onSubmit={event => {
+       event.preventDefault(); const form = new FormData(event.currentTarget);
+       state.change(Object.fromEntries(["q", "owner", "stage", "from", "to", "status"].map(key => [key, String(form.get(key) || "")])));
+     }}>
+@@ -33,7 +36,7 @@
+       {!sales && <ReportPagination {...data} onPage={page => state.change({ page: String(page) })} />}
+       {!sales ? <div className={styles.customerList}>{data.customers.map(customer => <details key={customer.id} className={styles.customer}>
+         <summary className={styles.rowSummary}>
+-          <span className={styles.customerTitle}><Link href={profileUrl(customer.id)}>{customer.name}</Link><span>{customer.stage || "阶段未填写"}</span>{customer.overdueDays > 0 && <strong className={styles.overdue}>逾期 {customer.overdueDays} 天</strong>}</span>
++          <span className={styles.customerTitle}><Link href={profileUrl(customer.id)}>{customer.name}</Link><span>{customer.stage || "阶段未填写"}</span><span className={styles.rowState} data-tone={customer.overdueDays > 0 ? "overdue" : customer.reason === "按计划持续经营" ? "normal" : "attention"}>{customer.reason}{customer.overdueDays > 0 && `（逾期 ${customer.overdueDays} 天）`}</span></span>
+           <span className={styles.rowMeta}><span>负责人：{customer.owner || "未分配"}{customer.ownerEnabled === false ? "（已停用）" : ""}</span><span>下次：{beijingTime(customer.nextFollowUpAt) || "未安排"}</span></span>
+           <span className={styles.rowPreview}>下一步：{customer.nextAction || "未填写 · 请明确下一步动作"}</span><span className={styles.disclosure}>完整详情</span>
+         </summary>
+--- round2/components/customer-reports/followup-records.tsx
++++ round3/components/customer-reports/followup-records.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ import Link from "next/link";
++import { useEffect, useState } from "react";
+ import { useAdmin } from "@/components/admin/admin-shell";
+ import type { FollowupReportData } from "@/lib/followup-report";
+ import { beijingTime, EXPORT_LIMIT } from "@/lib/customer-report-display";
+@@ -10,9 +11,21 @@
+   const admin = useAdmin();
+   const state = useReportQuery("/api/admin/followup-records");
+   const { data, error } = useReportData<FollowupReportData>(state.url, state.revision);
++  const [filtersOpen, setFiltersOpen] = useState(false);
++  useEffect(() => {
++    const media = window.matchMedia("(min-width: 701px)");
++    const sync = () => setFiltersOpen(media.matches);
++    sync(); media.addEventListener("change", sync);
++    return () => media.removeEventListener("change", sync);
++  }, []);
++  const activeFilters = [
++    ["客户", state.query.get("q")], ["负责人", state.query.get("owner") === "unassigned" ? "未分配" : admin.data.members.find(member => member.id === state.query.get("owner"))?.name],
++    ["阶段", admin.data.stages.find(stage => stage.id === state.query.get("stage"))?.label], ["跟进人员", state.query.get("operator")],
++    ["开始", state.query.get("from")], ["结束", state.query.get("to")]
++  ].filter(([, value]) => Boolean(value));
+   return <section className={`${styles.report} ${styles.compact}`} aria-label="企业正式跟进记录">
+-    <header className={styles.heading}><div><h1>跟进记录</h1><p>正式沟通记录 · 北京时间</p></div><Link href="/admin">返回驾驶舱</Link></header>
+-    <details className={styles.filterPanel}><summary>筛选日期、客户、负责人和跟进人员{["q", "owner", "stage", "from", "to", "operator"].some(key => state.query.get(key)) ? " · 已筛选" : ""}</summary>
++    <header className={styles.heading}><div><h1>跟进记录</h1><p><Link href="/admin">返回驾驶舱</Link> · 北京时间</p></div><div className={styles.recordHeadingActions}><ExportButton url={`/api/admin/followup-records/export?${state.query}`} /></div></header>
++    <details className={`${styles.filterPanel} ${styles.recordFilters}`} open={filtersOpen} onToggle={event => setFiltersOpen(event.currentTarget.open)}><summary>筛选记录{["q", "owner", "stage", "from", "to", "operator"].some(key => state.query.get(key)) ? " · 已筛选" : ""}</summary>
+     <form className={styles.filters} key={state.query.toString()} onSubmit={event => {
+       event.preventDefault(); const form = new FormData(event.currentTarget);
+       state.change(Object.fromEntries(["q", "owner", "stage", "from", "to", "operator"].map(key => [key, String(form.get(key) || "")])));
+@@ -24,14 +37,15 @@
+       <label>客户阶段<select name="stage" defaultValue={state.query.get("stage") || ""}><option value="">全部阶段</option>{admin.data.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+       <div className={styles.actions}><button type="submit">查询记录</button><button type="button" onClick={() => state.change({ q: "", owner: "", stage: "", from: "", to: "", operator: "" })}>重置</button><button type="button" onClick={state.refresh}>刷新</button></div>
+     </form></details>
+-    <div className={styles.exportToolbar}><details className={styles.exportHelp}><summary>导出全部筛选结果 ⓘ</summary><p className={styles.note}>不受分页限制。单次最多 {EXPORT_LIMIT.toLocaleString()} 条、16MB 正文；超限请按日期或客户分批。</p></details><ExportButton url={`/api/admin/followup-records/export?${state.query}`} /></div>
++    {activeFilters.length > 0 && <div className={styles.filterChips} aria-label="当前筛选条件">{activeFilters.map(([label, value]) => <span key={label}>{label}：{value}</span>)}</div>}
++    <div className={styles.exportToolbar}><details className={styles.exportHelp}><summary>导出全部筛选结果 ⓘ</summary><p className={styles.note}>不受分页限制。单次最多 {EXPORT_LIMIT.toLocaleString()} 条、16MB 正文；超限请按日期或客户分批。</p></details></div>
+     {error ? <p role="alert">{error} <button onClick={state.refresh}>重试</button></p> : !data ? <p role="status">正在读取正式记录…</p> : <>
+       <ReportPagination {...data} onPage={page => state.change({ page: String(page) })} />
+       {!data.records.length && <div className={styles.empty}>暂无匹配的正式跟进记录。未确认建议和复制动作不会出现在这里。</div>}
+       <div className={styles.recordList}>{data.records.map(record => <details key={record.id} className={styles.record}>
+         <summary className={styles.rowSummary}>
+           <span className={styles.customerTitle}><Link href={`/wecom-sidebar/customer-sandbox?customerId=${encodeURIComponent(record.customer.id)}&context=manual`}>{record.customer.name}</Link><span>{record.customer.currentStage?.label || record.customer.stage}</span></span>
+-          <span className={styles.rowMeta}><span>跟进：{record.operator} · <time>{beijingTime(record.createdAt)}</time></span><span>当前负责人：{record.customer.owner?.name || "未分配"}</span></span>
++          <span className={styles.rowMeta}><span><time>{beijingTime(record.createdAt)}</time> · 跟进：{record.operator}</span><span>当前负责人：{record.customer.owner?.name || "未分配"}</span></span>
+           <span className={styles.rowPreview}>{record.result ? `实际结果：${record.result}` : record.summary ? `沟通摘要：${record.summary}` : record.originalCommunication || "未填写沟通原文"}</span><span className={styles.disclosure}>完整记录</span>
+         </summary>
+         <div className={styles.detailsBody}>
+--- round2/components/customer-reports/reports.module.css
++++ round3/components/customer-reports/reports.module.css
+@@ -52,79 +52,123 @@
+ @media (max-width: 800px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters, .report dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .customer { padding: 16px; } }
+ @media (max-width: 420px) { .heading { margin-bottom: 16px; } .metrics button { padding: 8px 12px; min-height: 76px; gap: 6px; } .metrics small { display: none; } .metrics strong { font-size: 24px; } .filters { padding: 12px; gap: 12px 8px; } .report dl { gap: 12px; } .overdue { margin-left: 0; } .pagination { gap: 8px; } .pagination span { width: 100%; } }
+ 
+-/* Round two is confined to the administrator reports; sales presentation stays intact. */
+-.compact { margin-bottom: 12px; font-size: 14px; }
+-.compact .heading { gap: 8px 16px; margin-bottom: 12px; align-items: center; }
+-.compact .heading h1 { font-size: 24px; margin: 0; line-height: 1.25; }
+-.compact .heading p { margin: 4px 0 0; font-size: 12px; }
++/* Administrator report presentation; the existing sales layout above stays intact. */
++.compact { --line: #E2E7E5; --ink: #172B26; --muted: #64716D; --accent: #285B4B; margin-bottom: 12px; font-size: 14px; }
++.compact .heading { gap: 12px 16px; margin-bottom: 16px; align-items: center; }
++.compact .heading h1 { font-size: 24px; font-weight: 600; margin: 0; line-height: 1.3; letter-spacing: -.02em; }
++.compact .heading p { margin: 4px 0 0; font-size: 13px; }
+ .compact .heading .actions { gap: 8px 16px; font-size: 13px; }
+-.compact :is(button, input, select) { min-height: 36px; padding: 6px 10px; font-size: 13px; }
++.compact :is(button, input, select) { min-height: 40px; padding: 8px 12px; font-size: 14px; border-radius: 8px; }
++.compact button:hover { background: #EEF3F0; border-color: var(--accent); }
+ .compact :is(summary, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+-.compact .metrics { margin-bottom: 12px; }
+-.compact .metrics button { min-height: 76px; padding: 8px 10px; gap: 4px; justify-content: space-between; }
+-.compact .metrics span { font-size: 12px; line-height: 1.45; }
+-.compact .metrics strong { font-size: 24px; line-height: 1.1; }
+-.compact .metrics small { display: none; }
+-.compact .toolbar { gap: 8px; margin: 8px 0; scroll-margin-top: 96px; }
+-.compact .toolbar h2 { font-size: 16px; line-height: 1.4; }
++.metricGroups { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin: 0 0 16px; }
++.coreMetrics, .riskMetrics { display: grid; min-width: 0; gap: 8px; }
++.coreMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++.riskMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++.coreMetrics button, .riskMetrics button { border: 1px solid var(--line); background: #fff; text-align: left; margin: 0; box-shadow: none; }
++.coreMetrics button { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px; min-height: 120px; }
++.coreMetrics span, .riskMetrics span { color: var(--ink); font-size: 13px; line-height: 18px; overflow-wrap: normal; }
++.coreMetrics strong { font-size: 28px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
++.coreMetrics [data-tone="due"] strong { color: #925118; }
++.coreMetrics [data-tone="overdue"] strong { color: #A2362A; }
++.coreMetrics [data-tone="completed"] strong { color: var(--accent); }
++.riskMetrics button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 12px; min-height: 56px; }
++.riskMetrics strong { font-size: 22px; font-weight: 600; line-height: 1.1; color: var(--muted); font-variant-numeric: tabular-nums; }
++.coreMetrics button[aria-pressed="true"], .riskMetrics button[aria-pressed="true"] { border-color: var(--accent); background: #EEF4F0; outline: 1px solid var(--accent); outline-offset: -1px; }
++.compact .toolbar { gap: 8px; margin: 8px 0; scroll-margin-top: 88px; }
++.compact .toolbar h2 { font-size: 18px; font-weight: 600; line-height: 1.4; }
+ .compact .filterPanel { margin: 0 0 8px; }
+-.compact .filterPanel > summary { min-height: 36px; padding: 8px 0; box-sizing: border-box; font-size: 13px; }
+-.compact .filters { gap: 8px 12px; padding: 12px; }
+-.compact .filters label { gap: 4px; font-size: 12px; }
++.compact .filterPanel > summary { min-height: 40px; padding: 8px 0; box-sizing: border-box; font-size: 13px; }
++.compact .filters { gap: 12px; padding: 12px; border-radius: 8px; }
++.compact .filters label { gap: 4px; font-size: 13px; }
++.compact .filters input, .compact .filters select { font-size: 14px; }
+ .compact .note { margin: 8px 0; font-size: 12px; }
+-.compact .pagination { gap: 8px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+-.compact .pagination span { font-size: 12px; }
+-.compact .customerList, .compact .recordList { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
++.compact .pagination { gap: 8px; margin: 0; padding: 8px 0 12px; border-top: 1px solid var(--line); }
++.compact .pagination span { font-size: 13px; }
++.compact .customerList, .compact .recordList { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: clip; }
+ .compact .customer, .compact .record { border: 0; border-radius: 0; margin: 0; padding: 0; min-width: 0; }
+ .compact .customer + .customer, .compact .record + .record { border-top: 1px solid var(--line); }
+-.compact .rowSummary { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px; cursor: pointer; color: var(--ink); list-style: none; }
++.compact .rowSummary { display: grid; gap: 8px 16px; padding: 16px; cursor: pointer; color: var(--ink); list-style: none; }
+ .compact .rowSummary::-webkit-details-marker { display: none; }
+-.compact .rowSummary:hover { background: #f7f9fb; }
++.compact .rowSummary:hover { background: #F7F9F8; }
++.compact .customerList .rowSummary { grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1.1fr) auto; align-items: center; }
+ .compact .customerTitle { gap: 4px 8px; align-self: start; min-width: 0; }
+-.compact .customerTitle a { font-size: 14px; line-height: 1.5; }
+-.compact .customerTitle > span { font-size: 11px; background: #f2f5f8; padding: 2px 6px; border-radius: 4px; }
+-.compact .overdue { font-size: 12px; margin-left: 0; }
+-.rowMeta { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 12px; line-height: 1.5; min-width: 0; }
+-.rowPreview { grid-column: 1 / 3; grid-row: 2; display: block; color: var(--muted); font-size: 13px; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+-.disclosure { grid-column: 3; grid-row: 1 / 3; align-self: center; color: var(--accent); white-space: nowrap; font-size: 12px; }
++.compact .customerTitle a { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.5; }
++.compact .customerTitle a:hover { color: var(--accent); }
++.compact .customerTitle > span { color: var(--muted); font-size: 12px; background: #F2F5F3; padding: 2px 6px; border-radius: 4px; }
++.compact .customerTitle .rowState { flex-basis: 100%; padding: 0; background: transparent; line-height: 1.5; }
++.compact .customerTitle .rowState[data-tone="overdue"] { color: #A2362A; }
++.compact .customerTitle .rowState[data-tone="attention"] { color: #925118; }
++.compact .customerTitle .rowState[data-tone="normal"] { color: var(--accent); }
++.rowMeta { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; min-width: 0; }
++.rowPreview { color: var(--ink); font-size: 14px; line-height: 1.6; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; }
++.disclosure { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px; color: var(--accent); white-space: nowrap; font-size: 13px; border-radius: 8px; background: #F1F5F2; }
+ .disclosure::after { content: " ＋"; }
+ details[open] > .rowSummary .disclosure::after { content: " −"; }
+-.detailsBody { padding: 0 12px 12px; border-top: 1px dashed var(--line); }
+-.compact .detailsBody h3 { margin: 12px 0 4px; font-size: 13px; }
++.compact .recordList .rowSummary { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
++.compact .recordList .customerTitle { grid-column: 1; }
++.compact .recordList .rowMeta { grid-column: 1; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
++.compact .recordList .rowPreview { grid-column: 1; grid-row: 3; }
++.compact .recordList .disclosure { grid-column: 2; grid-row: 1 / 4; align-self: center; }
++.detailsBody { padding: 0 16px 16px; border-top: 1px dashed var(--line); }
++.compact .detailsBody h3 { margin: 12px 0 4px; font-size: 14px; }
+ .compact .detailsBody dl { margin: 12px 0; gap: 12px; }
+-.compact .detailsBody p { white-space: pre-wrap; font-size: 13px; line-height: 1.6; }
+-.compact .detailsBody .original { max-height: none; overflow: visible; margin: 4px 0 12px; padding: 8px; }
+-.compact .detailsBody dd { font-size: 13px; }
+-.compact .team { margin-top: 24px; scroll-margin-top: 96px; }
++.compact .detailsBody p { white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
++.compact .detailsBody .original { max-height: none; overflow: visible; margin: 4px 0 12px; padding: 12px; background: #F5F6F7; }
++.compact .detailsBody dd { font-size: 14px; }
++.compact .team { margin-top: 24px; scroll-margin-top: 88px; }
++.compact .tableWrap { border-radius: 8px; }
++.compact thead { background: #F5F6F7; }
+ .compact th, .compact td { padding: 8px 12px; }
+-.exportToolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
++.compact .empty { border-color: var(--line); border-radius: 8px; }
++.recordHeadingActions { display: flex; align-items: center; gap: 16px; font-size: 13px; }
++.compact .recordHeadingActions .export button { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
++.exportToolbar { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+ .exportHelp { min-width: 0; font-size: 12px; color: var(--muted); }
+ .exportHelp > summary { cursor: pointer; padding: 8px 0; }
+-.compact .export { flex-shrink: 0; }
+-.compact .export p { max-width: 280px; margin: 6px 0; font-size: 12px; }
+-@media (max-width: 1000px) {
+-  .compact .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+-  .compact .metrics button { min-height: 68px; }
++.compact .export { position: relative; flex-shrink: 0; }
++.compact .export p { position: absolute; right: 0; top: 100%; z-index: 12; width: 260px; max-width: 75vw; padding: 12px; margin: 4px 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
++.compact .recordFilters .filters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
++.compact .recordFilters .filters .actions { grid-column: 1 / -1; }
++.filterChips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px; }
++.filterChips > span { padding: 4px 8px; border-radius: 4px; color: var(--accent); background: #EAF1EC; font-size: 12px; overflow-wrap: anywhere; }
++@media (max-width: 1100px) {
++  .metricGroups { grid-template-columns: 1fr; gap: 8px; }
++  .coreMetrics button { min-height: 88px; }
++  .riskMetrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++  .riskMetrics button { grid-template-columns: 1fr; min-height: 72px; }
++  .compact .recordFilters .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ }
+ @media (max-width: 700px) {
+-  .compact .heading h1 { font-size: 22px; }
+-  .compact .heading { margin-bottom: 8px; }
+-  .compact .heading .actions { width: 100%; justify-content: flex-start; gap: 8px 12px; font-size: 12px; }
++  .compact .heading { margin-bottom: 12px; }
++  .compact .heading .actions { width: 100%; justify-content: flex-start; gap: 8px 12px; font-size: 13px; }
+   .compact .heading .actions button { margin-left: auto; }
+-  .compact .metrics { margin-bottom: 8px; }
+-  .compact .metrics button { min-height: 64px; padding: 6px 8px; }
+-  .compact .metrics strong { font-size: 22px; }
+-  .compact .metrics span { font-size: 11px; }
+-  .compact .toolbar h2 { font-size: 15px; }
+-  .compact .rowSummary { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 12px; }
+-  .compact .customerTitle { grid-column: 1 / -1; }
+-  .compact .rowMeta { grid-column: 1 / -1; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 2px 12px; }
+-  .compact .rowPreview { grid-column: 1; grid-row: 3; }
+-  .compact .disclosure { grid-column: 2; grid-row: 3; }
++  .compact :is(button, input, select) { min-height: 44px; padding: 8px; }
++  .metricGroups { margin-bottom: 12px; }
++  .coreMetrics { gap: 8px; }
++  .coreMetrics button { min-height: 88px; padding: 8px; gap: 8px; }
++  .coreMetrics span { font-size: 12px; line-height: 18px; }
++  .coreMetrics strong { font-size: 26px; }
++  .riskMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .riskMetrics button { grid-template-columns: minmax(0, 1fr) auto; min-height: 52px; padding: 8px; }
++  .riskMetrics span { font-size: 12px; line-height: 18px; }
++  .riskMetrics strong { font-size: 22px; }
++  .compact .toolbar h2 { font-size: 18px; }
++  .compact .toolbar button { font-size: 12px; }
++  .compact .filterPanel > summary { min-height: 44px; display: list-item; padding: 12px 0; }
++  .compact .rowSummary, .compact .customerList .rowSummary { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px; }
++  .compact .customerList .customerTitle { grid-column: 1 / -1; }
++  .compact .customerList .rowPreview { grid-column: 1 / -1; grid-row: 2; }
++  .compact .customerList .rowMeta { grid-column: 1; grid-row: 3; }
++  .compact .customerList .disclosure { grid-column: 2; grid-row: 3; align-self: end; }
++  .compact .disclosure { min-height: 44px; font-size: 12px; padding: 8px; }
++  .compact .recordList .customerTitle, .compact .recordList .rowMeta { grid-column: 1 / -1; }
++  .compact .recordList .rowMeta { gap: 4px 8px; }
++  .compact .recordList .disclosure { grid-row: 3; align-self: end; }
+   .compact .pagination { flex-wrap: nowrap; }
+-  .compact .pagination span { width: auto; line-height: 1.5; }
+-  .compact .pagination button { white-space: nowrap; padding: 6px 8px; }
+-  .compact .filters, .compact .detailsBody dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+-  .compact .exportToolbar { align-items: flex-start; }
+-  .compact .export p { max-width: 160px; }
++  .compact .pagination span { width: auto; line-height: 1.5; font-size: 12px; }
++  .compact .pagination button { white-space: nowrap; padding: 8px; font-size: 13px; }
++  .compact .filters, .compact .recordFilters .filters, .compact .detailsBody dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
++  .compact .recordHeadingActions { gap: 8px; }
++  .compact .recordHeadingActions .export button { font-size: 13px; padding: 8px 12px; }
+ }
+--- round2/components/admin/admin-shell.tsx
++++ round3/components/admin/admin-shell.tsx
+@@ -41,7 +41,7 @@
+   if (pack.lifecycle === "test") return "测试中";
+   return "正式启用";
+ }
+-export function AdminShell({ children }: { children: ReactNode }) {
++export function AdminShell({ children, testEnvironment = false }: { children: ReactNode; testEnvironment?: boolean }) {
+   const pathname = usePathname();
+   const [menuOpen, setMenuOpen] = useState(false);
+   useEffect(() => setMenuOpen(false), [pathname]);
+@@ -93,8 +93,9 @@
+           <button type="button" disabled={exiting} onClick={() => void exitImpersonation()}>{exiting ? "正在退出…" : "退出代管"}</button>
+         </section> : null}
+         <header className="admin-identity" aria-label="当前企业身份">
+-          <div><span>当前企业</span><strong>{data?.enterprise.name || (accessDenied ? "当前账号无企业管理权限" : "正在确认企业身份…")}</strong></div>
+-          {data ? <div className="admin-pack"><span>BusinessPack：{data.businessPack?.name || "未配置"}</span><span className="admin-badge">状态：{packStatus(data.businessPack)}</span></div> : null}
++          <details className="admin-company-info"><summary><strong>{data?.enterprise.name || (accessDenied ? "当前账号无企业管理权限" : "正在确认企业身份…")}</strong>{testEnvironment && <span className="admin-environment">本地测试</span>}<span className="admin-company-hint">企业信息⌄</span></summary>
++            {data ? <div className="admin-pack"><span>经营配置：{data.businessPack?.name || "未配置"}</span><span className="admin-badge">状态：{packStatus(data.businessPack)}</span></div> : null}
++          </details>
+         </header>
+       </div>
+       <main id="admin-main" className="admin-main">
+--- round2/components/session-actions.tsx
++++ round3/components/session-actions.tsx
+@@ -32,11 +32,17 @@
+     window.location.href = "/login";
+   }
+ 
+-  return <nav className={`session-actions${pathname === "/wecom-sidebar" || pathname.startsWith("/wecom-sidebar/") ? " sales-session-actions" : ""}${pathname === "/admin" || pathname.startsWith("/admin/") ? " admin-session-actions" : ""}`} aria-label="当前会话">
++  const actions = <>
+     <a href="/">工作台</a>
+     <a href="/account/password">我的账号</a>
+     {canAccessAdmin ? <a href="/admin">管理</a> : null}
+     <button type="button" onClick={() => void logout()} disabled={submitting}>{submitting ? "正在退出…" : "退出登录"}</button>
+     {error ? <span role="alert">{error}</span> : null}
++  </>;
++  const adminPage = pathname === "/admin" || pathname.startsWith("/admin/");
++  return <nav className={`session-actions${pathname === "/wecom-sidebar" || pathname.startsWith("/wecom-sidebar/") ? " sales-session-actions" : ""}${pathname === "/admin" || pathname.startsWith("/admin/") ? " admin-session-actions" : ""}`} aria-label="当前会话">
++    {adminPage ? <details key={pathname} className="admin-account-menu" onKeyDown={event => {
++      if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
++    }}><summary>账户</summary><div className="admin-account-items">{actions}</div></details> : actions}
+   </nav>;
+ }
+--- round2/app/admin/admin.css
++++ round3/app/admin/admin.css
+@@ -472,19 +472,52 @@
+   .admin-sidebar[data-menu-open="true"] .admin-return { display: block; width: 100%; }
+ }
+ 
+-/* Compact identity and content spacing only for the two customer report routes. */
+-.admin-console[data-compact="true"] .admin-identity { padding: 10px 24px; gap: 12px; }
+-.admin-console[data-compact="true"] .admin-identity strong { font-size: 15px; }
+-.admin-console[data-compact="true"] .admin-identity span { font-size: 12px; }
+-.admin-console[data-compact="true"] .admin-main { padding: 16px 24px 32px; gap: 16px; }
+-body:has(.admin-console[data-compact="true"]) .session-actions.admin-session-actions { min-height: 40px; padding: 4px 24px; }
+-body:has(.admin-console[data-compact="true"]) .session-actions.admin-session-actions :is(a, button) { min-height: 32px; padding: 5px 10px; font-size: 12px; }
++/* Shared administrator visual tokens; business pages and sales routes keep their logic. */
++body:has(.admin-console) { --paper: #F5F6F7; --panel: #FFFFFF; --brand: #285B4B; --brand-2: #285B4B; --accent: #285B4B; --gold: #D5AA68; --ink: #172B26; --muted: #64716D; --line: #E2E7E5; --soft: #ECF2EE; background: var(--paper); }
++.admin-console { min-height: 100vh; }
++.admin-sidebar { background: #fff; gap: 24px; }
++.admin-sidebar .admin-brand { font-size: 21px; border-left: 3px solid var(--gold); }
++.admin-sidebar nav a { min-height: 44px; display: flex; align-items: center; }
++.admin-sidebar nav a[aria-current="page"] { color: var(--brand); background: var(--soft); font-weight: 600; }
++.admin-console :is(button, select, input:not([type="checkbox"]):not([type="radio"])) { min-height: 40px; border-radius: 8px; }
++.admin-console .admin-page-heading h1 { font-size: 24px; font-weight: 600; }
++.admin-console .admin-card, .admin-console .admin-table-wrap { border-radius: 8px; box-shadow: none; }
++.admin-console .admin-identity { min-height: 64px; padding: 12px 112px 12px 24px; align-items: center; flex-direction: row; }
++.admin-company-info { width: 100%; min-width: 0; }
++.admin-company-info > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; }
++.admin-company-info > summary::-webkit-details-marker { display: none; }
++.admin-company-info > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
++.admin-identity .admin-company-info strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
++.admin-identity .admin-environment { color: var(--brand); background: var(--soft); padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
++.admin-identity .admin-company-hint { font-size: 12px; color: var(--muted); margin-left: auto; white-space: nowrap; }
++.admin-identity .admin-pack { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-start; max-width: none; gap: 8px; padding: 8px 0; }
++.admin-console .admin-main { padding: 24px; }
++.admin-session-actions { --line: #E2E7E5; --ink: #172B26; }
++.session-actions.admin-session-actions { position: absolute; top: 12px; right: 24px; left: auto; bottom: auto; padding: 0; min-height: 40px; background: transparent; border: 0; z-index: 40; }
++.admin-account-menu { position: relative; }
++.admin-account-menu > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 64px; min-height: 40px; padding: 8px 12px; background: #fff; color: #172B26; border: 1px solid #E2E7E5; border-radius: 8px; font-size: 13px; }
++.admin-account-menu > summary::-webkit-details-marker { display: none; }
++.admin-account-menu > summary::after { content: "⌄"; margin-left: 8px; }
++.admin-account-menu > summary:focus-visible { outline: 2px solid #285B4B; outline-offset: 2px; }
++.admin-account-items { position: absolute; right: 0; top: calc(100% + 8px); display: grid; gap: 4px; width: 176px; padding: 8px; border: 1px solid #E2E7E5; border-radius: 8px; background: #fff; }
++.session-actions.admin-session-actions .admin-account-items :is(a, button), .session-actions.admin-session-actions .admin-account-items a:first-child { display: flex; justify-content: flex-start; align-items: center; min-height: 40px; padding: 8px 12px; width: 100%; font-size: 14px; font-weight: 400; border: 0; border-radius: 4px; color: #172B26; background: #fff; box-shadow: none; }
++.session-actions.admin-session-actions .admin-account-items :is(a, button):hover { background: #ECF2EE; }
++.session-actions.admin-session-actions .admin-account-items :is(a, button):focus-visible { outline: 2px solid #285B4B; outline-offset: -2px; }
+ @media (max-width: 700px) {
+-  .admin-console[data-compact="true"] .admin-sidebar { padding: 8px 12px; }
+-  .admin-console[data-compact="true"] .admin-identity { padding: 8px 12px; gap: 4px; }
+-  .admin-console[data-compact="true"] .admin-identity > div { gap: 8px; }
+-  .admin-console[data-compact="true"] .admin-identity strong { font-size: 14px; }
+-  .admin-console[data-compact="true"] .admin-identity .admin-pack { gap: 4px 8px; max-width: 100%; }
+-  .admin-console[data-compact="true"] .admin-main { padding: 12px 12px 24px; }
+-  body:has(.admin-console[data-compact="true"]) .session-actions.admin-session-actions { padding: 4px 12px; }
++  .admin-console { grid-template-rows: auto 1fr; }
++  .admin-console :is(button, select, input:not([type="checkbox"]):not([type="radio"])) { min-height: 44px; }
++  .admin-console .admin-sidebar { min-height: 60px; padding: 8px 88px 8px 12px; gap: 8px; position: relative; }
++  .admin-sidebar .admin-brand { font-size: 18px; border: 0; }
++  .admin-menu-toggle { font-size: 13px; padding: 8px; min-height: 44px; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; background: #fff; }
++  .admin-sidebar[data-menu-open="true"] .admin-navigation, .admin-sidebar[data-menu-open="true"] .admin-return { flex-basis: calc(100% + 76px); margin-right: -76px; }
++  .admin-console .admin-identity { min-height: 48px; padding: 4px 12px; }
++  .admin-company-info > summary { gap: 8px; }
++  .admin-identity .admin-company-info strong { font-size: 13px; flex: 1; min-width: 0; }
++  .admin-identity .admin-company-hint { font-size: 0; margin-left: 0; }
++  .admin-identity .admin-company-hint::after { content: "⌄"; font-size: 12px; }
++  .admin-identity .admin-environment { font-size: 12px; padding: 4px; }
++  .admin-console .admin-main { padding: 12px; }
++  .session-actions.admin-session-actions { top: 8px; right: 12px; min-height: 44px; }
++  .admin-account-menu > summary { min-height: 44px; min-width: 68px; padding: 8px; }
++  .session-actions.admin-session-actions .admin-account-items :is(a, button), .session-actions.admin-session-actions .admin-account-items a:first-child { min-height: 44px; }
+ }
+--- round2/app/admin/layout.tsx
++++ round3/app/admin/layout.tsx
+@@ -1,5 +1,5 @@
+ import { AdminShell } from "@/components/admin/admin-shell";
+ import "./admin.css";
+ export default function AdminLayout({ children }: { children: React.ReactNode }) {
+-  return <AdminShell>{children}</AdminShell>;
++  return <AdminShell testEnvironment={process.env.NODE_ENV !== "production" && process.env.AUTH_MODE === "test"}>{children}</AdminShell>;
+ }

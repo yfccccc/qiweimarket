@@ -1,0 +1,12 @@
+{
+  "protectedFiles": 215,
+  "violations": [],
+  "queryFetchExportUnchanged": true,
+  "sourceChanges": [
+    "components/customer-reports/report-controls.tsx",
+    "components/customer-reports/reports.module.css"
+  ],
+  "apiChange": "NONE",
+  "databaseChange": "NONE",
+  "permissionsChange": "NONE"
+}

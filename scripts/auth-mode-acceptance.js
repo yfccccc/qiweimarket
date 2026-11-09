@@ -156,7 +156,8 @@ function assertSourceGuards() {
   const adminShell = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
   assert.match(memberPage, /新增成员/, "administrator member page must support member creation");
   assert.match(adminPage, /<strong>企业成员<\/strong>/);
-  assert.match(adminPage, /<dt>AI 服务<\/dt>/);
+  assert.match(adminPage, /<Link href="\/admin\/ai">/, "the dashboard must retain its AI operations entry");
+  assert.match(adminShell, /\["\/admin\/ai", "AI 服务与用量"\]/, "the shared navigation must retain AI service access");
   assert.match(materialPage, /title="企业经营配置"/);
   assert.match(adminShell, /response.status === 403/);
   assert.match(adminShell, /销售账号可以继续使用销售工作台和智能回复；企业管理后台仅限企业管理员/);

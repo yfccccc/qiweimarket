@@ -459,3 +459,65 @@
 }
 
 .session-actions.admin-session-actions { position: relative; inset: auto; min-height: 44px; justify-content: flex-end; padding: 6px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+
+/* Keep business content ahead of secondary configuration on phones. */
+.admin-menu-toggle { display: none; }
+@media (max-width: 700px) {
+  .admin-sidebar { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 12px 16px; gap: 8px; }
+  .admin-sidebar .admin-brand { padding: 0; font-size: 18px; }
+  .admin-brand span { display: none; }
+  .admin-menu-toggle { display: block; margin-left: auto; min-height: 40px; }
+  .admin-sidebar .admin-navigation, .admin-sidebar .admin-return { display: none; }
+  .admin-sidebar[data-menu-open="true"] .admin-navigation { display: grid; width: 100%; }
+  .admin-sidebar[data-menu-open="true"] .admin-return { display: block; width: 100%; }
+}
+
+/* Shared administrator visual tokens; business pages and sales routes keep their logic. */
+body:has(.admin-console) { --paper: #F5F6F7; --panel: #FFFFFF; --brand: #285B4B; --brand-2: #285B4B; --accent: #285B4B; --gold: #D5AA68; --ink: #172B26; --muted: #64716D; --line: #E2E7E5; --soft: #ECF2EE; background: var(--paper); }
+.admin-console { min-height: 100vh; }
+.admin-sidebar { background: #fff; gap: 24px; }
+.admin-sidebar .admin-brand { font-size: 21px; border-left: 3px solid var(--gold); }
+.admin-sidebar nav a { min-height: 44px; display: flex; align-items: center; }
+.admin-sidebar nav a[aria-current="page"] { color: var(--brand); background: var(--soft); font-weight: 600; }
+.admin-console :is(button, select, input:not([type="checkbox"]):not([type="radio"])) { min-height: 40px; border-radius: 8px; }
+.admin-console .admin-page-heading h1 { font-size: 24px; font-weight: 600; }
+.admin-console .admin-card, .admin-console .admin-table-wrap { border-radius: 8px; box-shadow: none; }
+.admin-console .admin-identity { min-height: 64px; padding: 12px 112px 12px 24px; align-items: center; flex-direction: row; }
+.admin-company-info { width: 100%; min-width: 0; }
+.admin-company-info > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; list-style: none; }
+.admin-company-info > summary::-webkit-details-marker { display: none; }
+.admin-company-info > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.admin-identity .admin-company-info strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.admin-identity .admin-environment { color: var(--brand); background: var(--soft); padding: 4px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+.admin-identity .admin-company-hint { font-size: 12px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.admin-identity .admin-pack { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-start; max-width: none; gap: 8px; padding: 8px 0; }
+.admin-console .admin-main { padding: 24px; }
+.admin-session-actions { --line: #E2E7E5; --ink: #172B26; }
+.session-actions.admin-session-actions { position: absolute; top: 12px; right: 24px; left: auto; bottom: auto; padding: 0; min-height: 40px; background: transparent; border: 0; z-index: 40; }
+.admin-account-menu { position: relative; }
+.admin-account-menu > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 64px; min-height: 40px; padding: 8px 12px; background: #fff; color: #172B26; border: 1px solid #E2E7E5; border-radius: 8px; font-size: 13px; }
+.admin-account-menu > summary::-webkit-details-marker { display: none; }
+.admin-account-menu > summary::after { content: "⌄"; margin-left: 8px; }
+.admin-account-menu > summary:focus-visible { outline: 2px solid #285B4B; outline-offset: 2px; }
+.admin-account-items { position: absolute; right: 0; top: calc(100% + 8px); display: grid; gap: 4px; width: 176px; padding: 8px; border: 1px solid #E2E7E5; border-radius: 8px; background: #fff; }
+.session-actions.admin-session-actions .admin-account-items :is(a, button), .session-actions.admin-session-actions .admin-account-items a:first-child { display: flex; justify-content: flex-start; align-items: center; min-height: 40px; padding: 8px 12px; width: 100%; font-size: 14px; font-weight: 400; border: 0; border-radius: 4px; color: #172B26; background: #fff; box-shadow: none; }
+.session-actions.admin-session-actions .admin-account-items :is(a, button):hover { background: #ECF2EE; }
+.session-actions.admin-session-actions .admin-account-items :is(a, button):focus-visible { outline: 2px solid #285B4B; outline-offset: -2px; }
+@media (max-width: 700px) {
+  .admin-console { grid-template-rows: auto 1fr; }
+  .admin-console :is(button, select, input:not([type="checkbox"]):not([type="radio"])) { min-height: 44px; }
+  .admin-console .admin-sidebar { min-height: 60px; padding: 8px 88px 8px 12px; gap: 8px; position: relative; }
+  .admin-sidebar .admin-brand { font-size: 18px; border: 0; }
+  .admin-menu-toggle { font-size: 13px; padding: 8px; min-height: 44px; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; background: #fff; }
+  .admin-sidebar[data-menu-open="true"] .admin-navigation, .admin-sidebar[data-menu-open="true"] .admin-return { flex-basis: calc(100% + 76px); margin-right: -76px; }
+  .admin-console .admin-identity { min-height: 48px; padding: 4px 12px; }
+  .admin-company-info > summary { gap: 8px; }
+  .admin-identity .admin-company-info strong { font-size: 13px; flex: 1; min-width: 0; }
+  .admin-identity .admin-company-hint { font-size: 0; margin-left: 0; }
+  .admin-identity .admin-company-hint::after { content: "⌄"; font-size: 12px; }
+  .admin-identity .admin-environment { font-size: 12px; padding: 4px; }
+  .admin-console .admin-main { padding: 12px; }
+  .session-actions.admin-session-actions { top: 8px; right: 12px; min-height: 44px; }
+  .admin-account-menu > summary { min-height: 44px; min-width: 68px; padding: 8px; }
+  .session-actions.admin-session-actions .admin-account-items :is(a, button), .session-actions.admin-session-actions .admin-account-items a:first-child { min-height: 44px; }
+}

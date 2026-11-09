@@ -25,12 +25,12 @@ export function useAdmin() {
   return context;
 }
 export const adminLinks = [
-  ["/admin", "管理工作台"], ["/admin/materials", "企业经营配置"],
+  ["/admin", "驾驶舱"], ["/admin/materials", "企业经营配置"],
   ["/admin/knowledge", "企业知识库"], ["/admin/members", "企业成员"],
-  ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"]
+  ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"], ["/admin/followup-records", "跟进记录"]
 ] as const;
 const adminNavigationGroups = [
-  { label: "工作台", links: [adminLinks[0]] },
+  { label: "工作台", links: [adminLinks[0], adminLinks[6]] },
   { label: "企业经营", links: [adminLinks[1], adminLinks[2]] },
   { label: "配置管理", links: [adminLinks[3], adminLinks[4], adminLinks[5]] }
 ] as const;
@@ -41,8 +41,10 @@ export function packStatus(pack: AdminData["businessPack"]) {
   if (pack.lifecycle === "test") return "测试中";
   return "正式启用";
 }
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({ children, testEnvironment = false }: { children: ReactNode; testEnvironment?: boolean }) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [pathname]);
   const [data, setData] = useState<AdminData | null>(null);
   const [error, setError] = useState("");
   const [accessDenied, setAccessDenied] = useState(false);
@@ -71,11 +73,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
     }
     window.location.assign(result.redirectTo || "/platform");
   }
-  return <div className="admin-console">
+  return <div className="admin-console" data-compact={pathname === "/admin" || pathname === "/admin/followup-records"}>
     <a className="admin-skip" href="#admin-main">跳至页面内容</a>
-    <aside className="admin-sidebar">
+    <aside className="admin-sidebar" data-menu-open={menuOpen}>
       <Link className="admin-brand" href="/admin">MarketClaw<span>企业管理</span></Link>
-      <nav className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
+      <button className="admin-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-menu" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? "收起导航" : "管理导航"}</button>
+      <nav id="admin-menu" className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
         <span id={`admin-nav-${group.label}`} className="admin-navigation-label">{group.label}</span>
         <div>{group.links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</div>
       </section>)}</nav>
@@ -90,8 +93,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <button type="button" disabled={exiting} onClick={() => void exitImpersonation()}>{exiting ? "正在退出…" : "退出代管"}</button>
         </section> : null}
         <header className="admin-identity" aria-label="当前企业身份">
-          <div><span>当前企业</span><strong>{data?.enterprise.name || (accessDenied ? "当前账号无企业管理权限" : "正在确认企业身份…")}</strong></div>
-          {data ? <div className="admin-pack"><span>BusinessPack：{data.businessPack?.name || "未配置"}</span><span className="admin-badge">状态：{packStatus(data.businessPack)}</span></div> : null}
+          <details className="admin-company-info"><summary><strong>{data?.enterprise.name || (accessDenied ? "当前账号无企业管理权限" : "正在确认企业身份…")}</strong>{testEnvironment && <span className="admin-environment">本地测试</span>}<span className="admin-company-hint">企业信息⌄</span></summary>
+            {data ? <div className="admin-pack"><span>经营配置：{data.businessPack?.name || "未配置"}</span><span className="admin-badge">状态：{packStatus(data.businessPack)}</span></div> : null}
+          </details>
         </header>
       </div>
       <main id="admin-main" className="admin-main">

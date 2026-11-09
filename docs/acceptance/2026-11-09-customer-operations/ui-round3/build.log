@@ -1,0 +1,133 @@
+▲ Next.js 16.4.3 (webpack)
+✓ Running next.config.mjs took 100ms
+- Experiments (use with caution):
+  · cpus: 1
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 35.5s
+  Running TypeScript ...
+
+  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+  	- include was updated to add '.next-ui-round3-build/types/**/*.ts'
+  	- include was updated to add '.next-ui-round3-build/dev/types/**/*.ts'
+
+  Finished TypeScript in 39.4s ...
+  Collecting page data using 1 worker ...
+  Generating static pages using 1 worker (0/36) ...
+  Generating static pages using 1 worker (9/36) 
+  Generating static pages using 1 worker (18/36) 
+  Generating static pages using 1 worker (27/36) 
+✓ Generating static pages using 1 worker (36/36) in 5.0s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account/password
+├ ○ /account/reset-password
+├ ○ /admin
+├ ○ /admin/ai
+├ ○ /admin/followup-records
+├ ○ /admin/knowledge
+├ ○ /admin/knowledge/documents
+├ ○ /admin/knowledge/new
+├ ○ /admin/materials
+├ ○ /admin/materials/arsenal
+├ ○ /admin/materials/customers
+├ ○ /admin/materials/rules
+├ ○ /admin/materials/stages
+├ ○ /admin/members
+├ ƒ /admin/wecom-identity
+├ ƒ /admin/wecom-toolbar
+├ ƒ /api/account
+├ ƒ /api/admin
+├ ƒ /api/admin/ai/status
+├ ƒ /api/admin/ai/usage
+├ ƒ /api/admin/customer-dashboard
+├ ƒ /api/admin/followup-records
+├ ƒ /api/admin/followup-records/export
+├ ƒ /api/admin/knowledge
+├ ƒ /api/admin/operation-config
+├ ƒ /api/admin/wecom-bindings
+├ ƒ /api/admin/wecom/connect
+├ ƒ /api/arsenal/content-supply
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/password-reset/confirm
+├ ƒ /api/auth/password-reset/request
+├ ƒ /api/auth/test-session
+├ ƒ /api/battle/analyze
+├ ƒ /api/battle/record
+├ ƒ /api/build-info
+├ ƒ /api/channel/draft
+├ ƒ /api/channel/wecom-context
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/conversations/[id]/analyze
+├ ƒ /api/conversations/[id]/extract-actions
+├ ƒ /api/conversations/reply-queue
+├ ƒ /api/customers
+├ ƒ /api/customers/[id]
+├ ƒ /api/customers/[id]/advice
+├ ƒ /api/customers/[id]/advice/adopt
+├ ƒ /api/customers/[id]/assignment
+├ ƒ /api/customers/[id]/followups
+├ ƒ /api/customers/[id]/followups/draft
+├ ƒ /api/customers/[id]/followups/export
+├ ƒ /api/customers/[id]/memories
+├ ƒ /api/health
+├ ƒ /api/integrations/content-supply/v1/assets
+├ ƒ /api/knowledge/candidates
+├ ƒ /api/knowledge/candidates/[id]/approve
+├ ƒ /api/knowledge/candidates/[id]/merge
+├ ƒ /api/knowledge/candidates/[id]/reject
+├ ƒ /api/knowledge/citations/[sourceId]
+├ ƒ /api/platform/accounts
+├ ƒ /api/platform/enterprises
+├ ƒ /api/platform/impersonation
+├ ƒ /api/platform/impersonation/exit
+├ ƒ /api/sales/analyze
+├ ƒ /api/sales/arsenal
+├ ƒ /api/sales/context
+├ ƒ /api/sales/current-conversation-reply
+├ ƒ /api/sales/current-conversation-reply/send
+├ ƒ /api/sales/customer-dashboard
+├ ƒ /api/sales/followups
+├ ƒ /api/sales/today-battle
+├ ƒ /api/state
+├ ƒ /api/wecom/admin-identity/callback
+├ ƒ /api/wecom/admin-identity/confirm
+├ ƒ /api/wecom/admin-identity/mobile/callback
+├ ƒ /api/wecom/admin-identity/mobile/start
+├ ƒ /api/wecom/admin-identity/start
+├ ƒ /api/wecom/command
+├ ƒ /api/wecom/events
+├ ƒ /api/wecom/install
+├ ƒ /api/wecom/install/callback
+├ ƒ /api/wecom/js-sdk-signature
+├ ƒ /api/wecom/oauth/callback
+├ ƒ /api/wecom/oauth/start
+├ ƒ /conversations
+├ ○ /customers/new
+├ ○ /login
+├ ƒ /platform
+├ ƒ /platform/accounts
+├ ƒ /platform/wecom-toolbar
+├ ƒ /wecom
+├ ƒ /wecom-sidebar/action-log
+├ ƒ /wecom-sidebar/advisor
+├ ƒ /wecom-sidebar/arsenal
+├ ƒ /wecom-sidebar/customer-sandbox
+├ ƒ /wecom-sidebar/reply
+├ ƒ /wecom/admin-identity
+└ ƒ /wecom/status
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

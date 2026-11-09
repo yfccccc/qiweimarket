@@ -1,0 +1,1101 @@
+diff --git a/app/admin/admin.css b/app/admin/admin.css
+index c16ef1e..eb40891 100644
+--- a/app/admin/admin.css
++++ b/app/admin/admin.css
+@@ -459,3 +459,15 @@
+ }
+ 
+ .session-actions.admin-session-actions { position: relative; inset: auto; min-height: 44px; justify-content: flex-end; padding: 6px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
++
++/* Keep business content ahead of secondary configuration on phones. */
++.admin-menu-toggle { display: none; }
++@media (max-width: 700px) {
++  .admin-sidebar { flex-direction: row; align-items: center; flex-wrap: wrap; padding: 12px 16px; gap: 8px; }
++  .admin-sidebar .admin-brand { padding: 0; font-size: 18px; }
++  .admin-brand span { display: none; }
++  .admin-menu-toggle { display: block; margin-left: auto; min-height: 40px; }
++  .admin-sidebar .admin-navigation, .admin-sidebar .admin-return { display: none; }
++  .admin-sidebar[data-menu-open="true"] .admin-navigation { display: grid; width: 100%; }
++  .admin-sidebar[data-menu-open="true"] .admin-return { display: block; width: 100%; }
++}
+diff --git a/app/admin/followup-records/page.tsx b/app/admin/followup-records/page.tsx
+new file mode 100644
+index 0000000..e298b71
+--- /dev/null
++++ b/app/admin/followup-records/page.tsx
+@@ -0,0 +1,2 @@
++import { FollowupRecords } from "@/components/customer-reports/followup-records";
++export default function FollowupRecordsPage() { return <FollowupRecords />; }
+diff --git a/app/admin/page.tsx b/app/admin/page.tsx
+index a227eff..a82d1ab 100644
+--- a/app/admin/page.tsx
++++ b/app/admin/page.tsx
+@@ -1,20 +1,12 @@
+ "use client";
+ import Link from "next/link";
+-import { PageHeading, packStatus, useAdmin } from "@/components/admin/admin-shell";
++import { useAdmin } from "@/components/admin/admin-shell";
++import { CustomerDashboard } from "@/components/customer-reports/customer-dashboard";
+ export default function AdminOverview() {
+   const { data } = useAdmin();
+   const admins = data.members.filter(member => member.role === "admin").length;
+   return <>
+-    <PageHeading title="企业管理工作台" description="先维护企业经营基础，再处理成员、知识和连接配置。" />
+-    <section className="admin-management-lead" aria-labelledby="management-enterprise-title">
+-      <div className="admin-management-lead-copy"><span className="admin-eyebrow">当前企业</span><h2 id="management-enterprise-title">{data.enterprise.name}</h2><p>经营配置决定销售如何推进客户；知识、成员和企微入口负责支撑日常使用。</p><Link className="admin-button-link primary" href="/admin/materials">进入企业经营配置</Link></div>
+-      <dl className="admin-management-status" aria-label="企业管理状态">
+-        <div><dt>BusinessPack</dt><dd>{packStatus(data.businessPack)}</dd><small>{data.businessPack?.name || "尚未选择行业模板"}</small></div>
+-        <div><dt>企业成员</dt><dd>{data.members.length} 人</dd><small>管理员 {admins} · 销售 {data.members.length - admins}</small></div>
+-        <div><dt>企业知识</dt><dd>{data.knowledgeSummary.count} 份</dd><small>{data.knowledgeSummary.updatedAt ? `更新于 ${new Date(data.knowledgeSummary.updatedAt).toLocaleDateString("zh-CN")}` : "暂无上传记录"}</small></div>
+-        <div><dt>AI 服务</dt><dd>{data.aiStatus ? data.aiStatus.healthy ? "正常" : "异常" : "待确认"}</dd><small>{data.aiStatus ? `检查于 ${new Date(data.aiStatus.checkedAt).toLocaleString("zh-CN")}` : "尚无状态信息"}</small></div>
+-      </dl>
+-    </section>
++    <CustomerDashboard />
+     <section className="admin-management-map" aria-labelledby="management-map-title">
+       <div className="admin-section-heading"><div><span className="admin-eyebrow">日常管理</span><h2 id="management-map-title">按工作目的进入</h2><p className="admin-muted">常用事项集中在两组入口，减少在后台中来回寻找。</p></div></div>
+       <div className="admin-management-group">
+diff --git a/app/api/admin/customer-dashboard/route.ts b/app/api/admin/customer-dashboard/route.ts
+new file mode 100644
+index 0000000..4fdabee
+--- /dev/null
++++ b/app/api/admin/customer-dashboard/route.ts
+@@ -0,0 +1,10 @@
++import { NextResponse } from "next/server";
++import { requireAdminIdentity } from "@/lib/auth-mode";
++import { reportFilters } from "@/lib/customer-report-contract";
++import { readCustomerDashboard } from "@/lib/customer-dashboard";
++import { salesError } from "@/lib/sales/api-error";
++export const dynamic = "force-dynamic";
++export async function GET(request: Request) {
++  try { return NextResponse.json(await readCustomerDashboard(await requireAdminIdentity(), reportFilters(new URL(request.url).searchParams)), { headers: { "Cache-Control": "no-store" } }); }
++  catch (error) { return salesError(error); }
++}
+diff --git a/app/api/admin/followup-records/export/route.ts b/app/api/admin/followup-records/export/route.ts
+new file mode 100644
+index 0000000..d70dfa7
+--- /dev/null
++++ b/app/api/admin/followup-records/export/route.ts
+@@ -0,0 +1,9 @@
++import { requireAdminIdentity } from "@/lib/auth-mode";
++import { reportFilters } from "@/lib/customer-report-contract";
++import { exportFollowupResponse } from "@/lib/followup-export";
++import { salesError } from "@/lib/sales/api-error";
++export const dynamic = "force-dynamic";
++export async function GET(request: Request) {
++  try { return await exportFollowupResponse(await requireAdminIdentity(), reportFilters(new URL(request.url).searchParams)); }
++  catch (error) { return salesError(error); }
++}
+diff --git a/app/api/admin/followup-records/route.ts b/app/api/admin/followup-records/route.ts
+new file mode 100644
+index 0000000..b29409c
+--- /dev/null
++++ b/app/api/admin/followup-records/route.ts
+@@ -0,0 +1,10 @@
++import { NextResponse } from "next/server";
++import { requireAdminIdentity } from "@/lib/auth-mode";
++import { reportFilters } from "@/lib/customer-report-contract";
++import { readFollowupReport } from "@/lib/followup-report";
++import { salesError } from "@/lib/sales/api-error";
++export const dynamic = "force-dynamic";
++export async function GET(request: Request) {
++  try { return NextResponse.json(await readFollowupReport(await requireAdminIdentity(), reportFilters(new URL(request.url).searchParams)), { headers: { "Cache-Control": "no-store" } }); }
++  catch (error) { return salesError(error); }
++}
+diff --git a/app/api/customers/[id]/followups/export/route.ts b/app/api/customers/[id]/followups/export/route.ts
+new file mode 100644
+index 0000000..b80bd0b
+--- /dev/null
++++ b/app/api/customers/[id]/followups/export/route.ts
+@@ -0,0 +1,13 @@
++import { AuthenticationRequiredError, requireApplicationIdentity, requireAdminIdentity } from "@/lib/auth-mode";
++import { reportFilters } from "@/lib/customer-report-contract";
++import { exportFollowupResponse } from "@/lib/followup-export";
++import { salesError } from "@/lib/sales/api-error";
++export const dynamic = "force-dynamic";
++async function exportIdentity() {
++  try { return await requireApplicationIdentity(); }
++  catch (error) { if (!(error instanceof AuthenticationRequiredError)) throw error; return requireAdminIdentity(); }
++}
++export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
++  try { return await exportFollowupResponse(await exportIdentity(), reportFilters(new URL(request.url).searchParams), (await context.params).id); }
++  catch (error) { return salesError(error); }
++}
+diff --git a/app/api/customers/[id]/followups/route.ts b/app/api/customers/[id]/followups/route.ts
+index 3b14583..5cf2ac7 100644
+--- a/app/api/customers/[id]/followups/route.ts
++++ b/app/api/customers/[id]/followups/route.ts
+@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
+ import { requireApplicationIdentity } from "@/lib/auth-mode";
+ import { createManualFollowup, parseManualFollowupInput } from "@/lib/customer-operations";
+ import { salesError, SalesFlowError } from "@/lib/sales/api-error";
+-import { prisma } from "@/lib/prisma";
++import { readFollowupReport } from "@/lib/followup-report";
++import { reportFilters } from "@/lib/customer-report-contract";
+ 
+ export const dynamic = "force-dynamic";
+ 
+@@ -10,26 +11,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
+   try {
+     const identity = await requireApplicationIdentity();
+     const { id } = await context.params;
+-    const customer = await prisma.customer.findFirst({ where: { id, enterpriseId: identity.enterpriseId, businessPack: { enabled: true } }, select: { id: true } });
+-    if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不可访问");
+-    const params = new URL(request.url).searchParams;
+-    const page = Math.max(1, Math.min(100000, Math.floor(Number(params.get("page")) || 1)));
+-    const q = (params.get("q") || "").trim().slice(0, 200);
+-    const where = { customerId: id, customer: { enterpriseId: identity.enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] },
+-      ...(q ? { OR: [{ originalCommunication: { contains: q } }, { operator: { contains: q } }, { actionTaken: { contains: q } }] } : {}) };
+-    const [records, total] = await prisma.$transaction([
+-      prisma.battleRecord.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * 20, take: 20,
+-        select: { id: true, operator: true, operatorUserId: true, originalCommunication: true, actionTaken: true, nextAction: true, followUpAt: true, createdAt: true, analysisJson: true, arsenalIdsJson: true, finalReply: true } }),
+-      prisma.battleRecord.count({ where })
+-    ]);
+-    const parsed = records.map(({ analysisJson, arsenalIdsJson, ...record }) => {
+-      let details: { summary?: string; result?: string; pendingFacts?: string } = {}, weaponIds: string[] = [];
+-      try { details = JSON.parse(analysisJson).organizedFollowup || {}; } catch { /* legacy record without structured details */ }
+-      try { const ids = JSON.parse(arsenalIdsJson); if (Array.isArray(ids)) weaponIds = ids.filter(id => typeof id === "string"); } catch { /* legacy empty materials */ }
+-      return { ...record, summary: typeof details.summary === "string" ? details.summary : "", result: typeof details.result === "string" ? details.result : "", pendingFacts: typeof details.pendingFacts === "string" ? details.pendingFacts : "", weaponIds };
+-    });
+-    const weapons = await prisma.arsenalItem.findMany({ where: { enterpriseId: identity.enterpriseId, id: { in: Array.from(new Set(parsed.flatMap(record => record.weaponIds))) } }, select: { id: true, title: true } });
+-    return NextResponse.json({ records: parsed.map(({ weaponIds, ...record }) => ({ ...record, usedWeapons: weaponIds.map(id => weapons.find(weapon => weapon.id === id)).filter(Boolean) })), total, page, pageSize: 20 }, { headers: { "Cache-Control": "no-store" } });
++    return NextResponse.json(await readFollowupReport(identity, reportFilters(new URL(request.url).searchParams), id), { headers: { "Cache-Control": "no-store" } });
+   } catch (error) { return salesError(error); }
+ }
+ 
+diff --git a/app/api/sales/customer-dashboard/route.ts b/app/api/sales/customer-dashboard/route.ts
+new file mode 100644
+index 0000000..54cce31
+--- /dev/null
++++ b/app/api/sales/customer-dashboard/route.ts
+@@ -0,0 +1,12 @@
++import { NextResponse } from "next/server";
++import { requireApplicationIdentity } from "@/lib/auth-mode";
++import { reportFilters } from "@/lib/customer-report-contract";
++import { readCustomerDashboard } from "@/lib/customer-dashboard";
++import { salesError } from "@/lib/sales/api-error";
++export const dynamic = "force-dynamic";
++export async function GET(request: Request) {
++  try {
++    const identity = await requireApplicationIdentity();
++    return NextResponse.json(await readCustomerDashboard({ ...identity, role: "sales" }, reportFilters(new URL(request.url).searchParams)), { headers: { "Cache-Control": "no-store" } });
++  } catch (error) { return salesError(error); }
++}
+diff --git a/components/admin/admin-shell.tsx b/components/admin/admin-shell.tsx
+index 5f40b67..0d01567 100644
+--- a/components/admin/admin-shell.tsx
++++ b/components/admin/admin-shell.tsx
+@@ -25,12 +25,12 @@ export function useAdmin() {
+   return context;
+ }
+ export const adminLinks = [
+-  ["/admin", "管理工作台"], ["/admin/materials", "企业经营配置"],
++  ["/admin", "客户经营驾驶舱"], ["/admin/materials", "企业经营配置"],
+   ["/admin/knowledge", "企业知识库"], ["/admin/members", "企业成员"],
+-  ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"]
++  ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"], ["/admin/followup-records", "跟进记录"]
+ ] as const;
+ const adminNavigationGroups = [
+-  { label: "工作台", links: [adminLinks[0]] },
++  { label: "工作台", links: [adminLinks[0], adminLinks[6]] },
+   { label: "企业经营", links: [adminLinks[1], adminLinks[2]] },
+   { label: "配置管理", links: [adminLinks[3], adminLinks[4], adminLinks[5]] }
+ ] as const;
+@@ -43,6 +43,8 @@ export function packStatus(pack: AdminData["businessPack"]) {
+ }
+ export function AdminShell({ children }: { children: ReactNode }) {
+   const pathname = usePathname();
++  const [menuOpen, setMenuOpen] = useState(false);
++  useEffect(() => setMenuOpen(false), [pathname]);
+   const [data, setData] = useState<AdminData | null>(null);
+   const [error, setError] = useState("");
+   const [accessDenied, setAccessDenied] = useState(false);
+@@ -73,9 +75,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
+   }
+   return <div className="admin-console">
+     <a className="admin-skip" href="#admin-main">跳至页面内容</a>
+-    <aside className="admin-sidebar">
++    <aside className="admin-sidebar" data-menu-open={menuOpen}>
+       <Link className="admin-brand" href="/admin">MarketClaw<span>企业管理</span></Link>
+-      <nav className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
++      <button className="admin-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-menu" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? "收起导航" : "管理导航"}</button>
++      <nav id="admin-menu" className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
+         <span id={`admin-nav-${group.label}`} className="admin-navigation-label">{group.label}</span>
+         <div>{group.links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</div>
+       </section>)}</nav>
+diff --git a/components/customer-operations/customer-history.tsx b/components/customer-operations/customer-history.tsx
+index 2922a1d..a657c32 100644
+--- a/components/customer-operations/customer-history.tsx
++++ b/components/customer-operations/customer-history.tsx
+@@ -1,32 +1,39 @@
+ "use client";
+ import { useEffect, useState } from "react";
+ import styles from "./customer-operations.module.css";
++import { ExportButton } from "@/components/customer-reports/report-controls";
++import { beijingTime } from "@/lib/customer-report-display";
+ type RecordRow = { id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; summary: string; result: string; pendingFacts: string; finalReply: string; followUpAt: string | null; usedWeapons: { id: string; title: string }[] };
+ export function CustomerHistory({ customerId, revision = 0 }: { customerId: string; revision?: number }) {
+   const [page, setPage] = useState(1), [query, setQuery] = useState(""), [search, setSearch] = useState("");
+   const [data, setData] = useState<{ records: RecordRow[]; total: number; pageSize: number } | null>(null);
++  const [dates, setDates] = useState({ from: "", to: "" });
++  const [dateQuery, setDateQuery] = useState({ from: "", to: "" });
++  const filters = new URLSearchParams({ q: search, ...dateQuery });
+   const [error, setError] = useState("");
+-  useEffect(() => { setPage(1); setQuery(""); setSearch(""); }, [customerId]);
++  useEffect(() => { setPage(1); setQuery(""); setSearch(""); setDates({ from: "", to: "" }); setDateQuery({ from: "", to: "" }); }, [customerId]);
+   useEffect(() => {
+     const abort = new AbortController(); setData(null); setError("");
+-    fetch(`/api/customers/${encodeURIComponent(customerId)}/followups?page=${page}&q=${encodeURIComponent(search)}`, { cache: "no-store", signal: abort.signal })
++    fetch(`/api/customers/${encodeURIComponent(customerId)}/followups?page=${page}&q=${encodeURIComponent(search)}&from=${dateQuery.from}&to=${dateQuery.to}`, { cache: "no-store", signal: abort.signal })
+       .then(async response => { const result = await response.json(); if (!response.ok) throw Error(result.error); if (!abort.signal.aborted) setData(result); })
+       .catch(error => { if (!abort.signal.aborted) setError(error.message || "历史加载失败"); });
+     return () => abort.abort();
+-  }, [customerId, page, search, revision]);
++  }, [customerId, page, search, revision, dateQuery]);
+   return <section className={`${styles.panel} ${styles.form}`} aria-label="正式沟通历史">
+     <h3>正式沟通历史</h3><p className={styles.muted}>按记录时间倒序。当前情况与历史分别保存；更正请新增补充记录并注明原记录，不覆盖原文。交接事件不计入沟通。</p>
+-    <form onSubmit={event => { event.preventDefault(); setPage(1); setSearch(query); }} className={styles.actions}>
+-      <label>查询原文、记录人或动作<input value={query} maxLength={200} onChange={event => setQuery(event.target.value)} /></label><button className="secondary-action">查询记录</button>
++    <form onSubmit={event => { event.preventDefault(); setPage(1); setSearch(query); setDateQuery({ ...dates }); }} className={styles.actions}>
++      <label>查询原文、记录人或动作<input value={query} maxLength={200} onChange={event => setQuery(event.target.value)} /></label><label>开始日期（北京时间）<input type="date" value={dates.from} onChange={event => setDates({ ...dates, from: event.target.value })} /></label><label>结束日期<input type="date" value={dates.to} onChange={event => setDates({ ...dates, to: event.target.value })} /></label><button className="secondary-action">查询记录</button>
+     </form>
++    <ExportButton url={`/api/customers/${encodeURIComponent(customerId)}/followups/export?${filters}`} />
++    <p className={styles.muted}>导出全部当前筛选记录，单次最多5,000条；销售仅可导出本人负责客户。</p>
+     {error ? <p role="alert">{error}</p> : !data ? <p role="status">正在加载历史…</p> : <>
+       <p role="status">共 {data.total} 条 · 第 {page} / {Math.max(1, Math.ceil(data.total / data.pageSize))} 页</p>
+       {data.records.map(record => <article key={record.id} className={styles.historyEntry}>
+-        <p><strong>{record.operator}</strong> · <time>{new Date(record.createdAt).toLocaleString("zh-CN")}</time></p>
++        <p><strong>{record.operator}</strong> · <time>{beijingTime(record.createdAt)}</time></p>
+         <p className={styles.historyText}>{record.originalCommunication}</p>
+         {record.summary && <p>记录摘要：{record.summary}</p>}{record.result && <p>人工确认的实际结果：{record.result}</p>}
+         <p>实际动作：{record.actionTaken || "未填写"}</p><p>当时下一步：{record.nextAction || "未填写"}</p>
+-        {record.followUpAt && <p>当时计划时间：{new Date(record.followUpAt).toLocaleString("zh-CN")}</p>}
++        {record.followUpAt && <p>当时计划时间：{beijingTime(record.followUpAt)}</p>}
+         {record.pendingFacts && <p>待确认内容（不是已确认事实）：{record.pendingFacts}</p>}
+         {record.finalReply && <p>保存的回复（不表示已发送）：{record.finalReply}</p>}
+         {record.usedWeapons.length > 0 && <p>关联资料：{record.usedWeapons.map(weapon => weapon.title).join("、")}</p>}
+diff --git a/components/customer-reports/customer-dashboard.tsx b/components/customer-reports/customer-dashboard.tsx
+new file mode 100644
+index 0000000..0d45142
+--- /dev/null
++++ b/components/customer-reports/customer-dashboard.tsx
+@@ -0,0 +1,46 @@
++"use client";
++import Link from "next/link";
++import { useState } from "react";
++import type { CustomerDashboardData } from "@/lib/customer-dashboard";
++import { METRICS, beijingTime } from "@/lib/customer-report-display";
++import { ReportPagination, useReportData, useReportQuery } from "./report-controls";
++import styles from "./reports.module.css";
++
++export function CustomerDashboard({ sales = false }: { sales?: boolean }) {
++  const state = useReportQuery(sales ? "/api/sales/customer-dashboard" : "/api/admin/customer-dashboard", "attention");
++  const { data, error } = useReportData<CustomerDashboardData>(state.url, state.revision);
++  const [options, setOptions] = useState<Pick<CustomerDashboardData, "members" | "stages"> | null>(null);
++  if (data && options !== data) setOptions(data);
++  const selected = state.query.get("status") || "attention";
++  const profileUrl = (id: string) => `/wecom-sidebar/customer-sandbox?customerId=${encodeURIComponent(id)}&context=manual`;
++  return <section className={styles.report} aria-label={sales ? "我的客户待办" : "客户经营驾驶舱"}>
++    <header className={styles.heading}><div><h1>{sales ? "我的客户待办" : "客户经营驾驶舱"}</h1><p>北京时间 · 看清经营遗漏，落实下一次跟进。</p></div><div className={styles.actions}>{!sales && <Link href="/admin/followup-records">跟进记录与导出 →</Link>}<button type="button" onClick={state.refresh}>刷新数据</button></div></header>
++    <div className={styles.metrics}>{METRICS.map(([key, label]) => <button type="button" key={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong><small>查看客户 →</small></button>)}</div>
++    <div className={styles.toolbar}><h2>{selected === "attention" ? "优先处理的客户" : selected === "all" ? "全部客户" : METRICS.find(([key]) => key === selected)?.[1]}</h2><button type="button" onClick={() => state.change({ status: "attention" })}>优先处理</button><button type="button" onClick={() => state.change({ status: "all" })}>全部客户</button></div>
++    <details className={styles.filterPanel}><summary>筛选客户、负责人、阶段与计划日期</summary><form className={styles.filters} key={state.query.toString()} onSubmit={event => {
++      event.preventDefault(); const form = new FormData(event.currentTarget);
++      state.change(Object.fromEntries(["q", "owner", "stage", "from", "to", "status"].map(key => [key, String(form.get(key) || "")])));
++    }}>
++      <label>客户名称<input name="q" defaultValue={state.query.get("q") || ""} maxLength={200} placeholder="搜索客户" /></label>
++      {!sales && <label>当前负责人<select name="owner" defaultValue={state.query.get("owner") || ""}><option value="">全部负责人</option><option value="unassigned">未分配负责人</option>{options?.members.map(member => <option key={member.id} value={member.id}>{member.name}{member.enabled ? "" : "（已停用）"}</option>)}</select></label>}
++      <label>客户阶段<select name="stage" defaultValue={state.query.get("stage") || ""}><option value="">全部阶段</option>{options?.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
++      <label>计划开始日期<input name="from" type="date" defaultValue={state.query.get("from") || ""} /></label><label>计划结束日期<input name="to" type="date" defaultValue={state.query.get("to") || ""} /></label>
++      <label>跟进状态<select name="status" defaultValue={selected}><option value="attention">优先处理</option><option value="all">全部</option>{METRICS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
++      <div className={styles.actions}><button type="submit">查询</button><button type="button" onClick={() => state.change({ q: "", owner: "", stage: "", from: "", to: "", status: "attention" })}>重置</button></div>
++    </form>
++    <p className={styles.note}>指标按当前名称、负责人、阶段和计划日期筛选统计；同一客户在每项中只计一次，各项可有交集。仅正式跟进计入历史，超过7天按连续168小时判断。</p></details>
++    {error ? <p role="alert">{error} <button onClick={state.refresh}>重试</button></p> : !data ? <p role="status">正在读取经营数据…</p> : <>
++      <div className={styles.customerList}>{data.customers.map(customer => <article key={customer.id} className={styles.customer}>
++        <div className={styles.customerTitle}><Link href={profileUrl(customer.id)}>{customer.name}</Link><span>{customer.stage || "阶段未填写"}</span>{customer.overdueDays > 0 && <strong className={styles.overdue}>逾期 {customer.overdueDays} 天</strong>}</div>
++        <p className={styles.reason}>{customer.reason}</p>
++        <dl><div><dt>当前负责人</dt><dd>{customer.owner || "未分配 · 请管理员指定"}{customer.ownerEnabled === false ? "（已停用）" : ""}</dd></div><div><dt>最近正式跟进</dt><dd>{beijingTime(customer.lastFollowUpAt) || "暂无正式记录"}</dd></div><div><dt>下次跟进</dt><dd>{beijingTime(customer.nextFollowUpAt) || "未安排"}</dd></div><div><dt>下一步经营动作</dt><dd>{customer.nextAction || "未填写 · 请明确下一步动作"}</dd></div></dl>
++        <Link href={profileUrl(customer.id)}>打开客户档案与跟进 →</Link>
++      </article>)}</div>
++      {!data.customers.length && <div className={styles.empty}>当前条件下没有客户。可切换“全部客户”或调整筛选。</div>}
++      <ReportPagination {...data} onPage={page => state.change({ page: String(page) })} />
++      {!sales && <section className={styles.team}><h2>团队经营情况</h2><p className={styles.note}>用于发现经营遗漏，不作员工排名。统计范围与上方基础筛选一致；实际跟进按记录人统计客户去重数，历史缺失记录人ID不推断归属。点击人员查看其负责客户。</p><div className={styles.tableWrap}><table><thead><tr><th>负责人</th><th>负责客户</th><th>今日应跟进</th><th>已逾期</th><th>今日实际跟进客户</th><th>未安排计划</th></tr></thead><tbody>{data.team.map(person => <tr key={person.id}><th><button type="button" onClick={() => state.change({ owner: person.id, status: "all" })}>{person.name}{person.enabled ? "" : "（已停用）"}</button></th><td>{person.total}</td><td>{person.due}</td><td>{person.overdue}</td><td>{person.completed}</td><td>{person.unplanned}</td></tr>)}</tbody></table></div></section>}
++      <p className={styles.note}>数据截至 {beijingTime(data.generatedAt)}。保存正式跟进后返回此页或点击刷新即可更新。</p>
++    </>}
++    <p className={styles.note}>这里显示客户经营计划；企微会话待回复队列未接入本驾驶舱，不推断 DataZone 授权或消息状态。</p>
++  </section>;
++}
+diff --git a/components/customer-reports/followup-records.tsx b/components/customer-reports/followup-records.tsx
+new file mode 100644
+index 0000000..0c5a85f
+--- /dev/null
++++ b/components/customer-reports/followup-records.tsx
+@@ -0,0 +1,40 @@
++"use client";
++import Link from "next/link";
++import { useAdmin } from "@/components/admin/admin-shell";
++import type { FollowupReportData } from "@/lib/followup-report";
++import { beijingTime, EXPORT_LIMIT } from "@/lib/customer-report-display";
++import { ExportButton, ReportPagination, useReportData, useReportQuery } from "./report-controls";
++import styles from "./reports.module.css";
++
++export function FollowupRecords() {
++  const admin = useAdmin();
++  const state = useReportQuery("/api/admin/followup-records");
++  const { data, error } = useReportData<FollowupReportData>(state.url, state.revision);
++  return <section className={styles.report} aria-label="企业正式跟进记录">
++    <header className={styles.heading}><div><h1>跟进记录</h1><p>正式沟通可查询、可追溯、可导出。全部时间为北京时间。</p></div><Link href="/admin">返回客户经营驾驶舱</Link></header>
++    <form className={styles.filters} key={state.query.toString()} onSubmit={event => {
++      event.preventDefault(); const form = new FormData(event.currentTarget);
++      state.change(Object.fromEntries(["q", "owner", "stage", "from", "to", "operator"].map(key => [key, String(form.get(key) || "")])));
++    }}>
++      <label>跟进开始日期<input name="from" type="date" defaultValue={state.query.get("from") || ""} /></label><label>跟进结束日期<input name="to" type="date" defaultValue={state.query.get("to") || ""} /></label>
++      <label>客户名称<input name="q" maxLength={200} defaultValue={state.query.get("q") || ""} /></label>
++      <label>当前负责人<select name="owner" defaultValue={state.query.get("owner") || ""}><option value="">全部负责人</option><option value="unassigned">未分配</option>{admin.data.members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
++      <label>跟进人员<input name="operator" maxLength={200} placeholder="记录当时姓名" defaultValue={state.query.get("operator") || ""} /></label>
++      <label>客户阶段<select name="stage" defaultValue={state.query.get("stage") || ""}><option value="">全部阶段</option>{admin.data.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
++      <div className={styles.actions}><button type="submit">查询记录</button><button type="button" onClick={() => state.change({ q: "", owner: "", stage: "", from: "", to: "", operator: "" })}>重置</button><button type="button" onClick={state.refresh}>刷新</button></div>
++    </form>
++    <div className={styles.toolbar}><p className={styles.note}>导出全部筛选结果，不受分页限制。单次最多 {EXPORT_LIMIT.toLocaleString()} 条、16MB 正文；超限请按日期或客户分批。</p><ExportButton url={`/api/admin/followup-records/export?${state.query}`} /></div>
++    {error ? <p role="alert">{error} <button onClick={state.refresh}>重试</button></p> : !data ? <p role="status">正在读取正式记录…</p> : <>
++      <ReportPagination {...data} onPage={page => state.change({ page: String(page) })} />
++      {!data.records.length && <div className={styles.empty}>暂无匹配的正式跟进记录。未确认建议和复制动作不会出现在这里。</div>}
++      {data.records.map(record => <article key={record.id} className={styles.record}>
++        <div className={styles.customerTitle}><Link href={`/wecom-sidebar/customer-sandbox?customerId=${encodeURIComponent(record.customer.id)}&context=manual`}>{record.customer.name}</Link><span>{record.customer.currentStage?.label || record.customer.stage}</span></div>
++        <p className={styles.note}>当前负责人：{record.customer.owner?.name || "未分配"} · 跟进人：{record.operator} · <time>{beijingTime(record.createdAt)}</time></p>
++        <p className={styles.original}>{record.originalCommunication}</p>
++        <dl><div><dt>沟通摘要</dt><dd>{record.summary || "未填写"}</dd></div><div><dt>实际结果</dt><dd>{record.result || "未填写"}</dd></div><div><dt>实际动作</dt><dd>{record.actionTaken || "未填写"}</dd></div><div><dt>下一步动作</dt><dd>{record.nextAction || "未填写"}</dd></div><div><dt>当时计划时间</dt><dd>{beijingTime(record.followUpAt) || "未安排"}</dd></div></dl>
++        <details><summary>查看完整记录与编号</summary>{record.pendingFacts && <p>待确认事项：{record.pendingFacts}</p>}{record.usedWeapons.length > 0 && <p>使用资料：{record.usedWeapons.map(item => item.title).join("、")}</p>}{record.finalReply && <p>保存的回复（未证实已发送）：{record.finalReply}</p>}<p className={styles.note}>记录编号：{record.id}</p></details>
++      </article>)}
++      <ReportPagination {...data} onPage={page => state.change({ page: String(page) })} />
++    </>}
++  </section>;
++}
+diff --git a/components/customer-reports/report-controls.tsx b/components/customer-reports/report-controls.tsx
+new file mode 100644
+index 0000000..5d48cb3
+--- /dev/null
++++ b/components/customer-reports/report-controls.tsx
+@@ -0,0 +1,52 @@
++"use client";
++import { useEffect, useState } from "react";
++import styles from "./reports.module.css";
++
++export function useReportQuery(endpoint: string, initialStatus = "") {
++  const [query, setQuery] = useState(() => new URLSearchParams(initialStatus ? { status: initialStatus } : {}));
++  const [revision, setRevision] = useState(0);
++  useEffect(() => {
++    const sync = () => setQuery(new URLSearchParams(window.location.search));
++    sync(); window.addEventListener("popstate", sync);
++    const refresh = () => setRevision(value => value + 1);
++    window.addEventListener("focus", refresh);
++    return () => { window.removeEventListener("popstate", sync); window.removeEventListener("focus", refresh); };
++  }, []);
++  function change(values: Record<string, string>) {
++    const next = new URLSearchParams(query);
++    for (const [key, value] of Object.entries({ page: "1", ...values })) value ? next.set(key, value) : next.delete(key);
++    window.history.replaceState(null, "", `${window.location.pathname}?${next}`); setQuery(next);
++  }
++  return { query, change, refresh: () => setRevision(value => value + 1), url: `${endpoint}?${query}`, revision };
++}
++export function useReportData<T>(url: string, revision: number) {
++  const [data, setData] = useState<T | null>(null), [error, setError] = useState("");
++  useEffect(() => {
++    const controller = new AbortController(); setData(null); setError("");
++    fetch(url, { cache: "no-store", signal: controller.signal }).then(async response => {
++      const body = await response.json(); if (!response.ok) throw Error(body.error || "查询失败，请重试");
++      if (!controller.signal.aborted) setData(body);
++    }).catch(error => { if (!controller.signal.aborted) setError(error.message || "网络异常，请重试"); });
++    return () => controller.abort();
++  }, [url, revision]);
++  return { data, error };
++}
++export function ExportButton({ url }: { url: string }) {
++  const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
++  async function download() {
++    setBusy(true); setMessage("");
++    try {
++      const response = await fetch(url, { cache: "no-store" });
++      if (!response.ok) throw Error((await response.json()).error || "导出失败，请重试");
++      const objectUrl = URL.createObjectURL(await response.blob());
++      const link = document.createElement("a"); link.href = objectUrl; link.download = "正式跟进记录.xlsx"; link.click();
++      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
++      setMessage("已生成全部筛选记录的 Excel，请查看浏览器下载。");
++    } catch (error) { setMessage(error instanceof Error ? error.message : "导出失败，请重试"); }
++    finally { setBusy(false); }
++  }
++  return <div className={styles.export}><button type="button" className="secondary-action" disabled={busy} onClick={() => void download()}>{busy ? "正在生成 Excel…" : "导出 Excel"}</button>{message && <p role="status">{message}</p>}</div>;
++}
++export function ReportPagination({ page, total, pageSize, onPage }: { page: number; total: number; pageSize: number; onPage: (page: number) => void }) {
++  return <div className={styles.pagination}><span role="status">共 {total} 条 · 第 {page} / {Math.max(1, Math.ceil(total / pageSize))} 页</span><button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>上一页</button><button type="button" disabled={page * pageSize >= total} onClick={() => onPage(page + 1)}>下一页</button></div>;
++}
+diff --git a/components/customer-reports/reports.module.css b/components/customer-reports/reports.module.css
+new file mode 100644
+index 0000000..e0e60e3
+--- /dev/null
++++ b/components/customer-reports/reports.module.css
+@@ -0,0 +1,53 @@
++.report { --line: #dfe3e8; --ink: #172b42; --muted: #536274; --accent: #075bcc; color: var(--ink); width: 100%; min-width: 0; max-width: 1320px; box-sizing: border-box; margin: 0 auto 24px; }
++.heading, .toolbar, .actions, .pagination, .customerTitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
++.heading { margin-bottom: 24px; align-items: flex-start; }
++.heading h1 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 8px; letter-spacing: -.03em; }
++.heading p, .note { color: var(--muted); line-height: 1.65; font-size: 13px; margin: 6px 0 12px; }
++.report a { color: var(--accent); text-underline-offset: 3px; }
++.report button, .report input, .report select, .export button { font: inherit; border: 1px solid var(--line); border-radius: 6px; min-height: 40px; padding: 8px 12px; background: #fff; color: var(--ink); }
++.report button, .export button { cursor: pointer; }
++.report button:hover, .export button:hover { border-color: var(--accent); background: #f0f6ff; }
++.report button:disabled, .export button:disabled { opacity: .5; cursor: default; }
++.report :is(button, a, input, select):focus-visible, .export button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
++.metrics { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-bottom: 24px; }
++.metrics button { text-align: left; min-height: 112px; border-radius: 0; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
++.metrics button[aria-pressed="true"] { background: #eaf3ff; box-shadow: inset 0 -3px var(--accent); }
++.metrics strong { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
++.metrics span { font-size: 13px; }
++.metrics small { color: var(--accent); font-size: 12px; }
++.toolbar { margin: 16px 0; justify-content: flex-start; }
++.toolbar h2 { font-size: 20px; margin: 0 auto 0 0; }
++.filterPanel { margin: 12px 0; }
++.filterPanel > summary { cursor: pointer; color: var(--accent); padding: 12px 0; }
++.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
++.filters label { display: grid; align-content: start; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
++.filters input, .filters select { width: 100%; min-width: 0; box-sizing: border-box; }
++.filters .actions { align-self: end; justify-content: flex-start; grid-column: span 2; }
++.customerList { display: grid; gap: 12px; }
++.customer, .record { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 20px; overflow-wrap: anywhere; }
++.customerTitle { justify-content: flex-start; }
++.customerTitle a { font-weight: 650; font-size: 17px; }
++.customerTitle span { color: var(--muted); font-size: 12px; }
++.overdue { color: #a72e18; font-size: 13px; margin-left: auto; }
++.reason { color: #825200; font-size: 13px; margin: 8px 0; }
++.report dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
++.report dl div { min-width: 0; }
++.report dt { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
++.report dd { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
++.customer > a { display: inline-block; margin-top: 4px; font-size: 13px; }
++.pagination { justify-content: flex-end; margin: 16px 0 24px; }
++.pagination span { margin-right: auto; font-size: 13px; color: var(--muted); }
++.team { margin-top: 32px; }
++.team h2 { font-size: 20px; }
++.tableWrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
++.report table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
++.report th, .report td { padding: 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
++.report thead { background: #f7f9fb; }
++.empty { text-align: center; padding: 32px 16px; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 8px; }
++.record { margin: 12px 0; }
++.original { white-space: pre-wrap; line-height: 1.8; padding: 12px; background: #f7f9fb; border-radius: 4px; max-height: 240px; overflow-y: auto; }
++.record summary { cursor: pointer; color: var(--accent); padding: 8px 0; }
++.record details p { white-space: pre-wrap; line-height: 1.7; }
++.export p { font-size: 13px; line-height: 1.6; max-width: 480px; overflow-wrap: anywhere; }
++@media (max-width: 800px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters, .report dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .customer { padding: 16px; } }
++@media (max-width: 420px) { .heading { margin-bottom: 16px; } .metrics button { padding: 8px 12px; min-height: 76px; gap: 6px; } .metrics small { display: none; } .metrics strong { font-size: 24px; } .filters { padding: 12px; gap: 12px 8px; } .report dl { gap: 12px; } .overdue { margin-left: 0; } .pagination { gap: 8px; } .pagination span { width: 100%; } }
+diff --git a/components/workbench-operations-overview.tsx b/components/workbench-operations-overview.tsx
+index 528bb51..99be92d 100644
+--- a/components/workbench-operations-overview.tsx
++++ b/components/workbench-operations-overview.tsx
+@@ -1,6 +1,6 @@
+ import type { BattleRecord, Customer } from "@/lib/types";
+ import type { TodayBattleResult } from "@/lib/today-battle";
+-import { TodayBattleBoard } from "@/components/today-battle-board";
++import { CustomerDashboard } from "@/components/customer-reports/customer-dashboard";
+ 
+ function readableDate(value: string) {
+   if (!value) return "待安排";
+@@ -62,7 +62,7 @@ export function WorkbenchOperationsOverview({
+       <a className="secondary-action manual-customer-entry" href="/customers/new">手工录入客户</a>
+     </header>
+ 
+-    <TodayBattleBoard initial={todayBattle} />
++    <CustomerDashboard sales />
+ 
+     <div className="operations-secondary-grid">
+       <section className="operations-activity" aria-labelledby="operations-activity-title">
+diff --git a/docs/version-history/2026-11-09-customer-operations-export-v1.md b/docs/version-history/2026-11-09-customer-operations-export-v1.md
+new file mode 100644
+index 0000000..d56dfbc
+--- /dev/null
++++ b/docs/version-history/2026-11-09-customer-operations-export-v1.md
+@@ -0,0 +1,46 @@
++# CUSTOMER_OPERATIONS_EXPORT_V1_LOCAL
++
++- Date / author: 2026-11-09 / Codex.
++- Status: LOCAL_SYNTHETIC_ACCEPTANCE_PASS_OWNER_REVIEW_PENDING. Database 7/7 groups, browser 6/6 groups, identity/fact 7/7 tests, customer-operation and advice-cycle contracts, lint, no-emit TypeScript, webpack build and diff check PASS. No push, merge or deployment.
++- Issue: https://github.com/yinuocheng123-cloud/qiweimarket/issues/103
++- Baseline: verified remote main `6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4`.
++- Branch: `codex/customer-operations-export-v1`, independent managed worktree `customer-operations-v1/marketclaw-core`. Original maintenance branch, index and historical changes remain intact. PR102 is not included, altered, merged or deployed.
++
++## Objective and scope
++
++An administrator can identify customer-operation omissions, inspect the complete customer list and team activity, and query/export official followups. A sales employee sees personal customer tasks and can export currently owned customers. Existing customer profiles and the human-confirmed followup transaction remain the execution path.
++
++The admin landing page now prioritizes seven metrics and actionable customers. Existing management links remain secondary; phone navigation collapses by default. Metric, owner, stage, name, planned-date and status filters use the same server-side scope as pagination. Unassigned customers appear first, then assigned customers in due-time order. The sales workbench uses the personal dashboard. Enterprise records and single-customer history offer actual XLSX downloads for all matching records, independent of the twenty-row page.
++
++## Data and security contracts
++
++- No schema, migration, dependency, AI, WeCom authorization, employee-binding, production or DataZone change.
++- Reuse Customer, User, BattleRecord, SalesFollowupDraft, ArsenalItem and AccountAuditEvent.
++- Calendar days use UTC+8 with inclusive start and exclusive next-day end. Due means a plan today; overdue means a plan before today's start. Stale means a valid record exists but none within the last 168 hours. No valid records means never followed up, even if an old customer summary timestamp is populated.
++- Full database aggregations replace sampled/top-ten figures for this dashboard. Each metric counts distinct customers by customer rows; actual team contact counts distinct customer/record-author pairs, not current owner credit. A legacy record without author ID is not assigned an invented author.
++- Formal history excludes generated/copied analysis-session proposals, explicitly marked simulation/diagnostic records and linked unconfirmed drafts. A draft by itself never creates dashboard activity. Existing structured followup fields are parsed defensively; absent fields stay blank in exports.
++- All report queries derive enterprise identity server-side. Administrator access and platform impersonation retain existing identity checks. Sales tasks/exports require current ownership; legacy same-enterprise shared history reading is preserved.
++- The export cap is 5,000 records and 16MiB text, with explicit errors before constructing an oversized workbook. Excel's cell-length limit also fails explicitly rather than truncating content. Formula-like strings are quoted and written as text; filenames are fixed/generated and never derive from user input. Audit records retain actor, enterprise, filter presence/date bounds, row count, byte count and file hash, not customer communication or credentials. A failed audit prevents download.
++
++## Acceptance evidence and failures addressed
++
++`docs/acceptance/2026-11-09-customer-operations/` holds isolated PostgreSQL and real Next/React browser results, phone/desktop screenshots and four real XLSX samples. Fixture enterprise names are visibly synthetic; this is not real customer or production acceptance.
++
++Database cases exercise 112 visible customers (106 due, exceeding the prior 100-row limit), seven metrics, midnight and seven-day boundaries, complete paging, name/owner/stage/date filtering, tenant/owner denial, legacy fields, twenty-five-record exports, empty data, formula/special-character handling and actual manual-followup transactions. Browser cases use real password login, actual pages/API/database and real downloads at 390px and 1280px, including human form submission and subsequent metric changes. Existing customer-operation, advice-cycle, followup fact and identity/session regressions are reused and checked.
++
++Observed failures and fixes: the fixture initially attempted an invalid pending-draft/record link, which the existing database constraint correctly rejected; the test now asserts rejection. Phone layout initially inherited an oversized grid minimum from the team table; bounded the report width. The old mobile management navigation consumed the first screen; it now collapses. A browser test initially tried typing on the customer profile tab; it now follows the existing followup tab, without changing business routing. Final visual review also corrected due ordering across owners and actual executor attribution.
++
++## Boundaries, review and rollback
++
++Local technical and synthetic business-flow acceptance do not replace the owner's product acceptance. Stop before push, merge, official versions or deployment. Keep the local synthetic preview only for owner review; stop its own Next process, browser and database when review ends. No shared dependency tree or historical worktree is removed. Reverting only this independent branch's changes restores previous UI/read behavior; there are no schema or production data changes to roll back. Export audit events are append-only records of downloads and must not be rewritten as customer activity.
++
++## Related Versions / originals read
++
++- `2026-11-09-wecom-unified-entry-v1`: latest original; owner-accepted PR102 remains independent and Draft. Do not copy its CI candidate work into this feature.
++- `2026-11-07-admin-phone-handoff`: recent original; keep isolated phone/desktop authentication boundaries and do not generate identity challenges.
++- `2026-11-07-admin-identity-recovery`: recent original; identity verification does not authorize account, binding or permission changes.
++- `2026-10-22-customer-handover-local`: direct data/history predecessor; preserve original author snapshots, existing shared customer history and customer ownership as responsibility. New sales export scope is explicitly limited without rewriting historical access.
++- `2026-09-29-today-battle-v130`: direct task-list predecessor; reuse chronological priority, never present its 100 candidates/top ten as enterprise totals.
++- `2026-09-27-customer-operations-minimal-loop-v125`: direct formal-write predecessor; reuse the existing manual BattleRecord/customer-plan transaction rather than build a second recorder.
++
++All above originals were actually read (the recent identity/entry originals were already read in this chat). They determined the narrow UI/query/export scope and the reuse of formal writes and authentication. No release authority carries forward.
+diff --git a/docs/version-history/INDEX.md b/docs/version-history/INDEX.md
+index 32c1381..75f97b7 100644
+--- a/docs/version-history/INDEX.md
++++ b/docs/version-history/INDEX.md
+@@ -1,3 +1,4 @@
++- [CUSTOMER_OPERATIONS_EXPORT_V1_LOCAL](2026-11-09-customer-operations-export-v1.md): Issue103 local customer dashboard, official followup query and XLSX exports; isolated synthetic acceptance, owner review pending; no push/deployment.
+ - [WECOM_ADMIN_PHONE_HANDOFF — v1.4.31 formal artifact](2026-11-07-admin-phone-handoff.md): owner phone page accepted; PR100 merged, unique tag/build/independent verification PASS; production v1.4.30, exact v1.4.31 switch approval pending.
+ - [WECOM_ADMIN_PHONE_HANDOFF](2026-11-07-admin-phone-handoff.md): real phone password redirect reproduced; independent-browser OAuth challenge local acceptance PASS_TEST, cloud and production/real-phone validation pending.
+ 
+diff --git a/lib/customer-dashboard.ts b/lib/customer-dashboard.ts
+new file mode 100644
+index 0000000..bdb18a7
+--- /dev/null
++++ b/lib/customer-dashboard.ts
+@@ -0,0 +1,50 @@
++import { prisma } from "@/lib/prisma";
++import type { Prisma } from "@prisma/client";
++import { customerReportWhere, dateRange, formalRecordWhere, metricConditions, METRICS, REPORT_PAGE_SIZE, shanghaiDay, DAY_MS, type Metric, type ReportActor, type ReportFilters } from "@/lib/customer-report-contract";
++
++export async function readCustomerDashboard(actor: ReportActor, filters: ReportFilters, now = new Date()) {
++  const conditions = metricConditions(now);
++  const common: Prisma.CustomerWhereInput = { AND: [customerReportWhere(actor, filters), ...(filters.from || filters.to ? [{ nextFollowUpAt: dateRange(filters.from, filters.to) }] : [])] };
++  const status = filters.status || "attention";
++  const selected = status === "all" ? {} : status === "attention" ? { OR: METRICS.filter(([key]) => key !== "completed").map(([key]) => conditions[key]) } : conditions[status as Metric];
++  const where: Prisma.CustomerWhereInput = { AND: [common, selected] };
++  return prisma.$transaction(async tx => {
++    // Database aggregation over the full authorized customer set, never a sampled list.
++    const aggregate = (condition: Prisma.CustomerWhereInput) => tx.customer.groupBy({ by: ["ownerUserId"], where: { AND: [common, condition] }, _count: { _all: true } });
++    const selection = { id: true, name: true, businessPackId: true, ownerUserId: true, stage: true, nextAction: true, nextFollowUpAt: true,
++          owner: { select: { name: true, enabled: true } }, currentStage: { select: { label: true } },
++          records: { where: formalRecordWhere(now), orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { createdAt: true } }
++        } satisfies Prisma.CustomerSelect;
++    async function customerPage() {
++      const offset = (filters.page - 1) * REPORT_PAGE_SIZE;
++      const unassigned = await tx.customer.count({ where: { AND: [where, { ownerUserId: null }] } });
++      const firstCount = Math.min(REPORT_PAGE_SIZE, Math.max(0, unassigned - offset));
++      const orderBy: Prisma.CustomerOrderByWithRelationInput[] = [{ nextFollowUpAt: { sort: "asc", nulls: "last" } }, { id: "asc" }];
++      const first = firstCount ? await tx.customer.findMany({ where: { AND: [where, { ownerUserId: null }] }, skip: offset, take: firstCount, orderBy, select: selection }) : [];
++      const rest = firstCount < REPORT_PAGE_SIZE ? await tx.customer.findMany({ where: { AND: [where, { ownerUserId: { not: null } }] }, skip: Math.max(0, offset - unassigned), take: REPORT_PAGE_SIZE - firstCount, orderBy, select: selection }) : [];
++      return [...first, ...rest];
++    }
++    const [all, groups, customers, total, members, stages, actualFollowups] = await Promise.all([
++      aggregate({}), Promise.all(METRICS.map(([key]) => aggregate(conditions[key]))),
++      customerPage(),
++      tx.customer.count({ where }),
++      tx.user.findMany({ where: { enterpriseId: actor.enterpriseId, ...(actor.role === "sales" ? { id: actor.userId! } : { role: { in: ["admin", "sales"] } }) }, select: { id: true, name: true, enabled: true, role: true }, orderBy: { name: "asc" } }),
++      tx.stageOption.findMany({ where: { enterpriseId: actor.enterpriseId }, select: { id: true, value: true, label: true }, orderBy: { sortOrder: "asc" } }),
++      actor.role === "admin" ? tx.battleRecord.groupBy({ by: ["operatorUserId", "customerId"], where: { AND: [formalRecordWhere(now), { customer: common }, { createdAt: { gte: shanghaiDay(now).start, lt: shanghaiDay(now).end } }] } }) : Promise.resolve([])
++    ]);
++    const metrics = Object.fromEntries(METRICS.map(([key], index) => [key, groups[index].reduce((sum, group) => sum + group._count._all, 0)])) as Record<Metric, number>;
++    const team = actor.role === "admin" ? members.map(member => ({ ...member, total: all.find(group => group.ownerUserId === member.id)?._count._all || 0,
++      ...(Object.fromEntries(METRICS.map(([key], index) => [key, groups[index].find(group => group.ownerUserId === member.id)?._count._all || 0])) as Record<Metric, number>), completed: actualFollowups.filter(record => record.operatorUserId === member.id).length })) : [];
++    const day = shanghaiDay(now);
++    return { generatedAt: now.toISOString(), metrics, team, members, stages, total, page: filters.page, pageSize: REPORT_PAGE_SIZE,
++      customers: customers.map(customer => {
++        const last = customer.records[0]?.createdAt ?? null, due = customer.nextFollowUpAt;
++        const reasons = [!customer.ownerUserId ? "未分配负责人" : "", due && due < day.start ? "跟进计划已逾期" : "", due && due >= day.start && due < day.end ? "今天有跟进计划" : "", !last ? "从未正式跟进" : +last < +now - 7 * DAY_MS ? "超过7天未正式跟进" : "", !due ? "未安排下次跟进" : ""];
++        return { id: customer.id, businessPackId: customer.businessPackId, name: customer.name, owner: customer.owner?.name ?? "", ownerEnabled: customer.owner?.enabled ?? null,
++          stage: customer.currentStage?.label || customer.stage, lastFollowUpAt: last?.toISOString() ?? null, nextFollowUpAt: due?.toISOString() ?? null,
++          overdueDays: due && due < day.start ? Math.round((+day.start - +shanghaiDay(due).start) / DAY_MS) : 0,
++          nextAction: customer.nextAction, reason: reasons.filter(Boolean).join("；") || "按计划持续经营" };
++      }) };
++  }, { isolationLevel: "RepeatableRead", timeout: 15000 });
++}
++export type CustomerDashboardData = Awaited<ReturnType<typeof readCustomerDashboard>>;
+diff --git a/lib/customer-report-contract.ts b/lib/customer-report-contract.ts
+new file mode 100644
+index 0000000..0b22b46
+--- /dev/null
++++ b/lib/customer-report-contract.ts
+@@ -0,0 +1,64 @@
++import type { Prisma } from "@prisma/client";
++import { SalesFlowError } from "@/lib/sales/api-error";
++
++import { DAY_MS, METRICS, type Metric } from "@/lib/customer-report-display";
++export * from "@/lib/customer-report-display";
++export type ReportActor = { enterpriseId: string; userId: string | null; role: string; identityId?: string | null; identitySource?: string; impersonationId?: string };
++export type ReportFilters = { q: string; owner: string; stage: string; from: string; to: string; operator: string; status: string; page: number };
++export function shanghaiDay(now: Date) {
++  const start = new Date(Math.floor((now.getTime() + 8 * 3_600_000) / DAY_MS) * DAY_MS - 8 * 3_600_000);
++  return { start, end: new Date(start.getTime() + DAY_MS) };
++}
++function date(value: string) {
++  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new SalesFlowError("INVALID_DATE", 400, "日期格式应为年-月-日");
++  const utc = new Date(value + "T00:00:00Z");
++  if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 10) !== value) throw new SalesFlowError("INVALID_DATE", 400, "日期不存在");
++  return new Date(+utc - 8 * 3_600_000);
++}
++export function dateRange(from: string, to: string) {
++  const gte = from ? date(from) : undefined, lt = to ? new Date(+date(to) + DAY_MS) : undefined;
++  if (gte && lt && +gte >= +lt) throw new SalesFlowError("INVALID_DATE", 400, "开始日期不能晚于结束日期");
++  return { ...(gte ? { gte } : {}), ...(lt ? { lt } : {}) };
++}
++export function reportFilters(params: URLSearchParams): ReportFilters {
++  const get = (key: string) => (params.get(key) || "").trim().slice(0, 200);
++  const result = { q: get("q"), owner: get("owner"), stage: get("stage"), from: get("from"), to: get("to"), operator: get("operator"), status: get("status"), page: Math.max(1, Math.min(100000, Math.floor(Number(get("page")) || 1))) };
++  dateRange(result.from, result.to);
++  if (result.status && !["all", "attention", ...METRICS.map(([key]) => key)].includes(result.status)) throw new SalesFlowError("INVALID_FILTER", 400, "跟进状态无效");
++  return result;
++}
++
++// Existing recorded actions are the evidence. Drafts, generated/copied replies and
++// explicitly marked fixtures are not customer contact. Do not infer facts from AI text.
++export function formalRecordWhere(now = new Date()): Prisma.BattleRecordWhereInput {
++  return { createdAt: { lte: now }, AND: [
++    { actionTaken: { not: "" } },
++    { NOT: { OR: [
++      ...["已生成建议", "已复制回复", "已复制建议", "模拟记录", "测试记录", "诊断记录"].map(prefix => ({ actionTaken: { startsWith: prefix } })),
++      { actionTaken: { contains: "|analysis-session:" } },
++      ...["\"synthetic\":true", "\"synthetic\": true", "\"mock\":true", "\"mock\": true", "\"mode\":\"mock\"", "\"mode\": \"mock\""].map(marker => ({ analysisJson: { contains: marker } }))
++    ] } },
++    { OR: [{ followupDraft: { is: null } }, { followupDraft: { is: { status: "confirmed" } } }] }
++  ] };
++}
++export function customerReportWhere(actor: ReportActor, filters: ReportFilters, ownedOnly = true): Prisma.CustomerWhereInput {
++  if (!["admin", "sales"].includes(actor.role) || !actor.enterpriseId || (actor.role === "sales" && !actor.userId)) throw new SalesFlowError("MEMBER_FORBIDDEN", 403, "当前成员无访问权限");
++  return { enterpriseId: actor.enterpriseId, businessPack: { enterpriseId: actor.enterpriseId, enabled: true }, AND: [
++    { OR: [{ source: null }, { NOT: { OR: ["internal_acceptance", "synthetic", "diagnostic", "mock", "test_fixture"].map(prefix => ({ source: { startsWith: prefix } })) } }] },
++    ...(actor.role === "sales" && ownedOnly ? [{ ownerUserId: actor.userId }] : []),
++    ...(filters.owner ? [{ ownerUserId: filters.owner === "unassigned" ? null : filters.owner }] : []),
++    ...(filters.q ? [{ name: { contains: filters.q, mode: "insensitive" as const } }] : []),
++    ...(filters.stage ? [{ OR: [{ currentStageId: filters.stage }, { stage: filters.stage }] }] : [])
++  ] };
++}
++export function metricConditions(now: Date): Record<Metric, Prisma.CustomerWhereInput> {
++  const day = shanghaiDay(now), official = formalRecordWhere(now), cutoff = new Date(+now - 7 * DAY_MS);
++  return {
++    due: { nextFollowUpAt: { gte: day.start, lt: day.end } },
++    overdue: { nextFollowUpAt: { lt: day.start } },
++    completed: { records: { some: { AND: [official, { createdAt: { gte: day.start, lt: day.end } }] } } },
++    never: { records: { none: official } },
++    stale: { AND: [{ records: { some: official } }, { records: { none: { AND: [official, { createdAt: { gte: cutoff } }] } } }] },
++    unplanned: { nextFollowUpAt: null }, unassigned: { ownerUserId: null }
++  };
++}
+diff --git a/lib/customer-report-display.ts b/lib/customer-report-display.ts
+new file mode 100644
+index 0000000..f8a0234
+--- /dev/null
++++ b/lib/customer-report-display.ts
+@@ -0,0 +1,13 @@
++export const REPORT_PAGE_SIZE = 20;
++export const EXPORT_LIMIT = 5000;
++export const DAY_MS = 86_400_000;
++export const METRICS = [
++  ["due", "今日应跟进"], ["overdue", "已逾期"], ["completed", "今日已正式跟进"],
++  ["never", "从未正式跟进"], ["stale", "超过7天未正式跟进"], ["unplanned", "未安排下次跟进"], ["unassigned", "未分配负责人"]
++] as const;
++export type Metric = typeof METRICS[number][0];
++export function beijingTime(value: string | Date | null | undefined) {
++  if (!value) return "";
++  const parsed = new Date(value);
++  return Number.isFinite(+parsed) ? new Date(+parsed + 8 * 3_600_000).toISOString().slice(0, 19).replace("T", " ") : "";
++}
+diff --git a/lib/followup-export.ts b/lib/followup-export.ts
+new file mode 100644
+index 0000000..956f23a
+--- /dev/null
++++ b/lib/followup-export.ts
+@@ -0,0 +1,52 @@
++import { createHash } from "node:crypto";
++import * as XLSX from "xlsx";
++import { prisma } from "@/lib/prisma";
++import { beijingTime, EXPORT_LIMIT, type ReportActor, type ReportFilters } from "@/lib/customer-report-contract";
++import { readFollowupReport, type FollowupReportData } from "@/lib/followup-report";
++import { SalesFlowError } from "@/lib/sales/api-error";
++
++export const EXPORT_HEADERS = ["客户名称", "当前负责人", "当前客户阶段", "跟进时间（北京时间）", "跟进人员", "沟通原文", "沟通摘要", "实际结果", "实际动作", "下一步动作", "计划跟进时间（北京时间）", "待确认事项", "使用资料", "记录编号", "保存的回复（未证实已发送）"];
++export function safeExcelText(value: unknown): string {
++  const text = typeof value === "string" ? value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "") : "";
++  if (text.length > 32766) throw new SalesFlowError("EXPORT_CELL_LIMIT", 422, "记录内容超过 Excel 单元格上限，无法完整导出；请缩小范围并单独查看该原始记录。");
++  return /^[\s\uFEFF]*[=+@-]/.test(text) ? "'" + text : text;
++}
++export function buildFollowupWorkbook(records: FollowupReportData["records"]) {
++  if (records.length > EXPORT_LIMIT) throw new SalesFlowError("EXPORT_LIMIT", 422, "导出数量超过上限，请缩小筛选范围");
++  let bytes = 0;
++  const rows = records.map(record => {
++    const row = [record.customer.name, record.customer.owner?.name || "", record.customer.currentStage?.label || record.customer.stage,
++      beijingTime(record.createdAt), record.operator, record.originalCommunication, record.summary, record.result, record.actionTaken,
++      record.nextAction, beijingTime(record.followUpAt), record.pendingFacts, record.usedWeapons.map(item => item.title).join("；"), record.id, record.finalReply].map(safeExcelText);
++    bytes += Buffer.byteLength(row.join(""), "utf8");
++    if (bytes > 16 * 1024 * 1024) throw new SalesFlowError("EXPORT_SIZE_LIMIT", 422, "导出正文超过 16MB，请缩小筛选范围或分批导出。");
++    return row;
++  });
++  const workbook = XLSX.utils.book_new();
++  const sheet = XLSX.utils.aoa_to_sheet([EXPORT_HEADERS, ...rows]);
++  sheet["!cols"] = EXPORT_HEADERS.map((_, index) => ({ wch: [5, 6, 7, 8, 9, 11, 14].includes(index) ? 40 : 24 }));
++  sheet["!autofilter"] = { ref: `A1:O${rows.length + 1}` };
++  XLSX.utils.book_append_sheet(workbook, sheet, "正式跟进记录");
++  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
++    ["导出说明"], ["所有时间为北京时间 UTC+8；负责人及阶段为导出时客户档案值，跟进人保留记录当时名称。"],
++    ["仅包含正式记录；缺失历史字段留空。保存的回复不证明已经发送。"],
++    ["为防止公式执行，公式样式文本前加单引号，所有内容以文本写入。"], ["记录数量", records.length]
++  ]), "说明");
++  return Buffer.from(XLSX.write(workbook, { type: "buffer", bookType: "xlsx", compression: true }));
++}
++export async function exportFollowupResponse(actor: ReportActor, filters: ReportFilters, customerId?: string) {
++  const data = await readFollowupReport(actor, filters, customerId, true);
++  const buffer = buildFollowupWorkbook(data.records);
++  // Reuse existing durable audit storage; no customer text, query text or credentials.
++  await prisma.accountAuditEvent.create({ data: { actorIdentityId: actor.identityId || null, enterpriseId: actor.enterpriseId,
++    action: "FOLLOWUP_RECORDS_EXPORTED", outcome: "SUCCESS", metadata: { actorUserId: actor.userId, identitySource: actor.identitySource || "enterprise", impersonationId: actor.impersonationId || null,
++      customerId: customerId || null, count: data.total, bytes: buffer.length, sha256: createHash("sha256").update(buffer).digest("hex"), from: filters.from, to: filters.to,
++      filtersApplied: { customerName: Boolean(filters.q), owner: Boolean(filters.owner), operator: Boolean(filters.operator), stage: Boolean(filters.stage) } } } });
++  // Fixed ASCII fallback and fixed encoded name; no user-controlled filename/path.
++  const stamp = beijingTime(new Date()).slice(0, 10);
++  return new Response(new Uint8Array(buffer), { headers: {
++    "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
++    "Content-Disposition": `attachment; filename="followups-${stamp}.xlsx"; filename*=UTF-8''${encodeURIComponent(`正式跟进记录-${stamp}.xlsx`)}`,
++    "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff"
++  } });
++}
+diff --git a/lib/followup-report.ts b/lib/followup-report.ts
+new file mode 100644
+index 0000000..2b347aa
+--- /dev/null
++++ b/lib/followup-report.ts
+@@ -0,0 +1,42 @@
++import { prisma } from "@/lib/prisma";
++import type { Prisma } from "@prisma/client";
++import { customerReportWhere, dateRange, formalRecordWhere, REPORT_PAGE_SIZE, EXPORT_LIMIT, type ReportActor, type ReportFilters } from "@/lib/customer-report-contract";
++import { SalesFlowError } from "@/lib/sales/api-error";
++
++export function followupWhere(actor: ReportActor, filters: ReportFilters, customerId?: string, exportAll = false): Prisma.BattleRecordWhereInput {
++  // Preserve the historical enterprise-shared customer history. New sales exports
++  // are deliberately limited to current ownership; administrator scopes are unchanged.
++  const customer = customerReportWhere(actor, customerId ? { ...filters, q: "" } : filters, exportAll || !customerId);
++  return { AND: [formalRecordWhere(), { customer }, { businessPack: { enterpriseId: actor.enterpriseId } },
++    ...(customerId ? [{ customerId }] : []),
++    ...(filters.from || filters.to ? [{ createdAt: dateRange(filters.from, filters.to) }] : []),
++    ...(filters.operator ? [{ operator: { contains: filters.operator, mode: "insensitive" as const } }] : []),
++    ...(customerId && filters.q ? [{ OR: [{ originalCommunication: { contains: filters.q } }, { operator: { contains: filters.q } }, { actionTaken: { contains: filters.q } }] }] : [])
++  ] };
++}
++export function parseRecordDetails(analysis: string, arsenal: string) {
++  let details: Record<string, unknown> = {}, weaponIds: string[] = [];
++  try { const value = JSON.parse(analysis)?.organizedFollowup; if (value && typeof value === "object" && !Array.isArray(value)) details = value; } catch { /* preserve unstructured legacy originals */ }
++  try { const ids = JSON.parse(arsenal); if (Array.isArray(ids)) weaponIds = ids.filter((id): id is string => typeof id === "string"); } catch { /* no fabricated materials */ }
++  return { summary: typeof details.summary === "string" ? details.summary : "", result: typeof details.result === "string" ? details.result : "", pendingFacts: typeof details.pendingFacts === "string" ? details.pendingFacts : "", weaponIds };
++}
++export async function readFollowupReport(actor: ReportActor, filters: ReportFilters, customerId?: string, exportAll = false) {
++  const where = followupWhere(actor, filters, customerId, exportAll);
++  return prisma.$transaction(async tx => {
++    if (customerId) {
++      const customer = await tx.customer.findFirst({ where: { AND: [{ id: customerId }, customerReportWhere(actor, { ...filters, q: "", owner: "", stage: "" }, exportAll)] }, select: { id: true } });
++      if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或无权访问此客户记录");
++    }
++    const total = await tx.battleRecord.count({ where });
++    if (exportAll && total > EXPORT_LIMIT) throw new SalesFlowError("EXPORT_LIMIT", 422, `单次最多导出 ${EXPORT_LIMIT} 条记录；当前 ${total} 条，请缩小日期或客户范围后分批导出。`);
++    const records = await tx.battleRecord.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
++      skip: exportAll ? 0 : (filters.page - 1) * REPORT_PAGE_SIZE, take: exportAll ? EXPORT_LIMIT : REPORT_PAGE_SIZE,
++      select: { id: true, operator: true, operatorUserId: true, originalCommunication: true, analysisJson: true, actionTaken: true, nextAction: true, finalReply: true, followUpAt: true, createdAt: true, arsenalIdsJson: true,
++        customer: { select: { id: true, name: true, businessPackId: true, stage: true, currentStage: { select: { label: true } }, owner: { select: { name: true } } } } }
++    });
++    const parsed = records.map(({ analysisJson, arsenalIdsJson, ...row }) => ({ ...row, ...parseRecordDetails(analysisJson, arsenalIdsJson) }));
++    const weapons = await tx.arsenalItem.findMany({ where: { enterpriseId: actor.enterpriseId, id: { in: [...new Set(parsed.flatMap(row => row.weaponIds))] } }, select: { id: true, title: true, businessPackId: true } });
++    return { records: parsed.map(({ weaponIds, ...row }) => ({ ...row, usedWeapons: weaponIds.map(id => weapons.find(item => item.id === id && item.businessPackId === row.customer.businessPackId)).filter((item): item is typeof weapons[number] => Boolean(item)) })), total, page: exportAll ? 1 : filters.page, pageSize: REPORT_PAGE_SIZE };
++  }, { isolationLevel: "RepeatableRead", timeout: 15000 });
++}
++export type FollowupReportData = Awaited<ReturnType<typeof readFollowupReport>>;
+diff --git a/scripts/customer-reports-acceptance.js b/scripts/customer-reports-acceptance.js
+new file mode 100644
+index 0000000..698c041
+--- /dev/null
++++ b/scripts/customer-reports-acceptance.js
+@@ -0,0 +1,129 @@
++// Local synthetic PostgreSQL only. No provider, AI or production connection.
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const { randomUUID } = require('node:crypto');
++const XLSX = require('xlsx');
++const { PrismaClient } = require('@prisma/client');
++const url = new URL(process.env.DATABASE_URL || '');
++assert.equal(url.hostname, '127.0.0.1'); assert.equal(url.port, '55449'); assert.equal(url.pathname, '/customer_operations_v1');
++const db = new PrismaClient();
++const { loadTypescriptModule } = require('./typescript-module-loader');
++const load = file => loadTypescriptModule(path.resolve(file), { '@/lib/prisma': { prisma: db } });
++const contract = load('lib/customer-report-contract.ts'), dashboard = load('lib/customer-dashboard.ts'), reports = load('lib/followup-report.ts'), excel = load('lib/followup-export.ts');
++const evidence = path.resolve('docs/acceptance/2026-11-09-customer-operations');
++const results = [];
++async function check(name, fn) { await fn(); results.push({ name, result: 'PASS' }); console.log('PASS ' + name); }
++async function main() {
++  const now = new Date(), { start, end } = contract.shanghaiDay(now), DAY = 86400000;
++  const run = randomUUID();
++  const enterprise = await db.enterprise.create({ data: { name: '合成验收 · 客户经营示范企业' } });
++  const foreign = await db.enterprise.create({ data: { name: '合成验收 · 另一企业' } });
++  const empty = await db.enterprise.create({ data: { name: '合成验收 · 空企业' } });
++  const pack = await db.businessPack.create({ data: { id: 'report-' + run, enterpriseId: enterprise.id, name: '合成客户经营', enabled: true } });
++  const foreignPack = await db.businessPack.create({ data: { id: 'foreign-' + run, enterpriseId: foreign.id, name: '隔离数据', enabled: true } });
++  const password = randomUUID() + '-Local!';
++  const passwordHash = await load('lib/auth/production-credentials.ts').hashUserPassword(password);
++  async function member(name, role, enterpriseId = enterprise.id) {
++    const email = `${randomUUID()}@example.invalid`;
++    const identity = await db.unifiedUser.create({ data: { email, name, passwordHash } });
++    return db.user.create({ data: { enterpriseId, identityId: identity.id, email, name, role, passwordHash } });
++  }
++  const admin = await member('合成管理员', 'admin'), wang = await member('王悦', 'sales'), li = await member('李宁', 'sales'), outsider = await member('隔离成员', 'sales', foreign.id), emptyAdmin = await member('空企业管理员', 'admin', empty.id);
++  const platformIdentity = await db.unifiedUser.create({ data: { email: `${run}-platform@example.invalid`, name: '合成平台管理员', passwordHash } });
++  const platform = await db.platformAdmin.create({ data: { name: platformIdentity.name, email: platformIdentity.email, passwordHash, identityId: platformIdentity.id } });
++  const stage = await db.stageOption.create({ data: { enterpriseId: enterprise.id, label: '样品确认', value: 'sample', sortOrder: 0 } });
++  const base = { enterpriseId: enterprise.id, businessPackId: pack.id, ownerUserId: wang.id, stage: 'sample', currentStageId: stage.id, contact: '合成联系人', coreNeed: '', obstacle: '', stakeholderRead: '', lastCommunication: '', risk: '', opportunity: '', nextAction: '联系客户确认样品验收结果' };
++  const customer = (name, extra = {}) => db.customer.create({ data: { ...base, name, ...extra } });
++  const due = await customer('明诚家居 · 今日回访', { nextFollowUpAt: start });
++  const overdue = await customer('远山设计 · 逾期三天', { nextFollowUpAt: new Date(+start - 3 * DAY), ownerUserId: li.id });
++  const tomorrow = await customer('朗润工程 · 明日计划', { nextFollowUpAt: end });
++  const never = await customer('新客 · 等待首次沟通', { lastFollowUpAt: now });
++  const stale = await customer('青禾家具 · 超过7天', { nextFollowUpAt: end });
++  const boundary = await customer('七天边界', { nextFollowUpAt: end });
++  const unassigned = await customer('未分配 · 待安排负责人', { ownerUserId: null });
++  const other = await customer('隔离企业客户', { enterpriseId: foreign.id, businessPackId: foreignPack.id, ownerUserId: outsider.id, currentStageId: null });
++  const fixtureCustomer = await customer('应排除的测试数据', { source: 'internal_acceptance:fixture', nextFollowUpAt: start });
++  await db.customer.createMany({ data: Array.from({ length: 105 }, (_, index) => ({ ...base, name: `完整名单 ${String(index).padStart(3, '0')}`, nextFollowUpAt: start })) });
++  const record = (c, extra = {}) => db.battleRecord.create({ data: { customerId: c.id, businessPackId: c.businessPackId, operator: wang.name, operatorUserId: wang.id, originalCommunication: '客户原话：样品已收到，等待确认。\n保留换行与特殊字符 & < > 😀', analysisJson: JSON.stringify({ organizedFollowup: { summary: '已收样品', result: '等待验收', pendingFacts: '采购数量尚待确认' } }), finalReply: '保存的建议，未证实已发送', arsenalIdsJson: '[]', actionTaken: '电话回访', nextAction: '确认样品验收', createdAt: new Date(+now - 1000), ...extra } });
++  await record(stale, { createdAt: new Date(+now - 7 * DAY - 1) });
++  await record(boundary, { createdAt: new Date(+now - 7 * DAY) });
++  await record(tomorrow, { createdAt: new Date(+start - 1) });
++  await record(other, { operatorUserId: outsider.id });
++  await record(fixtureCustomer);
++  const weapon = await db.arsenalItem.create({ data: { enterpriseId: enterprise.id, businessPackId: pack.id, title: '样品验收资料', category: '案例', description: '', script: '' } });
++  for (let i = 0; i < 25; i++) await record(due, { originalCommunication: i === 0 ? '=HYPERLINK("https://example.invalid","不执行")\n中文😀' : `完整分页记录 ${i}`, createdAt: new Date(+start + i), arsenalIdsJson: JSON.stringify([weapon.id]), ...(i === 1 ? { analysisJson: 'legacy invalid json', operator: li.name, operatorUserId: li.id } : {}) });
++  await record(never, { actionTaken: '已生成建议' });
++  await record(never, { actionTaken: '已复制回复|analysis-session:synthetic' });
++  await record(never, { actionTaken: '' });
++  await record(never, { analysisJson: '{"synthetic": true}' });
++  await db.salesFollowupDraft.create({ data: { enterpriseId: enterprise.id, businessPackId: pack.id, customerId: never.id, userId: wang.id, sourceHash: run, sourceText: 'AI建议，尚未执行', fieldsJson: '{}', status: 'pending' } });
++  const pendingRecord = await record(never);
++  await assert.rejects(db.salesFollowupDraft.create({ data: { enterpriseId: enterprise.id, businessPackId: pack.id, customerId: never.id, userId: wang.id, sourceHash: run + '-invalid', sourceText: '未确认', fieldsJson: '{}', status: 'pending', recordId: pendingRecord.id } }), /resolution_check/);
++  await db.battleRecord.delete({ where: { id: pendingRecord.id } });
++  const actor = member => ({ enterpriseId: member.enterpriseId, userId: member.id, userName: member.name, role: member.role, identityId: member.identityId });
++  const filters = values => contract.reportFilters(new URLSearchParams(values));
++  await check('Beijing midnight, inclusive date end, leap date and reversed ranges', () => {
++    assert.equal(contract.shanghaiDay(new Date('2026-11-08T16:00:00Z')).start.toISOString(), '2026-11-08T16:00:00.000Z');
++    assert.equal(contract.shanghaiDay(new Date('2026-11-08T15:59:59Z')).start.toISOString(), '2026-11-07T16:00:00.000Z');
++    assert.equal(contract.dateRange('2026-11-09', '2026-11-09').lt.toISOString(), '2026-11-09T16:00:00.000Z');
++    assert.throws(() => filters({ from: '2026-02-30' })); assert.throws(() => filters({ from: '2026-11-10', to: '2026-11-09' }));
++  });
++  await check('Full enterprise aggregation above 100, distinct customers and seven official metrics', async () => {
++    const data = await dashboard.readCustomerDashboard(actor(admin), filters({ status: 'all' }), now);
++    assert.equal(data.total, 112); assert.equal(data.customers.length, 20);
++    assert.deepEqual(data.metrics, { due: 106, overdue: 1, completed: 1, never: 108, stale: 1, unplanned: 2, unassigned: 1 });
++    assert.equal(data.customers[0].id, unassigned.id);
++    assert.equal(data.customers[1].id, overdue.id, 'overdue precedes due regardless of owner');
++    assert.equal(data.team.find(member => member.id === li.id).completed, 1, 'actual executor counted independently from owner');
++    assert.equal(data.team.find(member => member.id === wang.id).completed, 1, 'multiple records count one customer');
++    const overdueData = await dashboard.readCustomerDashboard(actor(admin), filters({ status: 'overdue' }), now);
++    assert.equal(overdueData.customers[0].overdueDays, 3);
++    const ids = new Set(); for (let page = 1; page <= 6; page++) { const part = await dashboard.readCustomerDashboard(actor(admin), filters({ status: 'due', page: String(page) }), now); part.customers.forEach(c => ids.add(c.id)); }
++    assert.equal(ids.size, 106);
++  });
++  await check('Owner, stage, name and date filtering; other tenant and other employee denied', async () => {
++    const data = await dashboard.readCustomerDashboard(actor(wang), filters({ status: 'all', owner: li.id }), now); assert.equal(data.total, 0); assert.equal(data.team.length, 0);
++    assert.equal((await dashboard.readCustomerDashboard(actor(admin), filters({ q: '明诚', stage: stage.id, owner: wang.id, from: contract.beijingTime(now).slice(0,10), to: contract.beijingTime(now).slice(0,10) }), now)).total, 1);
++    await assert.rejects(reports.readFollowupReport(actor(outsider), filters({}), due.id, true), error => error.status === 404);
++    await assert.rejects(reports.readFollowupReport(actor(li), filters({}), due.id, true), error => error.status === 404);
++    assert.equal((await reports.readFollowupReport(actor(li), filters({}), due.id)).total, 25, 'existing same-enterprise shared history preserved');
++  });
++  await check('Empty enterprise, empty history, draft/proposal/synthetic exclusion and legacy blank fields', async () => {
++    const data = await dashboard.readCustomerDashboard(actor(emptyAdmin), filters({}), now); assert.equal(data.total, 0); assert.ok(Object.values(data.metrics).every(v => v === 0));
++    assert.equal((await reports.readFollowupReport(actor(wang), filters({}), never.id, true)).total, 0);
++    assert.equal(reports.parseRecordDetails('null', 'null').summary, '');
++    assert.equal(reports.parseRecordDetails('{bad', '[]').result, '');
++  });
++  await check('Single-customer export contains all 25 records, formula safety, UTF8 and material titles', async () => {
++    const page = await reports.readFollowupReport(actor(admin), filters({ page: '2' }), due.id); assert.equal(page.records.length, 5);
++    const response = await excel.exportFollowupResponse(actor(wang), filters({ page: '2' }), due.id);
++    const buffer = Buffer.from(await response.arrayBuffer()); fs.writeFileSync(path.join(evidence, 'single-customer-synthetic.xlsx'), buffer);
++    const workbook = XLSX.read(buffer, { type: 'buffer' }), sheet = workbook.Sheets['正式跟进记录'];
++    const rows = XLSX.utils.sheet_to_json(sheet); assert.equal(rows.length, 25);
++    assert.ok(rows.some(row => row['沟通原文'].startsWith("'=HYPERLINK")));
++    assert.ok(rows.some(row => row['沟通原文'].includes('😀'))); assert.ok(rows.every(row => row['使用资料'] === weapon.title));
++    assert.ok(Object.values(sheet).every(cell => !cell?.f)); assert.match(response.headers.get('content-disposition'), /\.xlsx/);
++    assert.equal(await db.accountAuditEvent.count({ where: { enterpriseId: enterprise.id, action: 'FOLLOWUP_RECORDS_EXPORTED' } }), 1);
++    const enterpriseResponse = await excel.exportFollowupResponse(actor(admin), filters({ q: '明诚', operator: wang.name, owner: wang.id, stage: stage.id }));
++    fs.writeFileSync(path.join(evidence, 'enterprise-filtered-synthetic.xlsx'), Buffer.from(await enterpriseResponse.arrayBuffer()));
++  });
++  await check('Export caps are explicit, not silent truncation; empty workbook is valid', async () => {
++    const seed = (await reports.readFollowupReport(actor(admin), filters({}), due.id)).records[0];
++    assert.throws(() => excel.buildFollowupWorkbook(Array(5001).fill(seed)), error => error.code === 'EXPORT_LIMIT');
++    assert.throws(() => excel.safeExcelText('x'.repeat(32767)), error => error.code === 'EXPORT_CELL_LIMIT');
++    for (const s of ['=1+1', '+CMD', '-1', '@SUM(A1)', '\t=1+1']) assert.ok(excel.safeExcelText(s).startsWith("'"));
++    assert.equal(XLSX.utils.sheet_to_json(XLSX.read(excel.buildFollowupWorkbook([]), { type: 'buffer' }).Sheets['正式跟进记录']).length, 0);
++  });
++  await check('Actual manual followup transaction updates dashboard, plan and history together', async () => {
++    const before = await dashboard.readCustomerDashboard(actor(admin), filters({}));
++    await load('lib/customer-operations.ts').createManualFollowup(actor(wang), never.id, { content: '合成客户已确认收到样品', summary: '收到样品', result: '确认收到', actionTaken: '电话回访', customerConcern: '', nextAction: '三天后确认验收', followUpAt: new Date(+start + 3 * DAY).toISOString(), currentStageId: stage.id, pendingFacts: '', organizedDraftMode: 'manual', arsenalIds: [] });
++    const after = await dashboard.readCustomerDashboard(actor(admin), filters({}));
++    assert.equal(after.metrics.completed, before.metrics.completed + 1); assert.equal(after.metrics.never, before.metrics.never - 1); assert.equal(after.metrics.unplanned, before.metrics.unplanned - 1);
++    assert.equal((await reports.readFollowupReport(actor(wang), filters({}), never.id, true)).total, 1);
++  });
++  fs.mkdirSync('.local-customer-test', { recursive: true });
++  fs.writeFileSync('.local-customer-test/fixture.json', JSON.stringify({ enterprise, admin, wang, li, outsider, emptyAdmin, platform, password, due, overdue, never, unassigned, stage }, null, 2));
++  fs.writeFileSync(path.join(evidence, 'database-results.json'), JSON.stringify({ mode: 'ISOLATED_SYNTHETIC_POSTGRESQL', realBusinessAcceptance: false, results }, null, 2));
++}
++main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => db.$disconnect());
+diff --git a/scripts/customer-reports-browser.js b/scripts/customer-reports-browser.js
+new file mode 100644
+index 0000000..14a97d8
+--- /dev/null
++++ b/scripts/customer-reports-browser.js
+@@ -0,0 +1,112 @@
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const path = require('node:path');
++const { chromium } = require('playwright');
++const XLSX = require('xlsx');
++const base = 'http://127.0.0.1:3217';
++const f = JSON.parse(fs.readFileSync('.local-customer-test/fixture.json', 'utf8'));
++const evidence = path.resolve('docs/acceptance/2026-11-09-customer-operations');
++const results = [], errors = [];
++async function check(name, fn) { await fn(); results.push({ name, result: 'PASS' }); console.log('PASS ' + name); }
++async function main() {
++  const browser = await chromium.launch({ headless: true, channel: 'msedge' });
++  const contexts = [];
++  try {
++    async function login(user) {
++      const context = await browser.newContext({ viewport: { width: 1280, height: 960 } }); contexts.push(context);
++      const response = await context.request.post(base + '/api/auth/login', { data: { email: user.email, password: f.password } });
++      assert.equal(response.status(), 200); return context;
++    }
++    const admin = await login(f.admin), sales = await login(f.wang), li = await login(f.li), outsider = await login(f.outsider);
++    const page = await admin.newPage(); page.setDefaultTimeout(60000); page.on('pageerror', error => errors.push(error.message));
++    const loaded = () => page.getByText(/数据截至/).waitFor();
++    await check('Real administrator login, 106 due customers, clickable metrics and complete pagination', async () => {
++      await page.goto(base + '/admin', { timeout: 120000 }); await loaded();
++      await page.getByRole('button', { name: /今日应跟进/ }).click(); await loaded();
++      await page.getByText('共 106 条', { exact: false }).waitFor();
++      await page.getByRole('button', { name: '下一页', exact: true }).click(); await loaded();
++      assert.match(await page.locator('body').innerText(), /第 2 \/ 6 页/);
++      await page.getByRole('button', { name: '全部客户', exact: true }).click(); await loaded();
++      await page.getByRole('button', { name: '王悦', exact: true }).click(); await loaded();
++      assert.equal(new URL(page.url()).searchParams.get('owner'), f.wang.id);
++      assert.equal(await page.getByRole('link', { name: f.overdue.name, exact: true }).count(), 0);
++    });
++    await check('390px mobile and 1280px desktop dashboard, team and query layouts', async () => {
++      await page.locator('summary').filter({ hasText: '筛选客户' }).click();
++      await page.getByRole('button', { name: '重置', exact: true }).click(); await loaded();
++      await page.locator('summary').filter({ hasText: '筛选客户' }).click();
++      for (const width of [390, 1280]) {
++        await page.setViewportSize({ width, height: 960 }); await page.evaluate(() => scrollTo(0,0));
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no page horizontal overflow');
++        await page.screenshot({ path: path.join(evidence, `dashboard-${width}.png`), fullPage: false });
++        await page.getByRole('heading', { name: '团队经营情况', exact: true }).scrollIntoViewIfNeeded();
++        await page.screenshot({ path: path.join(evidence, `team-${width}.png`) });
++        await page.evaluate(() => scrollTo(0, 0));
++      }
++    });
++    await check('Enterprise record search, page two and all-filtered XLSX download', async () => {
++      await page.goto(base + '/admin/followup-records');
++      await page.getByLabel('客户名称', { exact: true }).fill('明诚');
++      await page.getByRole('button', { name: '查询记录', exact: true }).click();
++      await page.getByText(/共 25 条/).first().waitFor();
++      await page.getByRole('button', { name: '下一页', exact: true }).first().click();
++      await page.getByText(/第 2 \/ 2 页/).first().waitFor();
++      const download = page.waitForEvent('download'); await page.getByRole('button', { name: '导出 Excel', exact: true }).click();
++      const file = path.join(evidence, 'browser-enterprise-synthetic.xlsx'); await (await download).saveAs(file);
++      assert.equal(XLSX.utils.sheet_to_json(XLSX.readFile(file).Sheets['正式跟进记录']).length, 25);
++      for (const width of [390, 1280]) { await page.setViewportSize({ width, height: 960 }); await page.evaluate(() => scrollTo(0,0)); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); await page.screenshot({ path: path.join(evidence, `records-${width}.png`) }); }
++    });
++    await check('Anonymous, other enterprise, unowned sales export and platform scope HTTP boundaries', async () => {
++      const guest = await browser.newContext(); contexts.push(guest);
++      assert.equal((await guest.request.get(base + '/api/admin/customer-dashboard')).status(), 401);
++      assert.equal((await sales.request.get(base + '/api/admin/followup-records/export')).status(), 403);
++      assert.equal((await outsider.request.get(base + `/api/customers/${f.due.id}/followups/export`)).status(), 404);
++      assert.equal((await li.request.get(base + `/api/customers/${f.due.id}/followups/export`)).status(), 404);
++      const forged = await (await sales.request.get(base + `/api/sales/customer-dashboard?owner=${f.li.id}&enterpriseId=foreign&status=all`)).json(); assert.equal(forged.total, 0);
++      const platform = await login(f.platform);
++      assert.equal((await platform.request.get(base + '/api/admin/followup-records')).status(), 401);
++      assert.equal((await platform.request.post(base + '/api/platform/impersonation', { data: { enterpriseId: f.enterprise.id } })).status(), 200);
++      assert.equal((await platform.request.get(base + '/api/admin/customer-dashboard')).status(), 200);
++      assert.equal((await platform.request.get(base + `/api/customers/${f.due.id}/followups/export`)).status(), 200);
++      assert.equal((await platform.request.post(base + '/api/platform/impersonation/exit')).status(), 200);
++      assert.equal((await platform.request.get(base + '/api/admin/followup-records/export')).status(), 401);
++    });
++    await check('Sales saves a formal followup through existing React form; dashboard and exported history update', async () => {
++      const before = await (await admin.request.get(base + '/api/admin/customer-dashboard')).json();
++      const employee = await li.newPage(); employee.setDefaultTimeout(60000); employee.on('pageerror', error => errors.push(error.message));
++      await employee.goto(base + `/wecom-sidebar/customer-sandbox?customerId=${f.overdue.id}&context=manual`, { timeout: 120000 });
++      await employee.getByRole('navigation', { name: '销售功能' }).getByRole('button', { name: /跟进记录/ }).click();
++      await employee.getByLabel(/输入或粘贴本次沟通内容|已发生的沟通内容/).fill('合成验收：已电话联系客户，客户确认收到样品。');
++      await employee.getByRole('button', { name: '直接人工记录', exact: true }).click();
++      await employee.getByLabel('本次实际结果', { exact: true }).fill('客户确认收到样品，约定后续验收');
++      await employee.getByLabel(/下一步动作/).last().fill('两天后确认验收结果');
++      const due = new Date(Date.now() + 2 * 86400000 + 8 * 3600000).toISOString().slice(0,10) + 'T10:00';
++      await employee.getByLabel(/下次跟进时间/).last().fill(due);
++      await employee.getByRole('button', { name: '保存跟进记录', exact: true }).click();
++      await employee.getByText(/跟进记录已/).waitFor();
++      const after = await (await admin.request.get(base + '/api/admin/customer-dashboard')).json();
++      assert.equal(after.metrics.overdue, before.metrics.overdue - 1); assert.equal(after.metrics.completed, before.metrics.completed + 1);
++      const download = employee.waitForEvent('download'); await employee.getByRole('button', { name: '导出 Excel', exact: true }).click();
++      const file = path.join(evidence, 'browser-single-customer-synthetic.xlsx'); await (await download).saveAs(file);
++      const rows = XLSX.utils.sheet_to_json(XLSX.readFile(file).Sheets['正式跟进记录']);
++      assert.equal(rows.length, 1); assert.equal(rows[0]['跟进人员'], f.li.name); assert.equal(rows[0]['实际结果'], '客户确认收到样品，约定后续验收');
++      await employee.setViewportSize({ width: 390, height: 960 });
++      await employee.getByRole('region', { name: '正式沟通历史' }).scrollIntoViewIfNeeded();
++      await employee.screenshot({ path: path.join(evidence, 'customer-history-390.png') });
++      await employee.goto(base + '/'); await employee.getByRole('heading', { name: '我的客户待办', exact: true }).waitFor();
++      await employee.getByText(/数据截至/).waitFor(); await employee.screenshot({ path: path.join(evidence, 'sales-390.png') });
++    });
++    await check('Empty enterprise and keyboard access', async () => {
++      const empty = await login(f.emptyAdmin); const emptyPage = await empty.newPage();
++      await emptyPage.goto(base + '/admin'); await emptyPage.getByText(/当前条件下没有客户/).waitFor();
++      await emptyPage.screenshot({ path: path.join(evidence, 'empty-1280.png') });
++      await page.goto(base + '/admin'); await loaded();
++      const metric = page.getByRole('button', { name: /未分配负责人/ }); await metric.focus(); await page.keyboard.press('Enter'); await loaded(); assert.equal(await metric.getAttribute('aria-pressed'), 'true');
++    });
++    assert.deepEqual(errors, [], 'no React/browser page errors');
++    // Reuse authenticated local state for the owner preview, never commit it.
++    await admin.storageState({ path: '.local-customer-test/admin-browser-state.json' });
++    fs.writeFileSync(path.join(evidence, 'browser-results.json'), JSON.stringify({ mode: 'REAL_NEXT_REACT_SYNTHETIC_DATABASE', realBusinessAcceptance: false, results, pageErrors: errors }, null, 2));
++  } finally { await browser.close(); }
++}
++main().catch(error => { console.error(error); process.exitCode = 1; });
+diff --git a/scripts/customer-reports-preview.js b/scripts/customer-reports-preview.js
+new file mode 100644
+index 0000000..175807f
+--- /dev/null
++++ b/scripts/customer-reports-preview.js
+@@ -0,0 +1,19 @@
++// Temporary owner preview of the already-validated local synthetic environment.
++// Run after customer-reports-browser.js; authentication state stays in ignored local storage.
++const { chromium } = require('playwright');
++const fs = require('node:fs');
++async function main() {
++  const browser = await chromium.launch({ headless: false, channel: 'msedge' });
++  const context = await browser.newContext({ storageState: '.local-customer-test/admin-browser-state.json', viewport: { width: 1280, height: 960 } });
++  const dashboard = await context.newPage();
++  await dashboard.goto('http://127.0.0.1:3217/admin');
++  await dashboard.getByRole('heading', { name: '客户经营驾驶舱', exact: true }).waitFor();
++  const records = await context.newPage();
++  await records.goto('http://127.0.0.1:3217/admin/followup-records');
++  await records.getByRole('heading', { name: '跟进记录', exact: true }).waitFor();
++  await dashboard.bringToFront();
++  fs.writeFileSync('.local-customer-test/preview-browser.pid', String(process.pid));
++  console.log('Authenticated local synthetic preview opened: dashboard and followup records.');
++  await new Promise(resolve => browser.on('disconnected', resolve));
++}
++main().catch(error => { console.error(error.message); process.exitCode = 1; });

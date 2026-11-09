@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "checks": [
+    "320px keyboard record filters, visible active filter chip, page two with 10 rows",
+    "390px expanded navigation and account menus screenshots",
+    "Final 320px keyboard metric drilldown verified in comparison renderer"
+  ]
+}

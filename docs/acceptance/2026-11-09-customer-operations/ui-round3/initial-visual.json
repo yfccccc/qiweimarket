@@ -1,0 +1,42 @@
+[
+  {
+    "slug": "dashboard",
+    "width": 1440,
+    "overflow": 0
+  },
+  {
+    "slug": "dashboard",
+    "width": 1280,
+    "overflow": 0
+  },
+  {
+    "slug": "dashboard",
+    "width": 390,
+    "overflow": 0
+  },
+  {
+    "slug": "dashboard",
+    "width": 320,
+    "overflow": 0
+  },
+  {
+    "slug": "records",
+    "width": 1440,
+    "overflow": 0
+  },
+  {
+    "slug": "records",
+    "width": 1280,
+    "overflow": 0
+  },
+  {
+    "slug": "records",
+    "width": 390,
+    "overflow": 0
+  },
+  {
+    "slug": "records",
+    "width": 320,
+    "overflow": 0
+  }
+]
