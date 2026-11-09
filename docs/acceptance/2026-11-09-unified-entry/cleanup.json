@@ -1,0 +1,103 @@
+{
+  "removed": [
+    {
+      "bytes": 28365.0,
+      "asset": "marketclaw-scope-xc77If"
+    },
+    {
+      "bytes": 28408.0,
+      "asset": "marketclaw-scope-YxidVU"
+    },
+    {
+      "bytes": 28365.0,
+      "asset": "marketclaw-scope-AvW7gs"
+    },
+    {
+      "bytes": 28353.0,
+      "asset": "marketclaw-scope-LYD4nQ"
+    },
+    {
+      "bytes": 28354.0,
+      "asset": "marketclaw-scope-80Igsr"
+    },
+    {
+      "bytes": 28390.0,
+      "asset": "marketclaw-scope-7WUFtH"
+    },
+    {
+      "bytes": 28395.0,
+      "asset": "marketclaw-scope-TiqcSa"
+    },
+    {
+      "bytes": 28428.0,
+      "asset": "marketclaw-scope-6K5nBy"
+    },
+    {
+      "bytes": 28345.0,
+      "asset": "marketclaw-scope-WHhgcn"
+    },
+    {
+      "bytes": 28345.0,
+      "asset": "marketclaw-scope-0xMis8"
+    },
+    {
+      "bytes": 28395.0,
+      "asset": "marketclaw-scope-pUlc0L"
+    },
+    {
+      "bytes": 28382.0,
+      "asset": "marketclaw-scope-XX9lFq"
+    },
+    {
+      "bytes": 28442.0,
+      "asset": "marketclaw-scope-ySdele"
+    },
+    {
+      "bytes": 28355.0,
+      "asset": "marketclaw-scope-hbeL0k"
+    },
+    {
+      "bytes": 28375.0,
+      "asset": "marketclaw-scope-ssBWP5"
+    },
+    {
+      "bytes": 28387.0,
+      "asset": "marketclaw-scope-TyzpaM"
+    },
+    {
+      "bytes": 28379.0,
+      "asset": "marketclaw-scope-NNmHjT"
+    },
+    {
+      "bytes": 28451.0,
+      "asset": "marketclaw-scope-zNNe0y"
+    },
+    {
+      "bytes": 28451.0,
+      "asset": "marketclaw-scope-B86v0P"
+    },
+    {
+      "bytes": 28257.0,
+      "asset": "marketclaw-scope-jy1jKs"
+    },
+    {
+      "bytes": 28373.0,
+      "asset": "marketclaw-scope-czvUJK"
+    },
+    {
+      "bytes": 28386.0,
+      "asset": "marketclaw-scope-rmHTxb"
+    },
+    {
+      "bytes": 28232.0,
+      "asset": "marketclaw-scope-vs0HpI"
+    },
+    {
+      "bytes": 78984189.0,
+      "asset": ".next-unified-entry"
+    }
+  ],
+  "result": "PASS",
+  "retained": "screenshots, test logs, source changes",
+  "preexistingAssetsChanged": false
+}

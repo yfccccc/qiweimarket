@@ -1,0 +1,68 @@
+{
+  "mode": "LOCAL_COMPONENT_BROWSER_SYNTHETIC_API",
+  "realTencentOAuth": "NOT_TESTED",
+  "checks": [
+    {
+      "viewport": 390,
+      "check": "platform: single exact entry, honest status, complete clipboard, no overflow",
+      "result": "PASS"
+    },
+    {
+      "viewport": 390,
+      "check": "enterprise: single exact entry, honest status, complete clipboard, no overflow",
+      "result": "PASS"
+    },
+    {
+      "viewport": 390,
+      "check": "four equal columns, distinct 24px line icons, labels, reply default",
+      "result": "PASS"
+    },
+    {
+      "viewport": 390,
+      "check": "all four switch locally; keyboard Tab/Enter/Space and focus; zero OAuth or external requests; zero React errors",
+      "result": "PASS"
+    },
+    {
+      "viewport": 1280,
+      "check": "platform: single exact entry, honest status, complete clipboard, no overflow",
+      "result": "PASS"
+    },
+    {
+      "viewport": 1280,
+      "check": "enterprise: single exact entry, honest status, complete clipboard, no overflow",
+      "result": "PASS"
+    },
+    {
+      "viewport": 1280,
+      "check": "four equal columns, distinct 24px line icons, labels, reply default",
+      "result": "PASS"
+    },
+    {
+      "viewport": 1280,
+      "check": "all four switch locally; keyboard Tab/Enter/Space and focus; zero OAuth or external requests; zero React errors",
+      "result": "PASS"
+    },
+    {
+      "viewport": 320,
+      "check": "platform: single exact entry, honest status, complete clipboard, no overflow",
+      "result": "PASS"
+    },
+    {
+      "viewport": 320,
+      "check": "enterprise: single exact entry, honest status, complete clipboard, no overflow",
+      "result": "PASS"
+    },
+    {
+      "viewport": 320,
+      "check": "four equal columns, distinct 24px line icons, labels, reply default",
+      "result": "PASS"
+    },
+    {
+      "viewport": 320,
+      "check": "all four switch locally; keyboard Tab/Enter/Space and focus; zero OAuth or external requests; zero React errors",
+      "result": "PASS"
+    }
+  ],
+  "result": "PASS",
+  "temporaryResources": "browser/server stopped; task bundle removed"
+}

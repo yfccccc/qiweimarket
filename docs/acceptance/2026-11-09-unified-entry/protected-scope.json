@@ -1,0 +1,16 @@
+{
+  "result": "PASS",
+  "protectedPaths": [
+    "lib/wecom",
+    "app/api/wecom",
+    "app/wecom",
+    "app/wecom-sidebar",
+    "lib/auth",
+    "lib/sales/conversation.ts",
+    "prisma",
+    "package-lock.json"
+  ],
+  "workspaceBusinessLogic": "byte-identical after excluding icon helper and navigation markup",
+  "productionAccess": false,
+  "dependencyChanges": false
+}
