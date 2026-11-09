@@ -1,0 +1,30 @@
+# WECOM_UNIFIED_ENTRY_V1_LOCAL
+
+2026-11-09 / Codex / LOCAL_AUTOMATED_ACCEPTANCE_PASS_OWNER_REVIEW_PENDING.
+
+Baseline: branch codex/yuanpei-reply-failure-diagnostics, HEAD 4efe0173b0bcf2723b3db140df4fc698aa120bcb. Existing AGENTS, Master additions and historical untracked evidence preserved. No commit, push, SSH, production, permission or database operation.
+
+The configuration helper now generates only MarketClaw at /wecom?target=reply. Platform and enterprise pages share one card and one clipboard action containing both the name and complete URL. Generated configuration is explicitly distinguished from installation. Existing origin validation and administrator boundaries remain.
+
+The existing SALES_TABS navigation uses four inline line icons, equal columns, labels, selected borders and keyboard focus. Existing tab handlers and business components remain. Desktop hover contrast failure discovered during screenshot review was corrected only for navigation. Historical OAuth targets/routes, callback, employee bindings, DataZone and database models remain unchanged; protected-scope.json also verifies workspace business code outside the new icon function/navigation is unchanged.
+
+Validation: two npm test runs, each 78/78; dedicated unified-entry tests 3/3; lint and 23 scope-guard regression cases pass; production build and TypeScript pass; diff whitespace check passes. Headless Edge with actual Next/React/CSS at 390, 1280 and 320 pixels passes 12 grouped checks, including clipboard contents, four-function local switching, keyboard controls, selected/hover text contrast >=4.5 and no horizontal overflow/external/OAuth requests. Eighteen screenshots retained. The browser fixture uses synthetic API data; real callback handler tests simulate provider/database dependencies. Neither claims real Tencent/mobile OAuth or live database isolation acceptance.
+
+Necessary supporting correction: npm test was absent, so it now runs the named related regression suites. The existing lint scanner permitted historical prose in version/acceptance records but rejected identical prose in the unique Master. Master now uses that same prose-only predicate; code fences, proxy directives, other prohibited technology and unapproved filenames remain rejected. Five new positive/negative cases verify the boundary. No test gate was skipped and no historical Master content was rewritten.
+
+Evidence: ../acceptance/2026-11-09-unified-entry/browser-results.json, protected-scope.json, local-changes.diff and PNGs; adjacent dated test, lint, build and scope-regression logs. Current status and next action are maintained only in marketclaw_master.md.
+
+Rollback: discard/revert only this task's explicit diff after review; preserve pre-existing changes. No data or deployed artifact needs restoration. Owner visual acceptance is pending; stop locally. Enterprise WeCom still needs one manual toolbar addition after an authorized release. DataZone authorization remains independently BLOCKED.
+
+## Related Versions / originals read
+
+- 2026-11-07-admin-phone-handoff: latest distinct version record; preserve phone/desktop authentication isolation, no new challenge or authorization restoration.
+- 2026-11-07-admin-identity-recovery: second recent distinct version; existing administrator proof does not authorize configuration or employee-binding changes.
+- 2026-11-07-installed-authorization-handoff: third recent distinct version; do not repeat install or authorization flows to change toolbar display.
+- 2026-09-26-platform-wecom-toolbar-access-v1: direct configuration predecessor; preserve platform/enterprise separation and read-only manual configuration.
+- 2026-09-26-wecom-smart-reply-oauth-v1: direct entry predecessor; retain signed target allowlist and trusted employee/tenant resolution.
+- 2026-10-11-mobile-reply-levels-restored: related accepted mobile layout; preserve reply modes and distinguish synthetic visual acceptance from actual DataZone results.
+
+## Owner acceptance and GitHub stage (2026-11-09)
+
+The owner explicitly confirmed local acceptance and authorized the scoped commit/push and CI verification. The earlier pending-owner status above is historical and superseded. Changes are isolated on codex/wecom-unified-entry-v1 from remote main; unrelated local diagnostic commits, AGENTS edits and historical Master/evidence additions are excluded. See the unique Master for actual GitHub results. No production authorization or deployment.

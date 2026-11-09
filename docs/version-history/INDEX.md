@@ -1,3 +1,4 @@
+- [WECOM_UNIFIED_ENTRY_V1_LOCAL](2026-11-09-wecom-unified-entry-v1.md): one public toolbar entry, four internal icon buttons; local regression/build/browser acceptance passed, owner local acceptance confirmed; GitHub stage authorized, production unchanged; DataZone independently blocked.
 - [WECOM_ADMIN_PHONE_HANDOFF — v1.4.31 formal artifact](2026-11-07-admin-phone-handoff.md): owner phone page accepted; PR100 merged, unique tag/build/independent verification PASS; production v1.4.30, exact v1.4.31 switch approval pending.
 - [WECOM_ADMIN_PHONE_HANDOFF](2026-11-07-admin-phone-handoff.md): real phone password redirect reproduced; independent-browser OAuth challenge local acceptance PASS_TEST, cloud and production/real-phone validation pending.
 

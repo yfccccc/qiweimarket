@@ -120,6 +120,11 @@ function expectPass(label, root) {
 console.log("scopeGuardRegression=PASS tracked=true staged=true indexBlob=true untrackedIgnored=true approvedNginxExactFile=true rogueNginxRejected=true docsProtected=true");
 
 for (const [label, relative, content, pass] of [
+  ["unique Master narrative", "marketclaw_master.md", "Historical read-only Nginx observation; no configuration changed.\n", true],
+  ["Master code block", "marketclaw_master.md", "```nginx\nserver { listen 80; }\n```\n", false],
+  ["Master inline proxy directive", "marketclaw_master.md", "Nginx proxy_pass http://another-service;\n", false],
+  ["Master other prohibitions", "marketclaw_master.md", "introduce redis\n", false],
+  ["other master is not exempt", "other_master.md", "Nginx configuration\n", false],
   ["version narrative", "docs/version-history/test.md", "Production is healthy; no Nginx configuration changed.\n", true],
   ["acceptance JSON narrative", "docs/acceptance/test.json", JSON.stringify({ scopeGuard: "historical nginx mention" }), true],
   ["embedded document configuration", "docs/version-history/test.md", "```nginx\nserver { listen 80; }\n```\n", false],
