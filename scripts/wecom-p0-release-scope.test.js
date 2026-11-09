@@ -559,8 +559,8 @@ test('unified entry candidate preserves the accepted application and exact revie
   const { execFileSync } = require('node:child_process');
   const original = execFileSync('git', ['diff', '--name-only', p.baseline, p.application], { cwd: require('node:path').resolve(__dirname, '..'), encoding: 'utf8' }).trim().split(/\r?\n/);
   assert.equal(original.length, 36);
-  assert.deepEqual(p.files, [...original, '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml', 'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js', 'scripts/security-patch-contract.test.js'].sort());
-  assert.equal(p.files.length, 41);
+  assert.deepEqual(p.files, [...original, '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml', 'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js', 'scripts/security-patch-contract.test.js', 'scripts/manual-wecom-reply.test.js'].sort());
+  assert.equal(p.files.length, 42);
   assertScope(p.files, p.version, p.baseline);
   for (const file of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== file), p.version, p.baseline), /exact reviewed/);
   for (const file of ['app/unreviewed.ts', 'lib/auth/session.ts', 'prisma/schema.prisma', 'package-lock.json', 'deployment/shared-host/compose.yml']) {
@@ -577,7 +577,7 @@ test('unified entry candidate preserves the accepted application and exact revie
     if (args.includes('--')) { assert.ok(args.includes(p.application)); for (const file of frozen) assert.ok(args.includes(file)); return changed; }
     assert.equal(args[2], p.baseline); return p.files.join('\n');
   };
-  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 41);
+  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 42);
   for (const file of frozen) assert.throws(() => verifyCommittedCandidate(runner(file), p.version), /fixed application changed/);
   assert.throws(() => verifyCommittedCandidate(runner('', 'marketclaw_master.md'), p.version), /commit tracked changes/);
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);

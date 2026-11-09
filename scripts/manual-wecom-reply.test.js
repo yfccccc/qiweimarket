@@ -67,7 +67,13 @@ async function harness(options = {}) {
     manualPending() { manual = deferred(); return manual; },
     nodes() { return nodes(tree); },
     async switchCustomer(id = 'external-b') { native = id; listeners.focus(); await settle(); },
-    async tab(label) { nodes(tree).find(n => n.type === 'button' && Array.isArray(n.props.children) && n.props.children[0] === label).props.onClick(); await settle(); }
+    async tab(label) {
+      const nav = nodes(tree).find(n => n.type === 'nav' && n.props['aria-label'] === '销售功能');
+      assert.ok(nav, 'sales navigation must exist');
+      const buttons = nodes(nav).filter(n => n.type === 'button' && nodes(n).some(child => child.props.children === label));
+      assert.equal(buttons.length, 1, 'exactly one navigation button must contain ' + label);
+      buttons[0].props.onClick(); await settle();
+    }
   };
 }
 function manualResult(request) {

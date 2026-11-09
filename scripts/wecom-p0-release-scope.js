@@ -271,6 +271,7 @@ function profileForVersion(version) {
       "lib/wecom-toolbar-configuration.ts",
       "marketclaw_master.md",
       "package.json",
+      "scripts/manual-wecom-reply.test.js",
       "scripts/scope-guard-regression.js",
       "scripts/scope-guard.js",
       "scripts/security-patch-contract.test.js",
