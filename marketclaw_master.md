@@ -1,5 +1,15 @@
 # MarketClaw 企业开通 SOP
 
+## 统一企微入口 V1：GitHub 已推送，CI 发布范围检查阻塞（2026-11-09）
+
+负责人本轮已明确确认本地验收通过并授权 GitHub 推送。应用提交 0ee1d23bccde8691913a34e7a8e850796184fd4f 已推送至 codex/wecom-unified-entry-v1，草稿 PR https://github.com/yinuocheng123-cloud/qiweimarket/pull/102 。远程比较确认以 main 6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4 为父提交，仅36个本次文件、无历史诊断提交混入。范围为5个运行文件、package.json、6个测试/验收/检查器脚本、版本记录与索引、唯一Master对应段落、18张截图与3份JSON验收结果。历史AGENTS、53个历史未跟踪文件、原工作分支/HEAD/暂存区及Master历史增量均经哈希或Git树校验保持原样。
+
+CI实测：应用提交的 MarketClaw V1 CI（https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42553919803）共9项，build、typecheck、lint、prisma validate、security scan、database tenant isolation、Fast Sales acceptance、Deep contract safety 共8项成功；shared-host release chain失败。MarketClaw V1 Release Gate（https://github.com/yinuocheng123-cloud/qiweimarket/actions/runs/42553919883）失败。两者均在 test:rc8-shared-host 使用 v1.4.31-deployment-test 时触发同一断言：candidate requires the exact reviewed P0 file set。既有工作流绑定旧发布候选的完整白名单，新统一入口文件不属于旧候选；不是运行代码编译失败，也不是已通过项可替代的发布验收。Release Gate失败后的测试/镜像构建步骤未运行，不能记为通过。
+
+本轮只提交推送，不为消除红灯扩大旧发布白名单、跳过门禁或创建新正式版本。PR保持Draft，未合并、未发布、未部署，生产和企业配置无变化。数据库/权限/员工绑定/OAuth路由/DataZone均未修改；DataZone授权仍为独立BLOCKED，企业微信后台尚需获准上线后一次性添加统一入口。两轮78/78等本地证据仍有效，真实腾讯手机OAuth验收不由合成测试推断。
+
+UNIQUE_GOAL=仅统一入口V1提交推送GitHub并核查CI；DEVIATION_VALUE=0；DEVIATION_STATUS=范围内；GOAL_PROGRESS=提交推送、远程范围和CI结果核查已完成，CI未全绿；PROGRESS_DELTA=本地验收成果已形成独立远程提交及Draft PR，定位旧发布候选范围阻塞；已完成=36文件范围审计、推送、远程SHA核验、全部10项CI任务结果核查、历史工作保护和本记录；BLOCKER=CI_RELEASE_SCOPE_PROFILE_MISMATCH（2失败/8成功），DataZone独立BLOCKED；NEXT_SINGLE_ACTION=在统一入口候选范围内审查并适配CI版本范围后重新验证，未获合并/部署授权。
+
 ## 统一企微入口 V1：负责人已确认，进入 GitHub 阶段（2026-11-09）
 
 负责人明确确认本地验收已经通过，并授权本轮只提交、推送 GitHub 和核查 CI。BLOCKED_OWNER_ACCEPTANCE_MISSING 对本次统一入口本地验收已解除；真实腾讯手机 OAuth、企微后台添加入口与 DataZone 状态仍按各自证据记录，不由本次验收推断。
