@@ -1,5 +1,17 @@
 # MarketClaw 企业开通 SOP
 
+## PR #102：独立统一入口候选本地完整门禁通过（2026-11-09）
+
+唯一目标为修复两条CI候选范围并完整验证，不重做统一入口功能、不合并、不部署。已核对PR原HEAD与本地/远程分支均为3bcf0b26582ba20a6cdba6fd9a004259d75719af。检查已有注册和远程标签后选定唯一测试版本v1.4.32-unified-entry-test；未创建正式标签。baseline固定6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4，application固定0ee1d23bccde8691913a34e7a8e850796184fd4f，当前HEAD由真实Git提交验证。
+
+CHANGE_SCOPE：精确41路径=原36+2工作流+Profile及测试2项+security-patch-contract.test.js。原预计38漏计Profile及测试；第41项是沿完整门禁调用链发现必须登记的新依赖安全分支。全部逐项硬编码，无目录通配符；旧v1.4.31的16项Profile逐字节不变。新分支锁定已验收application的package.json及baseline/application依赖锁，没有更改依赖。运行/构建输入冻结、祖先和脏工作区检查保留。应用、OAuth、员工绑定、DataZone实现与数据库不变。DATABASE_CHANGE=NONE。
+
+本地实测全部通过：真实已提交HEAD的41文件范围验收；范围回归39/39（包括旧v1.4.31、新版本逐文件缺失、额外/重复文件、错误baseline、运行变化、脏工作区和祖先拒绝）；依赖安全27个变异拒绝及真实PNG/AVIF回环；npm run test:rc8-shared-host -- --scope-version v1.4.32-unified-entry-test完整PASS；npm run test:scope-guard、npm run test:build-info、npm run lint、npm run build -- --webpack、git diff --check均PASS。本地构建身份ba41afb0e30b（本地冻结提交，随后仅补充本记录）；全部运行与门禁代码无后续变化。日志保留在原维护目录docs/acceptance/2026-11-09-unified-entry-ci-*.log及scope/security日志。Windows完整门禁较慢，拓扑、恢复、安全、传输、夹具故障注入、身份与运维dry-run全部实际跑完，无跳过。最终推送HEAD再核对真实范围和记录lint；云端两条完整结果在唯一Master/PR据实补充。
+
+原工作区全部历史修改与原分支/暂存区保留；使用工具创建的临时隔离检出，node_modules仅链接复用，不安装或复制依赖，不启动Docker/WSL/本地数据库。23个已完成scope-guard临时夹具已逐项清理；约200MB构建输出及隔离检出在云端验收后清理。未SSH、未部署、未发布、未改生产或授权。DataZone授权仍独立BLOCKED；企业微信后台一次性添加入口仍留待获准上线后执行。
+
+UNIQUE_GOAL=统一入口独立候选完整CI通过；DEVIATION_VALUE=预计38校正为41条精确路径，原因已逐项披露；DEVIATION_STATUS=仅必要候选及安全测试适配，无业务扩张；GOAL_PROGRESS=本地全部指定检查通过，云端待执行；PROGRESS_DELTA=解除旧版本范围绑定并完成全部本地后续门禁；已完成=Profile、五个必要CI/测试文件适配和完整本地验收；BLOCKER=云端最终结果待核验，DataZone独立BLOCKED；NEXT_SINGLE_ACTION=推送同一PR并核验两条完整CI。
+
 ## 统一企微入口 V1：GitHub 已推送，CI 发布范围检查阻塞（2026-11-09）
 
 负责人本轮已明确确认本地验收通过并授权 GitHub 推送。应用提交 0ee1d23bccde8691913a34e7a8e850796184fd4f 已推送至 codex/wecom-unified-entry-v1，草稿 PR https://github.com/yinuocheng123-cloud/qiweimarket/pull/102 。远程比较确认以 main 6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4 为父提交，仅36个本次文件、无历史诊断提交混入。范围为5个运行文件、package.json、6个测试/验收/检查器脚本、版本记录与索引、唯一Master对应段落、18张截图与3份JSON验收结果。历史AGENTS、53个历史未跟踪文件、原工作分支/HEAD/暂存区及Master历史增量均经哈希或Git树校验保持原样。

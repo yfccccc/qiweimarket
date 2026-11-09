@@ -236,6 +236,53 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.32-unified-entry-test') return {
+    version, baseline: '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4', application: '0ee1d23bccde8691913a34e7a8e850796184fd4f',
+    files: [
+      ".github/workflows/v1-ci.yml",
+      ".github/workflows/v1-release-gate.yml",
+      "app/platform/wecom-toolbar/page.tsx",
+      "components/admin/wecom-toolbar-configuration.tsx",
+      "components/wecom-sales-workspace.module.css",
+      "components/wecom-sales-workspace.tsx",
+      "docs/acceptance/2026-11-09-unified-entry/advisor-1280.png",
+      "docs/acceptance/2026-11-09-unified-entry/advisor-320.png",
+      "docs/acceptance/2026-11-09-unified-entry/advisor-390.png",
+      "docs/acceptance/2026-11-09-unified-entry/arsenal-1280.png",
+      "docs/acceptance/2026-11-09-unified-entry/arsenal-320.png",
+      "docs/acceptance/2026-11-09-unified-entry/arsenal-390.png",
+      "docs/acceptance/2026-11-09-unified-entry/browser-results.json",
+      "docs/acceptance/2026-11-09-unified-entry/cleanup.json",
+      "docs/acceptance/2026-11-09-unified-entry/enterprise-1280.png",
+      "docs/acceptance/2026-11-09-unified-entry/enterprise-320.png",
+      "docs/acceptance/2026-11-09-unified-entry/enterprise-390.png",
+      "docs/acceptance/2026-11-09-unified-entry/followup-1280.png",
+      "docs/acceptance/2026-11-09-unified-entry/followup-320.png",
+      "docs/acceptance/2026-11-09-unified-entry/followup-390.png",
+      "docs/acceptance/2026-11-09-unified-entry/platform-1280.png",
+      "docs/acceptance/2026-11-09-unified-entry/platform-320.png",
+      "docs/acceptance/2026-11-09-unified-entry/platform-390.png",
+      "docs/acceptance/2026-11-09-unified-entry/protected-scope.json",
+      "docs/acceptance/2026-11-09-unified-entry/reply-1280.png",
+      "docs/acceptance/2026-11-09-unified-entry/reply-320.png",
+      "docs/acceptance/2026-11-09-unified-entry/reply-390.png",
+      "docs/version-history/2026-11-09-wecom-unified-entry-v1.md",
+      "docs/version-history/INDEX.md",
+      "lib/wecom-toolbar-configuration.ts",
+      "marketclaw_master.md",
+      "package.json",
+      "scripts/scope-guard-regression.js",
+      "scripts/scope-guard.js",
+      "scripts/security-patch-contract.test.js",
+      "scripts/wecom-p0-release-scope.js",
+      "scripts/wecom-p0-release-scope.test.js",
+      "scripts/wecom-toolbar-configuration.browser.js",
+      "scripts/wecom-toolbar-configuration.test.js",
+      "scripts/wecom-unified-entry.browser.js",
+      "scripts/wecom-unified-entry.test.js"
+    ]
+  };
+
   if (version === 'v1.4.31-deployment-test') return {
     version, baseline: 'c750f9e2ec62d037587dda34680777576f67f561', application: 'c750f9e2ec62d037587dda34680777576f67f561',
     files: [

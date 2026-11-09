@@ -476,7 +476,8 @@ test('current deployment workflows check out and build the same immutable PR hea
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.31-deployment-test'));
+    assert.ok(source.includes('v1.4.32-unified-entry-test'));
+    assert.ok(!source.includes('v1.4.31-deployment-test'));
     assert.ok(!source.includes('v1.4.30-admin-phone-test'));
     assert.ok(!source.includes('v1.4.30-deployment-test'));
     assert.ok(!source.includes('v1.4.29-admin-recovery-test'));
@@ -548,4 +549,36 @@ test('v1431 deployment pins all released runtime and exact sixteen-file tool/evi
   assertScope(p.files, p.version, p.baseline);
   for (const f of p.files) assert.throws(() => assertScope(p.files.filter(x=>x!==f), p.version, p.baseline));
   for (const f of ['app/api/wecom/admin-identity/confirm/route.ts','lib/wecom/installed-recovery.ts','prisma/schema.prisma','package-lock.json','deployment/shared-host/scripts/release-formal-slot.sh']) assert.throws(() => assertScope([...p.files,f],p.version,p.baseline));
+});
+
+
+test('unified entry candidate preserves the accepted application and exact reviewed file set', () => {
+  const p = profileForVersion('v1.4.32-unified-entry-test');
+  assert.equal(p.baseline, '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4');
+  assert.equal(p.application, '0ee1d23bccde8691913a34e7a8e850796184fd4f');
+  const { execFileSync } = require('node:child_process');
+  const original = execFileSync('git', ['diff', '--name-only', p.baseline, p.application], { cwd: require('node:path').resolve(__dirname, '..'), encoding: 'utf8' }).trim().split(/\r?\n/);
+  assert.equal(original.length, 36);
+  assert.deepEqual(p.files, [...original, '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml', 'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js', 'scripts/security-patch-contract.test.js'].sort());
+  assert.equal(p.files.length, 41);
+  assertScope(p.files, p.version, p.baseline);
+  for (const file of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== file), p.version, p.baseline), /exact reviewed/);
+  for (const file of ['app/unreviewed.ts', 'lib/auth/session.ts', 'prisma/schema.prisma', 'package-lock.json', 'deployment/shared-host/compose.yml']) {
+    assert.throws(() => assertScope([...p.files, file], p.version, p.baseline), /exact reviewed/);
+  }
+  assert.throws(() => assertScope([...p.files, p.files[0]], p.version, p.baseline), /exact reviewed/);
+  assert.throws(() => assertScope(p.files, p.version, '0'.repeat(40)), /incorrect reviewed baseline/);
+  assert.throws(() => profileForVersion(p.version + '-unreviewed'), /unsupported/);
+  const frozen = ['app', 'components', 'lib', 'prisma', 'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json', 'instrumentation.ts', 'scripts/start.js'];
+  const runner = (changed = '', dirty = '', missing = '') => (command, args) => {
+    assert.equal(command, 'git');
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') { assert.equal(args[1], '--is-ancestor'); if (args.includes(missing)) throw Error('missing reviewed ancestor'); return ''; }
+    if (args.includes('--')) { assert.ok(args.includes(p.application)); for (const file of frozen) assert.ok(args.includes(file)); return changed; }
+    assert.equal(args[2], p.baseline); return p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 41);
+  for (const file of frozen) assert.throws(() => verifyCommittedCandidate(runner(file), p.version), /fixed application changed/);
+  assert.throws(() => verifyCommittedCandidate(runner('', 'marketclaw_master.md'), p.version), /commit tracked changes/);
+  for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });

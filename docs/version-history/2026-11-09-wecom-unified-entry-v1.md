@@ -28,3 +28,9 @@ Rollback: discard/revert only this task's explicit diff after review; preserve p
 ## Owner acceptance and GitHub stage (2026-11-09)
 
 The owner explicitly confirmed local acceptance and authorized the scoped commit/push and CI verification. The earlier pending-owner status above is historical and superseded. Changes are isolated on codex/wecom-unified-entry-v1 from remote main; unrelated local diagnostic commits, AGENTS edits and historical Master/evidence additions are excluded. See the unique Master for actual GitHub results. No production authorization or deployment.
+
+## PR102 independent CI candidate (2026-11-09)
+
+Candidate v1.4.32-unified-entry-test freezes application 0ee1d23bccde8691913a34e7a8e850796184fd4f on baseline 6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4. Exact scope is 41 paths: previous 36 plus two workflows, scope profile/test, and the necessary security dependency contract selector. The estimated 38 omitted the two profile files; the security contract is the only additional supporting correction discovered by following the complete gate. Old v1.4.31 scope and all runtime freeze/negative checks remain unchanged. No business, dependency, database, employee-binding, DataZone or production change. Scope tests 39/39 and security contract 27 mutation probes pass; remaining exact-HEAD checks are recorded in the unique Master after execution.
+
+Related originals read: this unified-entry record preserves owner-accepted UI; 2026-11-07-admin-phone-handoff preserves the current accepted authentication lineage and prior deployment binding; 2026-11-07-admin-identity-recovery preserves existing identity boundaries; 2026-11-01-pr92-ci-scope demonstrates independent exact CI profiles and matching security contracts; 2026-11-06-v1429-deployment-binding preserves immutable application identity. No prior deployment authority carries forward.
