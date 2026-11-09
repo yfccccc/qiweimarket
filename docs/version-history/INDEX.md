@@ -1,3 +1,4 @@
+- [UNIFIED_CUSTOMER_RELEASE_V1432](2026-11-09-unified-customer-release.md): accepted PR102 + PR104 normal-merge integration, one exact candidate and combined container verification; production cutover needs final confirmation.
 - [CUSTOMER_OPERATIONS_V1_GITHUB_DELIVERY](2026-11-09-customer-operations-github-delivery.md): owner accepted complete product; explicit GitHub delivery authorization, independent exact candidate, Draft only and no deployment.
 - [CUSTOMER_OPERATIONS_PAGINATION](2026-11-09-customer-operations-pagination.md): desktop first/last/adjacent and direct jump; compact mobile and Enter; 4 focused UI groups and export parity PASS, owner acceptance pending.
 - [CUSTOMER_OPERATIONS_UI_ROUND3](2026-11-09-customer-operations-ui-round3.md): 3+4 metrics, compact mobile navigation and clear customer/record rows; 9 focused browser groups, 4-width shared-layout checks and final build PASS; owner visual acceptance pending.

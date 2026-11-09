@@ -33,7 +33,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.32-unified-entry-test
+      GATE_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -89,6 +89,11 @@ jobs:
       - run: npm run test:v1-auth-boundary
       - run: node --test scripts/identity-entry.test.js scripts/wecom-session-context.test.js
       - run: npm run test:auth-mode
+      - name: Verify combined accepted lineage and cross-module business contracts
+        if: env.GATE_RELEASE_TAG == 'v1.4.32-integration-test'
+        run: |
+          node --test scripts/unified-customer-integration.test.js scripts/customer-operations-release-scope.test.js scripts/wecom-unified-entry.test.js
+          node scripts/customer-reports-acceptance.js
       - run: npm run test:customer-context
       - run: npm run test:weapon-scenario:recommendation
       - run: npm run test:weapon-scenario

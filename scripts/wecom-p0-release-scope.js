@@ -236,6 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.32-integration-test') return require('./unified-customer-release-scope.json');
   if (version === 'v1.4.32-unified-entry-test') return {
     version, baseline: '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4', application: '0ee1d23bccde8691913a34e7a8e850796184fd4f',
     files: [

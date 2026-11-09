@@ -1,0 +1,37 @@
+{
+  "status": "PASS_TEST",
+  "base": "http://127.0.0.1:3220",
+  "acceptedParents": [
+    "faa72efabc76e2ea485be3a00cd697a730373c6b",
+    "5b2b1b842acc71e41ead8e7b62ecf28c60611475"
+  ],
+  "results": [
+    "same-instance metrics match drilldown; seven metrics, drilldown, team and page5 Enter jump retain filters",
+    "page2 export includes all filtered formal records; mobile records and pagination fit",
+    "sales denied admin reports/export; four icon functions switch locally; unified entry defaults to reply OAuth route"
+  ],
+  "metrics": {
+    "due": 106,
+    "overdue": 0,
+    "completed": 3,
+    "never": 106,
+    "stale": 2,
+    "unplanned": 1,
+    "unassigned": 1
+  },
+  "exportRows": 30,
+  "before": {
+    "customers": 342,
+    "records": 107,
+    "sha256": "91b6e012fd39e79370980aab5def0bcf7ba9ec98b969762dacc85a0a77c00c28"
+  },
+  "after": {
+    "customers": 342,
+    "records": 107,
+    "sha256": "91b6e012fd39e79370980aab5def0bcf7ba9ec98b969762dacc85a0a77c00c28"
+  },
+  "errors": [],
+  "realPhone": "NOT_VERIFIED",
+  "production": "NOT_DEPLOYED",
+  "dataZone": "BLOCKED"
+}

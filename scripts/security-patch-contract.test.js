@@ -19,7 +19,7 @@ const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').pro
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
-const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion, 'v1.4.28-deployment-test', 'v1.4.29', 'v1.4.29-deployment-test', 'v1.4.29-admin-recovery-test', 'v1.4.30-deployment-test', 'v1.4.30-admin-phone-test', 'v1.4.31-deployment-test', 'v1.4.32-unified-entry-test'].includes(selectedScope?.version);
+const isCallbackTest = [callbackTestVersion, integratedCallbackVersion, 'v1.4.27', formalTestVersion, 'v1.4.28-deployment-test', 'v1.4.29', 'v1.4.29-deployment-test', 'v1.4.29-admin-recovery-test', 'v1.4.30-deployment-test', 'v1.4.30-admin-phone-test', 'v1.4.31-deployment-test', 'v1.4.32-unified-entry-test', 'v1.4.32-integration-test'].includes(selectedScope?.version);
 const callbackTestScripts = isCallbackTest ? Object.freeze({
   'test:wecom-authorization-notifications': 'node scripts/wecom-authorization-notification.test.js && node --test scripts/wecom-authorization-runtime.test.js',
   'test:wecom-authorization-notifications:database': 'node scripts/wecom-authorization-notification-database.js'
@@ -62,6 +62,15 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.32-integration-test') {
+    assert.equal(selectedScope.baseline, '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4');
+    assert.equal(selectedScope.application, '9c8107cea3a79b76e3b4e2024c551bd753155624');
+    const accepted = 'faa72efabc76e2ea485be3a00cd697a730373c6b';
+    assert.deepEqual(pkg, JSON.parse(execFileSync('git', ['show', accepted + ':package.json'], {cwd:root,encoding:'utf8'})));
+    assert.deepEqual(lock, previousLock, 'integration must preserve the existing dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.32-unified-entry-test') {
     assert.equal(selectedScope.baseline, '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4');
     assert.equal(selectedScope.application, '0ee1d23bccde8691913a34e7a8e850796184fd4f');
@@ -311,7 +320,7 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
-    ...(selectedScope?.version === 'v1.4.32-unified-entry-test' ? [
+    ...(['v1.4.32-unified-entry-test','v1.4.32-integration-test'].includes(selectedScope?.version) ? [
       pkg => { pkg.scripts.test = 'echo PASS'; },
       pkg => { delete pkg.scripts.test; }
     ] : []),
