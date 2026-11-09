@@ -1,0 +1,26 @@
+{
+  "changedUIFiles": [
+    "components/customer-reports/customer-dashboard.tsx",
+    "components/customer-reports/followup-records.tsx",
+    "components/customer-reports/reports.module.css",
+    "components/admin/admin-shell.tsx",
+    "components/session-actions.tsx",
+    "app/admin/admin.css",
+    "app/admin/layout.tsx"
+  ],
+  "protectedFiles": 214,
+  "protectedViolations": [],
+  "checks": {
+    "logoutHandlerIdentical": true,
+    "sessionRoleLookupIdentical": true,
+    "customer-dashboardFullDetailsIdentical": true,
+    "followup-recordsFullDetailsIdentical": true,
+    "reportControlsIdentical": true,
+    "allProtectedFilesIdentical": true
+  },
+  "databaseChange": "NONE",
+  "apiChange": "NONE",
+  "authChange": "NONE",
+  "newDependencies": 0,
+  "sourceComparison": "Against pre-round3 local snapshot, preserving previous uncommitted work"
+}

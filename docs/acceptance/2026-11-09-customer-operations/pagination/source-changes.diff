@@ -1,0 +1,84 @@
+--- before/components/customer-reports/report-controls.tsx
++++ after/components/customer-reports/report-controls.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+-import { useEffect, useState } from "react";
++import { useEffect, useId, useRef, useState } from "react";
++import { usePathname } from "next/navigation";
+ import styles from "./reports.module.css";
+ 
+ export function useReportQuery(endpoint: string, initialStatus = "") {
+@@ -48,5 +49,45 @@
+   return <div className={styles.export}><button type="button" className="secondary-action" disabled={busy} onClick={() => void download()}>{busy ? "正在生成 Excel…" : "导出 Excel"}</button>{message && <p role="status">{message}</p>}</div>;
+ }
+ export function ReportPagination({ page, total, pageSize, onPage }: { page: number; total: number; pageSize: number; onPage: (page: number) => void }) {
+-  return <div className={styles.pagination}><span role="status">共 {total} 条 · 第 {page} / {Math.max(1, Math.ceil(total / pageSize))} 页</span><button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>上一页</button><button type="button" disabled={page * pageSize >= total} onClick={() => onPage(page + 1)}>下一页</button></div>;
++  const pathname = usePathname();
++  const enhanced = pathname === "/admin" || pathname === "/admin/followup-records";
++  const pages = Math.max(1, Math.ceil(total / pageSize));
++  const [target, setTarget] = useState(String(page));
++  const [error, setError] = useState("");
++  const errorId = useId();
++  const navigation = useRef<HTMLElement>(null);
++  useEffect(() => { setTarget(String(page)); setError(""); }, [page, pages]);
++  useEffect(() => {
++    if (!enhanced) return;
++    const box = navigation.current?.getBoundingClientRect();
++    if (box && (box.top < 88 || box.bottom > window.innerHeight)) navigation.current?.scrollIntoView({ block: "start" });
++  }, [page, enhanced]);
++  function go(next: number) {
++    setError("");
++    if (next >= 1 && next <= pages && next !== page) onPage(next);
++  }
++  function jump() {
++    const value = target.trim();
++    if (!value) { setError("请输入页码。"); return; }
++    if (!/^\d+$/.test(value)) { setError("请输入整数页码。"); return; }
++    const next = Number(value);
++    if (!Number.isSafeInteger(next) || next < 1 || next > pages) { setError(`请输入 1 至 ${pages} 之间的页码。`); return; }
++    setTarget(String(next)); go(next);
++  }
++  if (!enhanced) return <div className={styles.pagination}><span role="status">共 {total} 条 · 第 {page} / {pages} 页</span><button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>上一页</button><button type="button" disabled={page * pageSize >= total} onClick={() => onPage(page + 1)}>下一页</button></div>;
++  const adjacent = [page - 1, page, page + 1].filter(number => number >= 1 && number <= pages);
++  return <nav ref={navigation} className={`${styles.pagination} ${styles.pageNavigator}`} aria-label="列表分页">
++    <div className={styles.pageTotal} role="status">共 {total} 条<span className={styles.desktopPages}> · 第 {page} / {pages} 页</span></div>
++    <form className={styles.pageControls} onSubmit={event => { event.preventDefault(); jump(); }} noValidate>
++      <button className={styles.desktopPages} type="button" disabled={page <= 1} onClick={() => go(1)}>首页</button>
++      <button type="button" disabled={page <= 1} onClick={() => go(page - 1)}>上一页</button>
++      <div className={styles.pageNumbers}>{adjacent.map(number => <button key={number} type="button" aria-label={`第 ${number} 页`} aria-current={number === page ? "page" : undefined} onClick={() => go(number)}>{number}</button>)}</div>
++      <div className={styles.mobilePage} aria-label={`第 ${page} 页，共 ${pages} 页`}>{page} / {pages}</div>
++      <input className={styles.pageInput} aria-label="跳转页码" type="text" inputMode="numeric" autoComplete="off" value={target} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} disabled={total === 0} onChange={event => { setTarget(event.target.value); setError(""); }} />
++      <button type="submit" disabled={total === 0}>跳转</button>
++      <button type="button" disabled={page >= pages} onClick={() => go(page + 1)}>下一页</button>
++      <button className={styles.desktopPages} type="button" disabled={page >= pages} onClick={() => go(pages)}>末页</button>
++    </form>
++    {error && <p id={errorId} className={styles.pageError} role="alert">{error}</p>}
++  </nav>;
+ }
+--- before/components/customer-reports/reports.module.css
++++ after/components/customer-reports/reports.module.css
+@@ -172,3 +172,24 @@
+   .compact .recordHeadingActions { gap: 8px; }
+   .compact .recordHeadingActions .export button { font-size: 13px; padding: 8px 12px; }
+ }
++
++/* Direct navigation for the two administrator lists; sales keeps its existing pager. */
++.compact .pageNavigator { justify-content: flex-start; flex-wrap: wrap; gap: 8px 16px; scroll-margin-top: 88px; }
++.pageTotal { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
++.pageControls, .pageNumbers { display: flex; align-items: center; gap: 8px; margin: 0; }
++.pageControls { flex-wrap: wrap; }
++.compact .pageNavigator span { margin: 0; width: auto; }
++.compact .pageNumbers button { min-width: 40px; padding: 8px; }
++.compact .pageNumbers button[aria-current="page"] { color: #fff; background: var(--accent); border-color: var(--accent); }
++.compact .pageInput { width: 56px; min-width: 0; text-align: center; padding: 8px; font-variant-numeric: tabular-nums; }
++.compact .pageInput[aria-invalid="true"] { border-color: #A2362A; }
++.mobilePage { display: none; }
++.compact .pageError { flex-basis: 100%; margin: 0; font-size: 13px; color: #A2362A; }
++@media (max-width: 700px) {
++  .compact .pageNavigator { gap: 8px; }
++  .pageTotal { flex-basis: 100%; font-size: 12px; }
++  .pageNavigator .desktopPages, .pageNumbers { display: none; }
++  .pageControls { flex-wrap: nowrap; gap: 8px; }
++  .mobilePage { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
++  .compact .pageInput { width: 48px; font-size: 14px; }
++}

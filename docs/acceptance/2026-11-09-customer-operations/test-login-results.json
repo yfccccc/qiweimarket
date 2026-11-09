@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "check": "Admin one-click without password opens /admin and 112 synthetic customers",
+      "result": "PASS"
+    },
+    {
+      "check": "Followup query and real Excel download include all 25 filtered records",
+      "result": "PASS",
+      "rows": 25
+    },
+    {
+      "check": "Sales one-click opens sales workspace; admin/unowned export denied; owned export succeeds",
+      "result": "PASS"
+    },
+    {
+      "check": "Admin session survives refresh; business rows unchanged; no password requests or page errors",
+      "result": "PASS"
+    }
+  ],
+  "before": {
+    "customers": 342,
+    "records": 107,
+    "sha256": "d96eea9037fb63edda64cdf8d590dd7639312ac46be9d2b3bc4ecfd019c62eec"
+  },
+  "after": {
+    "customers": 342,
+    "records": 107,
+    "sha256": "d96eea9037fb63edda64cdf8d590dd7639312ac46be9d2b3bc4ecfd019c62eec"
+  },
+  "errors": [],
+  "passwordRequests": [],
+  "finalUrl": "http://127.0.0.1:3217/admin"
+}

@@ -1,0 +1,140 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "name": "Desktop/mobile/320/768/1024 first screens: compact dashboard, seven metrics and top pagination",
+      "result": "PASS"
+    },
+    {
+      "name": "1440px: seven metric drilldowns, full-list paging and keyboard disclosure",
+      "result": "PASS"
+    },
+    {
+      "name": "1440px: combined customer filters, empty state, team anchor and owner drilldown",
+      "result": "PASS"
+    },
+    {
+      "name": "1440px: record filters, 10-row paging, full details and real 25-row Excel export from page two",
+      "result": "PASS"
+    },
+    {
+      "name": "390px: seven metric drilldowns, full-list paging and keyboard disclosure",
+      "result": "PASS"
+    },
+    {
+      "name": "390px: combined customer filters, empty state, team anchor and owner drilldown",
+      "result": "PASS"
+    },
+    {
+      "name": "390px: record filters, 10-row paging, full details and real 25-row Excel export from page two",
+      "result": "PASS"
+    },
+    {
+      "name": "Additional record breakpoints, unchanged business data, permissions and runtime",
+      "result": "PASS"
+    }
+  ],
+  "layouts": [
+    {
+      "kind": "dashboard",
+      "width": 1440,
+      "height": 900,
+      "firstRowY": 403.53125,
+      "firstRowHeight": 85.5,
+      "paginationY": 367.234375,
+      "overflow": 0
+    },
+    {
+      "kind": "dashboard",
+      "width": 390,
+      "height": 844,
+      "firstRowY": 583.84375,
+      "firstRowHeight": 86.546875,
+      "paginationY": 547.84375,
+      "overflow": 0
+    },
+    {
+      "kind": "dashboard",
+      "width": 320,
+      "height": 740,
+      "firstRowY": 583.84375,
+      "firstRowHeight": 86.546875,
+      "paginationY": 547.84375,
+      "overflow": 0
+    },
+    {
+      "kind": "dashboard",
+      "width": 768,
+      "height": 1024,
+      "firstRowY": 498.78125,
+      "firstRowHeight": 85.5,
+      "paginationY": 462.484375,
+      "overflow": 0
+    },
+    {
+      "kind": "dashboard",
+      "width": 1024,
+      "height": 768,
+      "firstRowY": 445.953125,
+      "firstRowHeight": 85.5,
+      "paginationY": 409.65625,
+      "overflow": 0
+    },
+    {
+      "kind": "records",
+      "width": 1440,
+      "height": 900,
+      "firstRowY": 314.53125,
+      "firstRowHeight": 85.5,
+      "paginationY": 278.234375,
+      "overflow": 0
+    },
+    {
+      "kind": "records",
+      "width": 390,
+      "height": 844,
+      "firstRowY": 382.71875,
+      "firstRowHeight": 86.546875,
+      "paginationY": 346.71875,
+      "overflow": 0
+    },
+    {
+      "kind": "records",
+      "width": 320,
+      "height": 740,
+      "firstRowY": 382.71875,
+      "firstRowHeight": 106.546875,
+      "paginationY": 346.71875,
+      "overflow": 0
+    },
+    {
+      "kind": "records",
+      "width": 768,
+      "height": 1024,
+      "firstRowY": 349.78125,
+      "firstRowHeight": 85.5,
+      "paginationY": 313.484375,
+      "overflow": 0
+    },
+    {
+      "kind": "records",
+      "width": 1024,
+      "height": 768,
+      "firstRowY": 349.78125,
+      "firstRowHeight": 85.5,
+      "paginationY": 313.484375,
+      "overflow": 0
+    }
+  ],
+  "before": {
+    "customers": 342,
+    "records": 107,
+    "sha256": "d96eea9037fb63edda64cdf8d590dd7639312ac46be9d2b3bc4ecfd019c62eec"
+  },
+  "after": {
+    "customers": 342,
+    "records": 107,
+    "sha256": "d96eea9037fb63edda64cdf8d590dd7639312ac46be9d2b3bc4ecfd019c62eec"
+  },
+  "errors": []
+}

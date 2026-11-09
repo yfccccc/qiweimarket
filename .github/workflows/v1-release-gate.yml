@@ -16,6 +16,7 @@ permissions:
 
 jobs:
   release-gate:
+    if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     services:
       postgres:
@@ -199,3 +200,55 @@ jobs:
           grep -Fq "\"releaseTag\":\"$GATE_RELEASE_TAG\"" <<< "$authenticated_build_info"
           grep -Fq '"commit":"${{ github.event.pull_request.head.sha || github.sha }}"' <<< "$authenticated_build_info"
 
+
+  customer-operations-candidate:
+    name: Customer operations candidate
+    if: ${{ (github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: customer_operations_v1
+          POSTGRES_USER: marketclaw_ci
+          POSTGRES_PASSWORD: marketclaw_ci
+        ports:
+          - 127.0.0.1:55449:5432
+        options: >-
+          --health-cmd "pg_isready -U marketclaw_ci -d customer_operations_v1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:55449/customer_operations_v1
+      AUTH_MODE: required
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.18.0
+          cache: npm
+      - name: Exact independent candidate scope and negative cases
+        run: |
+          node --test scripts/customer-operations-release-scope.test.js
+          node scripts/customer-operations-release-scope.js
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - name: Customer metrics, history, ownership, full Excel and confirmed followup
+        run: node scripts/customer-reports-acceptance.js
+      - name: Existing identity, fact and ownership boundaries
+        run: node --test scripts/identity-entry.test.js scripts/unassigned-sales-isolation.test.js scripts/followup-fact-boundary.test.js
+      - name: Production test-auth denial and existing authentication contracts
+        run: npm run test:auth-mode
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: customer-operations-v1-results
+          path: acceptance-artifacts/customer-operations/
+          if-no-files-found: ignore

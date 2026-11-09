@@ -1,6 +1,6 @@
 import type { BattleRecord, Customer } from "@/lib/types";
 import type { TodayBattleResult } from "@/lib/today-battle";
-import { TodayBattleBoard } from "@/components/today-battle-board";
+import { CustomerDashboard } from "@/components/customer-reports/customer-dashboard";
 
 function readableDate(value: string) {
   if (!value) return "待安排";
@@ -62,7 +62,7 @@ export function WorkbenchOperationsOverview({
       <a className="secondary-action manual-customer-entry" href="/customers/new">手工录入客户</a>
     </header>
 
-    <TodayBattleBoard initial={todayBattle} />
+    <CustomerDashboard sales />
 
     <div className="operations-secondary-grid">
       <section className="operations-activity" aria-labelledby="operations-activity-title">

@@ -1,0 +1,31 @@
+{
+  "mode": "REAL_NEXT_REACT_SYNTHETIC_DATABASE",
+  "realBusinessAcceptance": false,
+  "results": [
+    {
+      "name": "Real administrator login, 106 due customers, clickable metrics and complete pagination",
+      "result": "PASS"
+    },
+    {
+      "name": "390px mobile and 1280px desktop dashboard, team and query layouts",
+      "result": "PASS"
+    },
+    {
+      "name": "Enterprise record search, page two and all-filtered XLSX download",
+      "result": "PASS"
+    },
+    {
+      "name": "Anonymous, other enterprise, unowned sales export and platform scope HTTP boundaries",
+      "result": "PASS"
+    },
+    {
+      "name": "Sales saves a formal followup through existing React form; dashboard and exported history update",
+      "result": "PASS"
+    },
+    {
+      "name": "Empty enterprise and keyboard access",
+      "result": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

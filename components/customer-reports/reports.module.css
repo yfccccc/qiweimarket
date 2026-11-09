@@ -1,0 +1,195 @@
+.report { --line: #dfe3e8; --ink: #172b42; --muted: #536274; --accent: #075bcc; color: var(--ink); width: 100%; min-width: 0; max-width: 1320px; box-sizing: border-box; margin: 0 auto 24px; }
+.heading, .toolbar, .actions, .pagination, .customerTitle { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.heading { margin-bottom: 24px; align-items: flex-start; }
+.heading h1 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 8px; letter-spacing: -.03em; }
+.heading p, .note { color: var(--muted); line-height: 1.65; font-size: 13px; margin: 6px 0 12px; }
+.report a { color: var(--accent); text-underline-offset: 3px; }
+.report button, .report input, .report select, .export button { font: inherit; border: 1px solid var(--line); border-radius: 6px; min-height: 40px; padding: 8px 12px; background: #fff; color: var(--ink); }
+.report button, .export button { cursor: pointer; }
+.report button:hover, .export button:hover { border-color: var(--accent); background: #f0f6ff; }
+.report button:disabled, .export button:disabled { opacity: .5; cursor: default; }
+.report :is(button, a, input, select):focus-visible, .export button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.metrics { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-bottom: 24px; }
+.metrics button { text-align: left; min-height: 112px; border-radius: 0; border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.metrics button[aria-pressed="true"] { background: #eaf3ff; box-shadow: inset 0 -3px var(--accent); }
+.metrics strong { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.metrics span { font-size: 13px; }
+.metrics small { color: var(--accent); font-size: 12px; }
+.toolbar { margin: 16px 0; justify-content: flex-start; }
+.toolbar h2 { font-size: 20px; margin: 0 auto 0 0; }
+.filterPanel { margin: 12px 0; }
+.filterPanel > summary { cursor: pointer; color: var(--accent); padding: 12px 0; }
+.filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.filters label { display: grid; align-content: start; gap: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+.filters input, .filters select { width: 100%; min-width: 0; box-sizing: border-box; }
+.filters .actions { align-self: end; justify-content: flex-start; grid-column: span 2; }
+.customerList { display: grid; gap: 12px; }
+.customer, .record { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 20px; overflow-wrap: anywhere; }
+.customerTitle { justify-content: flex-start; }
+.customerTitle a { font-weight: 650; font-size: 17px; }
+.customerTitle span { color: var(--muted); font-size: 12px; }
+.overdue { color: #a72e18; font-size: 13px; margin-left: auto; }
+.reason { color: #825200; font-size: 13px; margin: 8px 0; }
+.report dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+.report dl div { min-width: 0; }
+.report dt { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.report dd { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.customer > a { display: inline-block; margin-top: 4px; font-size: 13px; }
+.pagination { justify-content: flex-end; margin: 16px 0 24px; }
+.pagination span { margin-right: auto; font-size: 13px; color: var(--muted); }
+.team { margin-top: 32px; }
+.team h2 { font-size: 20px; }
+.tableWrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.report table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.report th, .report td { padding: 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.report thead { background: #f7f9fb; }
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); background: #fff; border: 1px dashed var(--line); border-radius: 8px; }
+.record { margin: 12px 0; }
+.original { white-space: pre-wrap; line-height: 1.8; padding: 12px; background: #f7f9fb; border-radius: 4px; max-height: 240px; overflow-y: auto; }
+.record summary { cursor: pointer; color: var(--accent); padding: 8px 0; }
+.record details p { white-space: pre-wrap; line-height: 1.7; }
+.export p { font-size: 13px; line-height: 1.6; max-width: 480px; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters, .report dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .customer { padding: 16px; } }
+@media (max-width: 420px) { .heading { margin-bottom: 16px; } .metrics button { padding: 8px 12px; min-height: 76px; gap: 6px; } .metrics small { display: none; } .metrics strong { font-size: 24px; } .filters { padding: 12px; gap: 12px 8px; } .report dl { gap: 12px; } .overdue { margin-left: 0; } .pagination { gap: 8px; } .pagination span { width: 100%; } }
+
+/* Administrator report presentation; the existing sales layout above stays intact. */
+.compact { --line: #E2E7E5; --ink: #172B26; --muted: #64716D; --accent: #285B4B; margin-bottom: 12px; font-size: 14px; }
+.compact .heading { gap: 12px 16px; margin-bottom: 16px; align-items: center; }
+.compact .heading h1 { font-size: 24px; font-weight: 600; margin: 0; line-height: 1.3; letter-spacing: -.02em; }
+.compact .heading p { margin: 4px 0 0; font-size: 13px; }
+.compact .heading .actions { gap: 8px 16px; font-size: 13px; }
+.compact :is(button, input, select) { min-height: 40px; padding: 8px 12px; font-size: 14px; border-radius: 8px; }
+.compact button:hover { background: #EEF3F0; border-color: var(--accent); }
+.compact :is(summary, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.metricGroups { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin: 0 0 16px; }
+.coreMetrics, .riskMetrics { display: grid; min-width: 0; gap: 8px; }
+.coreMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.riskMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.coreMetrics button, .riskMetrics button { border: 1px solid var(--line); background: #fff; text-align: left; margin: 0; box-shadow: none; }
+.coreMetrics button { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 12px; min-height: 120px; }
+.coreMetrics span, .riskMetrics span { color: var(--ink); font-size: 13px; line-height: 18px; overflow-wrap: normal; }
+.coreMetrics strong { font-size: 28px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.coreMetrics [data-tone="due"] strong { color: #925118; }
+.coreMetrics [data-tone="overdue"] strong { color: #A2362A; }
+.coreMetrics [data-tone="completed"] strong { color: var(--accent); }
+.riskMetrics button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 12px; min-height: 56px; }
+.riskMetrics strong { font-size: 22px; font-weight: 600; line-height: 1.1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.coreMetrics button[aria-pressed="true"], .riskMetrics button[aria-pressed="true"] { border-color: var(--accent); background: #EEF4F0; outline: 1px solid var(--accent); outline-offset: -1px; }
+.compact .toolbar { gap: 8px; margin: 8px 0; scroll-margin-top: 88px; }
+.compact .toolbar h2 { font-size: 18px; font-weight: 600; line-height: 1.4; }
+.compact .filterPanel { margin: 0 0 8px; }
+.compact .filterPanel > summary { min-height: 40px; padding: 8px 0; box-sizing: border-box; font-size: 13px; }
+.compact .filters { gap: 12px; padding: 12px; border-radius: 8px; }
+.compact .filters label { gap: 4px; font-size: 13px; }
+.compact .filters input, .compact .filters select { font-size: 14px; }
+.compact .note { margin: 8px 0; font-size: 12px; }
+.compact .pagination { gap: 8px; margin: 0; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.compact .pagination span { font-size: 13px; }
+.compact .customerList, .compact .recordList { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: clip; }
+.compact .customer, .compact .record { border: 0; border-radius: 0; margin: 0; padding: 0; min-width: 0; }
+.compact .customer + .customer, .compact .record + .record { border-top: 1px solid var(--line); }
+.compact .rowSummary { display: grid; gap: 8px 16px; padding: 16px; cursor: pointer; color: var(--ink); list-style: none; }
+.compact .rowSummary::-webkit-details-marker { display: none; }
+.compact .rowSummary:hover { background: #F7F9F8; }
+.compact .customerList .rowSummary { grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1.1fr) auto; align-items: center; }
+.compact .customerTitle { gap: 4px 8px; align-self: start; min-width: 0; }
+.compact .customerTitle a { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.5; }
+.compact .customerTitle a:hover { color: var(--accent); }
+.compact .customerTitle > span { color: var(--muted); font-size: 12px; background: #F2F5F3; padding: 2px 6px; border-radius: 4px; }
+.compact .customerTitle .rowState { flex-basis: 100%; padding: 0; background: transparent; line-height: 1.5; }
+.compact .customerTitle .rowState[data-tone="overdue"] { color: #A2362A; }
+.compact .customerTitle .rowState[data-tone="attention"] { color: #925118; }
+.compact .customerTitle .rowState[data-tone="normal"] { color: var(--accent); }
+.rowMeta { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; min-width: 0; }
+.rowPreview { color: var(--ink); font-size: 14px; line-height: 1.6; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; }
+.disclosure { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px; color: var(--accent); white-space: nowrap; font-size: 13px; border-radius: 8px; background: #F1F5F2; }
+.disclosure::after { content: " ＋"; }
+details[open] > .rowSummary .disclosure::after { content: " −"; }
+.compact .recordList .rowSummary { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; }
+.compact .recordList .customerTitle { grid-column: 1; }
+.compact .recordList .rowMeta { grid-column: 1; grid-row: 2; flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
+.compact .recordList .rowPreview { grid-column: 1; grid-row: 3; }
+.compact .recordList .disclosure { grid-column: 2; grid-row: 1 / 4; align-self: center; }
+.detailsBody { padding: 0 16px 16px; border-top: 1px dashed var(--line); }
+.compact .detailsBody h3 { margin: 12px 0 4px; font-size: 14px; }
+.compact .detailsBody dl { margin: 12px 0; gap: 12px; }
+.compact .detailsBody p { white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+.compact .detailsBody .original { max-height: none; overflow: visible; margin: 4px 0 12px; padding: 12px; background: #F5F6F7; }
+.compact .detailsBody dd { font-size: 14px; }
+.compact .team { margin-top: 24px; scroll-margin-top: 88px; }
+.compact .tableWrap { border-radius: 8px; }
+.compact thead { background: #F5F6F7; }
+.compact th, .compact td { padding: 8px 12px; }
+.compact .empty { border-color: var(--line); border-radius: 8px; }
+.recordHeadingActions { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+.compact .recordHeadingActions .export button { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.exportToolbar { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+.exportHelp { min-width: 0; font-size: 12px; color: var(--muted); }
+.exportHelp > summary { cursor: pointer; padding: 8px 0; }
+.compact .export { position: relative; flex-shrink: 0; }
+.compact .export p { position: absolute; right: 0; top: 100%; z-index: 12; width: 260px; max-width: 75vw; padding: 12px; margin: 4px 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.compact .recordFilters .filters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.compact .recordFilters .filters .actions { grid-column: 1 / -1; }
+.filterChips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 8px; }
+.filterChips > span { padding: 4px 8px; border-radius: 4px; color: var(--accent); background: #EAF1EC; font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .metricGroups { grid-template-columns: 1fr; gap: 8px; }
+  .coreMetrics button { min-height: 88px; }
+  .riskMetrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .riskMetrics button { grid-template-columns: 1fr; min-height: 72px; }
+  .compact .recordFilters .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .compact .heading { margin-bottom: 12px; }
+  .compact .heading .actions { width: 100%; justify-content: flex-start; gap: 8px 12px; font-size: 13px; }
+  .compact .heading .actions button { margin-left: auto; }
+  .compact :is(button, input, select) { min-height: 44px; padding: 8px; }
+  .metricGroups { margin-bottom: 12px; }
+  .coreMetrics { gap: 8px; }
+  .coreMetrics button { min-height: 88px; padding: 8px; gap: 8px; }
+  .coreMetrics span { font-size: 12px; line-height: 18px; }
+  .coreMetrics strong { font-size: 26px; }
+  .riskMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .riskMetrics button { grid-template-columns: minmax(0, 1fr) auto; min-height: 52px; padding: 8px; }
+  .riskMetrics span { font-size: 12px; line-height: 18px; }
+  .riskMetrics strong { font-size: 22px; }
+  .compact .toolbar h2 { font-size: 18px; }
+  .compact .toolbar button { font-size: 12px; }
+  .compact .filterPanel > summary { min-height: 44px; display: list-item; padding: 12px 0; }
+  .compact .rowSummary, .compact .customerList .rowSummary { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px; }
+  .compact .customerList .customerTitle { grid-column: 1 / -1; }
+  .compact .customerList .rowPreview { grid-column: 1 / -1; grid-row: 2; }
+  .compact .customerList .rowMeta { grid-column: 1; grid-row: 3; }
+  .compact .customerList .disclosure { grid-column: 2; grid-row: 3; align-self: end; }
+  .compact .disclosure { min-height: 44px; font-size: 12px; padding: 8px; }
+  .compact .recordList .customerTitle, .compact .recordList .rowMeta { grid-column: 1 / -1; }
+  .compact .recordList .rowMeta { gap: 4px 8px; }
+  .compact .recordList .disclosure { grid-row: 3; align-self: end; }
+  .compact .pagination { flex-wrap: nowrap; }
+  .compact .pagination span { width: auto; line-height: 1.5; font-size: 12px; }
+  .compact .pagination button { white-space: nowrap; padding: 8px; font-size: 13px; }
+  .compact .filters, .compact .recordFilters .filters, .compact .detailsBody dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compact .recordHeadingActions { gap: 8px; }
+  .compact .recordHeadingActions .export button { font-size: 13px; padding: 8px 12px; }
+}
+
+/* Direct navigation for the two administrator lists; sales keeps its existing pager. */
+.compact .pageNavigator { justify-content: flex-start; flex-wrap: wrap; gap: 8px 16px; scroll-margin-top: 88px; }
+.pageTotal { color: var(--muted); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pageControls, .pageNumbers { display: flex; align-items: center; gap: 8px; margin: 0; }
+.pageControls { flex-wrap: wrap; }
+.compact .pageNavigator span { margin: 0; width: auto; }
+.compact .pageNumbers button { min-width: 40px; padding: 8px; }
+.compact .pageNumbers button[aria-current="page"] { color: #fff; background: var(--accent); border-color: var(--accent); }
+.compact .pageInput { width: 56px; min-width: 0; text-align: center; padding: 8px; font-variant-numeric: tabular-nums; }
+.compact .pageInput[aria-invalid="true"] { border-color: #A2362A; }
+.mobilePage { display: none; }
+.compact .pageError { flex-basis: 100%; margin: 0; font-size: 13px; color: #A2362A; }
+@media (max-width: 700px) {
+  .compact .pageNavigator { gap: 8px; }
+  .pageTotal { flex-basis: 100%; font-size: 12px; }
+  .pageNavigator .desktopPages, .pageNumbers { display: none; }
+  .pageControls { flex-wrap: nowrap; gap: 8px; }
+  .mobilePage { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .compact .pageInput { width: 48px; font-size: 14px; }
+}
