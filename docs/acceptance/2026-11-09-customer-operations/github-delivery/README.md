@@ -27,3 +27,5 @@ DATABASE_CHANGE=NONE：无schema/迁移变更；客户经营复用已有模型�
 负责人已验收；允许GitHub提交，不代表合并或部署授权。PR102保持原HEAD及Draft状态。所有远程结果必须以实际run为准，不在提交前宣称CI通过。
 
 UNIQUE_GOAL=客户经营V1一次性GitHub交付；DEVIATION_VALUE=0；DEVIATION_STATUS=产品完整范围及必要CI适配；GOAL_PROGRESS=本地验收已确认，提交前审计完成；PROGRESS_DELTA=完整文件范围、文案和独立候选就绪；已完成=源码/证据/边界核对；BLOCKER=等待实际远程CI结果；NEXT_SINGLE_ACTION=精确暂存提交、推送并验证独立Draft PR。PRODUCTION_DEPLOY_PERMISSION=NONE。
+
+云端首轮验收：构建、类型、lint、安全及客户经营数据库回归通过；认证脚本被已移除的旧首页 `<dt>AI 服务</dt>` 展示断言阻断。最小修复仅将该断言改为检查驾驶舱 AI 运营入口及共用 AI 服务导航；正式认证/生产测试模式拒绝/真实 HTTP 权限断言全部保留。独立精确范围增加该测试文件，总计190文件，修复后以最终HEAD的CI为准。

@@ -183,6 +183,7 @@
     "lib/customer-report-display.ts",
     "lib/followup-export.ts",
     "lib/followup-report.ts",
+    "scripts/auth-mode-acceptance.js",
     "scripts/customer-operations-release-scope.js",
     "scripts/customer-operations-release-scope.json",
     "scripts/customer-operations-release-scope.test.js",
