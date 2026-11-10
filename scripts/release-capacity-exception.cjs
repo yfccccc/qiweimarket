@@ -12,8 +12,8 @@ const LEGACY_TARGET = Object.freeze({
   enterpriseId: 'cmuhz51bl0000ox0rj6jluaqv', corpId: 'wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w',
   approvalId: 'yuanpei-v1431-20261107'
 });
-const V1432 = require('./release-capacity-v1432.json');
-const isV1432 = process.env.MARKETCLAW_CAPACITY_RELEASE === V1432.version;
+const isV1432 = process.env.MARKETCLAW_CAPACITY_RELEASE === 'v1.4.32';
+const V1432 = isV1432 ? require('./release-capacity-v1432.json') : null;
 assert.ok(!process.env.MARKETCLAW_CAPACITY_RELEASE || isV1432, 'unknown capacity release');
 const TARGET = isV1432 ? Object.freeze(V1432.target) : LEGACY_TARGET;
 const ROOT = isV1432 ? V1432.root : '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
