@@ -49,6 +49,18 @@ for path in "$MC_ACTIVE_ROOT" "$MC_CANDIDATE_ROOT" "$MC_ACTIVE_ENV" "$MC_CANDIDA
 
 release=/opt/marketclaw/release-artifacts/${version#v}-${commit%${commit#????????}}
 backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeploy-$(date -u +%Y%m%dT%H%M%SZ)
+guarded_release=false
+if [ "$version" = v1.4.33 ]; then
+  [ -n "${MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT-}" ] || exit 1
+  guarded_release=true
+  candidate_project="marketclaw-${version#v}-${commit%${commit#????????}}"
+  MC_CANDIDATE_APP="$candidate_project-app-1"
+  MC_CANDIDATE_CADDY="$candidate_project-caddy-1"
+fi
+candidate_compose() {
+  if [ "$guarded_release" = true ]; then set -- --project-name "$candidate_project" "$@"; fi
+  docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" "$@"
+}
 [ "$(dirname "$metadata")" = "$release" ] || { printf '%s\n' 'metadata is not in exact release directory' >&2; exit 1; }
 [ ! -e "$backup" ] || { printf '%s\n' 'backup target already exists' >&2; exit 1; }
 
@@ -74,6 +86,10 @@ done
 current_version=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
 current_commit=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
 current_image=$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')
+if [ "$guarded_release" = true ]; then
+  [ "$current_version" = v1.4.31 ] && [ "$current_commit" = c750f9e2ec62d037587dda34680777576f67f561 ] || exit 1
+  [ "$(loopback_listener_count "$MC_CANDIDATE_PORT")" = 0 ] || exit 1
+fi
 [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{.State.Health.Status}}')" = healthy ]
 [ "$(docker inspect "$MC_ACTIVE_CADDY" --format '{{.State.Health.Status}}')" = healthy ]
 curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
@@ -102,7 +118,7 @@ snapshot_containers > "$backup/containers-before.txt"
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-before.txt" > "$backup/unrelated-before.txt"
 docker exec "$MC_DB_CONTAINER" sh -eu -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$backup/database.dump"
 docker exec -i "$MC_DB_CONTAINER" pg_restore --list < "$backup/database.dump" > "$backup/database-restore-list.txt"
-docker run --rm --user 0 --volumes-from "$MC_ACTIVE_APP" "$current_image" tar -czf - -C /opt/marketclaw/storage . > "$backup/storage.tar.gz"
+docker run --rm --user 0 --volumes-from "$MC_ACTIVE_APP:ro" "$current_image" tar -czf - -C /opt/marketclaw/storage . > "$backup/storage.tar.gz"
 tar -czf "$backup/deployment.tar.gz" -C /opt/marketclaw "${MC_ACTIVE_ROOT#/opt/marketclaw/}" "${MC_CANDIDATE_ROOT#/opt/marketclaw/}" release-runner
 printf '%s\n' "version=$version" "commit=$commit" "previousVersion=$current_version" "previousCommit=$current_commit" "previousImage=$current_image" "databaseRestoreVerified=pending" > "$backup/manifest.txt"
 
@@ -194,24 +210,40 @@ verify_slot_config "$release/.candidate.env" "$MC_CANDIDATE_ROOT" "$image_id" "$
 verify_slot_config "$release/.active.env" "$MC_ACTIVE_ROOT" "$image_id" "$model"
 # Execute the image's unchanged safety predicates with the actual Compose env,
 # before production migration or either slot startup. No Next server is spawned.
-docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
+if [ "$guarded_release" = true ]; then
+  candidate_compose run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
+else
+  docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
+fi
 docker compose --env-file "$release/.active.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
 
-docker run --rm --network "$restore_network" -e DATABASE_URL=postgresql://postgres:marketclaw-restore-only@${restore_name}:5432/restore_check "$image_id" node node_modules/prisma/build/index.js migrate deploy
+if [ "$guarded_release" = true ]; then
+  docker run --rm --network "$restore_network" -e DATABASE_URL=postgresql://postgres:marketclaw-restore-only@${restore_name}:5432/restore_check "$image_id" node node_modules/prisma/build/index.js migrate status
+else
+  docker run --rm --network "$restore_network" -e DATABASE_URL=postgresql://postgres:marketclaw-restore-only@${restore_name}:5432/restore_check "$image_id" node node_modules/prisma/build/index.js migrate deploy
+fi
 old_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_enterpriseId_customerId_messageId_key'")
 new_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_scope_message_key'")
 [ "$old_index" = 1 ] && [ "$new_index" = 1 ]
 cleanup_restore
 trap - EXIT HUP INT TERM
 
-formal_capacity_gate
-docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy
+if [ "$guarded_release" = true ]; then
+  formal_capacity_gate
+  candidate_compose run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate status
+else
+  formal_capacity_gate
+  docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy
+fi
 printf '%s\n' 'databaseRestoreVerified=true' >> "$backup/manifest.txt"
 (cd "$backup" && sha256sum database.dump database-restore-list.txt storage.tar.gz deployment.tar.gz rollback.env rollback.runtime.env manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS && tar -tzf storage.tar.gz >/dev/null)
+if [ "$guarded_release" = true ]; then
+  sh "$release/release-v1433-rollback.sh" prepare "$backup"
+fi
 
-stop_candidate() { docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" stop app caddy >/dev/null 2>&1 || true; }
+stop_candidate() { candidate_compose stop app caddy >/dev/null 2>&1 || true; }
 trap stop_candidate EXIT HUP INT TERM
-docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy
+candidate_compose up -d --no-build --pull never --wait --wait-timeout 90 app caddy
 [ "$(docker exec "$MC_CANDIDATE_APP" node -e 'process.stdout.write(require("fs").readFileSync(".next/BUILD_ID","utf8").trim())')" = "${commit%${commit#????????????}}" ]
 node "$smoke" "http://127.0.0.1:$MC_CANDIDATE_PORT" "$version" "$commit"
 
@@ -225,6 +257,12 @@ rollback() {
   printf 'applicationRollback=PASS version=%s commit=%s sourceDatabaseRestored=false\n' "$current_version" "$current_commit"
   if [ "$previous_model" = doubao-seed-2-0-lite-260215 ]; then printf '%s\n' 'aiRollback=UNAVAILABLE retiredModel=260215'; fi
 }
+if [ "$guarded_release" = true ]; then
+  rollback() {
+    activation_started=0
+    sh "$release/release-v1433-rollback.sh" restore "$backup"
+  }
+fi
 activation_started=0
 finish_release() {
   release_exit=$?
@@ -260,7 +298,7 @@ snapshot_containers > "$backup/containers-after.txt"
 awk -F'|' -v a="$MC_ACTIVE_APP" -v b="$MC_ACTIVE_CADDY" -v c="$MC_CANDIDATE_APP" -v d="$MC_CANDIDATE_CADDY" '$1 != a && $1 != b && $1 != c && $1 != d' "$backup/containers-after.txt" > "$backup/unrelated-after.txt"
 if ! cmp -s "$backup/unrelated-before.txt" "$backup/unrelated-after.txt"; then rollback; printf '%s\n' 'unrelatedContainerIdentity=FAIL' >&2; exit 1; fi
 cp "$release/.active.env" /opt/marketclaw/release-runner/current-active.env
-cp "$release/.candidate.env" /opt/marketclaw/release-runner/current-candidate.env
+if [ "$guarded_release" = false ]; then cp "$release/.candidate.env" /opt/marketclaw/release-runner/current-candidate.env; fi
 activation_started=0
 stop_candidate
 trap - EXIT HUP INT TERM

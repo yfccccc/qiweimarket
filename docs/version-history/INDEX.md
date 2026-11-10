@@ -1,3 +1,4 @@
+- [MARKETCLAW_V1433_PRODUCTION](2026-11-10-v1433-production.md): fixed merge commit and immutable image, one-use deployment budget, read-only migration verification and guarded rollback.
 - [CONVERSATION_WRITE_AUTHORIZATION_P0](2026-11-10-conversation-write-authorization.md): takeover reproduced through real HTTP; 75 authorization/atomicity scenarios and affected regressions pass; separate security fix, Draft PR only, no deployment.
 - [UNIFIED_CUSTOMER_RELEASE_V1432](2026-11-09-unified-customer-release.md): accepted PR102 + PR104 normal-merge integration, one exact candidate and combined container verification; production cutover needs final confirmation.
 - [CUSTOMER_OPERATIONS_V1_GITHUB_DELIVERY](2026-11-09-customer-operations-github-delivery.md): owner accepted complete product; explicit GitHub delivery authorization, independent exact candidate, Draft only and no deployment.

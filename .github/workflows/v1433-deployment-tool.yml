@@ -1,0 +1,98 @@
+name: MarketClaw v1.4.33 deployment tooling and immutable delivery
+on:
+  push:
+    branches: [codex/v1433-deployment-preparation]
+permissions:
+  contents: read
+jobs:
+  verify-tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.18.0
+      - run: |
+          node scripts/release-v1433-tool-scope.cjs
+          sh -n deployment/shared-host/scripts/release-formal-slot.sh
+          sh -n deployment/shared-host/scripts/release-v1433-rollback.sh
+          node --test scripts/release-production.test.js scripts/release-capacity-exception.test.js scripts/release-capacity-v1433.test.js
+  deliver-fixed-image:
+    needs: verify-tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: read
+    env:
+      REPOSITORY_IMAGE: ghcr.io/yinuocheng123-cloud/marketclaw
+      VERSION: v1.4.33
+      COMMIT: 54d0bf8cd7f065847394150aba3ab5ab0df16a4a
+      DIGEST: sha256:440922a9fdfdc3271781ac3213ee50088aa611586abf80054babff5d8f3a1501
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Export the already verified digest and record transport measurements
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          tag_object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VERSION" --jq '.object.sha')
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag_object" --jq '.object.sha')" = "$COMMIT"
+          image="$REPOSITORY_IMAGE@$DIGEST"
+          tag="$REPOSITORY_IMAGE:$VERSION"
+          docker pull --platform linux/amd64 "$image"
+          docker image inspect "$image" > inspect.json
+          jq -e --arg ref "$image" --arg sha "$COMMIT" --arg version "$VERSION" \
+            '.[0] | (.RepoDigests | index($ref)) != null and .Os=="linux" and .Architecture=="amd64" and .Config.Labels["org.opencontainers.image.revision"]==$sha and .Config.Labels["org.opencontainers.image.version"]==$version' inspect.json
+          test "$(docker run --rm --network none --entrypoint cat "$image" .next/BUILD_ID)" = "${COMMIT:0:12}"
+          docker buildx imagetools inspect --raw "$image" > index.json
+          platform=$(jq -er '[.manifests[]|select(.platform.os=="linux" and .platform.architecture=="amd64")]|if length==1 then .[0].digest else error("ambiguous platform") end' index.json)
+          docker buildx imagetools inspect --raw "$REPOSITORY_IMAGE@$platform" > platform.json
+          docker tag "$image" "$tag"
+          docker save --output image.tar "$tag"
+          gzip -n -1 --stdout image.tar > image.tar.gz
+          python3 - <<'PY'
+          import hashlib, json, os, tarfile
+          from pathlib import Path
+          target = os.environ
+          local = json.loads(Path('inspect.json').read_text())[0]
+          platform = json.loads(Path('platform.json').read_text())
+          assert local['Id'] == platform['config']['digest']
+          with tarfile.open('image.tar') as archive:
+              [entry] = json.load(archive.extractfile('manifest.json'))
+              layers = [{'diffId': diff, 'archiveBytes': archive.getmember(name).size, 'registryBytes': remote['size']}
+                        for name, diff, remote in zip(entry['Layers'], local['RootFS']['Layers'], platform['layers'], strict=True)]
+          def file_info(name):
+              path = Path(name)
+              with path.open('rb') as stream:
+                  return path.stat().st_size, hashlib.file_digest(stream, 'sha256').hexdigest()
+          tar_size, tar_sha = file_info('image.tar')
+          gzip_size, gzip_sha = file_info('image.tar.gz')
+          repo = target['REPOSITORY_IMAGE']
+          result = dict(repository=target['GITHUB_REPOSITORY'], releaseTag=target['VERSION'], commitSHA=target['COMMIT'],
+                        imageTag=repo+':'+target['VERSION'], imageDigest=target['DIGEST'], immutableImage=repo+'@'+target['DIGEST'],
+                        offlineArchiveName='image.tar', offlineArchiveSHA256=tar_sha, offlineArchiveBytes=tar_size,
+                        gzipSHA256=gzip_sha, gzipBytes=gzip_size, configDigest=local['Id'], layers=layers,
+                        deliveryRunID=target['GITHUB_RUN_ID'], buildRunID='42827008060', registryPush=True, deployment=False)
+          Path('release-build.json').write_text(json.dumps(result, indent=2)+'\n')
+          PY
+          cat release-build.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Deliver privately without Actions artifact quota
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Existing release record must be preserved." >&2; exit 1
+          fi
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title 'MarketClaw v1.4.33' \
+            --notes 'Private transport of the independently verified immutable image. See release-build.json for source, digest and archive checksums.' \
+            image.tar.gz release-build.json

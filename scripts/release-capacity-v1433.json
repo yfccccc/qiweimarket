@@ -1,0 +1,16 @@
+{
+  "target": {
+    "version": "v1.4.33",
+    "commit": "54d0bf8cd7f065847394150aba3ab5ab0df16a4a",
+    "digest": "sha256:440922a9fdfdc3271781ac3213ee50088aa611586abf80054babff5d8f3a1501",
+    "instanceId": "665f5c30-fa77-4a19-90be-e078c3203a32",
+    "publicUrl": "https://market.zhengmu.cn",
+    "enterpriseId": "cmuhz51bl0000ox0rj6jluaqv",
+    "corpId": "wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w",
+    "approvalId": "marketclaw-v1433-20261110"
+  },
+  "root": "/opt/marketclaw/release-artifacts/1.4.33-54d0bf8c",
+  "receipt": "/opt/marketclaw/release-runner/capacity-exceptions/marketclaw-v1433-20261110.json",
+  "earliestApproval": "2026-11-10T13:00:00Z",
+  "productionProfileSHA256": "4e063bc03785f0b535301f43d1850d48a6572afa76b35cdbfe5b51629966fd16"
+}
