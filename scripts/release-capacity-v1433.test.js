@@ -50,3 +50,19 @@ test('formal slot uses read-only migration status for this release and retains t
     assert.match(output, new RegExp('^gate\\n[\\s\\S]*migrate ' + mode + '\\n$'));
   }
 });
+
+test('network retry requires an independent approval ID and release directory', () => {
+  const result = spawnSync(process.execPath, ['-e', `
+    const assert = require('node:assert/strict');
+    const profile = require(${JSON.stringify(path.join(__dirname, 'release-capacity-v1433.json'))});
+    const { TARGET, validatePlan, artifactSource } = require(${JSON.stringify(helper)});
+    assert.equal(TARGET.approvalId, profile.retry.approvalId);
+    assert.notEqual(TARGET.approvalId, profile.target.approvalId);
+    assert.notEqual(profile.retry.receipt, profile.receipt);
+    assert.throws(() => validatePlan(profile.target,TARGET),
+      {code:'ERR_ASSERTION',actual:profile.target.approvalId,expected:TARGET.approvalId});
+    assert.equal(artifactSource(profile.retry.root+'/image.tar',profile.retry.root+'/image.tar.sha256'),'offline');
+    assert.throws(() => artifactSource(profile.root+'/image.tar',profile.root+'/image.tar.sha256'));
+  `], {encoding:'utf8', env:{...process.env,MARKETCLAW_CAPACITY_RELEASE:'v1.4.33',MARKETCLAW_CAPACITY_ATTEMPT:'v1433-retry-1'}});
+  assert.equal(result.status,0,result.stderr);
+});

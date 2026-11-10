@@ -15,9 +15,12 @@ const LEGACY_TARGET = Object.freeze({
 const invokedVersion = process.argv[2] === 'check' ? process.argv[3] : process.argv[4];
 const release = invokedVersion === 'v1.4.33' || process.env.MARKETCLAW_CAPACITY_RELEASE === 'v1.4.33'
   ? require('./release-capacity-v1433.json') : null;
-const TARGET = release ? Object.freeze(release.target) : LEGACY_TARGET;
-const ROOT = release?.root ?? '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
-const RECEIPT = release?.receipt ?? '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1431-20261107.json';
+const retry = release && process.env.MARKETCLAW_CAPACITY_ATTEMPT === 'v1433-retry-1';
+assert.ok(!process.env.MARKETCLAW_CAPACITY_ATTEMPT || retry, 'unknown capacity attempt');
+const TARGET = retry ? Object.freeze({ ...release.target, approvalId: release.retry.approvalId })
+  : release ? Object.freeze(release.target) : LEGACY_TARGET;
+const ROOT = retry ? release.retry.root : release?.root ?? '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
+const RECEIPT = retry ? release.retry.receipt : release?.receipt ?? '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1431-20261107.json';
 const budgetKeys = ['imageCompressedBytes', 'imageUnpackedBytes', 'backupBytes', 'restoreBytes', 'migrationWalBytes', 'startupTemporaryBytes'];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -112,6 +115,11 @@ async function main(args) {
   }
   assert.equal(mode, 'run');
   const [file, version, commit, digest, runner, metadata, archive, checksum, smoke] = args;
+  if (retry) {
+    const previous = JSON.parse(privateFile(release.receipt));
+    assert.equal(previous.status, 'ENDED', 'original one-use execution still active');
+    for (const key of ['version', 'commit', 'digest', 'approvalId']) assert.equal(previous.plan[key], release.target[key]);
+  }
   assert.equal(file, ROOT + '/capacity-exception.json');
   assert.equal(runner, ROOT + '/release-formal-slot.sh');
   assert.equal(metadata, ROOT + '/release-build.json');

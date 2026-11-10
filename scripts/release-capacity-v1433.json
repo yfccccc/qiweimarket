@@ -12,5 +12,10 @@
   "root": "/opt/marketclaw/release-artifacts/1.4.33-54d0bf8c",
   "receipt": "/opt/marketclaw/release-runner/capacity-exceptions/marketclaw-v1433-20261110.json",
   "earliestApproval": "2026-11-10T13:00:00Z",
-  "productionProfileSHA256": "4e063bc03785f0b535301f43d1850d48a6572afa76b35cdbfe5b51629966fd16"
+  "productionProfileSHA256": "4e063bc03785f0b535301f43d1850d48a6572afa76b35cdbfe5b51629966fd16",
+  "retry": {
+    "approvalId": "marketclaw-v1433-20261110-retry-1",
+    "root": "/opt/marketclaw/release-artifacts/1.4.33-54d0bf8c/retry-1",
+    "receipt": "/opt/marketclaw/release-runner/capacity-exceptions/marketclaw-v1433-20261110-retry-1.json"
+  }
 }

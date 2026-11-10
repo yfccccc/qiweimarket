@@ -1,0 +1,5 @@
+networks:
+  marketclaw-edge:
+    ipam:
+      config:
+        - subnet: 10.233.147.0/28

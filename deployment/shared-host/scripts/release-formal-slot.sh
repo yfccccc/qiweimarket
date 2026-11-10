@@ -50,16 +50,22 @@ for path in "$MC_ACTIVE_ROOT" "$MC_CANDIDATE_ROOT" "$MC_ACTIVE_ENV" "$MC_CANDIDA
 release=/opt/marketclaw/release-artifacts/${version#v}-${commit%${commit#????????}}
 backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeploy-$(date -u +%Y%m%dT%H%M%SZ)
 guarded_release=false
+candidate_network="$MC_CANDIDATE_ROOT/compose.network.yml"
 if [ "$version" = v1.4.33 ]; then
   [ -n "${MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT-}" ] || exit 1
   guarded_release=true
   candidate_project="marketclaw-v1433-${commit%${commit#????????}}"
   MC_CANDIDATE_APP="$candidate_project-app-1"
   MC_CANDIDATE_CADDY="$candidate_project-caddy-1"
+  if [ "${MARKETCLAW_CAPACITY_ATTEMPT-}" = v1433-retry-1 ]; then
+    release="$release/retry-1"
+    candidate_network="$release/candidate.network.yml"
+    [ "$(sha256sum "$candidate_network" | cut -d ' ' -f 1)" = 053339ae510cfebdf8a0ed2c8ea685bfcbdca8d69cd1957140b0a9582bbb303f ] || exit 1
+  fi
 fi
 candidate_compose() {
   if [ "$guarded_release" = true ]; then set -- --project-name "$candidate_project" "$@"; fi
-  docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" "$@"
+  docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$candidate_network" "$@"
 }
 [ "$(dirname "$metadata")" = "$release" ] || { printf '%s\n' 'metadata is not in exact release directory' >&2; exit 1; }
 [ ! -e "$backup" ] || { printf '%s\n' 'backup target already exists' >&2; exit 1; }
@@ -159,7 +165,9 @@ if [ "$image_source" = registry ]; then
     node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{if(!JSON.parse(s).includes(process.argv[1]))process.exit(1)})' "$immutable_image"
   image_id=$(docker image inspect "$immutable_image" --format '{{.Id}}')
 else
-docker load -i "$archive" >/dev/null
+if [ "${MARKETCLAW_CAPACITY_ATTEMPT-}" != v1433-retry-1 ] || ! docker image inspect "$image_tag" >/dev/null 2>&1; then
+  docker load -i "$archive" >/dev/null
+fi
 image_id=$(docker image inspect "$image_tag" --format '{{.Id}}')
 # docker save exports the selected platform manifest, not its registry index.
 # Bind the loaded image to the exact archive hash emitted by the trusted build.
