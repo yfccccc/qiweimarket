@@ -16,6 +16,7 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
 }) : {};
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
+const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
@@ -62,6 +63,16 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (isConversationWriteP0) {
+    assert.equal(selectedScope.baseline, '453b2ac5708e288ba8180fb708cd5635b0ce10af');
+    assert.equal(selectedScope.application, 'a18e39c54b65e1d452f092f61074803dcdd990cf');
+    const expected = clone(previousPackage);
+    expected.scripts['test:conversation-write:http'] = 'node scripts/conversation-write-http-acceptance.js';
+    assert.deepEqual(pkg, expected, 'conversation write P0 only adds the reviewed HTTP test command');
+    assert.deepEqual(lock, previousLock, 'conversation write P0 must preserve the baseline dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.32-integration-test') {
     assert.equal(selectedScope.baseline, '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4');
     assert.equal(selectedScope.application, '9c8107cea3a79b76e3b4e2024c551bd753155624');
@@ -320,6 +331,10 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
+    ...(isConversationWriteP0 ? [
+      pkg => { pkg.scripts['test:conversation-write:http'] = 'echo PASS'; },
+      pkg => { delete pkg.scripts['test:conversation-write:http']; }
+    ] : []),
     ...(['v1.4.32-unified-entry-test','v1.4.32-integration-test'].includes(selectedScope?.version) ? [
       pkg => { pkg.scripts.test = 'echo PASS'; },
       pkg => { delete pkg.scripts.test; }
@@ -359,7 +374,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isCallbackTest ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

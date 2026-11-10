@@ -256,6 +256,7 @@ function profileForVersion(version) {
       'scripts/conversation-center-p0-database.js',
       'scripts/conversation-center-v01-contract.test.js',
       'scripts/conversation-write-http-acceptance.js',
+      'scripts/security-patch-contract.test.js',
       'scripts/wecom-p0-release-scope.js',
     ]
   };
