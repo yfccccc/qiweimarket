@@ -5,15 +5,19 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync, spawn } = require('node:child_process');
 
-const TARGET = Object.freeze({
+const LEGACY_TARGET = Object.freeze({
   version: 'v1.4.31', commit: 'c750f9e2ec62d037587dda34680777576f67f561',
   digest: 'sha256:bd18c22670c67a22f606ccacabe4c74e1359e23ac919ffdf390c9cff6f5291e1',
   instanceId: '665f5c30-fa77-4a19-90be-e078c3203a32', publicUrl: 'https://market.zhengmu.cn',
   enterpriseId: 'cmuhz51bl0000ox0rj6jluaqv', corpId: 'wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w',
   approvalId: 'yuanpei-v1431-20261107'
 });
-const ROOT = '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
-const RECEIPT = '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1431-20261107.json';
+const V1432 = require('./release-capacity-v1432.json');
+const isV1432 = process.env.MARKETCLAW_CAPACITY_RELEASE === V1432.version;
+assert.ok(!process.env.MARKETCLAW_CAPACITY_RELEASE || isV1432, 'unknown capacity release');
+const TARGET = isV1432 ? Object.freeze(V1432.target) : LEGACY_TARGET;
+const ROOT = isV1432 ? V1432.root : '/opt/marketclaw/release-artifacts/1.4.31-c750f9e2';
+const RECEIPT = isV1432 ? V1432.receipt : '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1431-20261107.json';
 const budgetKeys = ['imageCompressedBytes', 'imageUnpackedBytes', 'backupBytes', 'restoreBytes', 'migrationWalBytes', 'startupTemporaryBytes'];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
@@ -28,7 +32,7 @@ function validatePlan(plan, identity, now = Date.now()) {
   for (const key of ['approvedBy', 'operator', 'reason']) assert.ok(typeof plan[key] === 'string' && plan[key].trim().length > 0 && plan[key].length <= 300);
   const issued = Date.parse(plan.approvedAt), expires = Date.parse(plan.expiresAt);
   assert.ok(Number.isFinite(issued) && Number.isFinite(expires) && issued <= now && now < expires, 'approval expired or not yet valid');
-  assert.ok(issued >= Date.parse('2026-11-07T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
+  assert.ok(issued >= Date.parse(isV1432 ? V1432.earliestApproval : '2026-11-07T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
   let required = 0;
   for (const key of budgetKeys) {
     assert.ok(Number.isSafeInteger(plan.budget?.[key]) && plan.budget[key] > 0, 'missing measured capacity component');
@@ -47,12 +51,13 @@ function validatePlan(plan, identity, now = Date.now()) {
 function checkCapacity(plan, baseline, free, now = Date.now()) {
   const required = validatePlan(plan, plan, now);
   assert.ok(Number.isSafeInteger(free) && free >= 0 && Number.isSafeInteger(baseline));
-  assert.ok(baseline >= required + plan.rollbackReserveBytes, 'dynamic peak plus rollback reserve cannot fit');
+  assert.ok(baseline >= required + plan.rollbackReserveBytes + (isV1432 ? 256 * 1024 ** 2 : 0), 'dynamic peak plus rollback reserve cannot fit');
   assert.ok(free >= plan.rollbackReserveBytes + 256 * 1024 ** 2, 'dynamic reserve early-stop threshold');
   assert.ok(baseline - free <= required, 'observed growth exceeds measured budget');
   const operationStart = plan.operationStartFreeBytes ?? baseline;
   assert.ok(Number.isSafeInteger(operationStart) && operationStart >= 0, 'invalid operation-start measurement');
-  assert.ok(Math.max(baseline, operationStart) - free <= 3.5 * 1024 ** 3, 'owner-approved v1431 growth ceiling exceeded');
+  if (isV1432) assert.ok(Math.max(baseline, operationStart) - free <= required, 'v1432 measured peak exceeded');
+  else assert.ok(Math.max(baseline, operationStart) - free <= 3.5 * 1024 ** 3, 'owner-approved v1431 growth ceiling exceeded');
 }
 
 function artifactSource(archive, checksum) {
@@ -126,7 +131,7 @@ async function main(args) {
   }
   const plan = JSON.parse(privateFile(file));
   validatePlan(plan, { version, commit, digest });
-  const profilePath = '/opt/marketclaw/release-runner/production.env';
+  const profilePath = isV1432 ? ROOT + '/production.env' : '/opt/marketclaw/release-runner/production.env';
   const profile = privateFile(profilePath).toString('utf8');
   for (const [key, expected] of Object.entries({ MC_EXPECTED_ENTERPRISE_ID: TARGET.enterpriseId, MC_EXPECTED_CORP_ID: TARGET.corpId, MC_PUBLIC_URL: TARGET.publicUrl })) {
     const lines = profile.split(/\r?\n/).filter(line => line.startsWith(key + '='));
@@ -136,6 +141,7 @@ async function main(args) {
   }
   const identity = JSON.parse(fs.readFileSync(metadata, 'utf8'));
   assert.equal(identity.commitSHA, commit); assert.equal(identity.imageDigest, digest); assert.equal(identity.releaseTag, version);
+  if (isV1432) assert.equal(hash(fs.readFileSync(profilePath)), plan.profileSHA256, 'approved candidate profile changed');
   const baseline = availableBytes(); checkCapacity(plan, baseline, baseline);
   const session = crypto.randomBytes(32).toString('hex');
   const record = { status: 'RUNNING', startedAt: new Date().toISOString(), parentPid: process.pid, parentBirth: birth(process.pid), sessionHash: hash(session), planHash: hash(JSON.stringify(plan)), plan, baseline, minimumFreeBytes: baseline };

@@ -1,0 +1,20 @@
+name: MarketClaw v1432 deployment tool
+on:
+  push:
+    branches: [codex/v1432-deployment-preparation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  exact-tool-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.18.0
+      - run: node scripts/release-v1432-tool-scope.cjs
+      - run: node --test scripts/release-production.test.js scripts/release-capacity-exception.test.js scripts/release-capacity-v1432.test.js
