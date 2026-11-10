@@ -53,7 +53,7 @@ guarded_release=false
 if [ "$version" = v1.4.33 ]; then
   [ -n "${MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT-}" ] || exit 1
   guarded_release=true
-  candidate_project="marketclaw-${version#v}-${commit%${commit#????????}}"
+  candidate_project="marketclaw-v1433-${commit%${commit#????????}}"
   MC_CANDIDATE_APP="$candidate_project-app-1"
   MC_CANDIDATE_CADDY="$candidate_project-caddy-1"
 fi

@@ -22,6 +22,7 @@ jobs:
           node --test scripts/release-production.test.js scripts/release-capacity-exception.test.js scripts/release-capacity-v1433.test.js
   deliver-fixed-image:
     needs: verify-tools
+    if: github.event.created
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
