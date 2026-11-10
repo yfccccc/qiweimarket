@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { ApplicationRole } from "@/lib/auth-mode";
 import { CONVERSATION_TYPES, ConversationAnalysisService, SENDER_TYPES, deriveReplyStatus, isPublicKnowledgeSafe, stableKey, type AnalysisMessage, type ConversationType } from "@/lib/conversation-analysis";
@@ -11,8 +12,8 @@ export function conversationAccessWhere(identity: ConversationIdentity, id?: str
   return { enterpriseId: identity.enterpriseId, ...(id ? { id } : {}), ...(identity.role === "sales" ? { ownerUserId: identity.userId } : {}) };
 }
 
-export async function requireConversation(identity: ConversationIdentity, id: string) {
-  const conversation = await prisma.conversation.findFirst({
+export async function requireConversation(identity: ConversationIdentity, id: string, db: Prisma.TransactionClient = prisma) {
+  const conversation = await db.conversation.findFirst({
     where: conversationAccessWhere(identity, id),
     include: { customer: true, owner: { select: { id: true, name: true } }, messageSignals: { orderBy: { sentAt: "desc" }, take: 20 } }
   });
@@ -78,9 +79,16 @@ function validateConversationIdentity(input: IngestionInput) {
   return { conversationExternalId, customerId, groupId, groupName: String(input.groupName || "").trim().slice(0, 160) || null };
 }
 
+export function conversationWriteInput(value: unknown, fields: readonly string[]): Record<string, unknown> {
+  // Ownership comes only from the authenticated server identity, never import metadata.
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(key => !fields.includes(key))) {
+    throw new SalesFlowError("INVALID_INPUT", 400, "会话输入无效");
+  }
+  return value as Record<string, unknown>;
+}
+
 export async function ingestConversation(identity: ConversationIdentity, rawInput: unknown) {
-  if (!rawInput || typeof rawInput !== "object" || Array.isArray(rawInput)) throw new SalesFlowError("INVALID_INPUT", 400, "会话输入无效");
-  const row = rawInput as Record<string, unknown>;
+  const row = conversationWriteInput(rawInput, ["conversationType", "conversationExternalId", "customerId", "groupId", "groupName", "messages"]);
   const input = { conversationType: String(row.conversationType || "") as ConversationType, conversationExternalId: String(row.conversationExternalId || ""), customerId: typeof row.customerId === "string" ? row.customerId : undefined, groupId: typeof row.groupId === "string" ? row.groupId : undefined, groupName: typeof row.groupName === "string" ? row.groupName : undefined, messages: row.messages };
   const normalized = validateConversationIdentity(input);
   const messages = validateMessages(input.messages);
@@ -88,21 +96,31 @@ export async function ingestConversation(identity: ConversationIdentity, rawInpu
     const customer = await prisma.customer.findFirst({ where: { id: normalized.customerId, enterpriseId: identity.enterpriseId, businessPack: { enabled: true } }, select: { id: true } });
     if (!customer) throw new SalesFlowError("CUSTOMER_CONTEXT_FAILED", 404, "客户不存在或不属于当前企业");
   }
-  const conversation = await prisma.$transaction(async tx => {
+  return prisma.$transaction(async tx => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`conversation:${identity.enterpriseId}:${normalized.conversationExternalId}`}, 0))`;
     const existing = await tx.conversation.findUnique({ where: { enterpriseId_conversationExternalId: { enterpriseId: identity.enterpriseId, conversationExternalId: normalized.conversationExternalId } } });
+    let conversation;
     if (existing) {
+      // Authorize before identity conflicts so rejection reveals no conversation details.
+      await requireConversation(identity, existing.id, tx);
       if (existing.conversationType !== input.conversationType || existing.customerId !== normalized.customerId || existing.groupId !== normalized.groupId) throw new SalesFlowError("CONVERSATION_IDENTITY_CONFLICT", 409, "会话标识已绑定其他客户或群，已拒绝覆盖");
-      return tx.conversation.update({ where: { id: existing.id }, data: { groupName: normalized.groupName, ownerUserId: identity.userId } });
+      conversation = await tx.conversation.update({ where: { id: existing.id, ...conversationAccessWhere(identity) }, data: { groupName: normalized.groupName } });
+    } else {
+      conversation = await tx.conversation.create({ data: { enterpriseId: identity.enterpriseId, conversationType: input.conversationType, conversationExternalId: normalized.conversationExternalId, customerId: normalized.customerId, groupId: normalized.groupId, groupName: normalized.groupName, ownerUserId: identity.userId } });
     }
-    return tx.conversation.create({ data: { enterpriseId: identity.enterpriseId, conversationType: input.conversationType, conversationExternalId: normalized.conversationExternalId, customerId: normalized.customerId, groupId: normalized.groupId, groupName: normalized.groupName, ownerUserId: identity.userId } });
+    const result = await analyzeConversationInTransaction(identity, conversation.id, messages, tx);
+    return { conversationId: conversation.id, createdOrUpdated: true, ...result };
   });
-  const result = await analyzeConversation(identity, conversation.id, messages);
-  return { conversationId: conversation.id, createdOrUpdated: true, ...result };
 }
 
 export async function analyzeConversation(identity: ConversationIdentity, id: string, rawMessages: unknown) {
-  const conversation = await requireConversation(identity, id);
+  return prisma.$transaction(tx => analyzeConversationInTransaction(identity, id, rawMessages, tx));
+}
+
+async function analyzeConversationInTransaction(identity: ConversationIdentity, id: string, rawMessages: unknown, tx: Prisma.TransactionClient) {
+  // Serialize analysis writes and check access in the same transaction.
+  await tx.$queryRaw`SELECT id FROM "Conversation" WHERE id = ${id} AND "enterpriseId" = ${identity.enterpriseId} AND (${identity.role === "admin"} OR "ownerUserId" = ${identity.userId}) FOR UPDATE`;
+  const conversation = await requireConversation(identity, id, tx);
   const messages = validateMessages(rawMessages);
   const analysis = new ConversationAnalysisService().analyze({ conversationType: conversation.conversationType as ConversationType, messages, customerName: conversation.customer?.name, customerEnterprise: conversation.customer?.contact });
   if (conversation.analysisFingerprint === analysis.fingerprint) return { analysis: conversation.summaryJson, reused: true, aiCallCount: 0 };
@@ -115,7 +133,6 @@ export async function analyzeConversation(identity: ConversationIdentity, id: st
   const latestMessageAt = latestDate(conversation.latestMessageAt, batchLatestMessageAt)!;
   const replyRequired = Boolean(latestCustomerMessageAt && (!latestStaffReplyAt || latestCustomerMessageAt > latestStaffReplyAt));
   const reply = deriveReplyStatus({ latestCustomerMessageAt, latestStaffReplyAt, replyRequired });
-  await prisma.$transaction(async tx => {
     await tx.conversation.update({ where: { id: conversation.id }, data: { latestMessageAt, latestCustomerMessageAt, latestStaffReplyAt, replyStatus: reply.status, replyDueAt: reply.status === "WAITING_REPLY" || reply.status === "OVERDUE" ? new Date(latestCustomerMessageAt!.getTime() + 120 * 60_000) : null, summaryJson: analysis, analysisFingerprint: analysis.fingerprint, summaryUpdatedAt: new Date() } });
     for (const message of messages) await tx.conversationMessageSignal.upsert({
       where: { enterpriseId_conversationId_messageRef: { enterpriseId: identity.enterpriseId, conversationId: conversation.id, messageRef: message.messageRef } },
@@ -132,12 +149,12 @@ export async function analyzeConversation(identity: ConversationIdentity, id: st
       create: { enterpriseId: identity.enterpriseId, candidateType: candidate.candidateType, title: candidate.title, content: candidate.content, sourceType: conversation.conversationType, sourceRef: conversation.id, suggestedTags: candidate.suggestedTags, duplicateKey: candidate.duplicateKey, confidence: candidate.confidence, privacyChecked: candidate.privacyChecked },
       update: { confidence: candidate.confidence, privacyChecked: candidate.privacyChecked }
     });
-  });
   return { analysis, reused: false, aiCallCount: 0 };
 }
 
 export async function extractConversationActions(identity: ConversationIdentity, id: string) {
-  const conversation = await requireConversation(identity, id);
+  return prisma.$transaction(async tx => {
+  const conversation = await requireConversation(identity, id, tx);
   const analysis = conversation.summaryJson as { commitments?: Array<{ taskTitle: string; dueAt: string; sourceMessageRef: string; confidence: number }>; nextActions?: string[] } | null;
   if (!analysis) throw new SalesFlowError("ANALYSIS_REQUIRED", 409, "请先完成增量会话整理");
   if (!conversation.customerId || !conversation.customer) return { drafts: [], suggestedNextAction: analysis.nextActions?.[0] || "", battleRecordRequiredOnConfirmation: true };
@@ -145,7 +162,7 @@ export async function extractConversationActions(identity: ConversationIdentity,
   for (const commitment of (analysis.commitments || []).filter(item => item.confidence >= 0.7)) {
     const sourceHash = `conversation:${stableKey(`${conversation.id}:${commitment.sourceMessageRef}:${commitment.taskTitle}`)}`;
     const fields: FollowupFields = { summary: `会话承诺：${commitment.taskTitle}`.slice(0, 1500), project: "", requirements: "", quantities: "", budget: "", timing: commitment.dueAt || "", commitments: commitment.taskTitle.slice(0, 1500), objections: "", stakeholders: "", decisions: "", nextAction: commitment.taskTitle.slice(0, 1500) };
-    const draft = await prisma.salesFollowupDraft.upsert({
+    const draft = await tx.salesFollowupDraft.upsert({
       where: { userId_customerId_sourceHash: { userId: identity.userId, customerId: conversation.customerId, sourceHash } },
       create: { enterpriseId: identity.enterpriseId, businessPackId: conversation.customer.businessPackId, customerId: conversation.customerId, userId: identity.userId, sourceHash, sourceText: `会话承诺：${commitment.taskTitle}`.slice(0, 500), fieldsJson: JSON.stringify(fields), status: "pending" },
       update: {}
@@ -153,6 +170,7 @@ export async function extractConversationActions(identity: ConversationIdentity,
     drafts.push({ id: draft.id, status: draft.status, fields: JSON.parse(draft.fieldsJson), createdAt: draft.createdAt });
   }
   return { drafts, suggestedNextAction: analysis.nextActions?.[0] || "", battleRecordRequiredOnConfirmation: true };
+  });
 }
 
 export async function approveKnowledgeCandidate(identity: ConversationIdentity, id: string, editedContent?: string) {

@@ -39,6 +39,7 @@
     "test:conversation-center-v01": "node --test scripts/conversation-center-v01-unit.test.js",
     "test:conversation-center-v01:contract": "node --test scripts/conversation-center-v01-contract.test.js",
     "test:conversation-center-v01:database": "node scripts/conversation-center-p0-database.js",
+    "test:conversation-write:http": "node scripts/conversation-write-http-acceptance.js",
     "test:unified-account-v132": "node scripts/unified-account-v132-acceptance.js",
     "test:account-password-management": "node scripts/account-password-management-acceptance.js",
     "test:email-password-reset": "node scripts/email-password-reset-acceptance.js",

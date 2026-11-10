@@ -1,0 +1,4519 @@
+{
+  "status": "PASS_REAL_HTTP_ISOLATED_DATABASE",
+  "observedAt": "2026-11-10T10:21:38.832Z",
+  "runId": "write-p0-20457007d088",
+  "base": "http://127.0.0.1:3225",
+  "database": {
+    "host": "127.0.0.1",
+    "port": "55450",
+    "name": "conversation_write_p0"
+  },
+  "authentication": "AUTH_MODE=required; real HTTP login; random synthetic credentials never recorded",
+  "cases": [
+    {
+      "name": "B cannot read A before import",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "435f621c9ae8eadb0cdb2abd8be0a03caa9176f365d08e40a24f43e166fbd29f",
+        "counts": {
+          "conversation": 1,
+          "conversationMessageSignal": 1,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          }
+        ]
+      },
+      "after": {
+        "hash": "435f621c9ae8eadb0cdb2abd8be0a03caa9176f365d08e40a24f43e166fbd29f",
+        "counts": {
+          "conversation": 1,
+          "conversationMessageSignal": 1,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a own import/analyze/extract/read",
+      "status": "PASS"
+    },
+    {
+      "name": "a cannot import b",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a cannot analyze b",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a cannot extract b",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged ownerId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged ownerId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged ownerId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged ownerUserId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged ownerUserId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged ownerUserId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged employeeId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged employeeId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged employeeId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged userId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged userId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged userId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged enterpriseId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged enterpriseId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged enterpriseId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged corpId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged corpId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a forged corpId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "fd2255cdac770ecf271ffd641ab7a97eff2631e5abd8f682077fcc124175d502",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 3,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b own import/analyze/extract/read",
+      "status": "PASS"
+    },
+    {
+      "name": "b cannot import a",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b cannot analyze a",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b cannot extract a",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged ownerId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged ownerId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged ownerId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged ownerUserId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged ownerUserId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged ownerUserId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged employeeId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged employeeId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged employeeId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged userId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged userId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged userId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged enterpriseId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged enterpriseId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged enterpriseId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged corpId import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged corpId analyze",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "b forged corpId extract",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "26df76b21ffae1b217fb8e33126b5b7e64930ee423dd8893f5f3633254fd5beb",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 4,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Admin preserves original owners",
+      "status": "PASS",
+      "before": [
+        {
+          "id": "cmwajirum000bufwoctxabmqo",
+          "enterpriseId": "write-p0-20457007d088-e1",
+          "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+          "customerId": null,
+          "conversationExternalId": "write-p0-20457007d088-a",
+          "groupId": "write-p0-20457007d088-a"
+        },
+        {
+          "id": "cmwajiry3000hufwowf9u714l",
+          "enterpriseId": "write-p0-20457007d088-e1",
+          "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+          "customerId": null,
+          "conversationExternalId": "write-p0-20457007d088-b",
+          "groupId": "write-p0-20457007d088-b"
+        }
+      ],
+      "after": [
+        {
+          "id": "cmwajirum000bufwoctxabmqo",
+          "enterpriseId": "write-p0-20457007d088-e1",
+          "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+          "customerId": null,
+          "conversationExternalId": "write-p0-20457007d088-a",
+          "groupId": "write-p0-20457007d088-a"
+        },
+        {
+          "id": "cmwajiry3000hufwowf9u714l",
+          "enterpriseId": "write-p0-20457007d088-e1",
+          "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+          "customerId": null,
+          "conversationExternalId": "write-p0-20457007d088-b",
+          "groupId": "write-p0-20457007d088-b"
+        }
+      ]
+    },
+    {
+      "name": "other cross-enterprise read",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other cross-enterprise analyze",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other cross-enterprise extract",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other forged enterprise import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "otherAdmin cross-enterprise read",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "otherAdmin cross-enterprise analyze",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "otherAdmin cross-enterprise extract",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "otherAdmin forged enterprise import",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unauthenticated import",
+      "status": "PASS",
+      "httpStatus": 401,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unauthenticated analyze",
+      "status": "PASS",
+      "httpStatus": 401,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unauthenticated extract",
+      "status": "PASS",
+      "httpStatus": 401,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Batch array rejected atomically",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Batch envelope rejected atomically",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Invalid messages leave no new conversation",
+      "status": "PASS",
+      "httpStatus": 400,
+      "before": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      },
+      "after": {
+        "hash": "c5d242a76b2e4cb168d210482981d7dbdf53f087eaff8b793350b2b862a995f5",
+        "counts": {
+          "conversation": 2,
+          "conversationMessageSignal": 5,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_SINGLE other sales import denied",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "b332144e157a929619b4d8744273976370cfdc78139cc4b249830c848ee132fc",
+        "counts": {
+          "conversation": 3,
+          "conversationMessageSignal": 6,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          }
+        ]
+      },
+      "after": {
+        "hash": "b332144e157a929619b4d8744273976370cfdc78139cc4b249830c848ee132fc",
+        "counts": {
+          "conversation": 3,
+          "conversationMessageSignal": 6,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_SINGLE other sales analyze denied",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "b332144e157a929619b4d8744273976370cfdc78139cc4b249830c848ee132fc",
+        "counts": {
+          "conversation": 3,
+          "conversationMessageSignal": 6,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          }
+        ]
+      },
+      "after": {
+        "hash": "b332144e157a929619b4d8744273976370cfdc78139cc4b249830c848ee132fc",
+        "counts": {
+          "conversation": 3,
+          "conversationMessageSignal": 6,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_SINGLE other tenant customer import denied",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "b332144e157a929619b4d8744273976370cfdc78139cc4b249830c848ee132fc",
+        "counts": {
+          "conversation": 3,
+          "conversationMessageSignal": 6,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          }
+        ]
+      },
+      "after": {
+        "hash": "b332144e157a929619b4d8744273976370cfdc78139cc4b249830c848ee132fc",
+        "counts": {
+          "conversation": 3,
+          "conversationMessageSignal": 6,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_SINGLE normal import/repeat",
+      "status": "PASS"
+    },
+    {
+      "name": "CUSTOMER_GROUP other sales import denied",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "11ecb4034ae4aca60b89b05cd88d8d55e1913db7e2207b15e63917cae85a478f",
+        "counts": {
+          "conversation": 4,
+          "conversationMessageSignal": 7,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          }
+        ]
+      },
+      "after": {
+        "hash": "11ecb4034ae4aca60b89b05cd88d8d55e1913db7e2207b15e63917cae85a478f",
+        "counts": {
+          "conversation": 4,
+          "conversationMessageSignal": 7,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_GROUP other sales analyze denied",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "11ecb4034ae4aca60b89b05cd88d8d55e1913db7e2207b15e63917cae85a478f",
+        "counts": {
+          "conversation": 4,
+          "conversationMessageSignal": 7,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          }
+        ]
+      },
+      "after": {
+        "hash": "11ecb4034ae4aca60b89b05cd88d8d55e1913db7e2207b15e63917cae85a478f",
+        "counts": {
+          "conversation": 4,
+          "conversationMessageSignal": 7,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_GROUP other tenant customer import denied",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "11ecb4034ae4aca60b89b05cd88d8d55e1913db7e2207b15e63917cae85a478f",
+        "counts": {
+          "conversation": 4,
+          "conversationMessageSignal": 7,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          }
+        ]
+      },
+      "after": {
+        "hash": "11ecb4034ae4aca60b89b05cd88d8d55e1913db7e2207b15e63917cae85a478f",
+        "counts": {
+          "conversation": 4,
+          "conversationMessageSignal": 7,
+          "customerMemory": 1,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CUSTOMER_GROUP normal import/repeat",
+      "status": "PASS"
+    },
+    {
+      "name": "Same external ID in another enterprise creates independent identity",
+      "status": "PASS"
+    },
+    {
+      "name": "Repeat imports preserve original owners",
+      "status": "PASS"
+    },
+    {
+      "name": "Concurrent owner and hostile imports",
+      "status": "PASS",
+      "statuses": [
+        201,
+        404,
+        201,
+        404,
+        201,
+        404,
+        201,
+        404
+      ]
+    },
+    {
+      "name": "Concurrent first import has one owner",
+      "status": "PASS",
+      "statuses": [
+        404,
+        201
+      ],
+      "owner": "cmwajip5c0005ufzks2fzbwwl"
+    },
+    {
+      "name": "Late database failure rolls back new import",
+      "status": "PASS",
+      "httpStatus": 503,
+      "before": {
+        "hash": "5efb009d77f1eed99ae0fb6361ddbdf3d754b3e40f49799a0ef76f46c1a0f41b",
+        "counts": {
+          "conversation": 6,
+          "conversationMessageSignal": 9,
+          "customerMemory": 1,
+          "knowledgeCandidate": 2,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          },
+          {
+            "id": "cmwajiu7r001dufwoeepj576c",
+            "enterpriseId": "write-p0-20457007d088-e2",
+            "ownerUserId": "cmwajip5m000bufzktc0noxe2",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiuhm001jufwoqqn0ompz",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-new-race",
+            "groupId": "write-p0-20457007d088-new-race"
+          }
+        ]
+      },
+      "after": {
+        "hash": "5efb009d77f1eed99ae0fb6361ddbdf3d754b3e40f49799a0ef76f46c1a0f41b",
+        "counts": {
+          "conversation": 6,
+          "conversationMessageSignal": 9,
+          "customerMemory": 1,
+          "knowledgeCandidate": 2,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          },
+          {
+            "id": "cmwajiu7r001dufwoeepj576c",
+            "enterpriseId": "write-p0-20457007d088-e2",
+            "ownerUserId": "cmwajip5m000bufzktc0noxe2",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiuhm001jufwoqqn0ompz",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-new-race",
+            "groupId": "write-p0-20457007d088-new-race"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Late database failure rolls back existing metadata",
+      "status": "PASS",
+      "httpStatus": 503,
+      "before": {
+        "hash": "5efb009d77f1eed99ae0fb6361ddbdf3d754b3e40f49799a0ef76f46c1a0f41b",
+        "counts": {
+          "conversation": 6,
+          "conversationMessageSignal": 9,
+          "customerMemory": 1,
+          "knowledgeCandidate": 2,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          },
+          {
+            "id": "cmwajiu7r001dufwoeepj576c",
+            "enterpriseId": "write-p0-20457007d088-e2",
+            "ownerUserId": "cmwajip5m000bufzktc0noxe2",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiuhm001jufwoqqn0ompz",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-new-race",
+            "groupId": "write-p0-20457007d088-new-race"
+          }
+        ]
+      },
+      "after": {
+        "hash": "5efb009d77f1eed99ae0fb6361ddbdf3d754b3e40f49799a0ef76f46c1a0f41b",
+        "counts": {
+          "conversation": 6,
+          "conversationMessageSignal": 9,
+          "customerMemory": 1,
+          "knowledgeCandidate": 2,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          },
+          {
+            "id": "cmwajiu7r001dufwoeepj576c",
+            "enterpriseId": "write-p0-20457007d088-e2",
+            "ownerUserId": "cmwajip5m000bufzktc0noxe2",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiuhm001jufwoqqn0ompz",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-new-race",
+            "groupId": "write-p0-20457007d088-new-race"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Final ownership snapshot",
+      "status": "PASS",
+      "snapshot": {
+        "hash": "5efb009d77f1eed99ae0fb6361ddbdf3d754b3e40f49799a0ef76f46c1a0f41b",
+        "counts": {
+          "conversation": 6,
+          "conversationMessageSignal": 9,
+          "customerMemory": 1,
+          "knowledgeCandidate": 2,
+          "salesFollowupDraft": 0,
+          "customer": 3
+        },
+        "ownership": [
+          {
+            "id": "cmwajirum000bufwoctxabmqo",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiry3000hufwowf9u714l",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-b",
+            "groupId": "write-p0-20457007d088-b"
+          },
+          {
+            "id": "cmwajitwn0013ufwo1d780fko",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_SINGLE",
+            "groupId": null
+          },
+          {
+            "id": "cmwajiu280019ufwohr755tmg",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip540002ufzk7hqsynb9",
+            "customerId": "write-p0-20457007d088-customer-a",
+            "conversationExternalId": "write-p0-20457007d088-CUSTOMER_GROUP",
+            "groupId": "write-p0-20457007d088-CUSTOMER_GROUP"
+          },
+          {
+            "id": "cmwajiu7r001dufwoeepj576c",
+            "enterpriseId": "write-p0-20457007d088-e2",
+            "ownerUserId": "cmwajip5m000bufzktc0noxe2",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-a",
+            "groupId": "write-p0-20457007d088-a"
+          },
+          {
+            "id": "cmwajiuhm001jufwoqqn0ompz",
+            "enterpriseId": "write-p0-20457007d088-e1",
+            "ownerUserId": "cmwajip5c0005ufzks2fzbwwl",
+            "customerId": null,
+            "conversationExternalId": "write-p0-20457007d088-new-race",
+            "groupId": "write-p0-20457007d088-new-race"
+          }
+        ]
+      }
+    }
+  ],
+  "fixtureRetention": "Synthetic rows retained only in dedicated test database; no historical conversations deleted",
+  "productionTouched": false
+}

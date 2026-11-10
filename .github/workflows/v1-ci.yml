@@ -213,6 +213,13 @@ jobs:
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Verify conversation ownership through real authenticated HTTP
+        run: |
+          psql "$CI_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE conversation_write_p0'
+          npx prisma migrate deploy
+          npm run test:conversation-write:http -- --dev
+        env:
+          DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:5432/conversation_write_p0
       - name: Reject cross-tenant database writes
         run: npm run test:database-tenant-attack
         env:
