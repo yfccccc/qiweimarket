@@ -57,7 +57,7 @@ async function main() {
       { id: ids.adminA, enterpriseId: ids.enterpriseA, name: admin.userName, email: `${ids.adminA}@example.invalid`, role: "admin" },
       { id: ids.userB, enterpriseId: ids.enterpriseB, name: "隔离销售 B", email: `${ids.userB}@example.invalid`, role: "sales" }
     ] });
-    const customerBase = { contact: "采购负责人", stage: "discovery", coreNeed: "", obstacle: "", stakeholderRead: "", lastCommunication: "", risk: "", opportunity: "", nextAction: "" };
+    const customerBase = { source: "manual", contact: "采购负责人", stage: "discovery", coreNeed: "", obstacle: "", stakeholderRead: "", lastCommunication: "", risk: "", opportunity: "", nextAction: "" };
     await prisma.customer.createMany({ data: [
       { id: ids.customerA, enterpriseId: ids.enterpriseA, businessPackId: ids.packA, createdByUserId: ids.userA, name: "隔离客户 A", ...customerBase },
       { id: ids.customerB, enterpriseId: ids.enterpriseB, businessPackId: ids.packB, createdByUserId: ids.userB, name: "隔离客户 B", ...customerBase }

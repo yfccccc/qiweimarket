@@ -1,0 +1,59 @@
+{
+  "baseline": "453b2ac5708e288ba8180fb708cd5635b0ce10af",
+  "observedAt": "2026-11-10T10:26:19.934Z",
+  "before": "BASELINE_VULNERABILITY_REPRODUCED",
+  "after": "PASS_REAL_HTTP_ISOLATED_DATABASE",
+  "httpCases": 75,
+  "regressions": [
+    {
+      "name": "regression-unit",
+      "bytes": 6079,
+      "sha256": "172702bc459f7b7e59e2245ac900354bd4c79e3da3771e75aae55a1a60d72de6",
+      "tail": "✔ one exact public entry defaults to reply while all historical target mappings survive (6.8876ms)\n✔ real callback handler returns to reply and each historical target using trusted existing identity (provider/DB simulated) (13.8813ms)\n✔ mismatched tenant, disabled member, cancelled grant and invalid state never mint sessions (3.8883ms)\nℹ tests 86\nℹ suites 0\nℹ pass 86\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2059.3419\n"
+    },
+    {
+      "name": "sales-regression",
+      "bytes": 3986,
+      "sha256": "f8fc66fff8fec36124fa56958d65feb8b8b31f7d54251f5fdea97df607e5271c",
+      "tail": "✔ request boundary rejects cross-origin, text/plain, malformed JSON and oversize (26.2576ms)\n✔ errors expose classifications only, not credentials or provider payloads (9.5851ms)\n✔ diagnostic log has operation/status/codes but never raw request or provider message (6.6648ms)\nℹ tests 31\nℹ suites 0\nℹ pass 31\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2658.0049\n"
+    },
+    {
+      "name": "regression-database",
+      "bytes": 305,
+      "sha256": "d1096fa429a083c1be1a9521d4058078e0b2fcefe8ed4d404fff4cfd35affcfe",
+      "tail": "{\"status\":\"CONVERSATION_P0_DATABASE_PASS\",\"ingestion\":\"PASS\",\"replyStateMachine\":\"PASS\",\"memoryLifecycle\":\"PASS\",\"knowledgeReview\":\"PASS\",\"actionLoop\":\"PASS\",\"todayBattle\":\"PASS\",\"nextAiContext\":\"PASS\",\"tenantIsolation\":\"PASS\",\"customerIsolation\":\"PASS\",\"groupIsolation\":\"PASS\"}\n{\"testDataRemaining\":0}\n"
+    },
+    {
+      "name": "tenant-regression",
+      "bytes": 496,
+      "sha256": "10222b63da417db69003abaae03f30defea86af46f919df00c235faa298714bb",
+      "tail": "    \"records\": 1,\n    \"arsenal\": 1,\n    \"crossTenantLeakage\": 0\n  },\n  \"crossTenantAccessRejected\": true,\n  \"productionDatabaseUsed\": false,\n  \"schemaChanged\": false,\n  \"migrationCreated\": false,\n  \"cleanupRequired\": true\n}\n{\"status\":\"MULTI_TENANT_FIXTURE_CLEANUP\",\"residualRows\":0}\n"
+    },
+    {
+      "name": "customer-regression",
+      "bytes": 303,
+      "sha256": "c0cb002396387327b064f87bc79cb51bd5d6577e97d65a72f384753b11fe6170",
+      "tail": "{\"status\":\"CUSTOMER_OPERATIONS_CONTRACT_PASS\",\"additiveMigration\":true,\"legacyStageBackfill\":false,\"customerTagAssociation\":true,\"customerCategoryAssociation\":false,\"officialFollowupModel\":\"BattleRecord\",\"aiDraftModel\":\"SalesFollowupDraft\",\"serverTransactionClosure\":true,\"existingRbacPreserved\":true}\n"
+    },
+    {
+      "name": "lint",
+      "bytes": 211,
+      "sha256": "cee5091da84b6a06bd9e5b0e8a47de2c8c11a90f8e6a5de9343d26ea971aa527",
+      "result": "scopeGuard=PASS; original log retained locally with the SHA256 above"
+    },
+    {
+      "name": "typecheck",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail": ""
+    },
+    {
+      "name": "build",
+      "bytes": 4065,
+      "sha256": "d0662e08c12855361d6add278e6abec838278d981f2c0338861bf51bf35acfc7",
+      "tail": "├ ƒ /wecom-sidebar/customer-sandbox\n├ ƒ /wecom-sidebar/reply\n├ ƒ /wecom/admin-identity\n└ ƒ /wecom/status\n\n\nƒ Proxy (Middleware)\n\n○  (Static)   prerendered as static content\nƒ  (Dynamic)  server-rendered on demand\n\n"
+    }
+  ],
+  "unchangedBoundaries": true,
+  "productionTouched": false
+}

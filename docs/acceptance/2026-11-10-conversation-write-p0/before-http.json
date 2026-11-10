@@ -1,0 +1,110 @@
+{
+  "status": "BASELINE_VULNERABILITY_REPRODUCED",
+  "observedAt": "2026-11-10T09:41:03.126Z",
+  "runId": "write-p0-645df04c679f",
+  "base": "http://127.0.0.1:3225",
+  "database": {
+    "host": "127.0.0.1",
+    "port": "55450",
+    "name": "conversation_write_p0"
+  },
+  "authentication": "AUTH_MODE=required; real HTTP login; random synthetic credentials never recorded",
+  "cases": [
+    {
+      "name": "B cannot read A before import",
+      "status": "PASS",
+      "httpStatus": 404,
+      "before": {
+        "hash": "d4592be0260639e43e47ad9321583ba984ea421d569f64c09ab42991964f1442",
+        "counts": {
+          "conversation": 1,
+          "conversationMessageSignal": 1,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 0
+        },
+        "ownership": [
+          {
+            "id": "cmwai2lrm000bufm0ncrfst4g",
+            "enterpriseId": "write-p0-645df04c679f-e1",
+            "ownerUserId": "cmwai2beu0002ufi823bpvbtt",
+            "customerId": null,
+            "conversationExternalId": "write-p0-645df04c679f-a",
+            "groupId": "write-p0-645df04c679f-a"
+          }
+        ]
+      },
+      "after": {
+        "hash": "d4592be0260639e43e47ad9321583ba984ea421d569f64c09ab42991964f1442",
+        "counts": {
+          "conversation": 1,
+          "conversationMessageSignal": 1,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 0
+        },
+        "ownership": [
+          {
+            "id": "cmwai2lrm000bufm0ncrfst4g",
+            "enterpriseId": "write-p0-645df04c679f-e1",
+            "ownerUserId": "cmwai2beu0002ufi823bpvbtt",
+            "customerId": null,
+            "conversationExternalId": "write-p0-645df04c679f-a",
+            "groupId": "write-p0-645df04c679f-a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BEFORE: same-enterprise import takeover",
+      "status": "VULNERABILITY_REPRODUCED",
+      "httpStatus": 201,
+      "before": {
+        "hash": "d4592be0260639e43e47ad9321583ba984ea421d569f64c09ab42991964f1442",
+        "counts": {
+          "conversation": 1,
+          "conversationMessageSignal": 1,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 0
+        },
+        "ownership": [
+          {
+            "id": "cmwai2lrm000bufm0ncrfst4g",
+            "enterpriseId": "write-p0-645df04c679f-e1",
+            "ownerUserId": "cmwai2beu0002ufi823bpvbtt",
+            "customerId": null,
+            "conversationExternalId": "write-p0-645df04c679f-a",
+            "groupId": "write-p0-645df04c679f-a"
+          }
+        ]
+      },
+      "after": {
+        "hash": "63a4f633a508ae94015d69e60bee30890e7927af802980acad9a8493481310dc",
+        "counts": {
+          "conversation": 1,
+          "conversationMessageSignal": 1,
+          "customerMemory": 0,
+          "knowledgeCandidate": 1,
+          "salesFollowupDraft": 0,
+          "customer": 0
+        },
+        "ownership": [
+          {
+            "id": "cmwai2lrm000bufm0ncrfst4g",
+            "enterpriseId": "write-p0-645df04c679f-e1",
+            "ownerUserId": "cmwai2bf20005ufi8fx824ah5",
+            "customerId": null,
+            "conversationExternalId": "write-p0-645df04c679f-a",
+            "groupId": "write-p0-645df04c679f-a"
+          }
+        ]
+      }
+    }
+  ],
+  "fixtureRetention": "Synthetic rows retained only in dedicated test database; no historical conversations deleted",
+  "productionTouched": false
+}

@@ -236,6 +236,30 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.32-conversation-write-p0-test') return {
+    version,
+    baseline: '453b2ac5708e288ba8180fb708cd5635b0ce10af',
+    application: 'a18e39c54b65e1d452f092f61074803dcdd990cf',
+    files: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      'app/api/conversations/[id]/analyze/route.ts',
+      'app/api/conversations/[id]/extract-actions/route.ts',
+      'docs/acceptance/2026-11-10-conversation-write-p0/README.md',
+      'docs/acceptance/2026-11-10-conversation-write-p0/after-http.json',
+      'docs/acceptance/2026-11-10-conversation-write-p0/before-http.json',
+      'docs/acceptance/2026-11-10-conversation-write-p0/results.json',
+      'docs/version-history/2026-11-10-conversation-write-authorization.md',
+      'docs/version-history/INDEX.md',
+      'lib/conversation-center.ts',
+      'package.json',
+      'scripts/conversation-center-p0-database.js',
+      'scripts/conversation-center-v01-contract.test.js',
+      'scripts/conversation-write-http-acceptance.js',
+      'scripts/security-patch-contract.test.js',
+      'scripts/wecom-p0-release-scope.js',
+    ]
+  };
   if (version === 'v1.4.32-integration-test') return require('./unified-customer-release-scope.json');
   if (version === 'v1.4.32-unified-entry-test') return {
     version, baseline: '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4', application: '0ee1d23bccde8691913a34e7a8e850796184fd4f',
