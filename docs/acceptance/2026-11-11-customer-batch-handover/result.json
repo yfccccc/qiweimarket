@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "scenarios": [
+    "anonymous, sales, cross-enterprise and disabled recipients denied",
+    "server filters owner/source/tag/stage; preview is read-only, actor-bound and rechecks recipient",
+    "Edge 1440px entry, selection, keyboard or touch-sized controls, preview and cancel",
+    "Edge 390px entry, selection, keyboard or touch-sized controls, preview and cancel",
+    "filtered handover and concurrent retry write exactly one history per customer",
+    "single handover, stale batch rollback and retry after later handover",
+    "390px touch flow confirms unassigned claim and refreshes the filtered list",
+    "unassigned claim requires fresh scope when a new customer matches",
+    "overlapping batches from two administrators have one winner and name the conflict",
+    "bulk transfer by original owner",
+    "all pages transfer; existing owners, customer IDs, creator, history, draft and WeCom identity preserved where required"
+  ],
+  "productionChanged": false
+}

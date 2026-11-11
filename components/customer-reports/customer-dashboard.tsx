@@ -19,7 +19,11 @@ export function CustomerDashboard({ sales = false }: { sales?: boolean }) {
       <div className={styles.coreMetrics} role="group" aria-label="核心经营指标">{METRICS.slice(0, 3).map(([key, label]) => <button type="button" key={key} data-tone={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong></button>)}</div>
       <div className={styles.riskMetrics} role="group" aria-label="经营风险指标">{METRICS.slice(3).map(([key, label]) => <button type="button" key={key} aria-pressed={selected === key} onClick={() => state.change({ status: key })}><span>{label}</span><strong>{data ? data.metrics[key] : "—"}</strong></button>)}</div>
     </div>}
-    <div id={sales ? undefined : "customer-list"} className={styles.toolbar}><h2>{selected === "attention" ? "优先处理的客户" : selected === "all" ? "全部客户" : METRICS.find(([key]) => key === selected)?.[1]}</h2><button type="button" onClick={() => state.change({ status: "attention" })}>优先处理</button><button type="button" onClick={() => state.change({ status: "all" })}>全部客户</button></div>
+    <div id={sales ? undefined : "customer-list"} className={styles.toolbar}><h2>{selected === "attention" ? "优先处理的客户" : selected === "all" ? "全部客户" : METRICS.find(([key]) => key === selected)?.[1]}</h2>
+      {!sales && <div className={styles.actions}><Link href={{ pathname: "/admin/customers/assignment", query: {
+        owner: state.query.get("owner") || (selected === "unassigned" ? "unassigned" : ""), stage: state.query.get("stage") || ""
+      } }}>批量分配 / 批量交接</Link></div>}
+      <button type="button" onClick={() => state.change({ status: "attention" })}>优先处理</button><button type="button" onClick={() => state.change({ status: "all" })}>全部客户</button></div>
     <details className={styles.filterPanel}><summary>筛选客户{["q", "owner", "stage", "from", "to"].some(key => state.query.get(key)) ? " · 已筛选" : ""}</summary><form className={styles.filters} key={state.query.toString()} onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       state.change(Object.fromEntries(["q", "owner", "stage", "from", "to", "status"].map(key => [key, String(form.get(key) || "")])));
