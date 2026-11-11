@@ -552,6 +552,25 @@ test('v1431 deployment pins all released runtime and exact sixteen-file tool/evi
 });
 
 
+test('Yuanpei foundation candidate freezes its application and admits only its exact PR files', () => {
+  const p = profileForVersion('v1.4.34-yuanpei-customer-foundation-test');
+  assert.equal(p.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+  assert.equal(p.application, 'ed39c4de3be934c9d27caf1713f4aa618644ef2c');
+  assertScope(p.files, p.version, p.baseline);
+  assert.throws(() => assertScope(p.files.slice(1), p.version, p.baseline), /exact reviewed/);
+  assert.throws(() => assertScope([...p.files, 'prisma/schema.prisma'], p.version, p.baseline), /exact reviewed/);
+  assert.throws(() => assertScope(p.files, p.version, p.application), /incorrect reviewed baseline/);
+  const run = (_cmd, args) => {
+    if (args[0] === 'merge-base') {
+      assert.ok([p.application, p.baseline].includes(args[2]));
+      return '';
+    }
+    if (args.includes('--')) return 'lib/customer-operations.ts';
+    return args[2] === p.baseline ? p.files.join('\n') : '';
+  };
+  assert.throws(() => verifyCommittedCandidate(run, p.version), /fixed application changed/);
+});
+
 test('unified entry candidate preserves the accepted application and exact reviewed file set', () => {
   const p = profileForVersion('v1.4.32-unified-entry-test');
   assert.equal(p.baseline, '6ffa8784c3cc6c8c6d4f715a99d0d95a4e0191b4');
