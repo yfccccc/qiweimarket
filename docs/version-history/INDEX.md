@@ -185,3 +185,5 @@
 - [THREE_CUSTOMER_CASES_CONTEXT](2026-10-16-three-customer-cases.md): local history-to-model correction; five new offline checks pass, no Ark/chat export/production changes; effective glue knowledge and real-model acceptance unverified.
 
 - [V1428_DEPLOYMENT_REPAIR_20261105](2026-11-05-v1428-deployment-repair.md): independent fixed-artifact deployment repair; bounded single-use capacity exception and deployment/authorization lifecycle separation. Local validation in progress; no production change or real acceptance claimed.
+
+- [2026-11-11 callback/DataZone audit](2026-11-11-callback-datazone-audit.md)：恢复PR97数据GET、修复企业通知接收，独立候选；生产/官方回调/手机仍待真实验收。
