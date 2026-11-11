@@ -14,7 +14,6 @@ async function signature(url: string, type: "config" | "agent") {
 
 export function WeComChannelAdapter({ onCustomer, onModeChange }: { onCustomer: (customerId: string) => void; onModeChange?: (mode: WeComChannelMode) => void }) {
   const [mode, setMode] = useState<WeComChannelMode>("WECOM_CONTEXT_LOADING");
-  const [externalUserId, setExternalUserId] = useState("");
   const onCustomerRef = useRef(onCustomer);
   const onModeChangeRef = useRef(onModeChange);
   useEffect(() => { onCustomerRef.current = onCustomer; }, [onCustomer]);
@@ -51,7 +50,6 @@ export function WeComChannelAdapter({ onCustomer, onModeChange }: { onCustomer: 
         const result = await response.json().catch(() => null);
         if (!response.ok || !result) throw new Error("WECOM_CONTEXT_FAILED");
         if (!active) return;
-        setExternalUserId(currentExternalUserId);
         if (result.customerId) {
           onCustomerRef.current(result.customerId);
           update("WECOM_CUSTOMER_MATCHED");
@@ -65,6 +63,6 @@ export function WeComChannelAdapter({ onCustomer, onModeChange }: { onCustomer: 
 
   if (mode === "WECOM_CONTEXT_LOADING") return <div className="channel-banner" data-channel-mode={mode} role="status" aria-live="polite"><strong>正在识别当前企微客户…</strong><span>只读取当前客户标识，不读取聊天原文。</span></div>;
   if (mode === "WECOM_CUSTOMER_MATCHED") return <div className="channel-banner" data-channel-mode={mode} role="status" aria-live="polite"><strong>已进入当前客户</strong><span>客户原话仍需人工复制，回复由销售确认后人工发送。</span></div>;
-  if (mode === "WECOM_CUSTOMER_UNMATCHED") return <div className="channel-banner" data-channel-mode={mode} role="status" aria-live="polite"><strong>当前企微客户尚未建档</strong><span>你可以新建客户，或在下方手动选择已有客户。</span><a className="secondary-action" href={`/customers/new?wecomExternalUserId=${encodeURIComponent(externalUserId)}`}>新建并关联当前客户</a></div>;
+  if (mode === "WECOM_CUSTOMER_UNMATCHED") return <div className="channel-banner" data-channel-mode={mode} role="status" aria-live="polite"><strong>当前企微客户尚未建档</strong><span>请通过统一企微入口建档，或在下方手动选择已有客户。</span><a className="secondary-action" href="/wecom-sidebar/customer-sandbox">前往企微客户档案</a></div>;
   return <div className="channel-banner" data-channel-mode={mode} role="status" aria-live="polite"><strong>请手动选择本次要跟进的客户</strong><span>当前入口没有可用的单聊客户上下文。</span><small>系统不会读取聊天原文，也不会自动发送消息。</small></div>;
 }

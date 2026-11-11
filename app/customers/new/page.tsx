@@ -1,16 +1,10 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export default function NewCustomerPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [wecomExternalUserId, setWecomExternalUserId] = useState("");
-
-  useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("wecomExternalUserId") || "";
-    if (/^[A-Za-z0-9_@.-]{1,128}$/.test(value)) setWecomExternalUserId(value);
-  }, []);
 
   async function createCustomer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -20,7 +14,7 @@ export default function NewCustomerPage() {
     const response = await fetch("/api/customers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.get("name"), contact: form.get("contact"), customerSource: form.get("customerSource"), currentConcern: form.get("currentConcern"), wecomExternalUserId })
+      body: JSON.stringify({ name: form.get("name"), contact: form.get("contact"), customerSource: form.get("customerSource"), currentConcern: form.get("currentConcern") })
     }).catch(() => null);
     const result = await response?.json().catch(() => null);
     if (!response?.ok || !result?.customer) {
@@ -37,7 +31,6 @@ export default function NewCustomerPage() {
       <p className="eyebrow">客户档案补录</p>
       <h1>手工录入客户</h1>
       <p>用于录入尚未通过企业微信自动进入的客户，例如展会、电话、转介绍或老客户补录。</p>
-      {wecomExternalUserId ? <small className="context-confirmation">已识别当前企微客户，保存后将自动关联。</small> : null}
     </section>
     <form className="card tenant-entry-form" onSubmit={event => void createCustomer(event)}>
       <label>客户名称<input name="name" required maxLength={120} autoFocus placeholder="例如：某某公司" /></label>

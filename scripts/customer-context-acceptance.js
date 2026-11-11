@@ -79,7 +79,7 @@ function sourceContracts() {
   assert.match(customerOperations, /prisma\.\$transaction/);
   assert.match(customerOperations, /resolveOrCreateDefaultBusinessPackId\(actor\.enterpriseId, tx\)/);
   assert.doesNotMatch(read("app/customers/new/page.tsx"), /businessPackId.*name=|customerId.*name=/);
-  assert.match(wecomRoute, /enterpriseId: identity\.enterpriseId, wecomExternalUserId: externalUserId/);
+  assert.match(wecomRoute, /await externalCustomerContext\(identity, body\.externalUserId\)/);
   assert.doesNotMatch(wecomAdapter, />externalUserId/);
   assert.match(wecomAdapter, /不会读取聊天原文/);
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
