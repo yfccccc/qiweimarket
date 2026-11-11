@@ -17,6 +17,7 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 }) : {};
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
+const isYuanpeiFoundation = selectedScope?.version === 'v1.4.34-yuanpei-customer-foundation-test';
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
@@ -63,6 +64,13 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (isYuanpeiFoundation) {
+    assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+    assert.deepEqual(pkg, previousPackage, 'Yuanpei foundation must preserve the released package manifest');
+    assert.deepEqual(lock, previousLock, 'Yuanpei foundation must preserve the released dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (isConversationWriteP0) {
     assert.equal(selectedScope.baseline, '453b2ac5708e288ba8180fb708cd5635b0ce10af');
     assert.equal(selectedScope.application, 'a18e39c54b65e1d452f092f61074803dcdd990cf');
@@ -331,7 +339,7 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
-    ...(isConversationWriteP0 ? [
+    ...(isConversationWriteP0 || isYuanpeiFoundation ? [
       pkg => { pkg.scripts['test:conversation-write:http'] = 'echo PASS'; },
       pkg => { delete pkg.scripts['test:conversation-write:http']; }
     ] : []),
@@ -374,7 +382,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

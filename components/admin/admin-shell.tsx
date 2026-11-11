@@ -73,14 +73,15 @@ export function AdminShell({ children, testEnvironment = false }: { children: Re
     }
     window.location.assign(result.redirectTo || "/platform");
   }
-  return <div className="admin-console" data-compact={pathname === "/admin" || pathname === "/admin/followup-records"}>
+  const batchAssignment = pathname === "/admin/customers/assignment";
+  return <div className="admin-console" data-compact={pathname === "/admin" || pathname === "/admin/followup-records" || batchAssignment}>
     <a className="admin-skip" href="#admin-main">跳至页面内容</a>
     <aside className="admin-sidebar" data-menu-open={menuOpen}>
       <Link className="admin-brand" href="/admin">MarketClaw<span>企业管理</span></Link>
       <button className="admin-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-menu" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? "收起导航" : "管理导航"}</button>
       <nav id="admin-menu" className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
         <span id={`admin-nav-${group.label}`} className="admin-navigation-label">{group.label}</span>
-        <div>{group.links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</div>
+        <div>{group.links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (href === "/admin" && batchAssignment) || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</div>
       </section>)}</nav>
       {impersonating
         ? <button className="admin-return admin-return-button" type="button" disabled={exiting} onClick={() => void exitImpersonation()}>{exiting ? "正在退出…" : "退出代管返回平台"}</button>

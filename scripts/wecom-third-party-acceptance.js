@@ -538,7 +538,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.match(oauth, /authorizationStatus !== "active"/);
   assert.match(oauth, /binding\.enterpriseId !== authorization\.enterpriseId/);
   assert.match(adminBinding, /enterpriseId: identity\.enterpriseId/);
-  assert.match(context, /enterpriseId: identity\.enterpriseId, wecomExternalUserId: externalUserId/);
+  assert.match(context, /await externalCustomerContext\(identity, body\.externalUserId\)/);
   assert.match(customerCreate, /enterpriseId: identity\.enterpriseId/);
   assert.match(sdk, /ww\.register/);
   assert.match(sdk, /ww\.getCurExternalContact/);

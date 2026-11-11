@@ -385,7 +385,6 @@ export async function createCustomer(actor: CustomerActor, input: {
   contact: string;
   customerSource?: string;
   currentConcern: string;
-  wecomExternalUserId?: string;
 }) {
   return prisma.$transaction(async tx => {
     const businessPackId = await resolveOrCreateDefaultBusinessPackId(actor.enterpriseId, tx);
@@ -399,8 +398,7 @@ export async function createCustomer(actor: CustomerActor, input: {
         enterpriseId: actor.enterpriseId,
         businessPackId,
         currentStageId: firstStage?.id ?? null,
-        wecomExternalUserId: input.wecomExternalUserId || null,
-        source: input.wecomExternalUserId ? "wecom" : input.customerSource ? `manual:${input.customerSource}` : "manual",
+        source: input.customerSource ? `manual:${input.customerSource}` : "manual",
         createdAt: new Date(),
         createdByUserId: actor.userId,
         ownerUserId: actor.userId,
