@@ -69,6 +69,7 @@
     "scripts/datazone-runtime-revision.test.js",
     "scripts/enterprise-self-service-scope.json",
     "scripts/knowledge-relevance-ranking.test.js",
+    "scripts/manual-wecom-reply.test.js",
     "scripts/security-patch-contract.test.js",
     "scripts/self-service-install.test.js",
     "scripts/self-service-runtime-database.js",

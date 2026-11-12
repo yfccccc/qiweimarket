@@ -25,3 +25,15 @@ UNIQUE_GOAL=企业自助开通和真实消息智能回复；DEVIATION_VALUE=0；
 本地复现：11 项身份业务断言全部通过，但收尾删除测试授权时被新增 WecomDataZoneRuntime_auth_fkey 阻止（P2003）。只修改统一身份与现有企业绑定测试的 Suite 限定清理顺序，先删本测试运行配置，再删本测试授权；未放宽外键、业务断言或运行代码。修复后统一身份完整退出 0，现有企业绑定 8 项在独立空合成库通过，范围检查 42 项通过。现有绑定测试首次在非空任务库触发总企业数断言，改用空库后保持原断言通过。最终头的 CI 结果以 PR 检查与唯一 Master 为准。
 
 12:12 CST 新生产只读快照仍为 v1.4.33 / 54d0bf8c，healthy，运行镜像及 RepoDigest 不变；受保护文件和容器缺少 WECOM_DATAZONE_CORPS_JSON，原配精材通知与回复结果均 0。未重复权限 API、未消费真实聊天、未写生产。候选尚无正式发布镜像 Digest，不能把生产 Digest 充当候选制品。
+
+## 最终接通续跑：Release Gate 第28步（2026-11-12 14:00 CST）
+
+本轮不重新开发，应用及 DataZone 程序源码仍冻结于 fdcb2469f9217312756825b96a41f8671d7ad500。旧 HEAD 43c318bec30cc9fd77df8f71eb5d6256c64d4654 的主 CI 43154787287 已通过。Release Gate 43154787285 在第28步停滞：取消后取得的 GitHub job 130972079663 日志确认 04:29:14 UTC 的 automatic success remains automatic without manual action 断言失败；到 05:53:26 UTC 被取消前未退出。本地同 HEAD 的限定20秒复现得到相同断言失败与进程不退出。
+
+根因限定在测试：成功样例未提供现有三档 customerReply 合同；测试未接管组件新增 setTimeout 轮询，且未执行 useEffect 清理。只修改 scripts/manual-wecom-reply.test.js：按现有三档合同修正成功样例；测试专用计时器注入、effect 清理和全局恢复；补验缺失/重复三档拒绝、隐藏页及编辑草稿不轮询和卸载清理。没有修改组件、API、权限、数据、配置、依赖、工作流或已发布专区程序。
+
+定点验收：该文件15项通过且正常退出；原第28步9个文件共49项通过、退出0，耗时约6秒。未重跑已通过的全部本地测试。精确范围新增该测试路径，候选83文件；只有本测试、范围清单及这两份既有记录变化。最终提交的 GitHub 自动检查需以新 HEAD 为准，旧 HEAD 成功不冒充新 HEAD 成功。
+
+PR108复核：HEAD 880f66d1a6e56ed2c54c2562a98b1d8e234968af；main基线717ca010aa02269d3c1d48fcc4e9c3d060800a22；18个文件，其中运行代码3处。签名/解密后才取企业接收方，并要求当前Suite有效企业授权；重复/歧义身份拒绝，通知去重/TTL沿用；检索修复只补完整2–8字焦点词的召回，未放宽企业范围。本次审查未发现新增代码阻塞。既有主CI43040997878和Release Gate43040997661均成功；PR仍Draft，mergeable=true，无远程review记录，未合并。复用原HTTP与隔离验收，不重新执行。PR109在PR108之上的增量为71文件，保留原ADD_ONLY表变更及应用/专区合同；本轮不改变这些成果。
+
+13:53 CST生产只读仍为v1.4.33 / 54d0bf8cd7f065847394150aba3ab5ab0df16a4a，healthy，镜像ID及RepoDigest仍为sha256:703dee542d9b4b13a26b28115cb7df8c6ffb6a00992d23bd1addf0c84a5261cb。Agent1000014授权active；受保护env及容器缺WECOM_DATAZONE_CORPS_JSON；原配精材通知/回复结果均0。providerCalls=0，不重复已通过会话权限查询。当前阻塞仍是知识权限、成员范围0、正式程序模型和运行绑定、真实手机验收。服务商页面读取超时后停止该渠道，未猜测正式ID、付费权益或线上三档合同。PRODUCTION_CHANGED=NO；PRODUCTION_DEPLOY_PERMISSION=NONE。
