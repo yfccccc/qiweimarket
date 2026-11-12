@@ -86,3 +86,16 @@ UNIQUE_GOAL=企业自助开通与真实消息智能回复；DEVIATION_VALUE=0；
 PR108复核：HEAD 880f66d1a6e56ed2c54c2562a98b1d8e234968af；main基线717ca010aa02269d3c1d48fcc4e9c3d060800a22；18个文件，其中运行代码3处。签名/解密后才取企业接收方，并要求当前Suite有效企业授权；重复/歧义身份拒绝，通知去重/TTL沿用；检索修复只补完整2–8字焦点词的召回，未放宽企业范围。本次审查未发现新增代码阻塞。既有主CI43040997878和Release Gate43040997661均成功；PR仍Draft，mergeable=true，无远程review记录，未合并。复用原HTTP与隔离验收，不重新执行。PR109在PR108之上的增量为71文件，保留原ADD_ONLY表变更及应用/专区合同；本轮不改变这些成果。
 
 13:53 CST生产只读仍为v1.4.33 / 54d0bf8cd7f065847394150aba3ab5ab0df16a4a，healthy，镜像ID及RepoDigest仍为sha256:703dee542d9b4b13a26b28115cb7df8c6ffb6a00992d23bd1addf0c84a5261cb。Agent1000014授权active；受保护env及容器缺WECOM_DATAZONE_CORPS_JSON；原配精材通知/回复结果均0。providerCalls=0，不重复已通过会话权限查询。当前阻塞仍是知识权限、成员范围0、正式程序模型和运行绑定、真实手机验收。服务商页面读取超时后停止该渠道，未猜测正式ID、付费权益或线上三档合同。PRODUCTION_CHANGED=NO；PRODUCTION_DEPLOY_PERMISSION=NONE。
+
+
+## V3 候选制品收尾（2026-11-12）
+
+用户明确授权候选构建与 GitHub 更新，不授权本轮直接生产部署。PR108 → PR109 为依赖顺序；基线318df6b的主CI43166098252及Release Gate43166098327通过，业务/专区源码仍冻结fdcb2469。PR108原18路径及PR109增量71路径已核对；正式版本、知识权限和真实手机证据仍缺，不能判为发布就绪。
+
+实际缺项：既有Gate测试镜像没有保存成可下载制品。Windows Docker两次有界启动失败，日志报WSL前置检测失败；只读WSL版本正常，未升级、重装或重置。采用现有Release Gate的仅手动候选打包分支：只允许codex/enterprise-self-service-v1，权限仍contents:read，无生产凭据、无Registry推送、不创建正式tag。普通PR事件和完整Gate默认路径不变。新模式明确不代表Release Gate通过；复用既有业务源码验收，仅执行候选范围、原DataZone构建脚本中的全量Python/原生SDK测试、rootfs逐文件校验和应用候选归档。
+
+CHANGE_SCOPE：仅.github/workflows/v1-release-gate.yml及本验收记录、对应原版本记录；无应用/协议/依赖/数据库/权限/用户数据/生产配置变化。已有83路径scope不扩大。DATABASE_CHANGE=NONE（本次增量）；PR109原新增表仍ADD_ONLY，生产未迁移。
+
+18:24生产只读仍v1.4.33/54d0bf8，healthy。原配精材34份imported知识均非空、原文SHA256全部匹配。39份服务器历史env未发现DataZone绑定或私钥；37份本地历史配置记录和3个专属备份归档未找到该企业DataZone私钥。扫描不代表所有外部密钥库已查完，不能宣称私钥遗失。官方99845要求更换公钥版本严格递增，但未提供旧版本回滚保障；当前公钥版本未证实，不执行set_public_key。单人会话授权冻结，不再次改动。
+
+实际tar、manifest、镜像与制品摘要由本次工作流产出后记录至唯一Master；未生成前不填占位摘要。准备对象均为审核候选，未上传腾讯、未发布模型、未购买接口、未部署。正式发布仍需真实手机验收、当前备份/恢复证据和准确目标批准。
