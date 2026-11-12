@@ -76,12 +76,14 @@
     "scripts/wecom-authorization-notification.test.js",
     "scripts/wecom-authorization-runtime.test.js",
     "scripts/wecom-callback-protocol-acceptance.js",
+    "scripts/wecom-existing-tenant-binding-database.js",
     "scripts/wecom-existing-tenant-binding.test.js",
     "scripts/wecom-p0-release-scope.js",
     "scripts/wecom-p0-release-scope.test.js",
     "scripts/wecom-test-reauthorization.test.js",
     "scripts/wecom-third-party-acceptance.js",
     "scripts/wecom-toolbar-configuration.test.js",
-    "scripts/wecom-unified-entry.test.js"
+    "scripts/wecom-unified-entry.test.js",
+    "scripts/wecom-unified-identity-database.js"
   ]
 }
