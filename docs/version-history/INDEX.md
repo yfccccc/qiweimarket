@@ -1,3 +1,4 @@
+- [ENTERPRISE_SELF_SERVICE_V1](2026-11-12-enterprise-self-service-v1.md): local onboarding, isolated runtime, incremental knowledge and three grounded strategies; official chat permission effective, zero-member scope and real E2E still blocked.
 - [DATAZONE_MOBILE_REPLY_LOOP_20261111](2026-11-11-datazone-mobile-reply-loop.md): live permission/configuration blockers verified; local focused retrieval fix, real mobile E2E pending.
 - [YUANPEI_CUSTOMER_FOUNDATION_V1](2026-11-11-yuanpei-customer-foundation-v1.md): verified WeCom customer entry, manual creation boundary, retained bulk handover and reporting.
 - [CUSTOMER_BATCH_HANDOVER_V1](2026-11-11-customer-batch-handover-v1.md): administrator preview, filtered and selected bulk assignment, atomic handover history, isolated HTTP/Edge acceptance.
