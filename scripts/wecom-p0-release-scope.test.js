@@ -16,12 +16,13 @@ const callbackFiles = [
   'app/api/wecom/events/route.ts',
   'lib/wecom/callback-service-adapter.ts',
   'scripts/datazone-callback-receiver.test.js',
+  'scripts/security-patch-contract.test.js',
   'scripts/wecom-callback-protocol-acceptance.js',
   'scripts/wecom-p0-release-scope.js',
   'scripts/wecom-p0-release-scope.test.js',
 ];
 
-test('v1435 pins the production baseline, accepted callback application and exact eight paths', () => {
+test('v1435 pins the production baseline, accepted callback application and exact nine paths', () => {
   assert.deepEqual(profileForVersion(callbackVersion), {
     version: callbackVersion, baseline: callbackBaseline,
     application: callbackApplication, files: callbackFiles,
@@ -69,7 +70,7 @@ test('v1435 preserves both ancestor checks, clean tracked inputs and the applica
       return callbackFiles.join('\n');
     };
   };
-  assert.equal(verifyCommittedCandidate(runner(), callbackVersion).files, 8);
+  assert.equal(verifyCommittedCandidate(runner(), callbackVersion).files, 9);
   for (const missingAncestor of [callbackBaseline, callbackApplication]) {
     assert.throws(() => verifyCommittedCandidate(runner({ missingAncestor }), callbackVersion), /missing reviewed ancestor/);
   }

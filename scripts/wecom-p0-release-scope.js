@@ -246,6 +246,7 @@ function profileForVersion(version) {
       'app/api/wecom/events/route.ts',
       'lib/wecom/callback-service-adapter.ts',
       'scripts/datazone-callback-receiver.test.js',
+      'scripts/security-patch-contract.test.js',
       'scripts/wecom-callback-protocol-acceptance.js',
       'scripts/wecom-p0-release-scope.js',
       'scripts/wecom-p0-release-scope.test.js',
