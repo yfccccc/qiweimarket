@@ -7,6 +7,112 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+const callbackVersion = 'v1.4.35';
+const callbackBaseline = '54d0bf8cd7f065847394150aba3ab5ab0df16a4a';
+const callbackApplication = 'd6b22e3286b5d5a1bd3a9f500c8297ff23aa3256';
+const callbackFiles = [
+  '.github/workflows/v1-ci.yml',
+  '.github/workflows/v1-release-gate.yml',
+  'app/api/wecom/events/route.ts',
+  'lib/wecom/callback-service-adapter.ts',
+  'scripts/datazone-callback-receiver.test.js',
+  'scripts/wecom-callback-protocol-acceptance.js',
+  'scripts/wecom-p0-release-scope.js',
+  'scripts/wecom-p0-release-scope.test.js',
+];
+
+test('v1435 pins the production baseline, accepted callback application and exact eight paths', () => {
+  assert.deepEqual(profileForVersion(callbackVersion), {
+    version: callbackVersion, baseline: callbackBaseline,
+    application: callbackApplication, files: callbackFiles,
+  });
+  assertScope(callbackFiles, callbackVersion, callbackBaseline);
+  assert.throws(() => assertScope(callbackFiles, callbackVersion, '0'.repeat(40)), /incorrect reviewed baseline/);
+});
+
+for (const missing of callbackFiles) {
+  test(`v1435 rejects missing reviewed file: ${missing}`, () => {
+    assert.throws(() => assertScope(callbackFiles.filter(file => file !== missing), callbackVersion, callbackBaseline), /exact reviewed/);
+  });
+}
+
+test('v1435 rejects extra paths, directory patterns and every duplicate path', () => {
+  for (const extra of ['app/unreviewed.ts', 'prisma/schema.prisma', '.env.production',
+    'scripts/release-production.ps1', '.github/workflows/release-image.yml', 'lib/*', 'app/']) {
+    assert.throws(() => assertScope([...callbackFiles, extra], callbackVersion, callbackBaseline), /exact reviewed/);
+  }
+  for (const duplicate of callbackFiles) {
+    assert.throws(() => assertScope([...callbackFiles, duplicate], callbackVersion, callbackBaseline), /exact reviewed/);
+  }
+});
+
+test('v1435 preserves both ancestor checks, clean tracked inputs and the application freeze', () => {
+  const frozen = ['app', 'components', 'lib', 'prisma', 'Dockerfile', 'package.json', 'package-lock.json',
+    'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json', 'instrumentation.ts', 'scripts/start.js'];
+  const runner = ({ changed = '', dirty = '', missingAncestor = '' } = {}) => {
+    const ancestors = [];
+    return (command, args) => {
+      assert.equal(command, 'git');
+      if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+      if (args[0] === 'merge-base') {
+        assert.deepEqual(args, ['merge-base', '--is-ancestor', [callbackBaseline, callbackApplication][ancestors.length], 'HEAD']);
+        ancestors.push(args[2]);
+        if (args[2] === missingAncestor) throw Error('missing reviewed ancestor');
+        return '';
+      }
+      assert.deepEqual(ancestors, [callbackBaseline, callbackApplication]);
+      if (args.includes('--')) {
+        assert.deepEqual(args, ['diff', '--name-only', callbackApplication, 'HEAD', '--', ...frozen]);
+        return changed;
+      }
+      assert.deepEqual(args, ['diff', '--name-only', callbackBaseline, 'HEAD']);
+      return callbackFiles.join('\n');
+    };
+  };
+  assert.equal(verifyCommittedCandidate(runner(), callbackVersion).files, 8);
+  for (const missingAncestor of [callbackBaseline, callbackApplication]) {
+    assert.throws(() => verifyCommittedCandidate(runner({ missingAncestor }), callbackVersion), /missing reviewed ancestor/);
+  }
+  for (const changed of frozen) {
+    assert.throws(() => verifyCommittedCandidate(runner({ changed }), callbackVersion), /fixed application changed/);
+  }
+  assert.throws(() => verifyCommittedCandidate(runner({ dirty: callbackFiles[0] }), callbackVersion), /commit tracked changes/);
+});
+
+test('v1435 workflow expressions select only the approved branch and preserve historical mappings', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { execFileSync } = require('node:child_process');
+  const { runInNewContext } = require('node:vm');
+  const root = path.resolve(__dirname, '..');
+  const branch = 'codex/callback-datazone-minimal-20261113';
+  const expressions = source => source.split(/\r?\n/)
+    .filter(line => /MARKETCLAW_RELEASE_TAG:|GATE_RELEASE_TAG:|run: npm run test:rc8-shared-host -- --scope-version/.test(line))
+    .flatMap(line => [...line.matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)].map(match => match[1]))
+    .filter(expression => expression.includes('github.event_name'));
+  const evaluate = (expression, event, head, repository = 'yinuocheng123-cloud/qiweimarket') => runInNewContext(`(${expression})`, {
+    github: { event_name: event, head_ref: head, ref: `refs/heads/${head}`,
+      repository: 'yinuocheng123-cloud/qiweimarket', event: { pull_request: { head: { repo: { full_name: repository } } } } },
+  }, { timeout: 1000 });
+  for (const [file, count] of [['.github/workflows/v1-ci.yml', 2], ['.github/workflows/v1-release-gate.yml', 1]]) {
+    const current = expressions(fs.readFileSync(path.join(root, file), 'utf8'));
+    const previous = expressions(execFileSync('git', ['show', `${callbackApplication}:${file}`], { cwd: root, encoding: 'utf8' }));
+    assert.equal(current.length, count); assert.equal(previous.length, count);
+    for (let index = 0; index < count; index++) {
+      for (const event of ['pull_request', 'workflow_dispatch']) {
+        assert.equal(evaluate(current[index], event, branch), callbackVersion);
+        for (const historical of ['codex/conversation-write-authorization', 'codex/unified-customer-release-v1432',
+          'codex/customer-operations-export-v1', 'codex/isolated-entry-onboarding', 'main', 'unrelated', branch + '-unreviewed']) {
+          assert.equal(evaluate(current[index], event, historical), evaluate(previous[index], event, historical));
+        }
+      }
+      assert.equal(evaluate(current[index], 'pull_request', branch, 'external/fork'),
+        evaluate(previous[index], 'pull_request', branch, 'external/fork'));
+      assert.equal(evaluate(current[index], 'push', branch), evaluate(previous[index], 'push', branch));
+    }
+  }
+});
+
 test('phone identity pins accepted runtime and exact scope while preserving recovery and employees', () => {
   const p = profileForVersion('v1.4.30-admin-phone-test');
   assert.equal(p.baseline, 'dd136406f867ab5a66d59cffc6a658a63d093652');
