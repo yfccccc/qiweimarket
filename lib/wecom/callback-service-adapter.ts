@@ -86,7 +86,7 @@ function callbackConfiguration(urlKind: "instruction" | "data" = "instruction", 
   const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
   // Tencent verifies a third-party data URL with the provider's CorpID, not
   // the SuiteID or an installed customer's CorpID. Never infer it from input.
-  // Command GET diagnostics require SuiteID; POST retains its existing contract.
+  // Command GET and instruction POST require SuiteID; data callers stay separate.
   const receiverId = urlKind === "data"
     ? process.env.WECOM_CORP_ID || ""
     : requireSuiteId ? process.env.WECOM_SUITE_ID || ""
@@ -227,7 +227,7 @@ export async function verifyWecomCallbackPost(request: Request, urlKind: "instru
     return { ok: false, status: "INVALID_MESSAGE", httpStatus: 400 };
   }
 
-  const configuration = callbackConfiguration();
+  const configuration = callbackConfiguration("instruction", urlKind === "instruction");
   if (!configuration) {
     return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
   }

@@ -5,6 +5,7 @@ const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
+require("./command-post-suite-only.test.js");
 const adapterPath = path.join(root, "lib/wecom/callback-service-adapter.ts");
 const adapterSource = fs.readFileSync(adapterPath, "utf8");
 const commandRouteSource = fs.readFileSync(path.join(root, "app/api/wecom/command/route.ts"), "utf8");
