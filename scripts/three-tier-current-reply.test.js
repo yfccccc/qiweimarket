@@ -45,3 +45,23 @@ test('tenant employee customer and external identity remain in service selection
  bindings=false;await assert.rejects(()=>invoke('member-a','customer-a'));bindings=true;
  await assert.rejects(()=>invoke('member-a','forbidden'));
 });
+
+test('actual panel switches citation sets and disables a failed tier without copying another tier',async()=>{
+ const fs=require('node:fs'),ts=require('typescript'),React=require('react');
+ let cursor=0;const slots=[];const changes=[];let copies=0;
+ const hooks={...React,useState(initial){const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],v=>slots[i]=v];},useRef(initial){const i=cursor++;return slots[i]||={current:initial};},useEffect(){}};
+ const compiled=ts.transpileModule(fs.readFileSync(file('components/smart-reply-panel.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+ const mod={exports:{}};new Function('require','module','exports',compiled)(name=>name==='react'?hooks:name.endsWith('.module.css')?{}:require(name),mod,mod.exports);
+ const r=publish(fixture());const props={status:'ready',mode:'wecom',manualMessage:'',reply:texts[1],result:{...r,analysisSessionId:'session'},materials:[],busy:false,onReplyChange:v=>{changes.push(v);props.reply=v;},onConfirmSend:async()=>{copies++;return true;}};
+ const nodes=n=>Array.isArray(n)?n.flatMap(nodes):n?.props?[n,...nodes(n.props.children)]:[];
+ const render=()=>{cursor=0;return nodes(mod.exports.SmartReplyPanel(props));};
+ const text=n=>Array.isArray(n)?n.map(text).join(''):typeof n==='string'?n:n?.props?text(n.props.children):'';
+ let tree=render();assert.ok(tree.some(n=>text(n).includes('授权资料1')));
+ tree.filter(n=>n.type==='button'&&n.props['aria-pressed']!==undefined)[0].props.onClick();tree=render();
+ assert.equal(props.reply,texts[0]);assert.ok(tree.some(n=>text(n).includes('授权资料0')));
+ assert.equal(tree.some(n=>text(n).includes('授权资料1')),false);
+ props.result.customerReply.detailed='';props.result.optionStatus.detailed='failed';props.result.optionCitations.detailed=[];
+ tree.filter(n=>n.type==='button'&&n.props['aria-pressed']!==undefined)[2].props.onClick();tree=render();
+ assert.equal(props.reply,'');assert.equal(tree.find(n=>n.props.id==='reply-draft').props.disabled,true);
+ const copy=tree.find(n=>n.type==='button'&&n.props.children==='复制回复');assert.equal(copy.props.disabled,true);await copy.props.onClick();assert.equal(copies,0);
+});
