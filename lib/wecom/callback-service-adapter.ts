@@ -1,8 +1,16 @@
 import { createDecipheriv, createHash, timingSafeEqual } from "node:crypto";
 
+export type WecomReceiverDiagnostic = {
+  actualReceiverSha256: string;
+  expectedSuiteSha256: string;
+  providerCorpSha256: string | null;
+  receiverMatchSuite: boolean;
+  receiverMatchCorp: boolean;
+};
+
 type WecomVerificationResult =
   | { ok: true; echo: string }
-  | { ok: false; status: WecomCallbackError; httpStatus: WecomCallbackErrorHttpStatus };
+  | { ok: false; status: WecomCallbackError; httpStatus: WecomCallbackErrorHttpStatus; receiverDiagnostic?: WecomReceiverDiagnostic };
 
 type WecomCallbackError =
   | "MISSING_PARAMETERS"
@@ -73,15 +81,16 @@ function decryptPayload(encryptedPayload: string, encodingAesKey: string) {
   }
 }
 
-function callbackConfiguration(urlKind: "instruction" | "data" = "instruction") {
+function callbackConfiguration(urlKind: "instruction" | "data" = "instruction", requireSuiteId = false) {
   const token = process.env.WECOM_CALLBACK_TOKEN || "";
   const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
   // Tencent verifies a third-party data URL with the provider's CorpID, not
   // the SuiteID or an installed customer's CorpID. Never infer it from input.
-  // Instruction and POST verification retain their existing identity contract.
+  // Command GET diagnostics require SuiteID; POST retains its existing contract.
   const receiverId = urlKind === "data"
     ? process.env.WECOM_CORP_ID || ""
-    : process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
+    : requireSuiteId ? process.env.WECOM_SUITE_ID || ""
+      : process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
   if (!token || !encodingAesKey || !receiverId) return null;
   return { token, encodingAesKey, receiverId };
 }
@@ -129,7 +138,10 @@ async function readBodyLimited(request: Request) {
   return Buffer.concat(chunks, total).toString("utf8");
 }
 
-export function verifyWecomCallbackUrl(searchParams: URLSearchParams, urlKind: "instruction" | "data" = "instruction"): WecomVerificationResult {
+export function verifyWecomCallbackUrl(searchParams: URLSearchParams, urlKindOrOptions: "instruction" | "data" | { command: true } = "instruction"): WecomVerificationResult {
+  // Preserve v1.4.35 data callers and the a6e5f51 command-only diagnostic API.
+  const urlKind = typeof urlKindOrOptions === "string" ? urlKindOrOptions : "instruction";
+  const options = typeof urlKindOrOptions === "string" ? undefined : urlKindOrOptions;
   const signature = searchParams.get("msg_signature") || "";
   const timestamp = searchParams.get("timestamp") || "";
   const nonce = searchParams.get("nonce") || "";
@@ -145,7 +157,7 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams, urlKind: "
   ) {
     return { ok: false, status: "INVALID_PARAMETERS", httpStatus: 400 };
   }
-  const configuration = callbackConfiguration(urlKind);
+  const configuration = callbackConfiguration(urlKind, options?.command === true);
   if (!configuration) {
     return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
   }
@@ -155,6 +167,22 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams, urlKind: "
   const decrypted = decryptPayload(encryptedEcho, configuration.encodingAesKey);
   if (decrypted === null) return { ok: false, status: "INVALID_CIPHERTEXT", httpStatus: 400 };
   if (!safeEqual(decrypted.receiverId, configuration.receiverId)) {
+    if (options?.command) {
+      const providerCorpId = process.env.WECOM_CORP_ID || "";
+      const sha256 = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
+      // Only signed, successfully decrypted command GET mismatches reach here.
+      // Hash the decoded UTF-8 string used by comparison; no normalization or raw context.
+      return {
+        ok: false, status: "INVALID_RECEIVER", httpStatus: 403,
+        receiverDiagnostic: {
+          actualReceiverSha256: sha256(decrypted.receiverId),
+          expectedSuiteSha256: sha256(configuration.receiverId),
+          providerCorpSha256: providerCorpId ? sha256(providerCorpId) : null,
+          receiverMatchSuite: false,
+          receiverMatchCorp: !!providerCorpId && safeEqual(decrypted.receiverId, providerCorpId)
+        }
+      };
+    }
     return { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 };
   }
   return { ok: true, echo: decrypted.message };

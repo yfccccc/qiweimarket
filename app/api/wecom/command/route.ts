@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const startedAt = performance.now();
-  const result = verifyWecomCallbackUrl(new URL(request.url).searchParams);
+  const result = verifyWecomCallbackUrl(new URL(request.url).searchParams, { command: true });
   if (!result.ok) {
-    const correlationId = logWecomCallbackVerificationFailure({ status: result.status, httpStatus: result.httpStatus, elapsedMs: performance.now() - startedAt });
+    const correlationId = logWecomCallbackVerificationFailure({ status: result.status, httpStatus: result.httpStatus, elapsedMs: performance.now() - startedAt, receiverDiagnostic: result.receiverDiagnostic });
     return NextResponse.json({ status: result.status }, { status: result.httpStatus, headers: { "X-Correlation-ID": correlationId, "Cache-Control": "no-store" } });
   }
   const correlationId = logWecomCallbackVerificationSuccess("command", performance.now() - startedAt);

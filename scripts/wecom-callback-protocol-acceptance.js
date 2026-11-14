@@ -302,7 +302,11 @@ const previous = {
       assert.equal(records.length, 1);
       const [event, record] = records[0];
       assert.equal(event, expectedStatus === 200 ? "wecom_callback_verification_success" : "wecom_callback_verification_failure");
-      assert.deepEqual(Object.keys(record).sort(), ["correlationId", "elapsedMs", "httpStatus", "method", "path", "phase", "route", "status", "timestamp"]);
+      const expectedKeys = ["correlationId", "elapsedMs", "httpStatus", "method", "path", "phase", "route", "status", "timestamp"];
+      if (routeName === "command" && name === "receiver") {
+        expectedKeys.push("actualReceiverSha256", "expectedSuiteSha256", "providerCorpSha256", "receiverMatchSuite", "receiverMatchCorp");
+      }
+      assert.deepEqual(Object.keys(record).sort(), expectedKeys.sort());
       assert.equal(record.correlationId, response.headers.get("x-correlation-id"));
       assert.match(record.correlationId, /^[a-f0-9-]{36}$/);
       assert.equal(correlationIds.has(record.correlationId), false);
