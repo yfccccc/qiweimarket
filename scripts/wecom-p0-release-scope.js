@@ -258,6 +258,7 @@ function profileForVersion(version) {
       'scripts/datazone-protocol.test.js',
       'scripts/datazone-runtime-revision.test.js',
       'scripts/manual-wecom-reply.test.js',
+      'scripts/security-patch-contract.test.js',
       'scripts/three-tier-current-reply.test.js',
       'scripts/wecom-p0-release-scope.js',
       'scripts/wecom-p0-release-scope.test.js'

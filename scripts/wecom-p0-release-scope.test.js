@@ -603,11 +603,11 @@ test('unified entry candidate preserves the accepted application and exact revie
 });
 
 
-test('PR111 binds exactly twenty paths to the reviewed three-tier candidate', () => {
+test('PR111 binds exactly twenty-one paths to the reviewed three-tier candidate', () => {
   const p = profileForVersion('v1.4.35-three-tier-reply-test');
   assert.equal(p.baseline, '717ca010aa02269d3c1d48fcc4e9c3d060800a22');
   assert.equal(p.application, '0a0a9c266cec2d965b4846bd0bd7c7b1befd56ba');
-  assert.equal(p.files.length, 20);
+  assert.equal(p.files.length, 21);
   assertScope(p.files, p.version, p.baseline);
   for (const file of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== file), p.version, p.baseline), /exact reviewed/);
   for (const file of ['app/api/wecom/command/route.ts', 'app/api/wecom/events/route.ts', 'prisma/schema.prisma', 'package-lock.json', 'deployment/shared-host/compose.yml', '.env.production', 'scripts/unapproved.js'])
@@ -634,7 +634,7 @@ test('PR111 freezes runtime, model program, dependencies and deployment inputs',
     assert.equal(args[2], p.baseline);
     return p.files.join('\n');
   };
-  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 20);
+  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 21);
   assert.throws(() => verifyCommittedCandidate(runner('lib/sales/current-conversation-reply.ts'), p.version), /commit tracked/);
   for (const path of ['lib/sales/current-conversation-reply.ts', 'integrations/wecom-datazone/src/core.py', 'integrations/wecom-datazone/config/model-prompt.md', 'package-lock.json', 'prisma/schema.prisma', 'deployment/shared-host/compose.yml'])
     assert.throws(() => verifyCommittedCandidate(runner('', path), p.version), /fixed application changed/);
