@@ -240,3 +240,63 @@ def parse_conversation_event(raw):
     if not isinstance(timestamp, int) or isinstance(timestamp, bool) or timestamp <= 0:
         raise ContractError("INVALID_EVENT")
     return {"event_type": "conversation_new_message", "timestamp": timestamp, "token": token}
+
+
+LEGACY_ANALYSIS_LIMITS = {
+    "intent_label": 40,
+    "judgment": 160,
+    "recommended_reply": 150,
+    "next_action": 160,
+    "risk": 160,
+}
+
+def validate_legacy_analysis_result(model_response):
+    if not isinstance(model_response, dict) or model_response.get("errcode") != 0 or model_response.get("fail_list") or model_response.get("filtered_doc_list") or model_response.get("filtered_content_list"):
+        raise ContractError("MODEL_RESULT_FAILED")
+    status = model_response.get("status")
+    if status == 0:
+        return {"status": "ANALYSIS_PENDING"}
+    if status != 1:
+        raise ContractError("MODEL_RESULT_FAILED")
+    response_data = model_response.get("response_data")
+    try:
+        analysis = json.loads(response_data) if isinstance(response_data, str) else response_data
+    except ValueError:
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    if not isinstance(analysis, dict) or set(analysis.keys()) != set(LEGACY_ANALYSIS_LIMITS.keys()):
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    safe = {}
+    for key, maximum in LEGACY_ANALYSIS_LIMITS.items():
+        safe[key] = require_text(analysis.get(key), "INVALID_MODEL_OUTPUT", maximum * 4)
+        if len(safe[key]) > maximum:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        if key == "recommended_reply" and len(safe[key]) < 30:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+    return {"status": "ANALYSIS_READY", "analysis": safe}
+
+
+LEGACY_CONTRACT = "legacy-v1"
+PILOT_CONTRACT = "three-strategy-v1"
+
+
+def analysis_contract(value):
+    contract = value.get("contract_version", LEGACY_CONTRACT)
+    if contract not in (LEGACY_CONTRACT, PILOT_CONTRACT):
+        raise ContractError("PROTOCOL_MISMATCH")
+    return contract
+
+
+def validate_versioned_analysis_result(response, contract):
+    if contract == LEGACY_CONTRACT:
+        return validate_legacy_analysis_result(response)
+    if contract != PILOT_CONTRACT:
+        raise ContractError("PROTOCOL_MISMATCH")
+    if isinstance(response, dict) and response.get("errcode") == 0 and response.get("status") == 1:
+        data = response.get("response_data")
+        try:
+            data = json.loads(data) if isinstance(data, str) else data
+        except ValueError:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        if isinstance(data, dict) and ("recommended_reply" in data or "reply_options" not in data):
+            raise ContractError("PROTOCOL_MISMATCH")
+    return validate_analysis_result(response)

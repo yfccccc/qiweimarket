@@ -1,0 +1,120 @@
+"""Actual program dispatcher/storage with synthetic provider/model/envelope only.
+Run against source OR installed image. Never contacts Tencent.
+"""
+import sys
+import json
+import time
+import types
+import tempfile
+import pathlib
+import hashlib
+import base64
+import io
+import zipfile
+
+source, fixtures = sys.argv[1:3]
+sys.path.insert(0, source)
+sdk_module = types.ModuleType("wwspecapisdk")
+for name in ("ChatDataSDK", "WWToSpecHTTPReqDecoder", "WWToSpecHTTPRspConstructor", "spec_gen_notify_id", "spec_log_error", "spec_log_info", "spec_make_internal_error_rsp_data"):
+    setattr(sdk_module, name, lambda *args: None)
+sdk_module.WWToSpecRetryNotifyException = type("Retry", (Exception,), {})
+sys.modules["wwspecapisdk"] = sdk_module
+import program as p
+
+samples = json.loads(pathlib.Path(fixtures).read_text(encoding="utf-8"))
+document = base64.b64decode(samples["knowledge_docx"])
+with zipfile.ZipFile(io.BytesIO(document)) as archive:
+    xml = archive.read("word/document.xml").decode()
+for row in samples["rows"]:
+    assert row["normalizedText"] in xml
+    assert row["id"] in xml and row["contentHash"] in xml
+    assert hashlib.sha256(row["normalizedText"].encode()).hexdigest() == row["contentHash"]
+revision = samples["revision"]
+
+
+class Decoder:
+    def __init__(self, value, corp="synthetic-corp", agent="synthetic-agent", ability=None):
+        self.value, self.corp, self.agent = value, corp, agent
+        self.ability = ability or ("marketclaw_knowledge_sync_v1" if value["action"] == "sync_knowledge" else "marketclaw_smart_reply_result_v1")
+    def get_data(self): return json.dumps({"input": self.value})
+    def get_corpid(self): return self.corp
+    def get_agentid(self): return self.agent
+    def get_ability_id(self): return self.ability
+
+
+class Provider:
+    def __init__(self): self.docs, self.jobs, self.model, self.calls = [], {}, None, []
+    def knowledge_base_create(self, raw):
+        assert json.loads(raw)["doc_list"][0]["file_media_id"] == "synthetic-upload"
+        self.docs = [{"docid": "synthetic-doc", "status": 2}]
+        return json.dumps(dict(errcode=0, kb_id="synthetic-kb", doc_list=self.docs))
+    def knowledge_base_detail(self, raw):
+        assert json.loads(raw)["kb_id"] == "synthetic-kb"
+        return json.dumps(dict(errcode=0, doc_list=self.docs))
+    def create_ww_model_task(self, raw):
+        request = json.loads(raw)
+        assert request["kb_id"] == "synthetic-kb"
+        self.calls.append(request)
+        job = "synthetic-job-" + str(len(self.calls))
+        self.jobs[job] = self.model
+        return json.dumps(dict(errcode=0, jobid=job))
+    def get_ww_model_result(self, raw):
+        return json.dumps(dict(errcode=0, status=1, response_data=self.jobs[json.loads(raw)["jobid"]]))
+
+
+provider = Provider()
+handler = object.__new__(p.RequestHandler)
+handler.sdk = lambda _: provider
+captured = []
+handler.send_zone_response = captured.append
+checks, wires = [], {}
+
+
+def call(value, **identity):
+    captured.clear()
+    handler.application_call(Decoder(value, **identity))
+    return json.loads(captured[-1])["output"]
+
+
+def rejects(value, code, **identity):
+    try: call(value, **identity)
+    except p.ContractError as error: assert error.code == code, (error.code, code)
+    else: raise AssertionError("Expected " + code)
+    checks.append(code)
+
+
+with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
+    p.EVENT_DIR = str(pathlib.Path(directory) / "events")
+    sync = dict(action="sync_knowledge", knowledge_revision=revision, empty=False)
+    assert call(sync)["status"] == "KNOWLEDGE_UPLOAD_REQUIRED"
+    assert call(dict(sync, file_media_id="synthetic-upload"))["status"] == "KNOWLEDGE_PENDING"
+    provider.docs[0]["status"] = 0
+    assert call(sync)["status"] == "KNOWLEDGE_READY"
+    checks.append("sync_knowledge_upload_pending_ready")
+    rejects(sync, "KNOWLEDGE_SCOPE_FORBIDDEN", ability="wrong-ability")
+    scope = ["synthetic-corp", "synthetic-agent", "synthetic-member", "synthetic-contact"]
+    p.store_event("grant", dict(timestamp=int(time.time()), msgids=["synthetic-message"]), scope)
+    common = dict(member_userid=scope[2], external_userid=scope[3], knowledge_revision=revision)
+    start = dict(common, action="start_analysis", operation_id="synthetic-operation", model_ability_id="synthetic-model", knowledge_base_id="synthetic-kb", messages=[dict(msgid="synthetic-message", secret_key="synthetic-only")])
+    rejects(dict(start, contract_version="unknown"), "PROTOCOL_MISMATCH")
+    rejects(start, "KNOWLEDGE_NOT_READY", corp="other-corp")
+    rejects(start, "KNOWLEDGE_NOT_READY", agent="other-agent")
+    rejects(dict(start, knowledge_revision="b" * 64), "KNOWLEDGE_NOT_READY")
+    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", "three-strategy-v1", samples["newFormat"]), ("pilot_old_output", "three-strategy-v1", samples["legacy"])):
+        provider.model = model
+        request = dict(start, operation_id=name)
+        if version: request["contract_version"] = version
+        job = call(request)["jobid"]
+        assert call(request)["jobid"] == job
+        get = dict(common, action="get_analysis", jobid=job)
+        if version: get["contract_version"] = version
+        if name == "pilot_old_output": rejects(get, "PROTOCOL_MISMATCH")
+        else:
+            wires[name] = call(get)
+            checks.append(name + "_start_get_idempotent")
+        rejects(dict(get, contract_version="legacy-v1" if version else "three-strategy-v1"), "PROTOCOL_MISMATCH")
+        rejects(dict(get, external_userid="other-contact"), "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED")
+    assert wires["legacy"]["analysis"] == samples["legacy"]
+    assert wires["pilot"]["analysis"]["reply_options"] == samples["newFormat"]["reply_options"]
+    assert len(provider.calls) == 3
+print(json.dumps(dict(synthetic=True, externalCalls=0, checks=checks, wires=wires, doubles=["verified SDK envelope", "provider upload/import/model", "response encryption"], real=["DOCX serializer input", "sync_knowledge dispatcher and persistent revision", "scope/grant/task guards", "version routing", "output validator"]), ensure_ascii=False))

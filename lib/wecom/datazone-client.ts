@@ -3,6 +3,8 @@ import { getCorpAccessToken, WecomProviderError } from "@/lib/wecom/provider-cli
 
 type Fetcher = typeof fetch;
 
+export const DATAZONE_REPLY_CONTRACT = "three-strategy-v1" as const;
+
 export const DATAZONE_ABILITIES = {
   knowledge: "marketclaw_knowledge_sync_v1",
   prepare: "marketclaw_current_conversation_prepare_v1",
@@ -84,7 +86,7 @@ function safeReply(value: unknown) {
   const errorOutput = output as Record<string, unknown>;
   if (errorOutput.status === "ERROR") {
     const allowed = ["KNOWLEDGE_CONTEXT_REQUIRED", "KNOWLEDGE_SOURCE_REQUIRED", "MESSAGE_BATCH_INCOMPLETE", "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED", "MODEL_START_UNKNOWN", "MODEL_START_FAILED", "MODEL_RESULT_FAILED", "INVALID_MESSAGE_CURSOR", "INVALID_MESSAGE_BATCH", "INVALID_MESSAGE_KEYS", "MESSAGE_SCOPE_FORBIDDEN", "STATE_UNAVAILABLE"];
-    allowed.push("KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
+    allowed.push("PROTOCOL_MISMATCH", "KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
     throw new DataZoneError(typeof errorOutput.error_code === "string" && allowed.includes(errorOutput.error_code)
       ? `DATAZONE_${errorOutput.error_code}` : "DATAZONE_PROGRAM_FAILED");
   }
@@ -145,6 +147,7 @@ export function parseAnalysis(value: Record<string, unknown>): { status: "pendin
   if (value.status === "ANALYSIS_PENDING") return { status: "pending" };
   if (value.status !== "ANALYSIS_READY" || !value.analysis || typeof value.analysis !== "object") throw new DataZoneError("DATAZONE_RESULT_FAILED");
   const analysis = value.analysis as Record<string, unknown>;
+  if ("recommended_reply" in analysis || !("reply_options" in analysis)) throw new DataZoneError("DATAZONE_PROTOCOL_MISMATCH");
   const limits = { intent_label: 40, judgment: 160, next_action: 160, risk: 160 };
   const safe = {} as DataZoneAnalysis;
   for (const key of Object.keys(limits) as Array<keyof typeof limits>) {

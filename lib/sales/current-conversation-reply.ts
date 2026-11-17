@@ -4,7 +4,7 @@ import { configuredSuiteId } from "@/lib/wecom/configuration";
 import { getVerifiedExternalContact } from "@/lib/wecom/provider-client";
 import { decryptWecomCredential } from "@/lib/wecom/secret-store";
 import {
-  assertDataZoneAvailable, dataZoneConfiguration, callDataZoneProgram, DATAZONE_ABILITIES,
+  assertDataZoneAvailable, dataZoneConfiguration, callDataZoneProgram, DATAZONE_ABILITIES, DATAZONE_REPLY_CONTRACT,
   DataZoneError, decryptDataZoneSecretKey, parseAnalysis, parsePreparedMessages,
   safeDataZoneError, opaqueHash, type DataZoneAnalysis
 } from "@/lib/wecom/datazone-client";
@@ -80,7 +80,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
       return publicAnalysis(id, messageId, analysis, reused, knowledge.sources, actor.enterpriseId);
     };
     // Keep message identity stable across knowledge edits so an existing task cannot be duplicated.
-    const conversationScope = opaqueHash(JSON.stringify([actor.enterpriseId, actor.userId, binding.suiteId, binding.corpId, binding.wecomUserId, input.externalUserId]));
+    const conversationScope = opaqueHash(JSON.stringify([DATAZONE_REPLY_CONTRACT, actor.enterpriseId, actor.userId, binding.suiteId, binding.corpId, binding.wecomUserId, input.externalUserId]));
     const scope = { enterpriseId: actor.enterpriseId, customerId: customer.id, conversationScope };
     const zoneScope = { member_userid: binding.wecomUserId, external_userid: input.externalUserId };
     const latest = await prisma.wecomSmartReplyResult.findFirst({ where: scope, orderBy: [{ messageSentAt: "desc" }, { createdAt: "desc" }] });
@@ -97,7 +97,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         throw new DataZoneError("DATAZONE_ANALYSIS_TIMEOUT");
       }
       if (!latest.jobId) return progress();
-      const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }));
+      const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", contract_version: DATAZONE_REPLY_CONTRACT, knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }));
       if (result.status === "pending") return progress();
       await assertKnowledgeCurrent(actor.enterpriseId, taskRevision);
       await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "ready", analysisJson: JSON.stringify({ ...result.analysis, knowledge_revision: taskRevision }) } });
@@ -143,7 +143,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     if (acquired.count !== 1) return progress();
     try {
       const started = await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.start, {
-        action: "start_analysis", ...zoneScope, operation_id: result.id,
+        action: "start_analysis", contract_version: DATAZONE_REPLY_CONTRACT, ...zoneScope, operation_id: result.id,
         model_ability_id: configuration.modelAbilityId, model_id: configuration.modelId,
         knowledge_base_id: knowledge.kbId, knowledge_revision: knowledge.revision,
         messages: prepared.map(item => ({ msgid: item.msgid, secret_key: decryptDataZoneSecretKey(item, binding.corpId) }))
@@ -161,7 +161,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     console.warn("[datazone] current_conversation", code);
     if (claimedNotificationId) await prisma.wecomDataZoneNotification.updateMany({ where: { id: claimedNotificationId, status: "processing" }, data: { errorCode: code } }).catch(() => undefined);
     throw new SalesFlowError(code, code === "BLOCKED_DATAZONE_PERMISSION" || code === "MEMBER_FORBIDDEN" ? 403 : 503,
-      code.startsWith("DATAZONE_KNOWLEDGE_") ? "当前企业专区知识未就绪（" + code + "），已暂停专区回复；不会使用旧知识，请在同步完成后重试" : code === "DATAZONE_NO_NOTIFICATION" ? "尚无有效会话通知，链路接通状态未确认" : "当前会话分析不可用，请按错误状态核对接入配置");
+      code === "DATAZONE_PROTOCOL_MISMATCH" ? "专区返回协议不匹配：试点要求三档独立回复及逐档引用，不能使用旧单条结果" : code.startsWith("DATAZONE_KNOWLEDGE_") ? "当前企业专区知识未就绪（" + code + "），已暂停专区回复；不会使用旧知识，请在同步完成后重试" : code === "DATAZONE_NO_NOTIFICATION" ? "尚无有效会话通知，链路接通状态未确认" : "当前会话分析不可用，请按错误状态核对接入配置");
   } finally {
     if (claimedNotificationId) await prisma.wecomDataZoneNotification.updateMany({ where: { id: claimedNotificationId, status: "processing" }, data: { status: "pending", consumedAt: null } });
   }

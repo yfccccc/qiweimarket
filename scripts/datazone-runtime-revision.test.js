@@ -32,7 +32,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
     }
   };
   const client = {
-    DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
+    DATAZONE_REPLY_CONTRACT: "three-strategy-v1", DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
     opaqueHash: hash, safeDataZoneError: error => error.code || 'DATAZONE_UNAVAILABLE',
     assertDataZoneAvailable: async () => { if (!permission) throw new BoundaryError('BLOCKED_DATAZONE_PERMISSION'); },
     dataZoneConfiguration: () => ({ modelAbilityId: 'isolated-model' }),
@@ -40,6 +40,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
     parseAnalysis: value => ({ status: 'ready', analysis: value.analysis }),
     callDataZoneProgram: async (corp, ability, input) => {
       calls.push({ corp, ability, input });
+      if (ability === "start" || ability === "result") assert.equal(input.contract_version, "three-strategy-v1");
       if (ability === 'knowledge') {
         if (oldProgram) throw new BoundaryError('DATAZONE_PROGRAM_FAILED');
         return { status: input.empty ? 'KNOWLEDGE_EMPTY' : 'KNOWLEDGE_READY', knowledge_revision: input.knowledge_revision, kb_id: 'kb-' + corp };

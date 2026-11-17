@@ -1,3 +1,4 @@
+- [DATAZONE_PILOT_LOCAL_INTEGRATION_20261117](2026-11-17-datazone-pilot-integration.md): PR111 plus existing whole-snapshot knowledge sync, explicit legacy/trial contract, local synthetic and image validation; no production authorization.
 - [THREE_TIER_REPLY_SCOPE_BINDING](2026-11-14-three-tier-scope-binding.md): owner-approved PR111 exact scope and branch selectors; frozen runtime and all original gates retained; Draft only.
 - [THREE_TIER_CURRENT_CONVERSATION_REPLY](2026-11-14-three-tier-current-reply.md): isolated three-strategy contract, per-tier source verification and failure isolation; Draft only, real model/Tencent/phone acceptance pending.
 - [YUANPEI_CUSTOMER_FOUNDATION_V1](2026-11-11-yuanpei-customer-foundation-v1.md): verified WeCom customer entry, manual creation boundary, retained bulk handover and reporting.

@@ -37,6 +37,7 @@ const messages: Record<string, string> = {
   AI_FALLBACK: "AI 暂时不可用，已切换为规则型安全回复。",
   NETWORK_ERROR: "网络异常，请稍后重试。", CONTEXT_CHANGED: "当前客户已切换，请核对客户后再操作。",
   WECOM_CHAT_CONTEXT_REQUIRED: "请从企业微信外部单聊工具栏打开当前客户会话。",
+  DATAZONE_PROTOCOL_MISMATCH: "专区返回协议不匹配：当前试点需要三档独立回复及逐档引用，请核对已发布模型与程序版本。",
   BLOCKED_DATAZONE_PERMISSION: "DataZone 权限尚未开通（48002）。",
   DUPLICATE_SEND_BLOCKED: "本条回复已发送或正在发送，已阻止重复操作。",
   SEND_CHAT_MESSAGE_FAILED: "发送失败，回复内容已保留，可重试。"
