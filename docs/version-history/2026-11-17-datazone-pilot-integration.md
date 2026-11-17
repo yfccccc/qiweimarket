@@ -1,6 +1,6 @@
 # DATAZONE_PILOT_LOCAL_INTEGRATION_20261117
 
-Date: 2026-11-17. Status: LOCAL_CANDIDATE; PRODUCTION_DEPLOY_PERMISSION=NONE.
+Date: 2026-11-17. Status: LOCAL_IMAGE_VALIDATED_NOT_RELEASED; PRODUCTION_DEPLOY_PERMISSION=NONE.
 UNIQUE_GOAL: 原配精材单人试点的本地知识同步、三档逐项引用、旧协议兼容及实际镜像验证。
 Base: PR111 / 744e5d98e15aa8b373a2a8a2de443c9146d45837. Original PR111 branch retained. New local branch codex/datazone-pilot-integration-20261117; no PR/push/release.
 
@@ -42,4 +42,22 @@ Prior local failure: old event fixture omitted mandatory revision after integrat
 - Historical read-only 2026-10-12-datazone-single-knowledge-entry and 2026-10-14-datazone-runtime-v1417: reuse full-document runtime copy/revision semantics; no incremental redesign or stale result fallback.
 Relevant historical originals live in marketclaw-v140-candidate-freeze (not this checkout); provenance recorded in docs/acceptance/2026-11-17-datazone-pilot/reuse-provenance.json.
 
-DEVIATION_VALUE=0; DEVIATION_STATUS=IN_SCOPE; GOAL_PROGRESS=local integration validated, image pending; PROGRESS_DELTA=knowledge dispatcher and explicit legacy/trial routing integrated; 已完成=source/local checks; BLOCKER=image result plus Tencent review/RSA/live acceptance; NEXT_SINGLE_ACTION=build fixed-commit image and replay locally.
+DEVIATION_VALUE=0; DEVIATION_STATUS=IN_SCOPE; GOAL_PROGRESS=local integration validated, image PASS; PROGRESS_DELTA=knowledge dispatcher and explicit legacy/trial routing integrated; 已完成=source/local checks; BLOCKER=Tencent model publication/RSA version match and live acceptance pending; NEXT_SINGLE_ACTION=verify pending external prerequisites before requesting pilot release approval.
+
+## Final actual image verification
+Runtime/source commit: 2c65de8f322f8d0a5132da5cdd1212691145294a. Subsequent evidence-only commit does not change runtime or imply a second image build.
+Zone image: marketclaw-datazone-program:review-c560c3536de7
+Local OCI image/index ID: sha256:aed5fc9d677b8048025e0bf94dc11e1a4ba7578a0948794917dd9180f532254e
+Linux/amd64 manifest digest: sha256:36b4694c58397b870e9b4f455625402d31ee73290c6b34ac19b642139b4173ca
+Export artifact: integrations/wecom-datazone/artifacts/marketclaw-datazone-pr111-pilot-2c65de8-local.tar
+Export SHA256: 5dd24b95a4a412c3ffae8b6c63e804e9f5be36b96b7a310cb7489ddc7576ef39
+No registry push/RepoDigest claim. The exported Tencent rootfs and OCI image IDs are distinct identifiers.
+Image build PASS; pinned official SDK import PASS; Linux unit suite 21/21 PASS; actual default process /health PASS; network-none read-only image dispatcher sync/start/result replay PASS; actual TS parser/publicAnalysis/component 3 tiers and own references PASS; original 7 checks PASS. Installed four runtime/schema file hashes match build manifest and SOURCE_REVISION. No application Docker image was built or claimed: app candidate is the same source commit, full no-emit typecheck and focused service/component validation passed.
+Rollback historical export SHA256: 8fff7fa42111912344385e6e1c3b7d445f3a7d5dfb674fece878a4de2f6d3127 (6a3b310-review).
+Imported local rollback image: marketclaw-datazone-pilot-rollback:6a3b310-local / sha256:d5dfb4cb0948d3b5023e6b9c02f226054690d1476f445c9c395fac0f30eeb0e8.
+Actual historical image default process health PASS; core/program/knowledge files match original artifact manifest; legacy model output -> old application parser PASS, text equals new program's legacy route. Old program rejects trial output (INVALID_MODEL_OUTPUT), so app/model/program rollback order is required. Imported rootfs image identity differs from original built image; export hash is authoritative restoration asset identity.
+No live Tencent restore, old production container rollout, or production-state restoration is inferred from this local exercise.
+Temporary named validation containers removed; retained one candidate and one necessary rollback image plus candidate rootfs and unique evidence. No other containers, images, volumes, databases or files removed. Engine initially stopped; shutting down task-started local Docker after confirming zero other containers.
+PR111 original 744e5d9 and all three stashes retained. No cloud CI/Release Gate run on this new commit; old PR111 scope gate freezes integrations and MUST NOT be cited as approving this new scope. Future authorized GitHub phase needs exact reviewed scope binding with original gate strength, no bypass.
+
+Evidence: docs/acceptance/2026-11-17-datazone-pilot/{image-results.json,installed-identity.json,rollback-results.json,rollback-image-output.json}; build manifest next to rootfs artifact. Runtime build log is locally retained but ignored by Git.
