@@ -80,7 +80,90 @@ test('v1435 preserves both ancestor checks, clean tracked inputs and the applica
   assert.throws(() => verifyCommittedCandidate(runner({ dirty: callbackFiles[0] }), callbackVersion), /commit tracked changes/);
 });
 
-test('v1435 workflow expressions select only the approved branch and preserve historical mappings', () => {
+const integratedCallbackVersion = 'v1.4.35-dual-callback-test';
+const integratedCallbackBaseline = '54d0bf8cd7f065847394150aba3ab5ab0df16a4a';
+const integratedCallbackApplication = '8a414e490893526bfe91f832ac493f4cd2e23ce7';
+const integratedCallbackFiles = [
+  ".github/workflows/v1-ci.yml",
+  ".github/workflows/v1-release-gate.yml",
+  "app/api/wecom/command/route.ts",
+  "app/api/wecom/events/route.ts",
+  "docs/version-history/2026-11-13-command-diagnostic-final-readiness.md",
+  "docs/version-history/2026-11-13-command-receiver-diagnostic.md",
+  "docs/version-history/2026-11-14-command-diagnostic-v1435-integration.md",
+  "docs/version-history/2026-11-14-dual-callback-integration.md",
+  "docs/version-history/2026-11-17-callback-diagnostic-gates.md",
+  "docs/version-history/INDEX.md",
+  "lib/wecom/callback-observability.ts",
+  "lib/wecom/callback-service-adapter.ts",
+  "scripts/command-post-suite-only.test.js",
+  "scripts/datazone-callback-receiver.test.js",
+  "scripts/security-patch-contract.test.js",
+  "scripts/wecom-callback-protocol-acceptance.js",
+  "scripts/wecom-command-receiver-diagnostic.test.js",
+  "scripts/wecom-p0-release-scope.js",
+  "scripts/wecom-p0-release-scope.test.js"
+];
+
+test('integrated callback pins the production baseline, accepted callback application and exact nineteen paths', () => {
+  assert.deepEqual(profileForVersion(integratedCallbackVersion), {
+    version: integratedCallbackVersion, baseline: integratedCallbackBaseline,
+    application: integratedCallbackApplication, files: integratedCallbackFiles,
+  });
+  assertScope(integratedCallbackFiles, integratedCallbackVersion, integratedCallbackBaseline);
+  assert.throws(() => assertScope(integratedCallbackFiles, integratedCallbackVersion, '0'.repeat(40)), /incorrect reviewed baseline/);
+});
+
+for (const missing of integratedCallbackFiles) {
+  test(`integrated callback rejects missing reviewed file: ${missing}`, () => {
+    assert.throws(() => assertScope(integratedCallbackFiles.filter(file => file !== missing), integratedCallbackVersion, integratedCallbackBaseline), /exact reviewed/);
+  });
+}
+
+test('integrated callback rejects extra paths, directory patterns and every duplicate path', () => {
+  for (const extra of ['app/unreviewed.ts', 'prisma/schema.prisma', '.env.production',
+    'scripts/release-production.ps1', '.github/workflows/release-image.yml', 'lib/*', 'app/']) {
+    assert.throws(() => assertScope([...integratedCallbackFiles, extra], integratedCallbackVersion, integratedCallbackBaseline), /exact reviewed/);
+  }
+  for (const duplicate of integratedCallbackFiles) {
+    assert.throws(() => assertScope([...integratedCallbackFiles, duplicate], integratedCallbackVersion, integratedCallbackBaseline), /exact reviewed/);
+  }
+});
+
+test('integrated callback preserves both ancestor checks, clean tracked inputs and the application freeze', () => {
+  const frozen = ['app', 'components', 'lib', 'prisma', 'Dockerfile', 'package.json', 'package-lock.json',
+    'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json', 'instrumentation.ts', 'scripts/start.js'];
+  const runner = ({ changed = '', dirty = '', missingAncestor = '' } = {}) => {
+    const ancestors = [];
+    return (command, args) => {
+      assert.equal(command, 'git');
+      if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+      if (args[0] === 'merge-base') {
+        assert.deepEqual(args, ['merge-base', '--is-ancestor', [integratedCallbackBaseline, integratedCallbackApplication][ancestors.length], 'HEAD']);
+        ancestors.push(args[2]);
+        if (args[2] === missingAncestor) throw Error('missing reviewed ancestor');
+        return '';
+      }
+      assert.deepEqual(ancestors, [integratedCallbackBaseline, integratedCallbackApplication]);
+      if (args.includes('--')) {
+        assert.deepEqual(args, ['diff', '--name-only', integratedCallbackApplication, 'HEAD', '--', ...frozen]);
+        return changed;
+      }
+      assert.deepEqual(args, ['diff', '--name-only', integratedCallbackBaseline, 'HEAD']);
+      return integratedCallbackFiles.join('\n');
+    };
+  };
+  assert.equal(verifyCommittedCandidate(runner(), integratedCallbackVersion).files, 19);
+  for (const missingAncestor of [integratedCallbackBaseline, integratedCallbackApplication]) {
+    assert.throws(() => verifyCommittedCandidate(runner({ missingAncestor }), integratedCallbackVersion), /missing reviewed ancestor/);
+  }
+  for (const changed of frozen) {
+    assert.throws(() => verifyCommittedCandidate(runner({ changed }), integratedCallbackVersion), /fixed application changed/);
+  }
+  assert.throws(() => verifyCommittedCandidate(runner({ dirty: integratedCallbackFiles[0] }), integratedCallbackVersion), /commit tracked changes/);
+});
+
+test('integrated callback workflow expressions select only PR110 and preserve other historical mappings', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const { execFileSync } = require('node:child_process');
@@ -101,7 +184,7 @@ test('v1435 workflow expressions select only the approved branch and preserve hi
     assert.equal(current.length, count); assert.equal(previous.length, count);
     for (let index = 0; index < count; index++) {
       for (const event of ['pull_request', 'workflow_dispatch']) {
-        assert.equal(evaluate(current[index], event, branch), callbackVersion);
+        assert.equal(evaluate(current[index], event, branch), integratedCallbackVersion);
         for (const historical of ['codex/conversation-write-authorization', 'codex/unified-customer-release-v1432',
           'codex/customer-operations-export-v1', 'codex/isolated-entry-onboarding', 'main', 'unrelated', branch + '-unreviewed']) {
           assert.equal(evaluate(current[index], event, historical), evaluate(previous[index], event, historical));

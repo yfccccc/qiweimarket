@@ -236,6 +236,33 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.35-dual-callback-test') return {
+    version,
+    baseline: '54d0bf8cd7f065847394150aba3ab5ab0df16a4a',
+    application: '8a414e490893526bfe91f832ac493f4cd2e23ce7',
+    files: [
+      ".github/workflows/v1-ci.yml",
+      ".github/workflows/v1-release-gate.yml",
+      "app/api/wecom/command/route.ts",
+      "app/api/wecom/events/route.ts",
+      "docs/version-history/2026-11-13-command-diagnostic-final-readiness.md",
+      "docs/version-history/2026-11-13-command-receiver-diagnostic.md",
+      "docs/version-history/2026-11-14-command-diagnostic-v1435-integration.md",
+      "docs/version-history/2026-11-14-dual-callback-integration.md",
+      "docs/version-history/2026-11-17-callback-diagnostic-gates.md",
+      "docs/version-history/INDEX.md",
+      "lib/wecom/callback-observability.ts",
+      "lib/wecom/callback-service-adapter.ts",
+      "scripts/command-post-suite-only.test.js",
+      "scripts/datazone-callback-receiver.test.js",
+      "scripts/security-patch-contract.test.js",
+      "scripts/wecom-callback-protocol-acceptance.js",
+      "scripts/wecom-command-receiver-diagnostic.test.js",
+      "scripts/wecom-p0-release-scope.js",
+      "scripts/wecom-p0-release-scope.test.js"
+]
+  };
+
   if (version === 'v1.4.35') return {
     version,
     baseline: '54d0bf8cd7f065847394150aba3ab5ab0df16a4a',

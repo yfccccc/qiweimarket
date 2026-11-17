@@ -1,3 +1,4 @@
+- [CALLBACK_DIAGNOSTIC_EXACT_GATES_20261117](2026-11-17-callback-diagnostic-gates.md): freeze8a application, exact integrated gate binding; local scope74/security21 PASS, fresh capacity FAIL; cloud pending, no production authority.
 - [COMMAND_DIAGNOSTIC_V1435_INTEGRATION](2026-11-14-command-diagnostic-v1435-integration.md): reuse exact a6e5f51 diagnostics on v1.4.35; package tests reused; full repository types and webpack build pass on the applied candidate; no release, live evidence or capacity exception.
 - [COMMAND_DIAGNOSTIC_HASH_ONLY_FINAL_READINESS](2026-11-13-command-diagnostic-final-readiness.md): preserved original dated a6e5f51 readiness record; not current deployment authorization.
 - [COMMAND_RECEIVER_SHA256_DIAGNOSTIC_LOCAL](2026-11-13-command-receiver-diagnostic.md): preserved original dated diagnostic design and test record.

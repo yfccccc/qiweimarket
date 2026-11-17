@@ -257,6 +257,18 @@ function verify(pkg, lock) {
     assert.deepEqual(lock, readAccepted('package-lock.json'), 'unreviewed office lockfile metadata');
     return;
   }
+  if (selectedScope?.version === 'v1.4.35-dual-callback-test') {
+    assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+    assert.equal(selectedScope.application, '8a414e490893526bfe91f832ac493f4cd2e23ce7');
+    assert.deepEqual(pkg, previousPackage, 'minimal callback release must preserve the production package');
+    assert.deepEqual(lock, previousLock, 'minimal callback release must preserve the production lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    assert.equal(lock.packages['node_modules/next'].version, '16.4.3');
+    assert.equal(pkg.overrides.sharp, '0.35.5');
+    assert.equal(lock.packages['node_modules/sharp'].version, '0.35.5');
+    assert.equal(lock.packages['node_modules/source-map-js'].version, '1.2.2');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.35') {
     assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
     assert.equal(selectedScope.application, 'd6b22e3286b5d5a1bd3a9f500c8297ff23aa3256');
@@ -386,7 +398,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 || selectedScope?.version === 'v1.4.35' ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 || ['v1.4.35', 'v1.4.35-dual-callback-test'].includes(selectedScope?.version) ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();
