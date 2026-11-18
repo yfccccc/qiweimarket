@@ -13,6 +13,8 @@ export function ChampionReview({ item, actor, reviewers, busy, action, edit }: {
   return <article className="champion-card"><header><p>{statusLabels[item.status]} · 第 {d.revision} 版 {d.fields.testOnly && "· 合成测试案例"}</p><h2>{item.title}</h2></header>
     {d.originCaseId && <p>来自训练答卷，原案例关联已保留。<a href={`/knowledge/champion?case=${encodeURIComponent(d.originCaseId)}`}>查看原案例</a></p>}
     <dl>{Object.entries(fieldLabels).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{d.fields[key as keyof typeof fieldLabels]}</dd></div>)}<div><dt>场景匹配</dt><dd>问题任一：{d.fields.matchTerms.join("、")}；背景全部：{d.fields.contextTerms.join("、") || "不限"}</dd></div></dl>
+    <dl aria-label="沟通策略"><div><dt>沟通策略</dt><dd>{d.fields.strategy ? `预设策略 · ${d.fields.strategy.name}` : "自定义策略"}</dd>
+      {d.fields.strategy && <dd>{d.fields.strategy.description}</dd>}</div></dl>
     {canEdit && <button disabled={busy} onClick={edit}>修改后重新提交</button>}
     {isAdmin && ["DRAFT", "REJECTED", "PENDING"].includes(item.status) && <fieldset disabled={busy}><legend>指定两位独立审核人</legend>
       <label>销冠策略审核<select aria-label="销冠策略审核" value={strategy} onChange={e => setStrategy(e.target.value)}><option value="">请选择沟通策略负责人</option>{available.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>

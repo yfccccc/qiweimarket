@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
 import { prisma } from "@/lib/prisma";
-import { championCommand, championStorageAvailable, listChampionCases, listTrainingAttempts, trainingCommand } from "@/lib/knowledge/champion-service";
+import { championCommand, championStorageAvailable, listChampionCases, listChampionStrategies, listTrainingAttempts, trainingCommand } from "@/lib/knowledge/champion-service";
 import { salesRequest } from "@/lib/sales/request";
 import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,8 @@ export async function GET(request: Request) {
     const items = await listChampionCases(actor, training);
     const reviewers = actor.role === "admin" && !training ? await prisma.user.findMany({ where: { enterpriseId: actor.enterpriseId, enabled: true }, select: { id: true, name: true, role: true }, orderBy: { name: "asc" }, take: 200 }) : [];
     const attempts = training ? await listTrainingAttempts(actor) : [];
-    return NextResponse.json({ items, reviewers, attempts, actor: { userId: actor.userId, role: actor.role } }, { headers: { "Cache-Control": "no-store" } });
+    const strategies = training ? [] : await listChampionStrategies(actor.enterpriseId);
+    return NextResponse.json({ items, reviewers, attempts, strategies, actor: { userId: actor.userId, role: actor.role } }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return salesError(error); }
 }
 export async function POST(request: Request) {

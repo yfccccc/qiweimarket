@@ -34,6 +34,11 @@ function fixture({ ready, role, authenticated = true }) {
         calls.push(training ? "training-list" : "cases-list");
         return [];
       },
+      listChampionStrategies: async enterpriseId => {
+        assert.equal(enterpriseId, actor.enterpriseId);
+        calls.push("strategies");
+        return [{ id: "rule-audit", name: "策略", description: "用于验收的策略说明" }];
+      },
       listTrainingAttempts: async identity => {
         assert.equal(identity, actor);
         calls.push("own-attempts");
@@ -55,9 +60,13 @@ function fixture({ ready, role, authenticated = true }) {
 test("when ordinary knowledge is off, ready champion routes remain independent and reviewers are administrator scoped", async () => {
   const admin = fixture({ ready: true, role: "admin" });
   const sales = fixture({ ready: true, role: "sales" });
-  assert.equal((await admin.route.GET(new Request(url))).status, 200);
-  assert.equal((await sales.route.GET(new Request(url + "?mode=training"))).status, 200);
-  assert.deepEqual(admin.calls, ["storage", "cases-list", "reviewers"]);
+  const management = await admin.route.GET(new Request(url));
+  assert.equal(management.status, 200);
+  assert.equal((await management.json()).strategies[0].id, "rule-audit");
+  const training = await sales.route.GET(new Request(url + "?mode=training"));
+  assert.equal(training.status, 200);
+  assert.deepEqual((await training.json()).strategies, []);
+  assert.deepEqual(admin.calls, ["storage", "cases-list", "reviewers", "strategies"]);
   assert.deepEqual(sales.calls, ["storage", "training-list", "own-attempts"]);
 });
 

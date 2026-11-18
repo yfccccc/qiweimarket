@@ -3,7 +3,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SalesFlowError } from "@/lib/sales/api-error";
 import { privacyFilter, isPublicKnowledgeSafe } from "@/lib/conversation-analysis";
-import { CHAMPION_CATEGORY, CHAMPION_TYPE, championExcerpt, matchesChampionCase, trainingFeedback, type ChampionCase, type ChampionData, type ChampionFields } from "@/lib/knowledge/champion-contract";
+import { CHAMPION_CATEGORY, CHAMPION_TYPE, championExcerpt, matchesChampionCase, trainingFeedback, type ChampionCase, type ChampionData, type ChampionFields, type ChampionStrategy } from "@/lib/knowledge/champion-contract";
+import { SALES_RULE_TYPES } from "@/lib/enterprise-operation-config";
 import type { KnowledgeCitation } from "@/lib/types";
 
 type Actor = { enterpriseId: string; userId: string; userName: string; role: string };
@@ -64,6 +65,40 @@ function fieldsFrom(value: unknown, privateNames: string[] = []): ChampionFields
   fields.testOnly = input.testOnly === true;
   return fields;
 }
+function strategySnapshot(rule: { id: string; ruleType: string; content: string }): ChampionStrategy | undefined {
+  const type = SALES_RULE_TYPES.find(item => item.value === rule.ruleType);
+  const description = rule.content.trim();
+  if (!type || !description || !isPublicKnowledgeSafe(description)) return undefined;
+  const heading = description.match(/^([^：:\n]{2,40})[：:]/)?.[1].trim();
+  return { id: rule.id, name: heading || `${type.label} · ${description.slice(0, 36)}${description.length > 36 ? "…" : ""}`, description };
+}
+
+export async function listChampionStrategies(enterpriseId: string) {
+  const rules = await prisma.salesRule.findMany({
+    where: { enterpriseId, enabled: true },
+    orderBy: [{ priority: "asc" }, { createdAt: "asc" }],
+    select: { id: true, ruleType: true, content: true }
+  });
+  return rules.flatMap(rule => {
+    const strategy = strategySnapshot(rule);
+    return strategy ? [strategy] : [];
+  });
+}
+
+async function selectedStrategy(tx: Tx, actor: Actor, value: unknown, previous?: ChampionStrategy) {
+  if (value === undefined) return previous;
+  if (value === null) return undefined;
+  if (typeof value !== "string" || !value || value.length > 120) return fail("预设沟通策略无效", 400);
+  if (previous?.id === value) return previous;
+  const rule = await tx.salesRule.findFirst({
+    where: { id: value, enterpriseId: actor.enterpriseId, enabled: true },
+    select: { id: true, ruleType: true, content: true }
+  });
+  const strategy = rule && strategySnapshot(rule);
+  if (!strategy) return fail("预设沟通策略不存在或不可选", 404);
+  return strategy;
+}
+
 function append(data: ChampionData, actor: Actor, action: string, note = "") {
   data.history.push({ action, actorId: actor.userId, actorName: actor.userName, revision: data.revision, note, at: new Date().toISOString() });
 }
@@ -111,7 +146,9 @@ export async function championCommand(actor: Actor, input: Record<string, unknow
     if (action === "create") {
       if (input.privacyConfirmed !== true) fail("请先确认材料已获授权并完成脱敏", 400);
       const names = String(input.privateNames || "").split(/[,，、\n]/).filter(Boolean);
-      return createCase(tx, actor, privacyFilter(String(input.title || ""), names).content, fieldsFrom(input.fields, names));
+      const fields = fieldsFrom(input.fields, names);
+      fields.strategy = await selectedStrategy(tx, actor, input.strategyId);
+      return createCase(tx, actor, privacyFilter(String(input.title || ""), names).content, fields);
     }
     const row = await getCase(tx, actor, String(input.id || ""), true), data = row.playbookJson;
     if (Number(input.revision) !== data.revision) fail("案例已变化，请刷新后处理");
@@ -120,7 +157,10 @@ export async function championCommand(actor: Actor, input: Record<string, unknow
       if (input.privacyConfirmed !== true) fail("修改后请重新确认脱敏", 400);
       if (data.sourceId) await tx.knowledgeSource.updateMany({ where: { id: data.sourceId, enterpriseId: actor.enterpriseId }, data: { lifecycle: "disabled" } });
       const names = String(input.privateNames || "").split(/[,，、\n]/).filter(Boolean);
-      data.fields = fieldsFrom(input.fields, names); row.title = safeTitle(privacyFilter(String(input.title || ""), names).content);
+      const fields = fieldsFrom(input.fields, names);
+      fields.strategy = await selectedStrategy(tx, actor, input.strategyId, data.fields.strategy);
+      data.fields = fields;
+      row.title = safeTitle(privacyFilter(String(input.title || ""), names).content);
       data.revision++; data.reviews = {}; row.status = "DRAFT"; append(data, actor, "edit", "内容变化，原审核失效，已发布来源停用");
     } else if (action === "assign") {
       admin(actor); if (!["DRAFT", "REJECTED", "PENDING"].includes(row.status)) fail("请先编辑为候选后分配审核人");
@@ -168,7 +208,7 @@ function attemptView(row: Attempt) {
   const f = row.snapshotJson;
   return { id: row.id, caseId: row.caseId, caseRevision: row.caseRevision, background: f.background, scene: f.scene, question: f.question, testOnly: f.testOnly,
     submittedAt: row.submittedAt, promotedCandidateId: row.promotedCandidateId,
-    ...(row.submittedAt ? { answer: row.answer, referenceReply: f.reply, rationale: f.rationale, evidence: f.evidence, conditions: f.conditions, feedback: row.feedbackJson } : {}) };
+    ...(row.submittedAt ? { answer: row.answer, referenceReply: f.reply, strategy: f.strategy, rationale: f.rationale, evidence: f.evidence, conditions: f.conditions, feedback: row.feedbackJson } : {}) };
 }
 export async function trainingCommand(actor: Actor, input: Record<string, unknown>) {
   if ("enterpriseId" in input || "userId" in input) fail("企业和学员身份由登录会话确定", 400);
@@ -201,6 +241,7 @@ export async function trainingCommand(actor: Actor, input: Record<string, unknow
       if (row.promotedCandidateId) return { ...attemptView(row), candidateId: row.promotedCandidateId };
       if (input.privacyConfirmed !== true) fail("请确认答复已脱敏且可作为候选", 400);
       const fields = fieldsFrom({ ...row.snapshotJson, reply: row.answer, rationale: safeNote(input.rationale) || row.snapshotJson.rationale, feedback: "未记录" });
+      fields.strategy = row.snapshotJson.strategy;
       const candidate = await createCase(tx, actor, `${source.title.slice(0, 140)} · 训练改写`, fields, { caseId: row.caseId, attemptId: row.id });
       row.promotedCandidateId = candidate.id;
       await tx.$executeRaw`UPDATE "ChampionTrainingAttempt" SET "promotedCandidateId"=${candidate.id} WHERE "id"=${row.id} AND "enterpriseId"=${actor.enterpriseId} AND "userId"=${actor.userId}`;

@@ -1,4 +1,5 @@
 .champion-shell { max-width: 1160px; padding: 24px; margin: auto; line-height: 1.65; overflow-wrap: anywhere; }
+.champion-shell.champion-embedded { padding: 0; margin: 0; }
 .champion-shell h1 { margin-bottom: 4px; }.champion-shell h2 { margin-top: 0; }
 .champion-shell a { color: var(--brand-2); text-underline-offset: 3px; }
 .champion-shell [aria-current="page"] { font-weight: 700; }
@@ -16,4 +17,4 @@
 .champion-shell dl div { padding: 10px 0; }.champion-shell dt { font-weight: 600; }.champion-shell dd { margin: 4px 0 0; white-space: pre-wrap; }
 .champion-shell fieldset { border: 1px solid var(--line); margin: 20px 0; min-width: 0; }.champion-shell summary { cursor: pointer; padding: 12px 0; }
 .champion-shell [role="alert"] { color: var(--danger); background: var(--warn); padding: 12px; }.champion-preserve { white-space: pre-wrap; }
-@media (max-width: 767px) { .champion-shell { padding: 16px; }.champion-columns { grid-template-columns: minmax(0,1fr); }.champion-card { padding: 16px; } }
+@media (max-width: 900px) { .champion-shell { padding: 16px; }.champion-columns { grid-template-columns: minmax(0,1fr); }.champion-card { padding: 16px; } }

@@ -1,6 +1,8 @@
 export const CHAMPION_TYPE = "CHAMPION_PLAYBOOK";
 export const CHAMPION_CATEGORY = "champion_playbook";
+export type ChampionStrategy = { id: string; name: string; description: string };
 export type ChampionFields = {
+  strategy?: ChampionStrategy;
   background: string; scene: string; question: string; reply: string;
   rationale: string; conditions: string; feedback: string; evidence: string;
   matchTerms: string[]; contextTerms: string[]; testOnly: boolean;
