@@ -1,6 +1,6 @@
 # DATAZONE_SOURCE_MARKERS_V2_20261118
 
-Date: 2026-11-18 Asia/Shanghai. Author: Codex. Status: LOCAL_CANDIDATE_NOT_RELEASED.
+Date: 2026-11-18 Asia/Shanghai. Author: Codex. Status: LOCAL_IMAGE_VALIDATED_NOT_RELEASED.
 UNIQUE_GOAL: adapt the validated PR111 local pilot to source_id/content_hash only, without original-text output/display.
 Base runtime: 2c65de8f322f8d0a5132da5cdd1212691145294a; subsequent evidence-only 4ccf6bf retained on same existing worktree/branch.
 Reason/evidence: owner reports Tencent model review rejection for prompt requiring verbatim knowledge quotations. This rejection and revised two-field instruction are owner-provided, NOT independently verified through Tencent UI. Prior “review pending” is superseded by this report; no claim of approval/resubmission.
@@ -43,4 +43,23 @@ Historical legacy Zone rootfs 6a3b310 SHA256 8fff7fa42111912344385e6e1c3b7d445f3
 - 2026-11-14-three-tier-current-reply: preserve independent replies, per-option failure, trusted context and human confirmation; replace excerpt requirement and raw viewer only for new pilot.
 - 2026-10-16-reply-fact-fidelity: schema/source matching cannot prove semantic fidelity; preserve explicit real acceptance limit.
 
-DEVIATION_VALUE=0; DEVIATION_STATUS=IN_SCOPE; GOAL_PROGRESS=local source/contract tests passed, image pending; PROGRESS_DELTA=two-field pilot contract and private guards; 已完成=local adaptation; BLOCKER=image result plus external model/RSA/binding/real acceptance; NEXT_SINGLE_ACTION=build and start fixed-source candidate; BLOCKED_OWNER_ACCEPTANCE_MISSING for real pilot.
+DEVIATION_VALUE=0; DEVIATION_STATUS=IN_SCOPE; GOAL_PROGRESS=local source/contract tests and actual image PASS; PROGRESS_DELTA=two-field pilot contract and private guards; 已完成=local adaptation; BLOCKER=external model/RSA/binding/real acceptance; NEXT_SINGLE_ACTION=verify revised model publication and original RSA/binding evidence before pilot approval; BLOCKED_OWNER_ACCEPTANCE_MISSING for real pilot.
+
+## Actual packaged candidate and image replay
+Source/application candidate: 70dd8a36feac91ab00ed3c9d29f3410c123be104.
+Zone version: pr111-source-markers-local-20261118.
+Image: marketclaw-datazone-program:review-5dedb3fd7734.
+Local OCI image/index: sha256:455cba6fb950781dcd132206bbc8dbb7b914937f5a0c785f7c3d6930aa7c490e.
+Linux/amd64 manifest: sha256:e9e506ce457620ea4f562f5e34cd46d96d6d02054d4087ff5fde748e67b3e0d1.
+Tencent rootfs export: integrations/wecom-datazone/artifacts/marketclaw-datazone-source-markers-70dd8a3-local.tar.
+Rootfs SHA256: 66c42f9978b140c51bc827376c29a27f8cab774181314b98d34d8256b444291b.
+No registry upload or official release. App source/typechecks/components validated; no new application container image claimed.
+Pinned SDK actual import and all 25 image unit tests PASS; actual default process /health PASS. Container network=none/read-only; synthetic dispatcher replay -> actual TS parser/publicAnalysis/component 7 checks and 3 independent source displays PASS. Additional replay rejected forged ID/hash/extra excerpt/cross-corp/raw copied output.
+Five actual image files (core/program/knowledge_copy/schema/prompt) and corresponding exported tar bytes match manifest hashes. Source revision matches runtime candidate, registration v2 fields match actual output. Legacy validator route still works.
+Local Docker startup initially failed when its wsl --version subprocess exited 1; direct version check returned 3.0.5.0/exit0 and a single Docker restart recovered. No WSL upgrade, reset, config change or disk cleanup. Build and replay then succeeded; no unresolved packaging failure.
+Temporary named validation container removed; current and previous requested images/artifacts preserved. Docker/WSL started for this task are shut down after zero other running containers was confirmed. No other project asset operated on.
+Retained previous 2c65de8 source/image and 6a3b310 legacy rollback artifact; v1 quote-bearing pilot is explicitly not a permissible live rollback after rejection. Historical legacy-image startup/old-parser evidence reused; candidate legacy route rerun and passed.
+Final report-only commit follows this source commit; runtime bytes remain pinned above. Original PR111 branch and three stashes remain intact. No new PR, push, cloud gate bypass or deployment.
+
+Remaining: revised Tencent review approval + publication + real returned shape/private-context behavior, original RSA registered version match, exact formal app/program/model binding, actual authorized phone conversation and human acceptance. Source/hash matching and these synthetic checks do not establish model support, real retrieval or comprehensive non-disclosure.
+Evidence: docs/acceptance/2026-11-18-datazone-source-markers/{verification-summary.json,image-results.json,image-program-output.json,installed-identity.json}; artifact manifest beside the rootfs. All source texts in local fixtures are explicitly synthetic.
