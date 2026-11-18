@@ -277,7 +277,7 @@ def validate_legacy_analysis_result(model_response):
 
 
 LEGACY_CONTRACT = "legacy-v1"
-PILOT_CONTRACT = "three-strategy-v2"
+PILOT_CONTRACT = "three-strategy-v3"
 
 
 def analysis_contract(value):
@@ -339,6 +339,8 @@ def guard_private_sources(result, documents):
     analysis = result["analysis"]
     if any(copied(analysis[key]) for key in ANALYSIS_LIMITS):
         raise ContractError("MODEL_OUTPUT_NOT_ALLOWED")
+    panel = sample_panel(analysis)
+    has_matte_sample = False
     for option in analysis["reply_options"]:
         if option["status"] != "ready":
             continue
@@ -350,4 +352,69 @@ def guard_private_sources(result, documents):
         unsupported = any(re.search(r"[0-9０-９]|报价|折扣|库存|交期|保证|承诺|认证|检测结果|产品参数", claim) and claim not in evidence for claim in claims)
         if not valid or unsupported or copied(option["text"]):
             option.update(text="", source_refs=[], status="failed")
+        elif panel:
+            has_matte_sample |= ground_panel_sample(option, panel, matched, copied)
+    if panel:
+        analysis.update(
+            intent_label="确认护墙板表面与小样",
+            judgment="先确认表面选项，再通过小样判断实际效果。",
+            next_action="先核实哑光小样的获取方式" if has_matte_sample else "先核实哑光选项及能否提供对应小样",
+            risk="确认获取方式前，避免承诺寄送、自提、费用或时效。",
+        )
+        if any(copied(analysis[key]) for key in ANALYSIS_LIMITS):
+            raise ContractError("MODEL_OUTPUT_NOT_ALLOWED")
     return result
+
+
+# Bounded pilot: one named panel model and its corresponding sample. Recognize
+# explicit, unconditional catalog statements only. Other product claims cannot
+# be inferred from a surface choice or from a matched source marker.
+def sample_panel(analysis):
+    context = re.sub(r"\s+", "", analysis["intent_label"] + "。" + analysis["judgment"])
+    models = set(re.findall(r"(?<![A-Za-z0-9-])([A-Za-z][A-Za-z0-9-]{0,15})型", context))
+    if "小样" in context and "哑光" in context.replace("半哑光", "") and "护墙板" in context and len(models) == 1:
+        return models.pop()
+    return None
+
+
+def ground_panel_sample(option, panel, matched, copied):
+    selected = []
+    surfaces = set()
+    sample = False
+    for row in matched:
+        document = re.sub(r"\s+", "", row["text"])
+        fact = re.fullmatch(
+            rf"(?:测试款)?{re.escape(panel)}型护墙板可选(哑光和半哑光|哑光|半哑光)。"
+            r"(企业可提供对应表面效果的小样。)?",
+            document,
+        )
+        if not fact:
+            continue
+        selected.append({"source_id": row["source_id"], "content_hash": row["content_hash"]})
+        surfaces.update(fact[1].split("和"))
+        sample |= "哑光" in fact[1].split("和") and bool(fact[2])
+    if "哑光" not in surfaces:
+        option.update(text="", source_refs=[], status="insufficient_evidence")
+        return False
+
+    surface_reply = f"{panel}型护墙板有哑光可选"
+    if "半哑光" in surfaces:
+        surface_reply += "，也可以选半哑光"
+    if sample:
+        drafts = {
+            "稳妥回应": surface_reply + "。我们有对应的小样，可以先看实物。",
+            "价值沟通": "可以先看看哑光小样，再根据实物判断表面效果是否符合您的预期。",
+            "推进下一步": "我先核实哑光小样的获取方式，确认后再告诉您怎么拿到小样。",
+        }
+    else:
+        drafts = {
+            "稳妥回应": surface_reply + "。我先确认是否有对应的小样可以看。",
+            "价值沟通": surface_reply + "。如果能拿到小样，您可以先看实物效果再决定。",
+            "推进下一步": surface_reply + "。我先核实能否提供小样，再确认获取方式。",
+        }
+    draft = drafts[option["level"]]
+    if copied(draft):
+        option.update(text="", source_refs=[], status="failed")
+        return False
+    option.update(text=draft, source_refs=selected)
+    return sample

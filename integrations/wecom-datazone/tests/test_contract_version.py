@@ -2,7 +2,7 @@
 import unittest
 import copy
 import hashlib
-from core import analysis_contract, ContractError, validate_versioned_analysis_result, source_documents
+from core import analysis_contract, ContractError, PILOT_CONTRACT, validate_versioned_analysis_result, source_documents
 
 
 class ContractVersionTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class ContractVersionTests(unittest.TestCase):
         response = dict(errcode=0, status=1, response_data=legacy)
         self.assertEqual(validate_versioned_analysis_result(response, "legacy-v1")["analysis"], legacy)
         with self.assertRaisesRegex(ContractError, "PROTOCOL_MISMATCH"):
-            validate_versioned_analysis_result(response, "three-strategy-v2")
+            validate_versioned_analysis_result(response, "three-strategy-v3")
 
     def sample(self):
         docs = [dict(source_id="source_"+str(i), text=text, content_hash=hashlib.sha256(text.encode()).hexdigest()) for i,text in enumerate((
@@ -32,7 +32,7 @@ class ContractVersionTests(unittest.TestCase):
         return docs, analysis
 
     def run_pilot(self, analysis, docs):
-        return validate_versioned_analysis_result(dict(errcode=0,status=1,response_data=analysis),"three-strategy-v2",docs)
+        return validate_versioned_analysis_result(dict(errcode=0,status=1,response_data=analysis),PILOT_CONTRACT,docs)
 
     def test_normal_refs_two_fields_and_no_original_in_public_result(self):
         docs,a=self.sample()
@@ -64,4 +64,24 @@ class ContractVersionTests(unittest.TestCase):
         docs,a=self.sample();docs[0]["text"]+="tampered"
         with self.assertRaisesRegex(ContractError,"KNOWLEDGE_SOURCE_INVALID"): source_documents({"source_documents":docs})
         with self.assertRaisesRegex(ContractError,"PROTOCOL_MISMATCH"): analysis_contract({"contract_version":"three-strategy-v1"})
+        with self.assertRaisesRegex(ContractError,"PROTOCOL_MISMATCH"): analysis_contract({"contract_version":"three-strategy-v2"})
         with self.assertRaisesRegex(ContractError,"KNOWLEDGE_SOURCE_REQUIRED"): self.run_pilot(a,None)
+
+    def test_panel_sample_requires_separate_same_model_evidence(self):
+        _, analysis = self.sample()
+        analysis.update(intent_label="询问A型哑光小样", judgment="客户希望先看看A型护墙板的哑光小样。")
+        for document, expect_sample in [
+            ("A型护墙板可选哑光。企业可提供对应表面效果的小样。", True),
+            ("A型护墙板可选哑光。", False),
+            ("A型护墙板可选哑光。企业暂不能提供对应表面效果的小样。", False),
+            ("B型护墙板可选哑光。企业可提供对应表面效果的小样。", False),
+        ]:
+            marker = dict(source_id="panel", content_hash=hashlib.sha256(document.encode()).hexdigest())
+            for option in analysis["reply_options"]:
+                option["source_refs"] = [marker]
+            output = self.run_pilot(analysis, [dict(marker, text=document)])["analysis"]
+            self.assertEqual(output["next_action"] == "先核实哑光小样的获取方式", expect_sample)
+            self.assertEqual("我们有对应的小样" in output["reply_options"][0]["text"], expect_sample)
+            self.assertNotIn("各寄一份", str(output))
+            if document.startswith("B型"):
+                self.assertTrue(all(not option["source_refs"] for option in output["reply_options"]))

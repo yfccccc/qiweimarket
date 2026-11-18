@@ -1,3 +1,4 @@
+- [护墙板小样事实校验](2026-11-18-datazone-panel-sample.md)  企微原样基线复现，专区按同型号事实收敛话术，显示具体待核事项。
 - [DATAZONE_SOURCE_MARKERS_V2_20261118](2026-11-18-datazone-source-markers.md): local two-field source markers, private Zone guards, no original-text pilot output/display; image and real acceptance tracked separately.
 - [DATAZONE_PILOT_LOCAL_INTEGRATION_20261117](2026-11-17-datazone-pilot-integration.md): PR111 plus existing whole-snapshot knowledge sync, explicit legacy/trial contract, local synthetic and image validation; no production authorization.
 - [THREE_TIER_REPLY_SCOPE_BINDING](2026-11-14-three-tier-scope-binding.md): owner-approved PR111 exact scope and branch selectors; frozen runtime and all original gates retained; Draft only.

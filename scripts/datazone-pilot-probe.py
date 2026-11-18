@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
     rejects(start, "KNOWLEDGE_NOT_READY", corp="other-corp")
     rejects(start, "KNOWLEDGE_NOT_READY", agent="other-agent")
     rejects(dict(start, knowledge_revision="b" * 64), "KNOWLEDGE_NOT_READY")
-    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", "three-strategy-v2", samples["newFormat"]), ("pilot_old_output", "three-strategy-v2", samples["legacy"])):
+    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", p.PILOT_CONTRACT, samples["newFormat"]), ("pilot_old_output", p.PILOT_CONTRACT, samples["legacy"])):
         provider.model = model
         request = dict(start, operation_id=name)
         if version:
@@ -131,7 +131,7 @@ with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
                 assert call(get)["analysis"]["reply_options"][0]["text"] == ""
                 checks.append("private_raw_copy_rejected")
                 provider.jobs[job] = model
-        rejects(dict(get, contract_version="legacy-v1" if version else "three-strategy-v2"), "PROTOCOL_MISMATCH")
+        rejects(dict(get, contract_version="legacy-v1" if version else p.PILOT_CONTRACT), "PROTOCOL_MISMATCH")
         rejects(dict(get, external_userid="other-contact"), "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED")
     assert wires["legacy"]["analysis"] == samples["legacy"]
     assert wires["pilot"]["analysis"]["reply_options"] == samples["newFormat"]["reply_options"]

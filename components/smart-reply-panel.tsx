@@ -76,7 +76,8 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const bestMaterials = materials.slice(0, 3);
   const visibleModes = mode === "wecom" ? [{ id: "short" as const, label: "稳妥回应", hint: "先确认理解" }, { id: "standard" as const, label: "价值沟通", hint: "说明有据价值" }, { id: "detailed" as const, label: "推进下一步", hint: "约定具体行动" }] : replyModes;
   const tierStatus = result?.optionStatus?.[replyMode] ?? "ready";
-  const sourceMarkerOnly = result?.replyContract === "three-strategy-v2";
+  const showPilotAction = result?.replyContract === "three-strategy-v3";
+  const sourceMarkerOnly = showPilotAction || result?.replyContract === "three-strategy-v2";
   const selectedCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
   const sourceMarkers = sourceMarkerOnly ? selectedCitations.filter((item): item is SourceMarker => "source_id" in item && typeof item.source_id === "string" && typeof item.content_hash === "string") : [];
   const activeCitations = sourceMarkerOnly ? [] : selectedCitations.filter((item): item is ReplyCitation => "sourceId" in item);
@@ -233,6 +234,10 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
         <p>{result.analysis.nextAction || "下一步：先确认客户的关键需求和时间安排。"}</p>
       </section></> : null}
 
+      {mode === "wecom" && showPilotAction && result.analysis.nextAction ? <section className={styles.nextAction} aria-labelledby="pilot-next-action-heading">
+        <h3 id="pilot-next-action-heading">下一步建议</h3>
+        <p data-testid="pilot-next-action">{result.analysis.nextAction}</p>
+      </section> : null}
       <details className={styles.replyGrounding} data-analysis-session-id={result.analysisSessionId}>
         <summary>{sourceMarkerOnly ? "来源标记 · 仅核对来源与版本" : mode === "wecom" ? `知识依据 · ${activeCitations.length ? `${activeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
         {mode === "manual" ? <><p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>

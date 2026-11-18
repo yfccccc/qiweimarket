@@ -1,6 +1,6 @@
 {
   "program_name": "MarketClaw 当前会话智能回复适配",
-  "program_version": "pr111-source-markers-local-20261118",
+  "program_version": "pr111-panel-sample-local-20261118",
   "listen": "0.0.0.0:8080",
   "startup_command": "/usr/local/marketclaw-datazone/start.sh",
   "event": "conversation_new_message",
@@ -160,15 +160,15 @@
                 "type": "string",
                 "enum": [
                   "legacy-v1",
-                  "three-strategy-v2"
+                  "three-strategy-v3"
                 ],
                 "default": "legacy-v1",
-                "description": "Omitted means legacy; v1 pilot retired. v2 returns source markers only."
+                "description": "Omitted means legacy; v1/v2 pilots retired. v3 returns source markers only."
               },
               "source_documents": {
                 "type": "array",
                 "maxItems": 1000,
-                "description": "Required for v2 only. Private exact enterprise snapshot supplied to this task; kept inside Zone, never output. Content hash verified.",
+                "description": "Required for v3 only. Private exact enterprise snapshot supplied to this task; kept inside Zone, never output. Content hash verified.",
                 "items": {
                   "type": "object",
                   "required": [
@@ -200,7 +200,7 @@
                 "if": {
                   "properties": {
                     "contract_version": {
-                      "const": "three-strategy-v2"
+                      "const": "three-strategy-v3"
                     }
                   },
                   "required": [
@@ -261,10 +261,10 @@
                 "type": "string",
                 "enum": [
                   "legacy-v1",
-                  "three-strategy-v2"
+                  "three-strategy-v3"
                 ],
                 "default": "legacy-v1",
-                "description": "Omitted means legacy; v1 pilot retired. v2 returns source markers only."
+                "description": "Omitted means legacy; v1/v2 pilots retired. v3 returns source markers only."
               }
             },
             "additionalProperties": false
@@ -333,7 +333,7 @@
         ],
         "recommended_reply": "30-150 characters"
       },
-      "three-strategy-v2": {
+      "three-strategy-v3": {
         "fields": [
           "intent_label",
           "judgment",
