@@ -160,7 +160,7 @@
                 "type": "string",
                 "enum": [
                   "legacy-v1",
-                  "three-strategy-v3"
+                  "three-strategy-v4"
                 ],
                 "default": "legacy-v1",
                 "description": "Omitted means legacy; v1/v2 pilots retired. v3 returns source markers only."
@@ -200,7 +200,7 @@
                 "if": {
                   "properties": {
                     "contract_version": {
-                      "const": "three-strategy-v3"
+                      "const": "three-strategy-v4"
                     }
                   },
                   "required": [
@@ -261,7 +261,7 @@
                 "type": "string",
                 "enum": [
                   "legacy-v1",
-                  "three-strategy-v3"
+                  "three-strategy-v4"
                 ],
                 "default": "legacy-v1",
                 "description": "Omitted means legacy; v1/v2 pilots retired. v3 returns source markers only."
@@ -333,7 +333,7 @@
         ],
         "recommended_reply": "30-150 characters"
       },
-      "three-strategy-v3": {
+      "three-strategy-v4": {
         "fields": [
           "intent_label",
           "judgment",

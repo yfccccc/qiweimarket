@@ -76,7 +76,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const bestMaterials = materials.slice(0, 3);
   const visibleModes = mode === "wecom" ? [{ id: "short" as const, label: "稳妥回应", hint: "先确认理解" }, { id: "standard" as const, label: "价值沟通", hint: "说明有据价值" }, { id: "detailed" as const, label: "推进下一步", hint: "约定具体行动" }] : replyModes;
   const tierStatus = result?.optionStatus?.[replyMode] ?? "ready";
-  const showPilotAction = result?.replyContract === "three-strategy-v3";
+  const showPilotAction = result?.replyContract === "three-strategy-v4" || result?.replyContract === "three-strategy-v3";
   const sourceMarkerOnly = showPilotAction || result?.replyContract === "three-strategy-v2";
   const selectedCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
   const sourceMarkers = sourceMarkerOnly ? selectedCitations.filter((item): item is SourceMarker => "source_id" in item && typeof item.source_id === "string" && typeof item.content_hash === "string") : [];

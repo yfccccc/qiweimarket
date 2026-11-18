@@ -21,6 +21,7 @@ for name in ("ChatDataSDK", "WWToSpecHTTPReqDecoder", "WWToSpecHTTPRspConstructo
 sdk_module.WWToSpecRetryNotifyException = type("Retry", (Exception,), {})
 sys.modules["wwspecapisdk"] = sdk_module
 import program as p
+from core import PILOT_CONTRACT
 
 samples = json.loads(pathlib.Path(fixtures).read_text(encoding="utf-8"))
 document = base64.b64decode(samples["knowledge_docx"])
@@ -41,6 +42,7 @@ class Decoder:
     def get_corpid(self): return self.corp
     def get_agentid(self): return self.agent
     def get_ability_id(self): return self.ability
+    def get_notify_id(self): return "synthetic-notify"
 
 
 class Provider:
@@ -55,12 +57,27 @@ class Provider:
     def create_ww_model_task(self, raw):
         request = json.loads(raw)
         assert request["kb_id"] == "synthetic-kb"
+        if samples.get("panelReplay"):
+            replay = samples["panelReplay"]
+            ids = [item["msgid"] for item in request["msg_list"]]
+            assert [replay["customerMessages"][msgid] for msgid in ids] == ["A 型有哑光的吗？我想先看看小样"]
         self.calls.append(request)
         job = "synthetic-job-" + str(len(self.calls))
         self.jobs[job] = self.model
         return json.dumps(dict(errcode=0, jobid=job))
     def get_ww_model_result(self, raw):
         return json.dumps(dict(errcode=0, status=1, response_data=self.jobs[json.loads(raw)["jobid"]]))
+
+    def sync_msg(self, raw):
+        assert json.loads(raw)["token"] == "synthetic-notification"
+        def message(msgid, contact):
+            return dict(msgid=msgid, msgtype=1, send_time=1,
+                        sender=dict(type=2, id=contact), receiver_list=[dict(type=1, id="synthetic-member")],
+                        service_encrypt_info=dict(encrypted_secret_key="synthetic-only", public_key_ver=1))
+        return json.dumps(dict(errcode=0, has_more=0, msg_list=[
+            message("synthetic-message", "synthetic-contact"),
+            message("foreign-message", "other-contact"),
+        ]))
 
 
 provider = Provider()
@@ -94,14 +111,26 @@ with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
     checks.append("sync_knowledge_upload_pending_ready")
     rejects(sync, "KNOWLEDGE_SCOPE_FORBIDDEN", ability="wrong-ability")
     scope = ["synthetic-corp", "synthetic-agent", "synthetic-member", "synthetic-contact"]
-    p.store_event("grant", dict(timestamp=int(time.time()), msgids=["synthetic-message"]), scope)
     common = dict(member_userid=scope[2], external_userid=scope[3], knowledge_revision=revision)
+    panel_replay = samples.get("panelReplay")
+    if panel_replay:
+        p.store_event("synthetic-notify", dict(timestamp=int(time.time()), token="synthetic-notification"), scope[:2])
+        prepared = call(dict(common, action="prepare_current_conversation"))
+        assert [item["msgid"] for item in prepared["messages"]] == ["synthetic-message"]
+    else:
+        p.store_event("grant", dict(timestamp=int(time.time()), msgids=["synthetic-message"]), scope)
     start = dict(common, action="start_analysis", operation_id="synthetic-operation", model_ability_id="synthetic-model", knowledge_base_id="synthetic-kb", messages=[dict(msgid="synthetic-message", secret_key="synthetic-only")])
     rejects(dict(start, contract_version="unknown"), "PROTOCOL_MISMATCH")
     rejects(start, "KNOWLEDGE_NOT_READY", corp="other-corp")
     rejects(start, "KNOWLEDGE_NOT_READY", agent="other-agent")
     rejects(dict(start, knowledge_revision="b" * 64), "KNOWLEDGE_NOT_READY")
-    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", p.PILOT_CONTRACT, samples["newFormat"]), ("pilot_old_output", p.PILOT_CONTRACT, samples["legacy"])):
+    if panel_replay:
+        rejects(dict(start, messages=[dict(msgid="foreign-message", secret_key="synthetic-only")]), "MESSAGE_SCOPE_FORBIDDEN")
+    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", PILOT_CONTRACT, samples["newFormat"]), ("pilot_old_output", PILOT_CONTRACT, samples["legacy"])):
+        if name == "pilot" and PILOT_CONTRACT == "three-strategy-v4":
+            # Simulate the private model field returned from the authorized
+            # messages, while preserving the recorded public report verbatim.
+            model = dict(model, matte_sample_model=panel_replay["model"] if panel_replay else None)
         provider.model = model
         request = dict(start, operation_id=name)
         if version:
@@ -131,10 +160,12 @@ with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
                 assert call(get)["analysis"]["reply_options"][0]["text"] == ""
                 checks.append("private_raw_copy_rejected")
                 provider.jobs[job] = model
-        rejects(dict(get, contract_version="legacy-v1" if version else p.PILOT_CONTRACT), "PROTOCOL_MISMATCH")
+        rejects(dict(get, contract_version="legacy-v1" if version else PILOT_CONTRACT), "PROTOCOL_MISMATCH")
         rejects(dict(get, external_userid="other-contact"), "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED")
     assert wires["legacy"]["analysis"] == samples["legacy"]
-    assert wires["pilot"]["analysis"]["reply_options"] == samples["newFormat"]["reply_options"]
+    if not panel_replay:
+        assert wires["pilot"]["analysis"]["reply_options"] == samples["newFormat"]["reply_options"]
+    assert "matte_sample_model" not in wires["pilot"]["analysis"]
     assert len(provider.calls) == 3
     assert all("source_documents" not in request for request in provider.calls)
     assert "excerpt" not in json.dumps(wires["pilot"])

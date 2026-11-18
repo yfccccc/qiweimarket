@@ -29,7 +29,7 @@ test('unknown source, stale hash, fabricated quote and other tenant fail only af
 });
 test('source identity matches never claim content support and return no document text',()=>{
  const r=publish(fixture());assert.equal(r.knowledgeCitationStatus,'SOURCE_VERSION_MATCHED_NOT_CONTENT_VERIFIED');
- assert.equal(r.replyContract,'three-strategy-v3');
+ assert.equal(r.replyContract,'three-strategy-v4');
  for(const refs of Object.values(r.optionCitations))for(const ref of refs)assert.deepEqual(Object.keys(ref).sort(),['content_hash','source_id']);
  for(const row of rows)assert.equal(JSON.stringify(r).includes(row.normalizedText),false);
 });

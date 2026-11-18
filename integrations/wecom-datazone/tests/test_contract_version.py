@@ -17,7 +17,7 @@ class ContractVersionTests(unittest.TestCase):
         response = dict(errcode=0, status=1, response_data=legacy)
         self.assertEqual(validate_versioned_analysis_result(response, "legacy-v1")["analysis"], legacy)
         with self.assertRaisesRegex(ContractError, "PROTOCOL_MISMATCH"):
-            validate_versioned_analysis_result(response, "three-strategy-v3")
+            validate_versioned_analysis_result(response, PILOT_CONTRACT)
 
     def sample(self):
         docs = [dict(source_id="source_"+str(i), text=text, content_hash=hashlib.sha256(text.encode()).hexdigest()) for i,text in enumerate((
@@ -31,8 +31,11 @@ class ContractVersionTests(unittest.TestCase):
             reply_options=[dict(level=level,text=text,status="ready",source_refs=[dict(source_id=doc["source_id"],content_hash=doc["content_hash"])]) for level,text,doc in zip(("稳妥回应","价值沟通","推进下一步"),texts,docs)])
         return docs, analysis
 
-    def run_pilot(self, analysis, docs):
-        return validate_versioned_analysis_result(dict(errcode=0,status=1,response_data=analysis),PILOT_CONTRACT,docs)
+    def run_pilot(self, analysis, docs, sample_model=None):
+        return validate_versioned_analysis_result(
+            dict(errcode=0, status=1, response_data=dict(analysis, matte_sample_model=sample_model)),
+            PILOT_CONTRACT, docs,
+        )
 
     def test_normal_refs_two_fields_and_no_original_in_public_result(self):
         docs,a=self.sample()
@@ -65,11 +68,12 @@ class ContractVersionTests(unittest.TestCase):
         with self.assertRaisesRegex(ContractError,"KNOWLEDGE_SOURCE_INVALID"): source_documents({"source_documents":docs})
         with self.assertRaisesRegex(ContractError,"PROTOCOL_MISMATCH"): analysis_contract({"contract_version":"three-strategy-v1"})
         with self.assertRaisesRegex(ContractError,"PROTOCOL_MISMATCH"): analysis_contract({"contract_version":"three-strategy-v2"})
+        with self.assertRaisesRegex(ContractError,"PROTOCOL_MISMATCH"): analysis_contract({"contract_version":"three-strategy-v3"})
         with self.assertRaisesRegex(ContractError,"KNOWLEDGE_SOURCE_REQUIRED"): self.run_pilot(a,None)
 
     def test_panel_sample_requires_separate_same_model_evidence(self):
         _, analysis = self.sample()
-        analysis.update(intent_label="询问A型哑光小样", judgment="客户希望先看看A型护墙板的哑光小样。")
+        analysis.update(intent_label="询问A型哑光小样", judgment="客户希望先看看A型的哑光小样。")
         for document, expect_sample in [
             ("A型护墙板可选哑光。企业可提供对应表面效果的小样。", True),
             ("A型护墙板可选哑光。", False),
@@ -79,9 +83,22 @@ class ContractVersionTests(unittest.TestCase):
             marker = dict(source_id="panel", content_hash=hashlib.sha256(document.encode()).hexdigest())
             for option in analysis["reply_options"]:
                 option["source_refs"] = [marker]
-            output = self.run_pilot(analysis, [dict(marker, text=document)])["analysis"]
+            output = self.run_pilot(analysis, [dict(marker, text=document)], sample_model="A")["analysis"]
+            self.assertEqual(output["intent_label"], analysis["intent_label"])
+            self.assertEqual(output["judgment"], analysis["judgment"])
+            self.assertNotIn("matte_sample_model", output)
             self.assertEqual(output["next_action"] == "先核实哑光小样的获取方式", expect_sample)
             self.assertEqual("我们有对应的小样" in output["reply_options"][0]["text"], expect_sample)
             self.assertNotIn("各寄一份", str(output))
             if document.startswith("B型"):
                 self.assertTrue(all(not option["source_refs"] for option in output["reply_options"]))
+
+    def test_summary_cannot_trigger_and_old_or_invalid_model_output_is_rejected(self):
+        docs, analysis = self.sample()
+        analysis.update(intent_label="询问A型护墙板的哑光小样", judgment="请确认哑光小样。")
+        self.assertEqual(self.run_pilot(analysis, docs)["analysis"], analysis)
+        with self.assertRaisesRegex(ContractError, "INVALID_MODEL_OUTPUT"):
+            validate_versioned_analysis_result(dict(errcode=0, status=1, response_data=analysis), PILOT_CONTRACT, docs)
+        for model in ("", "A型", ["A", "B"]):
+            with self.assertRaisesRegex(ContractError, "INVALID_MODEL_OUTPUT"):
+                self.run_pilot(analysis, docs, sample_model=model)

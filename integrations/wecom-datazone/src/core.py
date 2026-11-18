@@ -277,7 +277,7 @@ def validate_legacy_analysis_result(model_response):
 
 
 LEGACY_CONTRACT = "legacy-v1"
-PILOT_CONTRACT = "three-strategy-v3"
+PILOT_CONTRACT = "three-strategy-v4"
 
 
 def analysis_contract(value):
@@ -292,6 +292,7 @@ def validate_versioned_analysis_result(response, contract, documents=None):
         return validate_legacy_analysis_result(response)
     if contract != PILOT_CONTRACT:
         raise ContractError("PROTOCOL_MISMATCH")
+    sample_model = None
     if isinstance(response, dict) and response.get("errcode") == 0 and response.get("status") == 1:
         data = response.get("response_data")
         try:
@@ -300,8 +301,19 @@ def validate_versioned_analysis_result(response, contract, documents=None):
             raise ContractError("INVALID_MODEL_OUTPUT")
         if isinstance(data, dict) and ("recommended_reply" in data or "reply_options" not in data):
             raise ContractError("PROTOCOL_MISMATCH")
+        if not isinstance(data, dict) or "matte_sample_model" not in data:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        # The pilot model receives the job's grant-checked customer messages.
+        # Keep its bounded intent signal private and independent of sales copy.
+        data = dict(data)
+        sample_model = data.pop("matte_sample_model")
+        if sample_model is not None and (
+            not isinstance(sample_model, str) or not re.fullmatch(r"[A-Z][A-Z0-9-]{0,15}", sample_model)
+        ):
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        response = dict(response, response_data=data)
     result = validate_analysis_result(response)
-    return guard_private_sources(result, documents)
+    return guard_private_sources(result, documents, sample_model)
 
 def source_documents(value):
     """Private request context from the verified application, never public output."""
@@ -325,7 +337,7 @@ def source_documents(value):
     return result
 
 
-def guard_private_sources(result, documents):
+def guard_private_sources(result, documents, sample_model):
     """Source/raw-copy/risky-literal checks stay inside Zone; not semantic proof."""
     if result["status"] != "ANALYSIS_READY":
         return result
@@ -339,7 +351,6 @@ def guard_private_sources(result, documents):
     analysis = result["analysis"]
     if any(copied(analysis[key]) for key in ANALYSIS_LIMITS):
         raise ContractError("MODEL_OUTPUT_NOT_ALLOWED")
-    panel = sample_panel(analysis)
     has_matte_sample = False
     for option in analysis["reply_options"]:
         if option["status"] != "ready":
@@ -352,12 +363,10 @@ def guard_private_sources(result, documents):
         unsupported = any(re.search(r"[0-9０-９]|报价|折扣|库存|交期|保证|承诺|认证|检测结果|产品参数", claim) and claim not in evidence for claim in claims)
         if not valid or unsupported or copied(option["text"]):
             option.update(text="", source_refs=[], status="failed")
-        elif panel:
-            has_matte_sample |= ground_panel_sample(option, panel, matched, copied)
-    if panel:
+        elif sample_model is not None:
+            has_matte_sample |= ground_panel_sample(option, sample_model, matched, copied)
+    if sample_model is not None:
         analysis.update(
-            intent_label="确认护墙板表面与小样",
-            judgment="先确认表面选项，再通过小样判断实际效果。",
             next_action="先核实哑光小样的获取方式" if has_matte_sample else "先核实哑光选项及能否提供对应小样",
             risk="确认获取方式前，避免承诺寄送、自提、费用或时效。",
         )
@@ -366,17 +375,8 @@ def guard_private_sources(result, documents):
     return result
 
 
-# Bounded pilot: one named panel model and its corresponding sample. Recognize
-# explicit, unconditional catalog statements only. Other product claims cannot
-# be inferred from a surface choice or from a matched source marker.
-def sample_panel(analysis):
-    context = re.sub(r"\s+", "", analysis["intent_label"] + "。" + analysis["judgment"])
-    models = set(re.findall(r"(?<![A-Za-z0-9-])([A-Za-z][A-Za-z0-9-]{0,15})型", context))
-    if "小样" in context and "哑光" in context.replace("半哑光", "") and "护墙板" in context and len(models) == 1:
-        return models.pop()
-    return None
-
-
+# The conversation supplies a model code only. Each draft must establish that
+# it is a panel and verify its surface/sample facts from the task's sources.
 def ground_panel_sample(option, panel, matched, copied):
     selected = []
     surfaces = set()

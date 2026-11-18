@@ -1,3 +1,4 @@
+- [授权单聊触发哑光小样校验](2026-11-18-datazone-scoped-sample-trigger.md)  销售摘要独立展示，按本轮消息和知识重放三例。
 - [护墙板小样事实校验](2026-11-18-datazone-panel-sample.md)  企微原样基线复现，专区按同型号事实收敛话术，显示具体待核事项。
 - [DATAZONE_SOURCE_MARKERS_V2_20261118](2026-11-18-datazone-source-markers.md): local two-field source markers, private Zone guards, no original-text pilot output/display; image and real acceptance tracked separately.
 - [DATAZONE_PILOT_LOCAL_INTEGRATION_20261117](2026-11-17-datazone-pilot-integration.md): PR111 plus existing whole-snapshot knowledge sync, explicit legacy/trial contract, local synthetic and image validation; no production authorization.

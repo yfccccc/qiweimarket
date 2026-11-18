@@ -3,7 +3,7 @@ import { getCorpAccessToken, WecomProviderError } from "@/lib/wecom/provider-cli
 
 type Fetcher = typeof fetch;
 
-export const DATAZONE_REPLY_CONTRACT = "three-strategy-v3" as const;
+export const DATAZONE_REPLY_CONTRACT = "three-strategy-v4" as const;
 
 export const DATAZONE_ABILITIES = {
   knowledge: "marketclaw_knowledge_sync_v1",
