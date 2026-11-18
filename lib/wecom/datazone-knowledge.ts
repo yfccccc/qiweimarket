@@ -10,7 +10,7 @@ const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 
 export async function effectiveKnowledge(enterpriseId: string): Promise<KnowledgeSnapshot> {
   const rows = knowledgeMvpEnabled() ? await prisma.knowledgeSource.findMany({
-    where: { enterpriseId, lifecycle: "imported" }, orderBy: { id: "asc" }, take: 1001,
+    where: { enterpriseId, lifecycle: "imported", category: { not: "champion_playbook" }, type: { not: "champion_playbook" } }, orderBy: { id: "asc" }, take: 1001,
     select: { id: true, enterpriseId: true, name: true, type: true, normalizedText: true, contentHash: true, updatedAt: true }
   }) : [];
   if (rows.length > 1000 || rows.some(row => row.enterpriseId !== enterpriseId || hash(row.normalizedText) !== row.contentHash || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(row.normalizedText + row.name))) {

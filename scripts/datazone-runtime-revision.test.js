@@ -10,14 +10,19 @@ test('effective revision scopes start/result to tenant, customer and original ta
   class BoundaryError extends Error { constructor(code) { super(code); this.code = code; } }
   const hash = text => crypto.createHash('sha256').update(text).digest('hex');
   const sources = ['A', 'B'].map(enterpriseId => ({ enterpriseId, id: 'source-' + enterpriseId,
-    name: 'approved knowledge', type: 'text', normalizedText: 'Isolated approved content',
+    name: 'approved knowledge', type: 'text', category: 'other', normalizedText: 'Isolated approved content',
     contentHash: hash('Isolated approved content'), updatedAt: new Date('2026-10-14T00:00:00Z'), lifecycle: 'imported' }));
+  sources.push({ ...sources[0], id: 'champion-excluded', category: 'champion_playbook', type: 'champion_playbook' });
   let permission = true, oldProgram = false, notifications = true, mutateResult = false, messageId = 'same-message', messageTime = 1;
   const jobs = [], calls = [];
-  const match = (row, where) => Object.entries(where).every(([key, value]) => row[key] === value);
+  const match = (row, where) => Object.entries(where).every(([key, value]) =>
+    value && typeof value === 'object' && 'not' in value ? row[key] !== value.not : row[key] === value);
   const prisma = {
     knowledgeSource: { findMany: async ({ where, orderBy }) => {
-      assert.deepEqual(orderBy, { id: 'asc' }); return sources.filter(row => match(row, where));
+      assert.deepEqual(orderBy, { id: 'asc' });
+      assert.deepEqual(where.category, { not: 'champion_playbook' });
+      assert.deepEqual(where.type, { not: 'champion_playbook' });
+      return sources.filter(row => match(row, where));
     } },
     wecomEmployeeBinding: { findMany: async ({ where }) => [{ suiteId: 'suite', corpId: where.enterpriseId, wecomUserId: where.userId }] },
     customer: { findFirst: async ({ where }) => where.id === where.enterpriseId + ':' + where.wecomExternalUserId ? { id: where.id } : null },

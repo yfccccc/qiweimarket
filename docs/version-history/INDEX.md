@@ -1,3 +1,4 @@
+- [功能资产盘点与销冠本地接回](2026-11-18-marketclaw-champion-asset-integration.md)  从 3214 复用销冠案例及训练，迁移待单独批准。
 - [授权单聊触发哑光小样校验](2026-11-18-datazone-scoped-sample-trigger.md)  销售摘要独立展示，按本轮消息和知识重放三例。
 - [护墙板小样事实校验](2026-11-18-datazone-panel-sample.md)  企微原样基线复现，专区按同型号事实收敛话术，显示具体待核事项。
 - [DATAZONE_SOURCE_MARKERS_V2_20261118](2026-11-18-datazone-source-markers.md): local two-field source markers, private Zone guards, no original-text pilot output/display; image and real acceptance tracked separately.
