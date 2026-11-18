@@ -649,7 +649,8 @@ test('PR111 selectors bind only the same-repository branch and preserve all exis
   for (const file of ['.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml']) {
     const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const old = execFileSync('git', ['show', '0a0a9c266cec2d965b4846bd0bd7c7b1befd56ba:' + file], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
-    assert.equal(source.split(prefix).join(''), old, 'only the explicit selector prefix may change');
+    const historical = execFileSync('git', ['show', 'ed2586ab995103b877932b2b129e900f4f16cb51:' + file], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
+    assert.equal(historical.split(prefix).join(''), old, 'PR111 only added its explicit branch selector');
     const lines = source.split('\n').filter(line => line.includes(candidate));
     assert.equal(lines.length, file.includes('v1-ci') ? 2 : 1);
     for (const line of lines) {
@@ -665,4 +666,62 @@ test('PR111 selectors bind only the same-repository branch and preserve all exis
       assert.notEqual(select({ ...context, event_name: 'push', ref: 'refs/heads/codex/three-tier-current-reply' }), candidate);
     }
   }
+});
+
+test('staging rejects drift in the GitHub review and post-acceptance engineering paths', () => {
+  const { profileForVersion } = require('./wecom-p0-release-scope');
+  const profile = profileForVersion('v1.4.36-marketclaw-staging-test');
+  const runner = (reviewFiles, engineeringFiles, missing) => (name, args) => {
+    assert.equal(name, 'git');
+    if (args[0] === 'merge-base') {
+      if (missing && args.includes(missing)) throw new Error('missing ancestor');
+      return '';
+    }
+    if (args.length !== 4) return '';
+    if (args[2] === profile.baseline) return profile.files.join('\n');
+    if (args[2] === profile.reviewBase) return reviewFiles.join('\n');
+    if (args[2] === profile.application) return engineeringFiles.join('\n');
+    assert.fail(args.join(' '));
+  };
+  const { reviewFiles, engineeringFiles } = profile;
+  assert.equal(verifyCommittedCandidate(runner(reviewFiles, engineeringFiles), profile.version).applicationCommit, profile.application);
+  assert.throws(() => verifyCommittedCandidate(runner(reviewFiles.slice(1), engineeringFiles), profile.version), /exact GitHub review paths/);
+  assert.throws(() => verifyCommittedCandidate(runner(reviewFiles, [...engineeringFiles, 'lib/knowledge/champion-service.ts']), profile.version), /release engineering paths/);
+  assert.throws(() => verifyCommittedCandidate(runner(reviewFiles, engineeringFiles, profile.reviewBase), profile.version), /missing ancestor/);
+});
+
+test('staging selectors accept only the named same-repository branch and add regression without weakening existing steps', () => {
+  const fs = require('node:fs');
+  const { execFileSync } = require('node:child_process');
+  const stage = 'v1.4.36-marketclaw-staging-test';
+  const branch = 'codex/marketclaw-release-candidate-20261119';
+  const condition = "((github.event_name == 'pull_request' && github.head_ref == 'codex/marketclaw-release-candidate-20261119' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-release-candidate-20261119'))";
+  const selector = condition + " && '" + stage + "' || ";
+  for (const file of ['.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml']) {
+    const current = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const accepted = execFileSync('git', ['show', 'ed2586ab995103b877932b2b129e900f4f16cb51:' + file], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
+    let prior = current.split(selector).join('');
+    assert.equal(current.split(selector).length - 1, file.includes('v1-ci') ? 2 : 1);
+    if (file.includes('v1-ci')) {
+      const index = prior.indexOf('      - name: Run complete candidate Node regression');
+      const end = prior.indexOf('      - name: Verify conversation ownership through real authenticated HTTP');
+      assert.ok(index !== -1 && index < end);
+      const regressions = prior.slice(index,end);
+      assert.ok(regressions.includes('npm test && node --test scripts/*.test.js'));
+      assert.ok(regressions.includes('python3 -B -m unittest discover'));
+      assert.equal(regressions.split(condition).length - 1, 2);
+      prior = prior.slice(0,index) + prior.slice(end);
+      const fetch = "          fetch-depth: " + '$' + '{{ ' + condition + " && '0' || '1' }}\n";
+      assert.ok(prior.includes(fetch));
+      prior = prior.replace(fetch,'');
+    }
+    assert.equal(prior, accepted);
+  }
+  const applies = Function('github', 'return ' + condition);
+  const context = { event_name: 'pull_request', head_ref: branch, repository: 'owner/repo', event: { pull_request: { head: { repo: { full_name: 'owner/repo' } } } } };
+  assert.equal(applies(context), true);
+  assert.equal(applies({ ...context, head_ref: branch + '-other' }), false);
+  assert.equal(applies({ ...context, repository: 'foreign/repo' }), false);
+  assert.equal(applies({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/' + branch }), true);
+  assert.equal(applies({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/main' }), false);
 });

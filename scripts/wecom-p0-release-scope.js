@@ -236,6 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.36-marketclaw-staging-test') return require('./marketclaw-staging-release-scope.json');
   if (version === 'v1.4.35-three-tier-reply-test') return {
     version,
     baseline: '717ca010aa02269d3c1d48fcc4e9c3d060800a22',
@@ -878,6 +879,13 @@ function verifyCommittedCandidate(run, version) {
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
   const names = run('git', ['diff', '--name-only', baseline, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
+  if (selected.reviewBase) {
+    run('git', ['merge-base', '--is-ancestor', selected.reviewBase, selected.application]);
+    const reviewed = run('git', ['diff', '--name-only', selected.reviewBase, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(reviewed.sort(), selected.reviewFiles, 'candidate requires the exact GitHub review paths');
+    const engineering = run('git', ['diff', '--name-only', selected.application, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(engineering.sort(), selected.engineeringFiles, 'accepted application accepts only the reviewed release engineering paths');
+  }
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
