@@ -19,3 +19,13 @@
 - [PR111 发布范围](2026-11-14-three-tier-scope-binding.md)  最近版本，原门禁结果对应冻结版本。
 - [三档当前会话回复](2026-11-14-three-tier-current-reply.md)  保留各档独立结果、失败隔离和人工确认。
 - [回复事实保真](2026-10-16-reply-fact-fidelity.md)  已观察到模型放大事实范围，当前规则按资料限定型号与条件。
+
+## 最终镜像重放
+
+源码提交为 `b67fef4a658453129fae4776aefe03dab28a0c40`。镜像 `marketclaw-datazone-program:review-9eae1b5a28f4`，本地摘要 `sha256:db47e621ad9b9fae067a3747a1a3ce77f47a21b6e771a96c140a7795c91cba1f`。rootfs SHA256 为 `cf82ad6326821cb7d16b3bc1b1cfa080c00fe03267a902eaade0498a6ca90a4f`。
+
+镜像默认进程健康检查通过。无网络只读容器中的 Python 结果经实际应用解析器和销售组件重放。企业微信原样与有依据对照均通过。对照使用同一已核实样例资料，回复按本试点规则统一为三档。推进档和销售端可见下一步都核实获取方式。镜像内 26 项 Python、29 项受影响的 Node 检查、完整 TypeScript 类型检查通过。
+
+证据位于 `docs/acceptance/2026-11-18-datazone-sample-replay/`。`baseline-sales.json` 是旧镜像结果；`final-image-sales.json` 是修复后的三档、可编辑状态和真实组件下一步文本；`replay-cases.json` 记录正常对照和两次一致输入。重放采用用户提供的模拟回包和本地组件执行。真实企微单聊仍待验收。
+
+补充本地重放沿用同一份资料，把推进档和 next_action 改成模型承诺到店自提的负例。实际组件清除了这项承诺，三档及可见下一步与候选镜像输出一致。证据见 `final-local-sales.json`。当前可核对的原始企微 JSON 共一条，正常对照及自提负例为本地构造。
