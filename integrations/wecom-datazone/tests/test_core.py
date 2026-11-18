@@ -92,7 +92,7 @@ class DataZoneCoreTests(unittest.TestCase):
     def analysis(self, length=40):
         return dict(intent_label="意图", judgment="判断", next_action="行动", risk="风险",
                     reply_options=[dict(level=level, text=str(i) + "答" * (length - 1),
-                                        source_refs=[dict(source_id="source", content_hash="a" * 64, excerpt="授权知识中的完整原文片段内容")])
+                                        source_refs=[dict(source_id="source", content_hash="a" * 64)])
                                    for i, level in enumerate(("稳妥回应", "价值沟通", "推进下一步"))])
 
     def test_reply_lengths_and_partial_model_failure(self):

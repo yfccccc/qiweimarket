@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),cp=require('child_process'),crypto=require('crypto'),Module=require('module'),assert=require('assert/strict');
 const repo=path.resolve(__dirname,'..').replaceAll('\\','/');
-const evidence=path.join(repo,'docs/acceptance/2026-11-17-datazone-pilot');
+const evidence=path.join(repo,'docs/acceptance/2026-11-18-datazone-source-markers');
 const legacyRepo=process.env.LEGACY_PROGRAM_ROOT||'C:/Users/Administrator/Documents/New project 14/marketclaw-v140-candidate-freeze';
 const python=process.env.PYTHON_BINARY||'C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe';
 const req=Module.createRequire(repo+'/package.json'),ts=req('typescript'),React=req('react');
@@ -21,8 +21,9 @@ const knowledge=load(read('lib/wecom/datazone-knowledge.ts'),'local-knowledge.ts
 const service=load(read('lib/sales/current-conversation-reply.ts'),'local-service.ts',{'@/lib/wecom/datazone-knowledge':knowledge,'@/lib/prisma':{prisma:new Proxy({},{get:deny})},'@/lib/wecom/configuration':{},'@/lib/wecom/provider-client':provider,'@/lib/wecom/secret-store':{},'@/lib/wecom/datazone-client':client,'@/lib/sales/api-error':{}});
 const wrap=analysis=>({status:'ANALYSIS_READY',analysis});
 const publish=(analysis,rows,tenant='synthetic_enterprise')=>service.publicAnalysis('synthetic_task','synthetic_message',client.parseAnalysis(wrap(analysis)).analysis,false,rows,tenant);
-const previous=JSON.parse(fs.readFileSync(evidence+'/contract-samples.synthetic.json','utf8'));
+const previous=JSON.parse(fs.readFileSync(repo+'/docs/acceptance/2026-11-17-datazone-pilot/contract-samples.synthetic.json','utf8'));
 const originalRows=[{id:'synthetic_doc',enterpriseId:'synthetic_enterprise',name:'合成协议样例',type:'test',normalizedText:previous.newFormat.reply_options[0].source_refs[0].excerpt,contentHash:previous.newFormat.reply_options[0].source_refs[0].content_hash,updatedAt:new Date('2026-11-17T00:00:00Z')}];
+previous.newFormat.reply_options.forEach(option=>option.source_refs.forEach(ref=>delete ref.excerpt));
 const checks=[];
 function check(name,fn){const value=fn();checks.push({name,status:'PASS',value});}
 check('production_legacy',()=>{assert.equal(prod.parseAnalysis(wrap(previous.legacy)).status,'ready');return 'ready'});
@@ -37,7 +38,7 @@ check('candidate_fabricated_excerpt',()=>{const a=structuredClone(previous.newFo
 const excerpts=['合成资料甲：应用场景需要先核对实际使用位置，本例仅用于协议验证。','合成资料乙：方案比较应依据已核实的内容，未知部分需要人工确认。','合成资料丙：可以先整理客户需求清单，再共同确定后续沟通安排。'];
 const rows=excerpts.map((text,i)=>({id:'synthetic_doc_'+i,enterpriseId:'synthetic_enterprise',name:'合成资料'+['甲','乙','丙'][i],type:'test',normalizedText:text,contentHash:sha(text),updatedAt:new Date('2026-11-17T00:00:00Z')}));
 const three=structuredClone(previous.newFormat);
-three.reply_options.forEach((x,i)=>x.source_refs=[{source_id:rows[i].id,content_hash:rows[i].contentHash,excerpt:excerpts[i]}]);
+three.reply_options.forEach((x,i)=>x.source_refs=[{source_id:rows[i].id,content_hash:rows[i].contentHash}]);
 const noRefs=structuredClone(three);noRefs.reply_options.forEach(x=>x.source_refs=[]);
 const partialFailure=structuredClone(three);partialFailure.reply_options[1].status='failed';
 const fixture={synthetic:true,newFormat:three,legacy:previous.legacy,noRefs,partialFailure};
@@ -47,7 +48,7 @@ if(process.argv.includes('--prepare-only')) {console.log('Synthetic DOCX/fixture
 const outputPath=process.env.IMAGE_PROBE_OUTPUT;
 const probe=outputPath?JSON.parse(fs.readFileSync(outputPath,'utf8')):JSON.parse(cp.execFileSync(python,['-B',repo+'/scripts/datazone-pilot-probe.py',repo+'/integrations/wecom-datazone/src',fixturePath],{encoding:'utf8',env:{...process.env,PYTHONUTF8:'1'},timeout:30000}));
 const application=publish(probe.wires.pilot.analysis,rows);
-assert.deepEqual(Object.values(application.optionCitations).map(x=>x[0].sourceId),rows.map(x=>x.id));
+assert.deepEqual(Object.values(application.optionCitations).map(x=>x[0].source_id),rows.map(x=>x.id));
 assert.deepEqual(Object.values(application.customerReply),three.reply_options.map(x=>x.text));
 assert.equal(prod.parseAnalysis(probe.wires.legacy).status,'ready');
 assert.throws(()=>client.parseAnalysis(probe.wires.legacy),e=>e.code==='DATAZONE_PROTOCOL_MISMATCH');
@@ -67,8 +68,10 @@ const rendered=[];
 for(let i=0;i<3;i++){
  let tree=render();tree.filter(n=>n.type==='button'&&n.props['aria-pressed']!==undefined)[i].props.onClick();tree=render();
  assert.equal(props.reply,three.reply_options[i].text);
- const allText=tree.map(text).join('\n');assert.ok(allText.includes(rows[i].name));
- for(let j=0;j<3;j++)if(i!==j)assert.ok(!allText.includes(rows[j].name));
+ const allText=tree.map(text).join('\n');assert.ok(allText.includes(rows[i].id));
+ for(let j=0;j<3;j++)if(i!==j)assert.ok(!allText.includes(rows[j].id));
+ assert.equal(tree.some(n=>n.type==='button'&&text(n).includes('查看原文')),false);
+ for(const row of rows)assert.equal(allText.includes(row.normalizedText),false);
  assert.equal(tree.find(n=>n.props.id==='reply-draft').props.value,three.reply_options[i].text);
  rendered.push({mode:['short','standard','detailed'][i],visibleSource:rows[i].id,replyMatchesPython:true,otherSourceNamesAbsent:true});
 }

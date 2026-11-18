@@ -6,6 +6,8 @@ import styles from "./wecom-sales-workspace.module.css";
 
 type ReplyMaterial = { id: string; title: string; description?: string; recommendationReason?: string; url?: string };
 type ReplyCitation = { sourceId: string; name: string; type: string; contentHash: string; location: string; excerpt: string; score: number };
+type SourceMarker = { source_id: string; content_hash: string };
+type ResultCitation = ReplyCitation | SourceMarker;
 type CitationSource = { id: string; name: string; type: string; contentHash: string; normalizedText: string; updatedAt: string; sourceUpdated: boolean };
 type CitationReader = { citation: ReplyCitation; status: "loading" | "ready" | "error"; source?: CitationSource; error?: string };
 
@@ -19,14 +21,15 @@ export type CurrentReply = {
   reused: boolean;
   customerReply: Record<ReplyMode, string>;
   optionStatus?: Record<ReplyMode, "ready" | "failed" | "insufficient_evidence">;
-  optionCitations?: Record<ReplyMode, ReplyCitation[]>;
+  replyContract?: string;
+  optionCitations?: Record<ReplyMode, ResultCitation[]>;
   analysis: {
     intentLabel: string;
     judgment: string;
     nextAction: string;
     risk: string;
     possibility?: string;
-    knowledgeCitations?: ReplyCitation[];
+    knowledgeCitations?: ResultCitation[];
   };
 };
 
@@ -73,7 +76,10 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const bestMaterials = materials.slice(0, 3);
   const visibleModes = mode === "wecom" ? [{ id: "short" as const, label: "稳妥回应", hint: "先确认理解" }, { id: "standard" as const, label: "价值沟通", hint: "说明有据价值" }, { id: "detailed" as const, label: "推进下一步", hint: "约定具体行动" }] : replyModes;
   const tierStatus = result?.optionStatus?.[replyMode] ?? "ready";
-  const activeCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
+  const sourceMarkerOnly = result?.replyContract === "three-strategy-v2";
+  const selectedCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
+  const sourceMarkers = sourceMarkerOnly ? selectedCitations.filter((item): item is SourceMarker => "source_id" in item && typeof item.source_id === "string" && typeof item.content_hash === "string") : [];
+  const activeCitations = sourceMarkerOnly ? [] : selectedCitations.filter((item): item is ReplyCitation => "sourceId" in item);
   const singleReplyOnly = !result?.optionStatus && mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
   // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
 
@@ -138,6 +144,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   }
 
   async function openCitation(citation: ReplyCitation, trigger: HTMLButtonElement) {
+    if (sourceMarkerOnly) return;
     citationTriggerRef.current = trigger;
     citationScrollY.current = window.scrollY;
     citationController.current?.abort();
@@ -227,15 +234,15 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
       </section></> : null}
 
       <details className={styles.replyGrounding} data-analysis-session-id={result.analysisSessionId}>
-        <summary>{mode === "wecom" ? `知识依据 · ${activeCitations.length ? `${activeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
+        <summary>{sourceMarkerOnly ? "来源标记 · 仅核对来源与版本" : mode === "wecom" ? `知识依据 · ${activeCitations.length ? `${activeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
         {mode === "manual" ? <><p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>
         <p><strong>当前判断：</strong>{result.analysis.judgment}</p>
         <p><strong>风险：</strong>{result.analysis.risk}</p></> : null}
-        {activeCitations.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{activeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本档回复缺少可核验知识依据，相关事实待核实。</p>}
+        {sourceMarkerOnly ? <div><p>来源及版本匹配不代表回复内容已被资料证实，请人工核实后使用。此试点不展示知识原文。</p><ul className={styles.citationList}>{sourceMarkers.map(item => <li key={item.source_id}><span>来源：{item.source_id}</span><small>SHA256：{item.content_hash}</small></li>)}</ul>{!sourceMarkers.length ? <p>本档未返回有效来源标记，事实待核实。</p> : null}</div> : activeCitations.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{activeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本档回复缺少可核验知识依据，相关事实待核实。</p>}
       </details>
     </div>}
 
-    {citationReader ? <div className={styles.citationBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCitation(); }}>
+    {!sourceMarkerOnly && citationReader ? <div className={styles.citationBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCitation(); }}>
       <section className={styles.citationReader} role="dialog" aria-modal="true" aria-labelledby="citation-reader-title" aria-describedby="citation-reader-status">
         <header><div><small>企业知识库 · 只读原文</small><h2 id="citation-reader-title">{readableCitationName(citationReader.citation.name)}</h2><p>{citationReader.citation.location}</p></div><button ref={citationCloseRef} type="button" className={styles.secondary} onClick={closeCitation} aria-label="关闭引用原文">关闭</button></header>
         {citationReader.status === "loading" ? <div className={styles.citationReaderStatus} id="citation-reader-status" role="status">正在读取引用原文…</div> : null}

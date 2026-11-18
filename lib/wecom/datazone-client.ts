@@ -3,7 +3,7 @@ import { getCorpAccessToken, WecomProviderError } from "@/lib/wecom/provider-cli
 
 type Fetcher = typeof fetch;
 
-export const DATAZONE_REPLY_CONTRACT = "three-strategy-v1" as const;
+export const DATAZONE_REPLY_CONTRACT = "three-strategy-v2" as const;
 
 export const DATAZONE_ABILITIES = {
   knowledge: "marketclaw_knowledge_sync_v1",
@@ -24,7 +24,7 @@ export type PreparedMessage = {
 export type DataZoneAnalysis = {
   intent_label: string;
   judgment: string;
-  reply_options: Array<{ level: "稳妥回应" | "价值沟通" | "推进下一步"; text: string; status: "ready" | "failed" | "insufficient_evidence"; source_refs: Array<{ source_id: string; content_hash: string; excerpt: string }> }>;
+  reply_options: Array<{ level: "稳妥回应" | "价值沟通" | "推进下一步"; text: string; status: "ready" | "failed" | "insufficient_evidence"; source_refs: Array<{ source_id: string; content_hash: string }> }>;
   next_action: string;
   risk: string;
 };
@@ -86,7 +86,7 @@ function safeReply(value: unknown) {
   const errorOutput = output as Record<string, unknown>;
   if (errorOutput.status === "ERROR") {
     const allowed = ["KNOWLEDGE_CONTEXT_REQUIRED", "KNOWLEDGE_SOURCE_REQUIRED", "MESSAGE_BATCH_INCOMPLETE", "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED", "MODEL_START_UNKNOWN", "MODEL_START_FAILED", "MODEL_RESULT_FAILED", "INVALID_MESSAGE_CURSOR", "INVALID_MESSAGE_BATCH", "INVALID_MESSAGE_KEYS", "MESSAGE_SCOPE_FORBIDDEN", "STATE_UNAVAILABLE"];
-    allowed.push("PROTOCOL_MISMATCH", "KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
+    allowed.push("PROTOCOL_MISMATCH", "MODEL_OUTPUT_NOT_ALLOWED", "KNOWLEDGE_SOURCE_INVALID", "KNOWLEDGE_INPUT_TOO_LARGE", "KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
     throw new DataZoneError(typeof errorOutput.error_code === "string" && allowed.includes(errorOutput.error_code)
       ? `DATAZONE_${errorOutput.error_code}` : "DATAZONE_PROGRAM_FAILED");
   }
@@ -167,8 +167,8 @@ export function parseAnalysis(value: Record<string, unknown>): { status: "pendin
     if (!option.source_refs.length) return failed("insufficient_evidence");
     const refs: DataZoneAnalysis["reply_options"][number]["source_refs"] = [];
     for (const ref of option.source_refs) {
-      if (!ref || typeof ref.source_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(ref.source_id) || typeof ref.content_hash !== "string" || !/^[a-f0-9]{64}$/.test(ref.content_hash) || typeof ref.excerpt !== "string" || Array.from(ref.excerpt.trim()).length < 12 || Array.from(ref.excerpt.trim()).length > 240) return failed();
-      refs.push({ source_id: ref.source_id, content_hash: ref.content_hash, excerpt: ref.excerpt.trim() });
+      if (!ref || typeof ref.source_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(ref.source_id) || typeof ref.content_hash !== "string" || !/^[a-f0-9]{64}$/.test(ref.content_hash) || Object.keys(ref).sort().join(",") !== "content_hash,source_id") return failed();
+      refs.push({ source_id: ref.source_id, content_hash: ref.content_hash });
     }
     return { level: levels[index], text: option.text.trim(), source_refs: refs, status: "ready" as const };
   });

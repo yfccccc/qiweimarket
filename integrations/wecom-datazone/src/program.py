@@ -17,6 +17,7 @@ from core import (
     prepare_current_messages,
     require_text,
     analysis_contract,
+    source_documents,
     LEGACY_CONTRACT,
     validate_versioned_analysis_result,
 )
@@ -214,6 +215,7 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
     def start_analysis(self, decoder, value):
         scope = self.conversation_scope(decoder, value)
         contract = analysis_contract(value)
+        documents = source_documents(value) if contract != LEGACY_CONTRACT else None
         request = build_model_request(value)
         operation = require_text(value.get("operation_id"), "INVALID_OPERATION_ID", 128)
         with scope_lock(self.event_scope(decoder)):
@@ -222,7 +224,7 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             if request.get("kb_id") != kb_id:
                 raise ContractError("KNOWLEDGE_SCOPE_FORBIDDEN")
             previous = read_state("operation:" + operation, scope)
-            fingerprint_input = request if contract == LEGACY_CONTRACT else {"contract": contract, "request": request}
+            fingerprint_input = request if contract == LEGACY_CONTRACT else {"contract": contract, "request": request, "documents": documents}
             fingerprint = hashlib.sha256(json.dumps(fingerprint_input, sort_keys=True).encode()).hexdigest()
             if previous:
                 if previous.get("fingerprint") != fingerprint:
@@ -239,7 +241,7 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             response = json.loads(self.sdk(decoder).create_ww_model_task(json.dumps(request, separators=(",", ":"))))
             if response.get("errcode") != 0 or not isinstance(response.get("jobid"), str) or response.get("fail_list"):
                 raise ContractError("MODEL_START_FAILED")
-            store_event("job:" + response["jobid"], {"timestamp": int(time.time()), "knowledge_revision": wanted, "contract_version": contract}, scope)
+            store_event("job:" + response["jobid"], {"timestamp": int(time.time()), "knowledge_revision": wanted, "contract_version": contract, **({"source_documents": documents} if documents is not None else {})}, scope)
             store_event("operation:" + operation, {"fingerprint": fingerprint, "jobid": response["jobid"]}, scope)
         spec_log_info("marketclaw start_analysis accepted")
         return {"status": "ANALYSIS_STARTED", "jobid": response["jobid"]}
@@ -256,7 +258,7 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             if job.get("knowledge_revision") != wanted:
                 raise ContractError("KNOWLEDGE_REVISION_CHANGED")
             response = json.loads(self.sdk(decoder).get_ww_model_result(json.dumps({"jobid": jobid}, separators=(",", ":"))))
-            result = validate_versioned_analysis_result(response, contract)
+            result = validate_versioned_analysis_result(response, contract, job.get("source_documents"))
         spec_log_info("marketclaw get_analysis status=%s" % result["status"])
         return result
 

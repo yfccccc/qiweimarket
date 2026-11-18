@@ -1,5 +1,5 @@
 param(
-  [string]$OutputPath = "artifacts/marketclaw-datazone-program-pr111-pilot-local-20261117.tar"
+  [string]$OutputPath = "artifacts/marketclaw-datazone-program-pr111-source-markers-local-20261118.tar"
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,7 +11,7 @@ if ((Test-Path -LiteralPath $output) -or (Test-Path -LiteralPath $manifestPath))
   throw "Refusing to overwrite existing artifact: $output"
 }
 
-$version = 'pr111-pilot-local-20261117'
+$version = 'pr111-source-markers-local-20261118'
 $sources = @('Dockerfile', 'requirements.lock', 'start.sh', 'src/core.py', 'src/program.py', 'src/knowledge_copy.py', 'config/program-config.json', 'config/model-prompt.md', 'vendor/wwspecapisdk.py312.so', 'tests/test_core.py', 'tests/test_knowledge_copy.py', 'tests/test_contract_version.py', 'tests/test_event_retention.py', 'build-artifact.ps1')
 $hashes = [ordered]@{}
 foreach ($source in $sources) { $hashes[$source] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $root $source)).Hash.ToLowerInvariant() }

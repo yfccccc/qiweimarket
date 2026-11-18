@@ -1,6 +1,8 @@
 """Offline contract routing; no Tencent or model acceptance claim."""
 import unittest
-from core import analysis_contract, ContractError, validate_versioned_analysis_result
+import copy
+import hashlib
+from core import analysis_contract, ContractError, validate_versioned_analysis_result, source_documents
 
 
 class ContractVersionTests(unittest.TestCase):
@@ -15,4 +17,51 @@ class ContractVersionTests(unittest.TestCase):
         response = dict(errcode=0, status=1, response_data=legacy)
         self.assertEqual(validate_versioned_analysis_result(response, "legacy-v1")["analysis"], legacy)
         with self.assertRaisesRegex(ContractError, "PROTOCOL_MISMATCH"):
-            validate_versioned_analysis_result(response, "three-strategy-v1")
+            validate_versioned_analysis_result(response, "three-strategy-v2")
+
+    def sample(self):
+        docs = [dict(source_id="source_"+str(i), text=text, content_hash=hashlib.sha256(text.encode()).hexdigest()) for i,text in enumerate((
+            "仅供内部核对的资料甲完整内容，不得出现在对外结果。",
+            "仅供内部核对的资料乙详细信息，必须留在专区内部。",
+            "仅供内部核对的资料丙限定条件，禁止对外摘录展示。"))]
+        texts = ("我理解您当前的顾虑，请先说明使用场景，我们再逐项核实适用情况。",
+                 "建议围绕实际需求评估不同方案，尚未确认的信息可以请相关同事核实。",
+                 "可以先梳理关键要求，再约定一次沟通时间，共同确认接下来的安排。")
+        analysis = dict(intent_label="需求确认",judgment="需要进一步沟通",next_action="请人工核实",risk="不作越权承诺",
+            reply_options=[dict(level=level,text=text,status="ready",source_refs=[dict(source_id=doc["source_id"],content_hash=doc["content_hash"])]) for level,text,doc in zip(("稳妥回应","价值沟通","推进下一步"),texts,docs)])
+        return docs, analysis
+
+    def run_pilot(self, analysis, docs):
+        return validate_versioned_analysis_result(dict(errcode=0,status=1,response_data=analysis),"three-strategy-v2",docs)
+
+    def test_normal_refs_two_fields_and_no_original_in_public_result(self):
+        docs,a=self.sample()
+        result=self.run_pilot(a,docs)
+        self.assertEqual(result["analysis"],a)
+        for option in result["analysis"]["reply_options"]:
+            self.assertEqual(set(option["source_refs"][0]),{"source_id","content_hash"})
+        for doc in docs: self.assertNotIn(doc["text"],str(result))
+
+    def test_forged_stale_unprovided_and_excerpt_refs_fail_only_their_tier(self):
+        docs,original=self.sample()
+        for field,value in (("source_id","not-in-task"),("content_hash","0"*64),("excerpt",docs[0]["text"])):
+            a=copy.deepcopy(original);a["reply_options"][0]["source_refs"][0][field]=value
+            out=self.run_pilot(a,docs)["analysis"]["reply_options"]
+            self.assertEqual([o["status"] for o in out],["failed","ready","ready"])
+            self.assertEqual(out[0]["source_refs"],[])
+        self.assertEqual(self.run_pilot(original,docs[1:])["analysis"]["reply_options"][0]["status"],"failed")
+
+    def test_private_literal_check_blocks_unsupported_claim_and_original_copy(self):
+        docs,original=self.sample()
+        for text in ("我们保证三天交付，报价100元，您现在确认即可，我们会安排处理。",docs[0]["text"]):
+            a=copy.deepcopy(original);a["reply_options"][0]["text"]=text
+            out=self.run_pilot(a,docs)["analysis"]["reply_options"]
+            self.assertEqual(out[0]["status"],"failed");self.assertEqual(out[0]["text"],"")
+        a=copy.deepcopy(original);a["judgment"]=docs[0]["text"]
+        with self.assertRaisesRegex(ContractError,"MODEL_OUTPUT_NOT_ALLOWED"): self.run_pilot(a,docs)
+
+    def test_private_documents_hash_required_and_old_trial_version_rejected(self):
+        docs,a=self.sample();docs[0]["text"]+="tampered"
+        with self.assertRaisesRegex(ContractError,"KNOWLEDGE_SOURCE_INVALID"): source_documents({"source_documents":docs})
+        with self.assertRaisesRegex(ContractError,"PROTOCOL_MISMATCH"): analysis_contract({"contract_version":"three-strategy-v1"})
+        with self.assertRaisesRegex(ContractError,"KNOWLEDGE_SOURCE_REQUIRED"): self.run_pilot(a,None)

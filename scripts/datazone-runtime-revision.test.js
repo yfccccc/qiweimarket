@@ -32,7 +32,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
     }
   };
   const client = {
-    DATAZONE_REPLY_CONTRACT: "three-strategy-v1", DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
+    DATAZONE_REPLY_CONTRACT: "three-strategy-v2", DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
     opaqueHash: hash, safeDataZoneError: error => error.code || 'DATAZONE_UNAVAILABLE',
     assertDataZoneAvailable: async () => { if (!permission) throw new BoundaryError('BLOCKED_DATAZONE_PERMISSION'); },
     dataZoneConfiguration: () => ({ modelAbilityId: 'isolated-model' }),
@@ -40,7 +40,8 @@ test('effective revision scopes start/result to tenant, customer and original ta
     parseAnalysis: value => ({ status: 'ready', analysis: value.analysis }),
     callDataZoneProgram: async (corp, ability, input) => {
       calls.push({ corp, ability, input });
-      if (ability === "start" || ability === "result") assert.equal(input.contract_version, "three-strategy-v1");
+      if (ability === "start" || ability === "result") assert.equal(input.contract_version, "three-strategy-v2");
+      if (ability === "start") assert.deepEqual(input.source_documents.map(row => row.source_id), ["source-" + corp]);
       if (ability === 'knowledge') {
         if (oldProgram) throw new BoundaryError('DATAZONE_PROGRAM_FAILED');
         return { status: input.empty ? 'KNOWLEDGE_EMPTY' : 'KNOWLEDGE_READY', knowledge_revision: input.knowledge_revision, kb_id: 'kb-' + corp };
@@ -52,7 +53,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
         const source = sources.find(row => row.enterpriseId === corp);
         return { analysis: { reply_options: ['稳妥回应', '价值沟通', '推进下一步'].map((level, i) => ({
           level, status: 'ready', text: ['I understand the current concern and will first clarify the intended use.', 'The approved material explains the available approach for this use.', 'Could we agree on a small sample review as the next step?'][i],
-          source_refs: [{ source_id: source.id, content_hash: source.contentHash, excerpt: source.normalizedText }]
+          source_refs: [{ source_id: source.id, content_hash: source.contentHash }]
         })) } };
       }
       throw new Error('Unexpected ability');

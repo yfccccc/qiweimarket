@@ -21,11 +21,6 @@ export function publicAnalysis(id: string, messageId: string, analysis: DataZone
     if (option.status !== "ready") return { ...option, citations: [] };
     try {
       const citations = resolveDataZoneCitations(sources, option.source_refs, enterpriseId);
-      const evidence = citations.map(item => item.excerpt).join("\n");
-      // High-risk assertions must be verbatim supported. General semantic fidelity
-      // additionally remains a model instruction and explicit human-review boundary.
-      const claims = option.text.split(/[。！？!?\n]/).map(text => text.trim()).filter(Boolean);
-      if (claims.some(claim => /[0-9０-９]|报价|折扣|库存|交期|保证|承诺|认证|检测结果|产品参数/.test(claim) && !evidence.includes(claim))) throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
       return { ...option, citations };
     } catch { return { ...option, text: "", source_refs: [], status: "failed" as const, citations: [] }; }
   });
@@ -33,11 +28,11 @@ export function publicAnalysis(id: string, messageId: string, analysis: DataZone
   const optionCitations = Object.fromEntries(checked.map((option, index) => [modes[index], option.citations]));
   const optionStatus = Object.fromEntries(checked.map((option, index) => [modes[index], option.status]));
   return {
-    customerReply, optionCitations, optionStatus,
+    customerReply, optionCitations, optionStatus, replyContract: DATAZONE_REPLY_CONTRACT,
     status: "READY" as const, smartReplyId: id, messageId, reused,
     analysis: { intentLabel: analysis.intent_label, judgment: analysis.judgment,
       recommendedReply: customerReply.standard, knowledgeCitations: optionCitations.standard, nextAction: analysis.next_action, risk: analysis.risk },
-    knowledgeCitationStatus: checked.every(option => option.status === "ready") ? "VERIFIED_SOURCE_EXCERPTS" : "PARTIAL_OR_UNVERIFIED",
+    knowledgeCitationStatus: checked.every(option => option.status === "ready") ? "SOURCE_VERSION_MATCHED_NOT_CONTENT_VERIFIED" : "PARTIAL_OR_UNVERIFIED",
     autoChatReadStatus: "GENERATED", manualPasteRequired: false, autoSend: false
   };
 }
@@ -146,6 +141,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         action: "start_analysis", contract_version: DATAZONE_REPLY_CONTRACT, ...zoneScope, operation_id: result.id,
         model_ability_id: configuration.modelAbilityId, model_id: configuration.modelId,
         knowledge_base_id: knowledge.kbId, knowledge_revision: knowledge.revision,
+        source_documents: knowledge.sources.map(row => ({ source_id: row.id, content_hash: row.contentHash, text: row.normalizedText })),
         messages: prepared.map(item => ({ msgid: item.msgid, secret_key: decryptDataZoneSecretKey(item, binding.corpId) }))
       });
       if (started.status !== "ANALYSIS_STARTED" || typeof started.jobid !== "string") throw new DataZoneError("DATAZONE_START_FAILED");

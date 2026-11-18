@@ -1,4 +1,6 @@
 import json
+import hashlib
+import re
 import time
 
 
@@ -203,15 +205,14 @@ def validate_analysis_result(model_response):
                 continue
             clean_refs = []
             for ref in refs:
-                if not isinstance(ref, dict) or set(ref) != {"source_id", "content_hash", "excerpt"}:
+                if not isinstance(ref, dict) or set(ref) != {"source_id", "content_hash"}:
                     raise ContractError("INVALID_MODEL_OUTPUT")
                 source_id = require_text(ref.get("source_id"), "INVALID_MODEL_OUTPUT", 128)
                 content_hash = require_text(ref.get("content_hash"), "INVALID_MODEL_OUTPUT", 64)
-                excerpt = require_text(ref.get("excerpt"), "INVALID_MODEL_OUTPUT", 960)
-                if len(content_hash) != 64 or any(c not in "0123456789abcdef" for c in content_hash) or not 12 <= len(excerpt) <= 240:
+                if len(content_hash) != 64 or any(c not in "0123456789abcdef" for c in content_hash):
                     raise ContractError("INVALID_MODEL_OUTPUT")
-                # MarketClaw verifies exact tenant/hash/excerpt before publication.
-                clean_refs.append({"source_id": source_id, "content_hash": content_hash, "excerpt": excerpt})
+                # Source identity/version are checked separately; never proof of factual support.
+                clean_refs.append({"source_id": source_id, "content_hash": content_hash})
             normalized.append({"level": level, "text": text, "source_refs": clean_refs, "status": "ready"})
         except ContractError:
             normalized.append(failed)
@@ -276,7 +277,7 @@ def validate_legacy_analysis_result(model_response):
 
 
 LEGACY_CONTRACT = "legacy-v1"
-PILOT_CONTRACT = "three-strategy-v1"
+PILOT_CONTRACT = "three-strategy-v2"
 
 
 def analysis_contract(value):
@@ -286,7 +287,7 @@ def analysis_contract(value):
     return contract
 
 
-def validate_versioned_analysis_result(response, contract):
+def validate_versioned_analysis_result(response, contract, documents=None):
     if contract == LEGACY_CONTRACT:
         return validate_legacy_analysis_result(response)
     if contract != PILOT_CONTRACT:
@@ -299,4 +300,54 @@ def validate_versioned_analysis_result(response, contract):
             raise ContractError("INVALID_MODEL_OUTPUT")
         if isinstance(data, dict) and ("recommended_reply" in data or "reply_options" not in data):
             raise ContractError("PROTOCOL_MISMATCH")
-    return validate_analysis_result(response)
+    result = validate_analysis_result(response)
+    return guard_private_sources(result, documents)
+
+def source_documents(value):
+    """Private request context from the verified application, never public output."""
+    rows = value.get("source_documents")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 1000:
+        raise ContractError("KNOWLEDGE_SOURCE_REQUIRED")
+    result, seen, size = [], set(), 0
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"source_id", "content_hash", "text"}:
+            raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+        ident, digest, text = row["source_id"], row["content_hash"], row["text"]
+        if not isinstance(ident, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", ident) or ident in seen:
+            raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+        if not isinstance(text, str) or not text.strip() or not isinstance(digest, str) or hashlib.sha256(text.encode()).hexdigest() != digest:
+            raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+        size += len(text.encode())
+        if size > 700000:
+            raise ContractError("KNOWLEDGE_INPUT_TOO_LARGE")
+        seen.add(ident)
+        result.append(dict(row))
+    return result
+
+
+def guard_private_sources(result, documents):
+    """Source/raw-copy/risky-literal checks stay inside Zone; not semantic proof."""
+    if result["status"] != "ANALYSIS_READY":
+        return result
+    documents = source_documents({"source_documents": documents})
+    by_id = {row["source_id"]: row for row in documents}
+    # Conservative contiguous-copy guard. It does not prove absence of all forms
+    # of leakage or semantic fidelity; human review and real acceptance remain.
+    snippets = {row["text"][i:i+12] for row in documents for i in range(max(0, len(row["text"])-11))}
+    def copied(text):
+        return any(row["text"] in text for row in documents) or any(text[i:i+12] in snippets for i in range(max(0, len(text)-11)))
+    analysis = result["analysis"]
+    if any(copied(analysis[key]) for key in ANALYSIS_LIMITS):
+        raise ContractError("MODEL_OUTPUT_NOT_ALLOWED")
+    for option in analysis["reply_options"]:
+        if option["status"] != "ready":
+            continue
+        refs = option["source_refs"]
+        matched = [by_id.get(ref["source_id"]) for ref in refs]
+        valid = all(row and row["content_hash"] == ref["content_hash"] for row, ref in zip(matched, refs))
+        evidence = "\n".join(row["text"] for row in matched if row)
+        claims = [claim.strip() for claim in re.split(r"[。！？!?\n]", option["text"]) if claim.strip()]
+        unsupported = any(re.search(r"[0-9０-９]|报价|折扣|库存|交期|保证|承诺|认证|检测结果|产品参数", claim) and claim not in evidence for claim in claims)
+        if not valid or unsupported or copied(option["text"]):
+            option.update(text="", source_refs=[], status="failed")
+    return result

@@ -62,7 +62,7 @@ test('client rejects incomplete batches before claiming no message and rejects e
 });
 test('client reply length agrees with Python Unicode code points per tier', () => {
   for (const length of [19,20,300,301]) {
-    const value={status:'ANALYSIS_READY',analysis:{intent_label:'a',judgment:'b',reply_options:['稳妥回应','价值沟通','推进下一步'].map((level,i)=>({level,text:String(i)+'😀'.repeat(length-1),source_refs:[{source_id:'source',content_hash:'a'.repeat(64),excerpt:'授权知识中的完整原文片段内容'}]})),next_action:'c',risk:'d'}};
+    const value={status:'ANALYSIS_READY',analysis:{intent_label:'a',judgment:'b',reply_options:['稳妥回应','价值沟通','推进下一步'].map((level,i)=>({level,text:String(i)+'😀'.repeat(length-1),source_refs:[{source_id:'source',content_hash:'a'.repeat(64)}]})),next_action:'c',risk:'d'}};
     const result=client.parseAnalysis(value).analysis;
     assert.equal(result.reply_options[0].status,length>=20 && length<=300?'ready':'failed');
   }

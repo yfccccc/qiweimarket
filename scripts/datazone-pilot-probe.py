@@ -2,6 +2,7 @@
 Run against source OR installed image. Never contacts Tencent.
 """
 import sys
+import copy
 import json
 import time
 import types
@@ -100,10 +101,12 @@ with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
     rejects(start, "KNOWLEDGE_NOT_READY", corp="other-corp")
     rejects(start, "KNOWLEDGE_NOT_READY", agent="other-agent")
     rejects(dict(start, knowledge_revision="b" * 64), "KNOWLEDGE_NOT_READY")
-    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", "three-strategy-v1", samples["newFormat"]), ("pilot_old_output", "three-strategy-v1", samples["legacy"])):
+    for name, version, model in (("legacy", None, samples["legacy"]), ("pilot", "three-strategy-v2", samples["newFormat"]), ("pilot_old_output", "three-strategy-v2", samples["legacy"])):
         provider.model = model
         request = dict(start, operation_id=name)
-        if version: request["contract_version"] = version
+        if version:
+            request["contract_version"] = version
+            request["source_documents"] = [dict(source_id=row["id"], content_hash=row["contentHash"], text=row["normalizedText"]) for row in samples["rows"]]
         job = call(request)["jobid"]
         assert call(request)["jobid"] == job
         get = dict(common, action="get_analysis", jobid=job)
@@ -112,9 +115,29 @@ with tempfile.TemporaryDirectory(prefix="marketclaw-pilot-") as directory:
         else:
             wires[name] = call(get)
             checks.append(name + "_start_get_idempotent")
-        rejects(dict(get, contract_version="legacy-v1" if version else "three-strategy-v1"), "PROTOCOL_MISMATCH")
+            if name == "pilot":
+                rejects(get, "KNOWLEDGE_NOT_READY", corp="other-corp")
+                for field, forged in (("source_id", "not-provided"), ("content_hash", "0"*64), ("excerpt", samples["rows"][0]["normalizedText"])):
+                    mutated = copy.deepcopy(model)
+                    mutated["reply_options"][0]["source_refs"][0][field] = forged
+                    provider.jobs[job] = mutated
+                    output = call(get)
+                    assert [o["status"] for o in output["analysis"]["reply_options"]] == ["failed","ready","ready"]
+                    assert "excerpt" not in json.dumps(output)
+                    checks.append("private_guard_" + field)
+                mutated = copy.deepcopy(model)
+                mutated["reply_options"][0]["text"] = samples["rows"][0]["normalizedText"]
+                provider.jobs[job] = mutated
+                assert call(get)["analysis"]["reply_options"][0]["text"] == ""
+                checks.append("private_raw_copy_rejected")
+                provider.jobs[job] = model
+        rejects(dict(get, contract_version="legacy-v1" if version else "three-strategy-v2"), "PROTOCOL_MISMATCH")
         rejects(dict(get, external_userid="other-contact"), "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED")
     assert wires["legacy"]["analysis"] == samples["legacy"]
     assert wires["pilot"]["analysis"]["reply_options"] == samples["newFormat"]["reply_options"]
     assert len(provider.calls) == 3
+    assert all("source_documents" not in request for request in provider.calls)
+    assert "excerpt" not in json.dumps(wires["pilot"])
+    for row in samples["rows"]:
+        assert row["normalizedText"] not in json.dumps(wires["pilot"], ensure_ascii=False)
 print(json.dumps(dict(synthetic=True, externalCalls=0, checks=checks, wires=wires, doubles=["verified SDK envelope", "provider upload/import/model", "response encryption"], real=["DOCX serializer input", "sync_knowledge dispatcher and persistent revision", "scope/grant/task guards", "version routing", "output validator"]), ensure_ascii=False))
