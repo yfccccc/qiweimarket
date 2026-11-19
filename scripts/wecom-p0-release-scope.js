@@ -236,6 +236,7 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.37-followup-champion-staging-test') return require('./marketclaw-followup-release-scope.json');
   if (version === 'v1.4.36-marketclaw-staging-test') return require('./marketclaw-staging-release-scope.json');
   if (version === 'v1.4.35-three-tier-reply-test') return {
     version,

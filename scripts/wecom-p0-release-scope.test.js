@@ -691,14 +691,13 @@ test('staging rejects drift in the GitHub review and post-acceptance engineering
 });
 
 test('staging selectors accept only the named same-repository branch and add regression without weakening existing steps', () => {
-  const fs = require('node:fs');
   const { execFileSync } = require('node:child_process');
   const stage = 'v1.4.36-marketclaw-staging-test';
   const branch = 'codex/marketclaw-release-candidate-20261119';
   const condition = "((github.event_name == 'pull_request' && github.head_ref == 'codex/marketclaw-release-candidate-20261119' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-release-candidate-20261119'))";
   const selector = condition + " && '" + stage + "' || ";
   for (const file of ['.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml']) {
-    const current = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const current = execFileSync('git', ['show', '565411508f31869f9ed272ddcf03d6fb59130bd1:' + file], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
     const accepted = execFileSync('git', ['show', 'ed2586ab995103b877932b2b129e900f4f16cb51:' + file], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
     let prior = current.split(selector).join('');
     assert.equal(current.split(selector).length - 1, file.includes('v1-ci') ? 2 : 1);
@@ -724,4 +723,33 @@ test('staging selectors accept only the named same-repository branch and add reg
   assert.equal(applies({ ...context, repository: 'foreign/repo' }), false);
   assert.equal(applies({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/' + branch }), true);
   assert.equal(applies({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/main' }), false);
+});
+
+test('follow-up release selects the exact same-repository branch and preserves existing gates', () => {
+  const fs = require('node:fs');
+  const { execFileSync } = require('node:child_process');
+  const oldCondition = "((github.event_name == 'pull_request' && github.head_ref == 'codex/marketclaw-release-candidate-20261119' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-release-candidate-20261119'))";
+  const condition = "((github.event_name == 'pull_request' && github.head_ref == 'codex/marketclaw-followup-champion' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-followup-champion'))";
+  const candidate = 'v1.4.37-followup-champion-staging-test';
+  const branch = 'codex/marketclaw-followup-champion';
+  const prefix = condition + " && '" + candidate + "' || ";
+  const combined = "(" + condition + " || " + oldCondition + ")";
+  for (const file of ['.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml']) {
+    const isCi = file.includes('v1-ci');
+    const source = fs.readFileSync(file,'utf8').replace(/\r\n/g, '\n');
+    const earlier = execFileSync('git',['show','565411508f31869f9ed272ddcf03d6fb59130bd1:' + file], {encoding:'utf8'}).replace(/\r\n/g, '\n');
+    assert.equal(source.split(prefix).length - 1, isCi ? 2 : 1);
+    assert.equal(source.split(combined).length - 1, isCi ? 3 : 0);
+    assert.equal(source.split(prefix).join('').split(combined).join(oldCondition), earlier);
+    for (const line of source.split('\n').filter(line => line.includes(prefix))) {
+      const expression = line.slice(line.indexOf('$' + '{{') + 3, line.lastIndexOf('}}')).trim();
+      const select = Function('github', 'return (' + expression + ')');
+      const context = {event_name:'pull_request', head_ref:branch, repository:'owner/repo', event:{pull_request:{head:{repo:{full_name:'owner/repo'}}}}};
+      assert.equal(select(context), candidate);
+      assert.notEqual(select({ ...context, repository: 'foreign/repo' }), candidate);
+      assert.notEqual(select({ ...context, head_ref: branch + '-extra' }), candidate);
+      assert.equal(select({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/' + branch }), candidate);
+      assert.notEqual(select({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/main' }), candidate);
+    }
+  }
 });

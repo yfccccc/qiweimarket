@@ -1,3 +1,4 @@
+- [跟进话术安全补丁候选](2026-11-19-followup-champion-release.md) 更新 Next.js 安全补丁，使用独立精确发布范围。
 - [跟进记录沉淀话术](2026-11-19-followup-to-champion.md) 从正式跟进记录形成话术草稿，保留双审核边界。
 - [MARKETCLAW_STAGING_RELEASE_20261119](2026-11-19-marketclaw-staging-release.md) 固定已验收业务代码与三组精确路径，保留正式回滚目标。
 - [功能资产盘点与销冠本地接回](2026-11-18-marketclaw-champion-asset-integration.md)  从 3214 复用销冠案例及训练，迁移待单独批准。
