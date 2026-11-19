@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { SalesFlowError } from "@/lib/sales/api-error";
 import { privacyFilter, isPublicKnowledgeSafe } from "@/lib/conversation-analysis";
 import { CHAMPION_CATEGORY, CHAMPION_TYPE, championExcerpt, matchesChampionCase, trainingFeedback, type ChampionCase, type ChampionData, type ChampionFields, type ChampionStrategy } from "@/lib/knowledge/champion-contract";
+import { missingActualFollowupReply, readChampionFollowup, suggestFollowupTerms, suggestFollowupTitle, unresolvedFollowupFact } from "@/lib/knowledge/champion-followup";
+import type { FollowupChampionDraft } from "@/lib/knowledge/champion-contract";
 import { SALES_RULE_TYPES } from "@/lib/enterprise-operation-config";
 import type { KnowledgeCitation } from "@/lib/types";
 
@@ -41,13 +43,13 @@ function safeTitle(value: string) {
   return filtered.content;
 }
 
-function fieldsFrom(value: unknown, privateNames: string[] = []): ChampionFields {
+function fieldsFrom(value: unknown, privateNames: string[] = [], allowIncomplete = false): ChampionFields {
   if (!value || typeof value !== "object") return fail("请填写案例内容", 400);
   const input = value as Record<string, unknown>;
   const fields = {} as ChampionFields;
   for (const key of ["background", "scene", "question", "reply", "rationale", "conditions", "feedback", "evidence"] as const) {
     const raw = String(input[key] || (key === "feedback" ? "未记录" : "")).trim();
-    if (!raw || raw.length > 3000) fail(`请完整填写${key}，每项不超过3000字`, 400);
+    if ((!raw && !(allowIncomplete && (key === "question" || key === "reply"))) || raw.length > 3000) fail(`请完整填写${key}，每项不超过3000字`, 400);
     const filtered = privacyFilter(raw, privateNames);
     if (!filtered.privacyChecked) fail("含客户私有经营或个人信息，请先脱敏后录入", 400);
     fields[key] = filtered.content;
@@ -61,7 +63,7 @@ function fieldsFrom(value: unknown, privateNames: string[] = []): ChampionFields
     }).filter(Boolean))];
     if (fields[key].length > 12 || fields[key].some(v => v.length < 2 || v.length > 40)) fail("匹配词每项2至40字，最多12项", 400);
   }
-  if (!fields.matchTerms.length) fail("至少填写一个当前问题匹配词", 400);
+  if (!allowIncomplete && !fields.matchTerms.length) fail("至少填写一个当前问题匹配词", 400);
   fields.testOnly = input.testOnly === true;
   return fields;
 }
@@ -113,13 +115,16 @@ async function saveCase(tx: Tx, actor: Actor, row: ChampionCase) {
     "title"=${row.title}, "content"=${championExcerpt(row.playbookJson.fields)}, "status"=${row.status}, "privacyChecked"=true, "updatedAt"=CURRENT_TIMESTAMP
     WHERE "id"=${row.id} AND "enterpriseId"=${actor.enterpriseId} AND "candidateType"=${CHAMPION_TYPE}`;
 }
-async function createCase(tx: Tx, actor: Actor, title: string, fields: ChampionFields, origin?: { caseId: string; attemptId: string }) {
+async function createCase(tx: Tx, actor: Actor, title: string, fields: ChampionFields, origin?: { caseId: string; attemptId: string } | { followupId: string }) {
+  const followupId = origin && "followupId" in origin ? origin.followupId : undefined;
+  const training = origin && "attemptId" in origin ? origin : undefined;
+  const followupKey = followupId ? followupDuplicateKey(actor, followupId) : undefined;
   const cleanTitle = safeTitle(title);
-  const data: ChampionData = { revision: 1, authorId: actor.userId, fields, strategyReviewerId: "", businessReviewerId: "", reviews: {}, history: [], ...(origin ? { originCaseId: origin.caseId, originAttemptId: origin.attemptId } : {}) };
-  append(data, actor, "create", origin ? "由训练答卷转为候选，需重新双审核" : "录入脱敏候选");
+  const data: ChampionData = { revision: 1, authorId: actor.userId, fields, strategyReviewerId: "", businessReviewerId: "", reviews: {}, history: [], ...(training ? { originCaseId: training.caseId, originAttemptId: training.attemptId } : {}), ...(followupId ? { originFollowupId: followupId } : {}) };
+  append(data, actor, "create", followupId ? "由脱敏跟进记录沉淀" : training ? "由训练答卷转为候选，需重新双审核" : "录入脱敏候选");
   const row = await tx.knowledgeCandidate.create({ data: { enterpriseId: actor.enterpriseId, candidateType: CHAMPION_TYPE, title: cleanTitle,
-    content: championExcerpt(fields), sourceType: origin ? "champion_training" : fields.testOnly ? "synthetic_test" : "manual_redacted", sourceRef: origin?.attemptId || actor.userId,
-    suggestedTags: fields.matchTerms, duplicateKey: origin ? `champion-training:${origin.attemptId}` : `champion:${randomUUID()}`, confidence: 0, privacyChecked: true, status: "DRAFT" } });
+    content: championExcerpt(fields), sourceType: followupId ? "champion_followup" : training ? "champion_training" : fields.testOnly ? "synthetic_test" : "manual_redacted", sourceRef: followupId || training?.attemptId || actor.userId,
+    suggestedTags: fields.matchTerms, duplicateKey: followupKey || (training ? `champion-training:${training.attemptId}` : `champion:${randomUUID()}`), confidence: 0, privacyChecked: true, status: "DRAFT" } });
   const result: ChampionCase = { ...row, playbookJson: data }; await saveCase(tx, actor, result); return result;
 }
 async function reviewersValid(tx: Tx, actor: Actor, data: ChampionData) {
@@ -128,6 +133,78 @@ async function reviewersValid(tx: Tx, actor: Actor, data: ChampionData) {
   const users = await tx.user.findMany({ where: { enterpriseId: actor.enterpriseId, enabled: true, id: { in: ids } }, select: { id: true, role: true } });
   if (users.length !== 2 || users.find(u => u.id === ids[1])?.role !== "admin") fail("审核人须是本企业有效成员，业务事实审核人须为管理员", 403);
 }
+async function submitCase(tx: Tx, actor: Actor, row: ChampionCase) {
+  const data = row.playbookJson;
+  if (actor.role !== "admin" && data.authorId !== actor.userId) fail("只能提交本人候选", 403);
+  if (!["DRAFT", "REJECTED"].includes(row.status)) fail("当前状态不能提交");
+  if (data.originFollowupId) {
+    if (!data.fields.question.trim() || missingActualFollowupReply(data.fields.reply)) fail("请补充客户问题和销售实际回复后再提交", 400);
+    if (data.strategyReviewerId || data.businessReviewerId) await reviewersValid(tx, actor, data);
+  } else {
+    await reviewersValid(tx, actor, data);
+  }
+  data.reviews = {};
+  row.status = "PENDING";
+  append(data, actor, "submit");
+}
+
+function followupDuplicateKey(actor: Actor, id: string) {
+  return `champion-followup:${digest(JSON.stringify([actor.userId, id]))}`;
+}
+
+function followupView(row: ChampionCase): FollowupChampionDraft {
+  return {
+    title: row.title, fields: row.playbookJson.fields, needsRedaction: false,
+    saved: { id: row.id, status: row.status, revision: row.playbookJson.revision },
+  };
+}
+
+async function followupCommand(tx: Tx, actor: Actor, input: Record<string, unknown>) {
+  const source = await readChampionFollowup(tx, actor, input);
+  const duplicateKey = followupDuplicateKey(actor, source.id);
+  const existing = await tx.knowledgeCandidate.findUnique({
+    where: { enterpriseId_duplicateKey: { enterpriseId: actor.enterpriseId, duplicateKey } }, select: { id: true },
+  });
+  const preview = input.action === "prepare_followup";
+  const saved = existing ? await getCase(tx, actor, existing.id, !preview) : undefined;
+  if (saved && (saved.playbookJson.authorId !== actor.userId || saved.playbookJson.originFollowupId !== source.id)) {
+    fail("案例不存在或不可访问", 404);
+  }
+  if (preview) return saved ? followupView(saved) : source.draft;
+  if (saved && (!["DRAFT", "REJECTED"].includes(saved.status) || input.revision !== saved.playbookJson.revision)) {
+    fail("话术状态已变化，请重新打开草稿");
+  }
+  if (input.privacyConfirmed !== true) fail("请先确认授权和脱敏", 400);
+  if (!input.fields || typeof input.fields !== "object" || Array.isArray(input.fields)) return fail("请核对草稿内容", 400);
+  const changes = input.fields as Record<string, unknown>;
+  const defaults = saved?.playbookJson.fields || source.draft.fields;
+  const edited = Object.fromEntries(["question", "reply", "scene", "conditions", "evidence", "feedback", "matchTerms"].map(key => {
+    if (changes[key] !== undefined && typeof changes[key] !== "string") fail("草稿字段格式无效", 400);
+    return [key, changes[key] ?? defaults[key as keyof ChampionFields]];
+  }));
+  const names = [...source.privateNames, ...String(input.privateNames || "").split(/[,，、\n]/).filter(Boolean)];
+  const fields = fieldsFrom({ ...defaults, ...edited,
+    scene: edited.scene || defaults.scene, evidence: edited.evidence || "待核实", conditions: edited.conditions || "待核实",
+    matchTerms: edited.matchTerms || suggestFollowupTerms(String(edited.question || "")),
+  }, names, true);
+  fields.strategy = defaults.strategy;
+  const defaultTitle = privacyFilter(suggestFollowupTitle(fields.question), names).content;
+  const submittedTitle = typeof input.title === "string" ? input.title.trim() : "";
+  const title = safeTitle(privacyFilter(submittedTitle && submittedTitle !== "跟进话术草稿" ? submittedTitle : defaultTitle, names).content);
+  const row = saved || await createCase(tx, actor, title, fields, { followupId: source.id });
+  if (saved) {
+    row.title = title;
+    row.playbookJson.fields = fields;
+    row.playbookJson.revision++;
+    row.playbookJson.reviews = {};
+    row.status = "DRAFT";
+    append(row.playbookJson, actor, "edit", "核对跟进话术草稿");
+  }
+  if (input.action === "submit_followup") await submitCase(tx, actor, row);
+  if (saved || input.action === "submit_followup") await saveCase(tx, actor, row);
+  return followupView(row);
+}
+
 export async function listChampionCases(actor: Actor, training = false) {
   const rows = await prisma.$queryRaw<ChampionCase[]>`SELECT "id", "title", "status", "playbookJson", "updatedAt" FROM "KnowledgeCandidate"
     WHERE "enterpriseId"=${actor.enterpriseId} AND "candidateType"=${CHAMPION_TYPE} AND "playbookJson" IS NOT NULL ORDER BY "updatedAt" DESC LIMIT 200`;
@@ -141,8 +218,16 @@ export async function listTrainingAttempts(actor: Actor) {
 }
 export async function championCommand(actor: Actor, input: Record<string, unknown>) {
   if ("enterpriseId" in input || "userId" in input) fail("企业和操作者由登录身份确定", 400);
+  const action = String(input.action || "");
+  if (["prepare_followup", "save_followup", "submit_followup"].includes(action)) {
+    try {
+      return await prisma.$transaction(tx => followupCommand(tx, actor, input));
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") fail("草稿已由另一个请求创建，请重新打开");
+      throw error;
+    }
+  }
   return prisma.$transaction(async tx => {
-    const action = String(input.action || "");
     if (action === "create") {
       if (input.privacyConfirmed !== true) fail("请先确认材料已获授权并完成脱敏", 400);
       const names = String(input.privateNames || "").split(/[,，、\n]/).filter(Boolean);
@@ -154,10 +239,11 @@ export async function championCommand(actor: Actor, input: Record<string, unknow
     if (Number(input.revision) !== data.revision) fail("案例已变化，请刷新后处理");
     if (action === "edit") {
       if (actor.role !== "admin" && data.authorId !== actor.userId) fail("只能修改本人候选", 403);
+      if (data.originFollowupId && actor.role !== "admin") fail("请在原跟进记录修改话术草稿", 403);
       if (input.privacyConfirmed !== true) fail("修改后请重新确认脱敏", 400);
       if (data.sourceId) await tx.knowledgeSource.updateMany({ where: { id: data.sourceId, enterpriseId: actor.enterpriseId }, data: { lifecycle: "disabled" } });
       const names = String(input.privateNames || "").split(/[,，、\n]/).filter(Boolean);
-      const fields = fieldsFrom(input.fields, names);
+      const fields = fieldsFrom(input.fields, names, Boolean(data.originFollowupId));
       fields.strategy = await selectedStrategy(tx, actor, input.strategyId, data.fields.strategy);
       data.fields = fields;
       row.title = safeTitle(privacyFilter(String(input.title || ""), names).content);
@@ -165,11 +251,11 @@ export async function championCommand(actor: Actor, input: Record<string, unknow
     } else if (action === "assign") {
       admin(actor); if (!["DRAFT", "REJECTED", "PENDING"].includes(row.status)) fail("请先编辑为候选后分配审核人");
       data.strategyReviewerId = String(input.strategyReviewerId || ""); data.businessReviewerId = String(input.businessReviewerId || "");
-      await reviewersValid(tx, actor, data); data.revision++; data.reviews = {}; row.status = "DRAFT"; append(data, actor, "assign", "分配销冠策略审核与业务事实审核，已有审核失效");
+      await reviewersValid(tx, actor, data); data.revision++; data.reviews = {};
+      if (!data.originFollowupId || row.status !== "PENDING") row.status = "DRAFT";
+      append(data, actor, "assign", "分配销冠策略审核与业务事实审核，已有审核失效");
     } else if (action === "submit") {
-      if (actor.role !== "admin" && data.authorId !== actor.userId) fail("只能提交本人候选", 403);
-      if (!["DRAFT", "REJECTED"].includes(row.status)) fail("当前状态不能提交");
-      await reviewersValid(tx, actor, data); data.reviews = {}; row.status = "PENDING"; append(data, actor, "submit");
+      await submitCase(tx, actor, row);
     } else if (action === "review") {
       if (row.status !== "PENDING") fail("案例不在待审核状态");
       const lane = input.lane === "strategy" ? "strategy" : input.lane === "business" ? "business" : fail("审核类型无效", 400);
@@ -184,6 +270,9 @@ export async function championCommand(actor: Actor, input: Record<string, unknow
     } else if (action === "publish") {
       admin(actor); await reviewersValid(tx, actor, data);
       if (row.status !== "PENDING" || !data.reviews.strategy || !data.reviews.business || [data.reviews.strategy, data.reviews.business].some(r => r.revision !== data.revision)) fail("本版本须通过策略和业务事实两项审核后发布");
+      if (data.originFollowupId && (!data.fields.matchTerms.length || !data.fields.question.trim() || missingActualFollowupReply(data.fields.reply) || [data.fields.evidence, data.fields.conditions].some(unresolvedFollowupFact))) {
+        fail("发布前请补齐实际回复、事实依据、承诺边界和问题匹配词，修改后重新双审核", 400);
+      }
       if (!isPublicKnowledgeSafe(championExcerpt(data.fields))) fail("案例仍含敏感信息，请修改后重新审核");
       const project = await tx.project.upsert({ where: { enterpriseId_key: { enterpriseId: actor.enterpriseId, key: "knowledge-v1" } }, update: {}, create: { enterpriseId: actor.enterpriseId, key: "knowledge-v1", name: "企业知识库", arenaEnabled: false } });
       const text = championExcerpt(data.fields);

@@ -20,7 +20,7 @@ export function ChampionEditor({ item, strategies, busy, save, cancel }: { item?
       {strategies.filter(strategy => strategy.id !== savedStrategy?.id).map(strategy => <option key={strategy.id} value={strategy.id}>{strategy.name}</option>)}
     </select></label>
     <p id="champion-strategy-description" className="champion-preserve">{selectedStrategy?.description || "请在「为什么这样回」填写自定义策略，或选择本企业已启用的预设策略。"}</p>
-    {Object.entries(fieldLabels).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} required maxLength={3000} rows={key === "reply" ? 5 : 3} value={fields[key as keyof typeof fieldLabels]} onChange={e => setFields({ ...fields, [key]: e.target.value })} /></label>)}
+    {Object.entries(fieldLabels).map(([key, label]) => <label key={key}>{item?.playbookJson.originFollowupId && key === "reply" ? "销售实际回复" : label}<textarea aria-label={item?.playbookJson.originFollowupId && key === "reply" ? "销售实际回复" : label} required maxLength={3000} rows={key === "reply" ? 5 : 3} value={fields[key as keyof typeof fieldLabels]} onChange={e => setFields({ ...fields, [key]: e.target.value })} /></label>)}
     <label>当前问题匹配词（任一命中，逗号分隔）<input required value={terms} onChange={e => setTerms(e.target.value)} placeholder="例如：色差，颜色一致" /></label>
     <label>必须具备的背景或场景词（全部命中，逗号分隔）<input value={context} onChange={e => setContext(e.target.value)} placeholder="例如：打样，了解阶段；无条件可留空" /></label>
     <label>本次需要隐去的人名、客户或公司名<input value={names} onChange={e => setNames(e.target.value)} placeholder="逗号分隔；这些原始名称不会保存" /></label>

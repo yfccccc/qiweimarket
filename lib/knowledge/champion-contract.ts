@@ -13,7 +13,7 @@ export type ChampionData = {
   revision: number; authorId: string; fields: ChampionFields;
   strategyReviewerId: string; businessReviewerId: string;
   reviews: { strategy?: ChampionReview; business?: ChampionReview };
-  history: ChampionHistory[]; sourceId?: string; originCaseId?: string; originAttemptId?: string;
+  history: ChampionHistory[]; sourceId?: string; originCaseId?: string; originAttemptId?: string; originFollowupId?: string;
 };
 export type ChampionCase = { id: string; title: string; status: string; playbookJson: ChampionData; updatedAt: Date };
 export const CHAMPION_REPLY_RULES = [
@@ -44,3 +44,10 @@ export function trainingFeedback(f: ChampionFields, answer: string) {
     { key: "authority", title: "越权承诺", status: promise || unsupported.length ? "需修改后确认" : "仍需人工确认", suggestion: promise ? `“${promise[0]}”可能超出权限，改为说明确认主体和待核实事项；交期、报价、售后须由相关负责人确认。` : "逐句检查交期、报价和售后表述；没有明确授权时改成‘我先核实后与您确认’，不要将历史结果写成本次保证。" }
   ] };
 }
+
+export type FollowupChampionDraft = {
+  title: string;
+  fields: ChampionFields;
+  needsRedaction: boolean;
+  saved?: { id: string; status: string; revision: number };
+};
