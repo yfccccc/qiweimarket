@@ -51,6 +51,8 @@ async function main() {
   assert.equal(new Set(replies.map(x => x.recordId)).size, 1); assert.equal(await db.battleRecord.count({ where: { customerId: customer.id } }), 1); pass("independent processes commit one official record");
   const confirmed = (await store.followupHistory(actor, customer.id)).confirmed[0];
   assert.equal(confirmed.fields.quantities, "180户"); assert.equal(confirmed.confirmedBy, actor.userName); assert.ok(confirmed.confirmedAt && confirmed.sourceReference); pass("edited fields and confirmation provenance persist");
+  assert.equal((await store.followupHistory(actor, customer.id, "actual-contact")).confirmed.length, 0);
+  pass("older unverified confirmations remain readable and stay out of the AI facts");
   assert.match((await db.customer.findUnique({ where: { id: customer.id } })).lastCommunication, /180户/); pass("confirmed history available for next advice");
   const ignored = await store.stageFollowup(actor, customer.id, "另一个项目，客户尚未决定");
   await store.resolveFollowup(actor, { id: ignored.id, customerId: customer.id, action: "ignore" });

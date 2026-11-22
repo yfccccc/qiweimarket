@@ -94,7 +94,7 @@ const panel = read("components/smart-reply-panel.tsx");
 const schema = read("prisma/schema.prisma");
 
 assert.match(route, /requireApplicationIdentity/);
-assert.match(route, /salesCustomer\(actor, body\.customerId\)/);
+assert.match(route, /salesCustomer\(actor, body\.customerId, true\)/, "Reply analysis must resolve the authorized customer with its current enterprise stage");
 assert.match(route, /enterpriseId: actor\.enterpriseId/);
 assert.doesNotMatch(route, /body\.enterpriseId|body\.businessPackId/, "client-selected tenant identity is forbidden");
 assert.match(route, /history\.confirmed\.slice\(0, 3\)/);

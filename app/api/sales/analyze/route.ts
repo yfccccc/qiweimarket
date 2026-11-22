@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     if (requestedSessionId && !/^[a-zA-Z0-9-]{8,80}$/.test(requestedSessionId)) throw new SalesFlowError("INVALID_INPUT", 400, "分析会话标识无效");
     const analysisSessionId = requestedSessionId || randomUUID();
     const customer = body.customerId == null ? null : await salesCustomer(actor, body.customerId, true);
-    const history = customer ? await followupHistory(actor, customer.id) : { confirmed: [], previousRecords: [] };
+    const history = customer ? await followupHistory(actor, customer.id, "actual-contact") : { confirmed: [], previousRecords: [] };
     let knowledgeUnavailable = false;
     const confirmedHistory = [
       customer?.lastCommunication ? `客户最近沟通记录（含计划时不代表已执行）：${customer.lastCommunication}` : "",

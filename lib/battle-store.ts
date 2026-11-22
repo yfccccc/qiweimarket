@@ -195,8 +195,10 @@ export function arsenalResourceUrl(contentJson: string) {
 }
 
 async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean; recordLimit?: number } = {}): Promise<BattleState> {
-  const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records, stages] = await Promise.all([
-    prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
+  const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
+    prisma.enterprise.findUniqueOrThrow({
+      where: { id: enterpriseId }, select: { id: true, name: true, stages: { select: customerStageSelect, orderBy: customerStageOrder } }
+    }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
     prisma.customer.findMany({
@@ -208,14 +210,13 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
       orderBy: { name: "asc" }
     }),
     prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) }),
-    prisma.stageOption.findMany({ where: { enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder })
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
   ]);
   return {
     enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },
     businessPacks: businessPacks.map(item => ({ id: item.id, name: productionDisplayName(item.name, "基础业务包"), enabled: item.enabled })),
     currentBusinessPack: { id: currentBusinessPack.id, name: productionDisplayName(currentBusinessPack.name, "基础业务包"), enabled: currentBusinessPack.enabled },
-    customers: customers.map(customer => toCustomer(customer, stages)),
+    customers: customers.map(customer => toCustomer(customer, enterprise.stages)),
     arsenal: arsenal.map(item => ({
       id: item.id,
       title: productionDisplayName(item.title, "企业资料"),

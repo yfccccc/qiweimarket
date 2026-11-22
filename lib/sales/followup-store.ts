@@ -51,13 +51,17 @@ export async function stageFollowup(actor: Actor, customerId: string, sourceText
   return { id: draft.id, status: draft.status, fields: JSON.parse(draft.fieldsJson), createdAt: draft.createdAt };
 }
 
-export async function followupHistory(actor: Actor, customerId: string) {
+export async function followupHistory(actor: Actor, customerId: string, scope: "history" | "actual-contact" = "history") {
   await salesCustomer(actor, customerId);
+  const actualContact = scope === "actual-contact" ? formalRecordWhere() : null;
   const [pending, confirmed, previousRecords] = await Promise.all([
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, userId: actor.userId, status: "pending" }, orderBy: { createdAt: "desc" }, take: 30 }),
-    prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed", record: { is: formalRecordWhere() } }, orderBy: { resolvedAt: "desc" }, take: 30,
+    prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed", ...(actualContact ? { record: { is: actualContact } } : {}) }, orderBy: { resolvedAt: "desc" }, take: 30,
       include: { user: { select: { name: true } }, record: { select: { operator: true } } } }),
-    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null, AND: [formalRecordWhere()] },
+    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null,
+      ...(actualContact ? { AND: [actualContact] } : {
+        NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] }
+      }) },
       orderBy: { createdAt: "desc" }, take: 30, select: { id: true, operator: true, originalCommunication: true, arsenalIdsJson: true, actionTaken: true, nextAction: true, createdAt: true } })
   ]);
   const arsenalIds = Array.from(new Set(previousRecords.flatMap(record => {
