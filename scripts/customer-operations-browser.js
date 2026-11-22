@@ -9,7 +9,7 @@ assert.notEqual(process.env.NODE_ENV, "production", "Customer operations browser
 if (!process.env.DATABASE_URL?.includes("127.0.0.1")) throw new Error("Customer operations browser acceptance requires an explicit loopback database");
 
 const baseUrl = process.env.CUSTOMER_OPERATIONS_URL || "http://127.0.0.1:3214";
-assert.equal(new URL(baseUrl).hostname, "127.0.0.1", "Browser acceptance requires a loopback app");
+assert.ok(["127.0.0.1", "localhost"].includes(new URL(baseUrl).hostname), "Browser acceptance requires a loopback app");
 const evidenceDir = process.env.CUSTOMER_OPERATIONS_EVIDENCE_DIR;
 const root = path.resolve(__dirname, "..");
 const prisma = new PrismaClient();
@@ -39,10 +39,14 @@ const adminEmail = `${ids.admin}@example.invalid`;
 const password = "Customer-Loop-Only-2026";
 
 async function login(page, email) {
-  const response = await page.context().request.post(`${baseUrl}/api/auth/login`, { data: { email, password } });
+  await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
+  await page.getByLabel("邮箱", { exact: true }).fill(email);
+  await page.getByLabel("密码", { exact: true }).fill(password);
+  const authenticated = page.waitForResponse(response => response.url().endsWith("/api/auth/login") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  const response = await authenticated;
   assert.equal(response.status(), 200, `fixture login failed for ${email}`);
-  const result = await response.json();
-  await page.goto(result.role === "admin" ? `${baseUrl}/admin` : baseUrl, { waitUntil: "domcontentloaded" });
+  await page.waitForURL(url => url.pathname === (email === adminEmail ? "/admin" : "/"));
 }
 
 async function cleanup() {
@@ -218,6 +222,11 @@ async function main() {
     assert.match(unknown.stageLabel, /阶段待核对.*historical-unmapped/);
     const filtered = await (await admin.request.get(`${baseUrl}/api/admin/customer-dashboard?status=all&stage=${ids.stage2}`)).json();
     assert.deepEqual(new Set(filtered.customers.map(item => item.id)), new Set([ids.customer, ids.legacy]));
+    const stagePreview = await admin.request.post(`${baseUrl}/api/admin/customer-assignments/batch`, { data: {
+      action: "preview", ownerUserId: ids.sales, selection: { customerIds: [ids.legacy] }
+    } });
+    assert.equal(stagePreview.status(), 200);
+    assert.equal((await stagePreview.json()).rows[0].currentStage.label, "核对需求（本企业）");
     const review = await (await admin.request.get(`${baseUrl}/api/admin/followup-records?review=1`)).json();
     assert.equal(review.total, 1);
     assert.match(review.records[0].originalCommunication, /AI判断/);

@@ -15,6 +15,13 @@ const ROW = {
   currentStage: { select: customerStageSelect },
   tagAssignments: { select: { tag: { select: MEMBER } }, orderBy: { tag: { name: "asc" } } }
 } satisfies Prisma.CustomerSelect;
+type BatchCustomer = Prisma.CustomerGetPayload<{ select: typeof ROW }>;
+
+function withEffectiveStage(row: BatchCustomer, stages: CustomerStageOption[]) {
+  const currentStage = effectiveCustomerStage(row.currentStage, row.stage, stages);
+  return { ...row, currentStage, stage: customerStageLabel(currentStage, row.stage) };
+}
+
 const ORDER = [{ name: "asc" }, { id: "asc" }] satisfies Prisma.CustomerOrderByWithRelationInput[];
 const FILTER_KEYS = ["owner", "source", "tag", "stage"] as const;
 const EMPTY_REPORT_FILTERS = reportFilters(new URLSearchParams());
@@ -118,8 +125,7 @@ export async function listBatchCustomers(actor: AssignmentActor, query: URLSearc
       tx.customer.groupBy({ where: { AND: [base, { currentStageId: null }] }, by: ["stage"], orderBy: { stage: "asc" } }),
       tx.customer.groupBy({ where: base, by: ["source"], orderBy: { source: "asc" } })
     ]);
-    return { total, rows: rows.map(row => ({ ...row, stage: customerStageLabel(effectiveCustomerStage(row.currentStage, row.stage, stages), row.stage),
-      currentStage: effectiveCustomerStage(row.currentStage, row.stage, stages) })), page, pageSize: REPORT_PAGE_SIZE, maxCustomers: MAX_CUSTOMERS, actorId: actor.userId, owners, recipients, tags,
+    return { total, rows: rows.map(row => withEffectiveStage(row, stages)), page, pageSize: REPORT_PAGE_SIZE, maxCustomers: MAX_CUSTOMERS, actorId: actor.userId, owners, recipients, tags,
       stages: [...stages.filter(stage => stage.enabled).map(stage => ({ id: stage.id, name: stage.label })), ...legacyStages.filter(row => row.stage && !effectiveCustomerStage(null, row.stage, stages)).map(({ stage }) => ({
         id: stage, name: customerStageLabel(null, stage)
       }))],
@@ -134,10 +140,11 @@ export async function previewBatchHandover(actor: AssignmentActor, input: unknow
   const selection = parseSelection(rawSelection);
   const [owner, rows] = await prisma.$transaction(async tx => {
     const stages = await tx.stageOption.findMany({ where: { enterpriseId: actor.enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder });
-    return Promise.all([
+    const [owner, matched] = await Promise.all([
       tx.user.findFirst({ where: { ...eligibleOwner(actor.enterpriseId), id: ownerUserId }, select: MEMBER }),
       tx.customer.findMany({ where: scope(actor, selection, stages), select: ROW, orderBy: ORDER, take: MAX_CUSTOMERS + 1 })
     ]);
+    return [owner, matched.map(row => withEffectiveStage(row, stages))] as const;
   }, { isolationLevel: "RepeatableRead" });
   if (!owner) throw new SalesFlowError("INVALID_OWNER", 400, "请选择本企业内有效的销售或管理员");
   if ("customerIds" in selection && rows.length !== selection.customerIds.length) {
