@@ -3,6 +3,7 @@ import { requireApplicationIdentity } from "@/lib/auth-mode";
 import { createCustomer } from "@/lib/customer-operations";
 import { prisma } from "@/lib/prisma";
 import { salesError, SalesFlowError } from "@/lib/sales/api-error";
+import { customerStageLabel, customerStageOrder, customerStageSelect, effectiveCustomerStage } from "@/lib/customer-stage";
 
 export const dynamic = "force-dynamic";
 
@@ -15,28 +16,33 @@ export async function GET(request: Request) {
     const identity = await requireApplicationIdentity();
     const params = new URL(request.url).searchParams;
     const page = Math.max(1, Math.min(100000, Math.floor(Number(params.get("page")) || 1)));
-    const customers = await prisma.customer.findMany({
-      where: { enterpriseId: identity.enterpriseId, businessPack: { enabled: true }, ...(new URL(request.url).searchParams.get("scope") === "mine" ? { ownerUserId: identity.userId } : {}) },
+    const scope = params.get("scope") === "mine" ? "mine" : "enterprise";
+    const [customers, stages] = await Promise.all([prisma.customer.findMany({
+      where: { enterpriseId: identity.enterpriseId, businessPack: { enabled: true }, ...(scope === "mine" ? { ownerUserId: identity.userId } : {}) },
       include: {
         owner: { select: { id: true, name: true, enabled: true } },
-        currentStage: { select: { id: true, value: true, label: true, enabled: true } },
+        currentStage: { select: customerStageSelect },
         tagAssignments: { include: { tag: { select: { id: true, name: true, enabled: true } } } }
       },
       orderBy: [{ lastFollowUpAt: "desc" }, { name: "asc" }],
       skip: (page - 1) * 50,
       take: 51
-    });
-    return NextResponse.json({ page, hasMore: customers.length > 50, customers: customers.slice(0, 50).map(customer => ({
+    }), prisma.stageOption.findMany({ where: { enterpriseId: identity.enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder })]);
+    return NextResponse.json({ scope, page, hasMore: customers.length > 50, customers: customers.slice(0, 50).map(customer => {
+      const currentStage = effectiveCustomerStage(customer.currentStage, customer.stage, stages);
+      return ({
       id: customer.id,
       name: customer.name,
       contact: customer.contact,
       owner: customer.owner,
-      currentStage: customer.currentStage,
+      currentStage,
+      stageLabel: customerStageLabel(currentStage, customer.stage),
       tags: customer.tagAssignments.map(item => item.tag).sort((a, b) => a.name.localeCompare(b.name, "zh-CN")),
       nextAction: customer.nextAction,
       nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? "",
       lastFollowUpAt: customer.lastFollowUpAt?.toISOString() ?? ""
-    })) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+      });
+    }) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     return salesError(error);
   }

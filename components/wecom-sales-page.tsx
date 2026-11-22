@@ -16,5 +16,5 @@ export async function WecomSalesPage({ tab, searchParams }: { tab: SalesTab; sea
       initialCustomer = customer;
     }
   }
-  return <WecomSalesWorkspace initialTab={tab} enterpriseName={identity.enterpriseName} initialCustomer={initialCustomer} initialManual={query?.context === "manual"} />;
+  return <WecomSalesWorkspace initialTab={tab} enterpriseName={identity.enterpriseName} memberId={identity.userId} initialCustomer={initialCustomer} initialManual={query?.context === "manual"} />;
 }

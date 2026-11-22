@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import styles from "./customer-operations.module.css";
 import { ExportButton } from "@/components/customer-reports/report-controls";
 import { beijingTime } from "@/lib/customer-report-display";
-type RecordRow = { id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; summary: string; result: string; pendingFacts: string; finalReply: string; followUpAt: string | null; usedWeapons: { id: string; title: string }[] };
+type RecordRow = { id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; summary: string; result: string; customerResponse: string; nextFollowupOwner: string; pendingFacts: string; finalReply: string; followUpAt: string | null; usedWeapons: { id: string; title: string }[] };
 export function CustomerHistory({ customerId, revision = 0 }: { customerId: string; revision?: number }) {
   const [page, setPage] = useState(1), [query, setQuery] = useState(""), [search, setSearch] = useState("");
   const [data, setData] = useState<{ records: RecordRow[]; total: number; pageSize: number } | null>(null);
@@ -32,7 +32,9 @@ export function CustomerHistory({ customerId, revision = 0 }: { customerId: stri
         <p><strong>{record.operator}</strong> · <time>{beijingTime(record.createdAt)}</time></p>
         <p className={styles.historyText}>{record.originalCommunication}</p>
         {record.summary && <p>记录摘要：{record.summary}</p>}{record.result && <p>人工确认的实际结果：{record.result}</p>}
+        {record.customerResponse && <p>客户反馈：{record.customerResponse}</p>}
         <p>实际动作：{record.actionTaken || "未填写"}</p><p>当时下一步：{record.nextAction || "未填写"}</p>
+        {record.nextFollowupOwner && <p>当时计划负责人：{record.nextFollowupOwner}</p>}
         {record.followUpAt && <p>当时计划时间：{beijingTime(record.followUpAt)}</p>}
         {record.pendingFacts && <p>待确认内容（不是已确认事实）：{record.pendingFacts}</p>}
         {record.finalReply && <p>保存的回复（不表示已发送）：{record.finalReply}</p>}

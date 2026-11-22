@@ -14,6 +14,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   const identity = await requireWorkspacePageIdentity("/");
   const query = await searchParams;
   const conversations = await readConversations(identity);
+  const hasConversationData = conversations.length > 0;
   const selected = conversations.find(item => item.id === query?.conversationId) ?? conversations[0];
   const queue = conversations.filter(item => item.replyStatus === "WAITING_REPLY" || item.replyStatus === "OVERDUE");
   const groups = conversations.filter(item => item.conversationType !== "CUSTOMER_SINGLE");
@@ -23,12 +24,14 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   return <main className="conversation-center-shell">
     <header className="conversation-center-header">
       <div><a href="/" className="conversation-back">← 返回客户作战台</a><p className="eyebrow">会话经营中心 V0.1</p><h1>重要会话，聊完要留下经营动作</h1><p>只保留结构化结果和消息引用；不保存完整聊天全文，不自动发送，不自动改客户关键字段。</p></div>
-      <dl><div><dt>待回复</dt><dd>{queue.filter(item => item.replyStatus === "WAITING_REPLY").length}</dd></div><div><dt>已超时</dt><dd>{queue.filter(item => item.replyStatus === "OVERDUE").length}</dd></div><div><dt>高优先</dt><dd>{queue.filter(item => item.highPriority).length}</dd></div></dl>
+      <dl><div><dt>待回复</dt><dd>{hasConversationData ? queue.filter(item => item.replyStatus === "WAITING_REPLY").length : "—"}</dd></div><div><dt>已超时</dt><dd>{hasConversationData ? queue.filter(item => item.replyStatus === "OVERDUE").length : "—"}</dd></div><div><dt>高优先</dt><dd>{hasConversationData ? queue.filter(item => item.highPriority).length : "—"}</dd></div></dl>
     </header>
 
     <section className="conversation-section" aria-labelledby="reply-queue-title">
       <div className="conversation-section-heading"><div><small>01 · 今日待回复</small><h2 id="reply-queue-title">先处理该回复的会话</h2></div><span>按超时、高优先、等待时长排序</span></div>
-      {queue.length ? <div className="conversation-table-wrap"><table><thead><tr><th>客户 / 群</th><th>状态</th><th>等待</th><th>责任人</th><th>阶段</th><th>风险 / 机会</th><th>操作</th></tr></thead><tbody>{queue.map(item => <tr key={item.id}><td><strong>{item.customer?.name || item.groupName || "未命名会话"}</strong><small>{item.conversationType}</small></td><td><span className={`reply-state ${item.overdue ? "overdue" : "waiting"}`}>{item.overdue ? "已超时" : "待回复"}{item.highPriority ? " · 高优先" : ""}</span></td><td>{minutes(item.waitingMinutes)}</td><td>{item.owner?.name || "待分配"}</td><td>{item.customer?.stage || "—"}</td><td>{[item.customer?.risk, item.customer?.opportunity].filter(Boolean).join(" / ") || "—"}</td><td><a href={`/conversations?conversationId=${item.id}`}>查看整理</a></td></tr>)}</tbody></table></div> : <div className="conversation-empty"><strong>当前没有待回复会话</strong><p>真实聊天读取恢复后，新有效消息会进入这里。</p></div>}
+      {queue.length ? <div className="conversation-table-wrap"><table><thead><tr><th>客户 / 群</th><th>状态</th><th>等待</th><th>责任人</th><th>阶段</th><th>风险 / 机会</th><th>操作</th></tr></thead><tbody>{queue.map(item => <tr key={item.id}><td><strong>{item.customer?.name || item.groupName || "未命名会话"}</strong><small>{item.conversationType}</small></td><td><span className={`reply-state ${item.overdue ? "overdue" : "waiting"}`}>{item.overdue ? "已超时" : "待回复"}{item.highPriority ? " · 高优先" : ""}</span></td><td>{minutes(item.waitingMinutes)}</td><td>{item.owner?.name || "待分配"}</td><td>{item.customer?.stage || "—"}</td><td>{[item.customer?.risk, item.customer?.opportunity].filter(Boolean).join(" / ") || "—"}</td><td><a href={`/conversations?conversationId=${item.id}`}>查看整理</a></td></tr>)}</tbody></table></div> : <div className="conversation-empty">
+        {hasConversationData ? <strong>已加载的会话暂无待回复项</strong> : <><strong>尚无可用会话数据</strong><p>消息读取和同步状态待核验。可先在工作台处理客户跟进计划。</p></>}
+      </div>}
     </section>
 
     <section className="conversation-section" aria-labelledby="analysis-title">

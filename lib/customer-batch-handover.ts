@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { eligibleOwner, handoverEvent, type AssignmentActor } from "@/lib/customer-handover";
 import { customerReportWhere, reportFilters, REPORT_PAGE_SIZE } from "@/lib/customer-report-contract";
 import { SalesFlowError } from "@/lib/sales/api-error";
+import { customerStageFilter, customerStageLabel, customerStageOrder, customerStageSelect, effectiveCustomerStage, type CustomerStageOption } from "@/lib/customer-stage";
 
 const MAX_CUSTOMERS = 1000;
 const PREVIEW_LIFETIME_MS = 30 * 60 * 1000;
@@ -11,7 +12,7 @@ const MEMBER = { id: true, name: true } as const;
 const ROW = {
   id: true, name: true, ownerUserId: true, assignmentVersion: true,
   owner: { select: { ...MEMBER, enabled: true } }, source: true, stage: true,
-  currentStage: { select: { label: true } },
+  currentStage: { select: customerStageSelect },
   tagAssignments: { select: { tag: { select: MEMBER } }, orderBy: { tag: { name: "asc" } } }
 } satisfies Prisma.CustomerSelect;
 const ORDER = [{ name: "asc" }, { id: "asc" }] satisfies Prisma.CustomerOrderByWithRelationInput[];
@@ -73,11 +74,12 @@ function parseSelection(input: unknown): Selection {
   return { customerIds: ids };
 }
 
-function scope(actor: AssignmentActor, selection: Selection): Prisma.CustomerWhereInput {
+function scope(actor: AssignmentActor, selection: Selection, stages: CustomerStageOption[]): Prisma.CustomerWhereInput {
   if ("customerIds" in selection) return { AND: [customerReportWhere(actor, EMPTY_REPORT_FILTERS), { id: { in: selection.customerIds } }] };
   const { owner, stage, source, tag } = selection.filters;
   return { AND: [
-    customerReportWhere(actor, { ...EMPTY_REPORT_FILTERS, owner: owner ?? "", stage: stage ?? "" }),
+    customerReportWhere(actor, { ...EMPTY_REPORT_FILTERS, owner: owner ?? "" }),
+    ...(stage ? [customerStageFilter(stage, stages)] : []),
     ...(source === "missing" ? [{ OR: [{ source: null }, { source: "" }] }] : source ? [{ source }] : []),
     ...(tag ? [{ tagAssignments: { some: { enterpriseId: actor.enterpriseId, tagId: tag } } }] : [])
   ] };
@@ -103,23 +105,23 @@ export async function listBatchCustomers(actor: AssignmentActor, query: URLSearc
   const filters = parseFilters(Object.fromEntries(FILTER_KEYS.map(key => [key, query.get(key) ?? ""])));
   const page = Math.max(1, Math.min(100000, Math.floor(Number(query.get("page")) || 1)));
   const { enterpriseId } = actor;
-  const where = scope(actor, { filters });
   const base = customerReportWhere(actor, EMPTY_REPORT_FILTERS);
   return prisma.$transaction(async tx => {
-    const [total, rows, owners, recipients, tags, stages, legacyStages, sources] = await Promise.all([
+    const stages = await tx.stageOption.findMany({ where: { enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder });
+    const where = scope(actor, { filters }, stages);
+    const [total, rows, owners, recipients, tags, legacyStages, sources] = await Promise.all([
       tx.customer.count({ where }),
       tx.customer.findMany({ where, select: ROW, orderBy: ORDER, skip: (page - 1) * REPORT_PAGE_SIZE, take: REPORT_PAGE_SIZE }),
       tx.user.findMany({ where: { enterpriseId, role: { in: ["sales", "admin"] } }, select: { ...MEMBER, enabled: true }, orderBy: { name: "asc" } }),
       tx.user.findMany({ where: eligibleOwner(enterpriseId), select: MEMBER, orderBy: { name: "asc" } }),
       tx.customerTag.findMany({ where: { enterpriseId }, select: MEMBER, orderBy: { name: "asc" } }),
-      tx.stageOption.findMany({ where: { enterpriseId }, select: { id: true, label: true, value: true }, orderBy: { sortOrder: "asc" } }),
       tx.customer.groupBy({ where: { AND: [base, { currentStageId: null }] }, by: ["stage"], orderBy: { stage: "asc" } }),
       tx.customer.groupBy({ where: base, by: ["source"], orderBy: { source: "asc" } })
     ]);
-    const stageLabels = new Map(stages.map(stage => [stage.value, stage.label]));
-    return { total, rows, page, pageSize: REPORT_PAGE_SIZE, maxCustomers: MAX_CUSTOMERS, actorId: actor.userId, owners, recipients, tags,
-      stages: [...stages.map(stage => ({ id: stage.id, name: stage.label })), ...legacyStages.filter(row => row.stage).map(({ stage }) => ({
-        id: stage, name: stageLabels.has(stage) ? `${stageLabels.get(stage)}（历史）` : stage
+    return { total, rows: rows.map(row => ({ ...row, stage: customerStageLabel(effectiveCustomerStage(row.currentStage, row.stage, stages), row.stage),
+      currentStage: effectiveCustomerStage(row.currentStage, row.stage, stages) })), page, pageSize: REPORT_PAGE_SIZE, maxCustomers: MAX_CUSTOMERS, actorId: actor.userId, owners, recipients, tags,
+      stages: [...stages.filter(stage => stage.enabled).map(stage => ({ id: stage.id, name: stage.label })), ...legacyStages.filter(row => row.stage && !effectiveCustomerStage(null, row.stage, stages)).map(({ stage }) => ({
+        id: stage, name: customerStageLabel(null, stage)
       }))],
       sources: [...new Set(sources.map(row => row.source || "missing"))] };
   }, { isolationLevel: "RepeatableRead" });
@@ -130,10 +132,13 @@ export async function previewBatchHandover(actor: AssignmentActor, input: unknow
   const { ownerUserId, selection: rawSelection } = fields(input);
   if (typeof ownerUserId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(ownerUserId)) invalid("请选择接收负责人");
   const selection = parseSelection(rawSelection);
-  const [owner, rows] = await prisma.$transaction([
-    prisma.user.findFirst({ where: { ...eligibleOwner(actor.enterpriseId), id: ownerUserId }, select: MEMBER }),
-    prisma.customer.findMany({ where: scope(actor, selection), select: ROW, orderBy: ORDER, take: MAX_CUSTOMERS + 1 })
-  ], { isolationLevel: "RepeatableRead" });
+  const [owner, rows] = await prisma.$transaction(async tx => {
+    const stages = await tx.stageOption.findMany({ where: { enterpriseId: actor.enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder });
+    return Promise.all([
+      tx.user.findFirst({ where: { ...eligibleOwner(actor.enterpriseId), id: ownerUserId }, select: MEMBER }),
+      tx.customer.findMany({ where: scope(actor, selection, stages), select: ROW, orderBy: ORDER, take: MAX_CUSTOMERS + 1 })
+    ]);
+  }, { isolationLevel: "RepeatableRead" });
   if (!owner) throw new SalesFlowError("INVALID_OWNER", 400, "请选择本企业内有效的销售或管理员");
   if ("customerIds" in selection && rows.length !== selection.customerIds.length) {
     throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "部分客户不存在或不可访问，未生成预览");
@@ -169,8 +174,9 @@ async function applyBatch(tx: Prisma.TransactionClient, actor: AssignmentActor, 
   // Match the single-customer writer: lock users before customers. Lock customers in stable order.
   await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "enterpriseId" = ${enterpriseId}
     AND "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE`;
+  const stages = await tx.stageOption.findMany({ where: { enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder });
   const current = await tx.customer.findMany({
-    where: scope(actor, ticket.selection), orderBy: [{ id: "asc" }], take: MAX_CUSTOMERS + 1,
+    where: scope(actor, ticket.selection, stages), orderBy: [{ id: "asc" }], take: MAX_CUSTOMERS + 1,
     select: { id: true, name: true, ownerUserId: true, assignmentVersion: true, owner: { select: MEMBER } }
   });
   const expected = new Map(customers.map(customer => [customer.id, customer]));

@@ -11,8 +11,8 @@ import { SmartReplyPanel, type CurrentReply } from "@/components/smart-reply-pan
 import { copyTextWithFallback } from "@/lib/browser-clipboard";
 import styles from "./wecom-sales-workspace.module.css";
 
-type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string };
-type Draft = { id: string; fields: FollowupFields };
+type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string; owner?: { id: string; name: string } | null };
+type Draft = { id: string; fields: FollowupFields; actualAction?: string; customerResponse?: string; followUpAt?: string };
 type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; usedWeapons: Array<{ id: string; title: string }> }> };
 type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
@@ -90,8 +90,8 @@ function WeaponCards({ items, copy, customerId = "" }: { items: Material[]; copy
     </div>
   </details>)}</div>;
 }
-function manualAnalysisStorageKey(customerId: string) {
-  return `marketclaw:analysis-session:${customerId}`;
+function manualAnalysisStorageKey(memberId: string, customerId: string) {
+  return `marketclaw:analysis-session:${memberId}:${customerId}`;
 }
 async function api(path: string, body?: unknown) {
   const response = await fetch(path, body === undefined ? { cache: "no-store", signal: AbortSignal.timeout(35000) } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(35000) });
@@ -99,7 +99,7 @@ async function api(path: string, body?: unknown) {
   if (!response.ok || !result) throw new Error(result?.code || (response.status === 401 ? "AUTH_INVALID" : response.status === 403 ? "MEMBER_FORBIDDEN" : "NETWORK_ERROR"));
   return result;
 }
-export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustomer, initialManual = false }: { initialTab: SalesTab; enterpriseName: string; initialCustomer?: Customer; initialManual?: boolean }) {
+export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, initialCustomer, initialManual = false }: { initialTab: SalesTab; enterpriseName: string; memberId: string; initialCustomer?: Customer; initialManual?: boolean }) {
   const [tab, setTab] = useState(initialTab);
   const [context, setContext] = useState<Context>({ ...emptyContext, status: "LOADING" });
   const activeContext = useRef(context);
@@ -236,7 +236,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     userOwnsReply.current = true; setManualInputActive(true);
     const analysisSessionId = crypto.randomUUID();
     activeAnalysisSession.current = analysisSessionId;
-    if (snapshot.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(snapshot.customerId));
+    if (snapshot.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(memberId, snapshot.customerId));
     setAnalysis(null); setMaterials([]); setReply(""); setCurrentReply(null); setWarning("");
     setBusy(true); setReplyStatus("loading"); setReplyError(""); setNotice("");
     const requestIsCurrent = () => valid(revision) && activeAnalysisSession.current === analysisSessionId;
@@ -274,7 +274,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       setMaterials(result.materials || []);
       setReply(result.smartReply.customerReply.standard);
       setCurrentReply(nextReply);
-      if (snapshot.customerId && !snapshot.externalUserId) sessionStorage.setItem(manualAnalysisStorageKey(snapshot.customerId), JSON.stringify({ communication, analysis: result.analysis, materials: result.materials || [], currentReply: nextReply, reply: result.smartReply.customerReply.standard } satisfies PersistedManualAnalysis));
+      if (snapshot.customerId && !snapshot.externalUserId) sessionStorage.setItem(manualAnalysisStorageKey(memberId, snapshot.customerId), JSON.stringify({ communication, analysis: result.analysis, materials: result.materials || [], currentReply: nextReply, reply: result.smartReply.customerReply.standard } satisfies PersistedManualAnalysis));
       setReplyStatus("ready");
       setWarning(result.warning || "");
       setNotice("推荐回复已生成，尚未形成真实跟进记录。");
@@ -285,7 +285,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     } finally {
       if (requestIsCurrent()) setBusy(false);
     }
-  }, [manualMessage, probe, valid]);
+  }, [manualMessage, memberId, probe, valid]);
   function editManualMessage(value: string) {
     replyRequestVersion.current += 1;
     userOwnsReply.current = true; setManualInputActive(true);
@@ -324,15 +324,15 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   }, [tab, context.status, context.customerId, context.externalUserId, loadCurrentReply]);
   useEffect(() => {
     if (context.status !== "MATCHED" || !context.customerId || context.externalUserId) return;
-    const stored = sessionStorage.getItem(manualAnalysisStorageKey(context.customerId));
+    const stored = sessionStorage.getItem(manualAnalysisStorageKey(memberId, context.customerId));
     if (!stored) return;
     try {
       const restored = JSON.parse(stored) as PersistedManualAnalysis;
       if (!restored.communication || !restored.analysis || !restored.currentReply?.analysisSessionId || restored.currentReply.analysisSessionId !== restored.currentReply.messageId) throw new Error("invalid persisted analysis session");
       activeAnalysisSession.current = restored.currentReply.analysisSessionId;
       setManualMessage(restored.communication); setAnalysis(restored.analysis); setMaterials(restored.materials || []); setCurrentReply(restored.currentReply); setReply(restored.reply || restored.currentReply.customerReply.standard); setReplyStatus("ready");
-    } catch { sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); }
-  }, [context.status, context.customerId, context.externalUserId]);
+    } catch { sessionStorage.removeItem(manualAnalysisStorageKey(memberId, context.customerId)); }
+  }, [context.status, context.customerId, context.externalUserId, memberId]);
   useEffect(() => {
     if (tab !== "arsenal" || arsenal.length) return;
     let active = true;
@@ -377,10 +377,15 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   }
   async function resolve(draft: Draft, action: "confirm" | "ignore") {
     await withCustomer(async (id, revision) => {
-      const result = await api("/api/sales/followups", { action, id: draft.id, customerId: id, fields: draft.fields });
+      const result = await api("/api/sales/followups", { action, id: draft.id, customerId: id, fields: draft.fields,
+        ...(action === "confirm" ? { actualAction: draft.actualAction, customerResponse: draft.customerResponse,
+          followUpAt: draft.followUpAt ? new Date(draft.followUpAt).toISOString() : "", expectedOwnerUserId: customer?.owner?.id ?? null } : {}) });
       await refreshHistory(id, revision);
-      if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。下次生成建议将使用已确认信息。" : "已忽略，相同内容不会再次提醒。"); setAnalysis(null); setMaterials([]); }
+      if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。" : "已忽略，相同内容不会再次提醒。"); setHistoryRevision(value => value + 1); setAnalysis(null); setMaterials([]); }
     });
+  }
+  function updatePendingDraft(id: string, update: Partial<Draft>) {
+    setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === id ? { ...item, ...update } : item) }));
   }
   async function copy(text: string): Promise<boolean> {
     const copied = await copyTextWithFallback(text);
@@ -390,9 +395,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const matched = context.status === "MATCHED";
   const manualReplyMode = !matched || !context.externalUserId || manualInputActive;
   const recommendedMaterials = analysis ? materials : (customerRecommendation?.weapons ?? []);
-  const followupConversationContext = currentReply && analysis && currentReply.analysisSessionId
-    ? [`客户原话：${currentReply.primaryQuestion}`, `AI判断（待核实）：${analysis.summary}`, `建议下一步（未执行）：${analysis.recommendedAction}`, `AI建议回复（未确认发送）：${currentReply.customerReply.standard}`, "实际沟通结果尚未填写，不得把上述建议当作已执行的沟通或客户已确认的事实。"].join("\n")
-    : "";
+  const followupConversationContext = currentReply?.analysisSessionId ? currentReply.primaryQuestion : "";
   const weaponTypes = Array.from(new Set(arsenal.map(item => item.category))).sort((left, right) => weaponCategoryLabel(left).localeCompare(weaponCategoryLabel(right), "zh-CN"));
   const filteredArsenal = arsenal.filter(item => (
     (sceneFilter === "all" || item.salesScenes?.some(scene => scene.id === sceneFilter))
@@ -401,7 +404,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   ));
   const currentStageName = customer?.stageLabel || "阶段待确认";
   return <main className={styles.workspace}>
-    <header className={styles.header}><h1>{enterpriseName}</h1><a href="/">工作台</a></header>
+    <header className={styles.header}><h1>{enterpriseName}</h1><a href={matched && !context.externalUserId ? `/?customerId=${encodeURIComponent(context.customerId)}` : "/"}>工作台</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
       <div className={styles.contextIdentity}><small>当前客户</small><strong>{context.status === "LOADING" ? "正在识别…" : matched || context.status === "NEW_CUSTOMER" ? context.customerName || "已识别客户" : "暂未识别"}</strong>{matched && customer ? <span>{currentStageName}</span> : null}</div>
       {matched && !context.externalUserId && <><small>手动选客模式 · 记录仅关联上方客户，不自动读取企微会话</small><div className={styles.actions}><button className={styles.secondary} onClick={() => void openManualCustomers()}>更换客户</button><button className={styles.secondary} onClick={() => { updateContext({ ...emptyContext }); probing.current = null; setManual(false); void probe(); }}>识别当前企微会话</button></div></>}
@@ -411,7 +414,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         catch (caught) { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); } finally { if (valid(revision)) setBusy(false); }
       }}>建立客户档案</button><button className={styles.secondary} onClick={() => setDeferred(true)}>暂不建档</button></div> : <p>暂不建档，不会保存客户信息。<button className={styles.secondary} onClick={() => setDeferred(false)}>返回</button></p>}</>}
       {context.status === "NO_CURRENT_CUSTOMER" && <div className={styles.actions}><button className={styles.secondary} onClick={() => void probe()}>重试识别</button><button className={styles.secondary} onClick={() => void openManualCustomers()}>手动选择客户</button></div>}
-      {manual && !context.externalUserId && <label>手动选择客户<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+      {manual && !context.externalUserId && <label>手动选择客户 · 企业共享范围<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
     </section>
     <nav className={styles.tabs} aria-label="销售功能">{SALES_TABS.map(item => <button type="button" key={item.id} aria-current={tab === item.id ? "page" : undefined} onClick={() => { setTab(item.id); void probe(); }}>
       <span className={styles.tabIconWrap}><SalesTabIcon tab={item.id} />{item.id === "followup" && history.pending.length > 0 && <span className={styles.tabBadge} aria-label={`${history.pending.length} 条待确认`}>{history.pending.length > 99 ? "99+" : history.pending.length}</span>}</span>
@@ -450,7 +453,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         busy={busy}
         onReplyChange={value => { userOwnsReply.current = true; replyRequestVersion.current += 1; setReply(value); }}
         onRegenerate={() => void loadCurrentReply(true)}
-        onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) void loadCurrentReply(); }}
+        onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(memberId, context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) void loadCurrentReply(); }}
         onConfirmSend={() => copy(reply)}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
@@ -462,16 +465,33 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         customerNeed={customer?.coreNeed || ""}
       />}
       {tab === "advisor" && <div className={styles.customerOperations} data-analysis-session-id={currentReply?.analysisSessionId || undefined}>
-        {matched && <CustomerProfileCard key={context.customerId} customerId={context.customerId} showAdvice={false} />}
+        {matched && <CustomerProfileCard key={context.customerId} customerId={context.customerId} showAdvice={false} onUpdated={updated => {
+          if (activeContext.current.customerId === updated.id) setCustomer(current => current?.id === updated.id
+            ? { ...current, name: updated.name, stageLabel: updated.stageLabel, currentStageId: updated.currentStage?.id, nextAction: updated.nextAction, nextFollowUpAt: updated.nextFollowUpAt }
+            : current);
+        }} />}
         {!matched && !analysis && !currentReply && <p role="status">尚未选择客户。请先手动选择本企业客户，或从客户会话识别后查看档案。</p>}
         {(currentReply || analysis) && <><section className={styles.card}><h2>AI判断 · 待核实</h2><p>{currentReply?.analysis.judgment || analysis?.realNeed}</p></section>
         <section className={`${styles.card} ${styles.advisorPriority}`}><h2>建议行动 · 待确认</h2><p>{currentReply?.analysis.nextAction || analysis?.recommendedAction}</p></section></>}
       </div>}
       {tab === "followup" && !matched && <p role="status">请先明确选择客户，再记录实际沟通结果。当前回复未关联客户。</p>}
       {tab === "followup" && matched && <>
-        <CustomerManualFollowupForm compact key={`manual-${context.customerId}`} customerId={context.customerId} customerMessage={currentReply?.primaryQuestion || ""} conversationContext={followupConversationContext} conversationSessionId={currentReply?.analysisSessionId || ""} onSaved={async () => { await refreshHistory(context.customerId, currentRevision.current); setHistoryRevision(value => value + 1); }} />
+        <CustomerManualFollowupForm compact key={`manual-${context.customerId}`} memberId={memberId} customerId={context.customerId} customerMessage={currentReply?.primaryQuestion || ""} conversationContext={followupConversationContext} conversationSessionId={currentReply?.analysisSessionId || ""} onSaved={async result => {
+          if (activeContext.current.customerId !== result.record.customerId) return;
+          const revision = currentRevision.current;
+          await refreshHistory(result.record.customerId, revision);
+          if (valid(revision)) setHistoryRevision(value => value + 1);
+        }} />
         {history.pending.length > 0 && <details className={styles.card}><summary>待确认信息 · {history.pending.length} 条</summary>
-          {history.pending.map(draft => <article key={draft.id} className={styles.draft}><p className={styles.muted}>仅在核实后记入跟进。</p>{Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea aria-label={label} rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === draft.id ? { ...item, fields: { ...item.fields, [key]: event.target.value } } : item) }))} /></label>)}<div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim()} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div></article>)}
+          {history.pending.map(draft => <article key={draft.id} className={styles.draft}>
+            <p className={styles.muted}>记录客户：{context.customerName} · 下次负责人：{customer?.owner?.name || "待管理员分配"}</p>
+            {Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => updatePendingDraft(draft.id, { fields: { ...draft.fields, [key]: event.target.value } })} /></label>)}
+            <label>实际动作<textarea maxLength={1500} value={draft.actualAction || ""} onChange={event => updatePendingDraft(draft.id, { actualAction: event.target.value })} /></label>
+            <label>客户反馈<textarea maxLength={2000} placeholder="如尚未反馈，请填写未反馈" value={draft.customerResponse || ""} onChange={event => updatePendingDraft(draft.id, { customerResponse: event.target.value })} /></label>
+            <label>下次跟进时间<input type="datetime-local" value={draft.followUpAt || ""} onChange={event => updatePendingDraft(draft.id, { followUpAt: event.target.value })} /></label>
+            {!draft.followUpAt && <p className={styles.muted}>时间尚未确定时可保存，计划状态将显示待安排。</p>}
+            <div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim() || !draft.actualAction?.trim() || !draft.customerResponse?.trim() || Boolean(draft.followUpAt && !draft.fields.nextAction.trim())} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div>
+          </article>)}
         </details>}
         <CustomerHistory key={context.customerId} customerId={context.customerId} revision={historyRevision} />
       </>}

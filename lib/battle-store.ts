@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Customer as PrismaCustomer, Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
+import { customerStageLabel, customerStageOrder, customerStageSelect, effectiveCustomerStage, type CustomerStageOption } from "@/lib/customer-stage";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { V3_SAFE_UNAVAILABLE_MESSAGE, runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
 import { markAiUsageKnowledge } from "@/lib/ai/usage-ledger";
@@ -19,7 +20,7 @@ export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
 export const SALES_BUSINESS_PACK_ID = "bp-sales-sample";
 
 type CustomerRow = PrismaCustomer & {
-  currentStage?: { id: string; label: string } | null;
+  currentStage?: CustomerStageOption | null;
   tagAssignments?: Array<{ tag: { id: string; name: string; enabled: boolean } }>;
 };
 type SalesScenario = "first_inquiry" | "objection" | "next_step" | "general";
@@ -100,7 +101,8 @@ function customerStageDisplayName(stage: Customer["stage"]) {
   return "初步了解";
 }
 
-function toCustomer(item: CustomerRow): Customer {
+function toCustomer(item: CustomerRow, stages: CustomerStageOption[]): Customer {
+  const stage = effectiveCustomerStage(item.currentStage ?? null, item.stage, stages);
   return {
     id: item.id,
     businessPackId: item.businessPackId,
@@ -118,8 +120,8 @@ function toCustomer(item: CustomerRow): Customer {
     nextAction: item.nextAction,
     nextFollowUpAt: item.nextFollowUpAt?.toISOString() ?? "",
     lastFollowUpAt: item.lastFollowUpAt?.toISOString() ?? "",
-    currentStageId: item.currentStageId ?? "",
-    stageLabel: item.currentStage?.label ?? customerStageDisplayName(normalizeStage(item.stage)),
+    currentStageId: stage?.id ?? "",
+    stageLabel: customerStageLabel(stage, item.stage),
     tags: item.tagAssignments?.map(assignment => assignment.tag) ?? []
   };
 }
@@ -193,26 +195,27 @@ export function arsenalResourceUrl(contentJson: string) {
 }
 
 async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean; recordLimit?: number } = {}): Promise<BattleState> {
-  const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
+  const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records, stages] = await Promise.all([
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
     prisma.customer.findMany({
       where: { enterpriseId },
       include: {
-        currentStage: { select: { id: true, label: true } },
+        currentStage: { select: customerStageSelect },
         tagAssignments: { include: { tag: { select: { id: true, name: true, enabled: true } } } }
       },
       orderBy: { name: "asc" }
     }),
     prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) }),
+    prisma.stageOption.findMany({ where: { enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder })
   ]);
   return {
     enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },
     businessPacks: businessPacks.map(item => ({ id: item.id, name: productionDisplayName(item.name, "基础业务包"), enabled: item.enabled })),
     currentBusinessPack: { id: currentBusinessPack.id, name: productionDisplayName(currentBusinessPack.name, "基础业务包"), enabled: currentBusinessPack.enabled },
-    customers: customers.map(toCustomer),
+    customers: customers.map(customer => toCustomer(customer, stages)),
     arsenal: arsenal.map(item => ({
       id: item.id,
       title: productionDisplayName(item.title, "企业资料"),
@@ -1841,7 +1844,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     standard: domain === "cnas" ? buildCnasReply("standard", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("standard", customer, communication, guidance, semanticSignals, detectedIntents.length),
     detailed: domain === "cnas" ? buildCnasReply("detailed", customer, communication, scenario, phrases, detectedIntents, semanticSignals) : buildSalesReply("detailed", customer, communication, guidance, semanticSignals, detectedIntents.length)
   } satisfies Record<ReplyMode, string>;
-  const stageDisplayName = customerStageDisplayName(customer.stage);
+  const stageDisplayName = customer.stageLabel || customerStageDisplayName(customer.stage);
   const customerState = customer.coreNeed
     ? `当前处于${stageDisplayName}阶段；已记录的核心需求：${customer.coreNeed}`
     : `当前处于${stageDisplayName}阶段；暂无已确认的历史核心需求。`;
@@ -2098,10 +2101,16 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     : await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
   if (!businessPackId) throw new BusinessPackUnavailableError();
   const packDomain = advisorDomainForBusinessPack(businessPackId);
-  const row = input.customerId === null ? null : await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
+  const [row, stages] = await Promise.all([
+    input.customerId === null ? null : prisma.customer.findFirst({
+      where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId },
+      include: { currentStage: { select: customerStageSelect } }
+    }),
+    prisma.stageOption.findMany({ where: { enterpriseId: input.enterpriseId }, orderBy: customerStageOrder, select: customerStageSelect })
+  ]);
   if (input.customerId !== null && !row) throw new Error("客户不存在或不属于当前 BusinessPack");
   // Unassigned replies have no persisted customer and never inherit history.
-  const customer: Customer = row ? toCustomer(row) : {
+  const customer: Customer = row ? toCustomer(row, stages) : {
     id: "", businessPackId, name: "", contact: "", enterprise: "", stage: "new",
     coreNeed: "", obstacle: "", stakeholderRead: "", lastCommunication: "", risk: "", opportunity: "", nextAction: "",
     nextFollowUpAt: "", lastFollowUpAt: "", currentStageId: "", stageLabel: "身份待确认", tags: []
@@ -2179,7 +2188,11 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       possibility: hasFaqAnswer ? "已有相关企业问答，按原文说明事实和适用条件。" : localAnalysis.possibility,
       risk: localAnalysis.risks[0] ?? "",
       approvedFacts: knowledgeCitations.map(item => ({ sourceId: item.sourceId, excerpt: item.excerpt })),
-      materials: selectedArsenal.map(item => ({ title: item.title, reason: localAnalysis.recommendedArsenalReasons?.[item.id] ?? "" }))
+      materials: selectedArsenal.map(item => ({ title: item.title, reason: localAnalysis.recommendedArsenalReasons?.[item.id] ?? "" })),
+      stageContext: {
+        current: stages.find(stage => stage.id === customer.currentStageId)?.value ?? null,
+        stages: stages.filter(stage => stage.enabled).map(({ value, label }) => ({ code: value, name: label }))
+      }
     });
     const fast = await runFastSalesRuntime({ prepared, businessPackId, customerId: customer.id });
     if (fast.status !== "success" || !fast.reply || !fast.customerReply || !fast.guardPassed || !fast.formatterPassed) {

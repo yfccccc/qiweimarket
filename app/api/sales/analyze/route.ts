@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const requestedSessionId = typeof body?.analysisSessionId === "string" ? body.analysisSessionId.trim() : "";
     if (requestedSessionId && !/^[a-zA-Z0-9-]{8,80}$/.test(requestedSessionId)) throw new SalesFlowError("INVALID_INPUT", 400, "分析会话标识无效");
     const analysisSessionId = requestedSessionId || randomUUID();
-    const customer = body.customerId == null ? null : await salesCustomer(actor, body.customerId);
+    const customer = body.customerId == null ? null : await salesCustomer(actor, body.customerId, true);
     const history = customer ? await followupHistory(actor, customer.id) : { confirmed: [], previousRecords: [] };
     let knowledgeUnavailable = false;
     const confirmedHistory = [
@@ -59,13 +59,13 @@ export async function POST(request: Request) {
       throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用");
     }
     const generationMode = generated.generationMode;
-    const analysis = applySmartReplyStageContext(generated.analysis, customer?.currentStage?.label || customer?.stage || "");
+    const analysis = applySmartReplyStageContext(generated.analysis, customer?.currentStage?.value || "");
     const materials = await prisma.arsenalItem.findMany({ where: { id: { in: analysis.recommendedArsenalIds },
       enterpriseId: actor.enterpriseId, businessPackId: customer?.businessPackId ?? analysis.grounding?.businessPackId, ...availableArsenalWhere() },
       select: { id: true, title: true, category: true, description: true, script: true, sourceAssetId: true, contentJson: true,
-        relatedStage: { select: { value: true, label: true } } } });
+        relatedStage: { select: { value: true, label: true, enabled: true } } } });
     return NextResponse.json({ analysisSessionId, analysis, materials: materials.map(({ contentJson, script, relatedStage, ...item }) => ({ ...item, analysisSessionId,
-      ...parseArsenalSolutionContent(contentJson), applicableStage: relatedStage?.label ?? "", applicableStageCode: relatedStage?.value ?? "",
+      ...parseArsenalSolutionContent(contentJson), applicableStage: relatedStage?.enabled ? relatedStage.label : "", applicableStageCode: relatedStage?.enabled ? relatedStage.value : "",
       // Imported assets retain their existing live authorization + human-copy workflow.
       script: !item.sourceAssetId && isCustomerSendableScript(script) ? script : "", url: item.sourceAssetId ? "" : arsenalResourceUrl(contentJson)
     })), smartReply: {
@@ -90,7 +90,7 @@ export async function POST(request: Request) {
       customerReply: analysis.replies,
       customerJudgment: {
         intent: smartReplyIntentLabel(analysis),
-        stage: customer?.currentStage?.label || customer?.stage || "身份待确认",
+        stage: customer?.stageLabel || "身份待确认",
         mainIssue: analysis.realNeed,
         opportunity: analysis.possibility,
         risk: analysis.risks[0] ?? ""

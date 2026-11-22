@@ -15,7 +15,7 @@ export function buildFollowupWorkbook(records: FollowupReportData["records"]) {
   if (records.length > EXPORT_LIMIT) throw new SalesFlowError("EXPORT_LIMIT", 422, "导出数量超过上限，请缩小筛选范围");
   let bytes = 0;
   const rows = records.map(record => {
-    const row = [record.customer.name, record.customer.owner?.name || "", record.customer.currentStage?.label || record.customer.stage,
+    const row = [record.customer.name, record.customer.owner?.name || "", record.customer.stageLabel ?? record.customer.currentStage?.label ?? record.customer.stage,
       beijingTime(record.createdAt), record.operator, record.originalCommunication, record.summary, record.result, record.actionTaken,
       record.nextAction, beijingTime(record.followUpAt), record.pendingFacts, record.usedWeapons.map(item => item.title).join("；"), record.id, record.finalReply].map(safeExcelText);
     bytes += Buffer.byteLength(row.join(""), "utf8");

@@ -4,15 +4,21 @@ import { prisma } from "@/lib/prisma";
 import { confirmedText, emptyFollowupAnalysis, proposeFollowup, validateFollowupFields } from "@/lib/sales/conversation";
 import { SalesFlowError } from "@/lib/sales/api-error";
 import type { FollowupFields } from "@/lib/sales/conversation";
+import { customerStageLabel, customerStageOrder, customerStageSelect, effectiveCustomerStage } from "@/lib/customer-stage";
+import { formalRecordWhere } from "@/lib/customer-report-contract";
 
 type Actor = { enterpriseId: string; userId: string; userName: string };
-export async function salesCustomer(actor: Actor, customerId: string) {
+export async function salesCustomer(actor: Actor, customerId: string, resolveLegacyStage = false) {
   const customer = await prisma.customer.findFirst({
     where: { id: customerId, enterpriseId: actor.enterpriseId, businessPack: { enabled: true } },
-    include: { currentStage: { select: { id: true, value: true, label: true, enabled: true } } }
+    include: { currentStage: { select: customerStageSelect }, owner: { select: { id: true, name: true, enabled: true } } }
   });
   if (!customer) throw new SalesFlowError("CUSTOMER_CONTEXT_FAILED", 404, "客户不存在或不可访问");
-  return customer;
+  const stages = customer.currentStage || !resolveLegacyStage ? [] : await prisma.stageOption.findMany({
+    where: { enterpriseId: actor.enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder
+  });
+  const currentStage = effectiveCustomerStage(customer.currentStage, customer.stage, stages);
+  return { ...customer, currentStage, stageLabel: customerStageLabel(currentStage, customer.stage) };
 }
 
 export async function stageFollowup(actor: Actor, customerId: string, sourceText: string) {
@@ -49,10 +55,9 @@ export async function followupHistory(actor: Actor, customerId: string) {
   await salesCustomer(actor, customerId);
   const [pending, confirmed, previousRecords] = await Promise.all([
     prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, userId: actor.userId, status: "pending" }, orderBy: { createdAt: "desc" }, take: 30 }),
-    prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed" }, orderBy: { resolvedAt: "desc" }, take: 30,
+    prisma.salesFollowupDraft.findMany({ where: { enterpriseId: actor.enterpriseId, customerId, status: "confirmed", record: { is: formalRecordWhere() } }, orderBy: { resolvedAt: "desc" }, take: 30,
       include: { user: { select: { name: true } }, record: { select: { operator: true } } } }),
-    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null,
-      NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } },
+    prisma.battleRecord.findMany({ where: { customerId, businessPack: { enterpriseId: actor.enterpriseId }, followupDraft: null, AND: [formalRecordWhere()] },
       orderBy: { createdAt: "desc" }, take: 30, select: { id: true, operator: true, originalCommunication: true, arsenalIdsJson: true, actionTaken: true, nextAction: true, createdAt: true } })
   ]);
   const arsenalIds = Array.from(new Set(previousRecords.flatMap(record => {
@@ -74,11 +79,29 @@ export async function followupHistory(actor: Actor, customerId: string) {
   };
 }
 
-export async function resolveFollowup(actor: Actor, input: { id: string; customerId: string; action: "confirm" | "ignore"; fields?: unknown }) {
+export async function resolveFollowup(actor: Actor, input: {
+  id: string; customerId: string; action: "confirm" | "ignore"; fields?: unknown;
+  actualAction?: unknown; customerResponse?: unknown; followUpAt?: unknown; expectedOwnerUserId?: unknown;
+}) {
   const customer = await salesCustomer(actor, input.customerId);
   let fields: FollowupFields | undefined;
+  let actualAction = "", customerResponse = "", followUpAt: Date | null = null;
+  const hasConfirmation = input.actualAction !== undefined || input.customerResponse !== undefined || input.followUpAt !== undefined;
   if (input.action === "confirm") {
     try { fields = validateFollowupFields(input.fields); } catch { throw new SalesFlowError("INVALID_INPUT", 400, "请检查待确认信息，摘要不能为空，每项最多1500字"); }
+    if (hasConfirmation) {
+      if (typeof input.actualAction !== "string" || !input.actualAction.trim() || input.actualAction.length > 1500 ||
+          typeof input.customerResponse !== "string" || !input.customerResponse.trim() || input.customerResponse.length > 2000 ||
+          typeof input.followUpAt !== "string" || input.followUpAt.length > 80) {
+        throw new SalesFlowError("INVALID_INPUT", 400, "请填写实际动作和客户反馈，尚未收到反馈可填未反馈");
+      }
+      actualAction = input.actualAction.trim();
+      customerResponse = input.customerResponse.trim();
+      followUpAt = input.followUpAt ? new Date(input.followUpAt) : null;
+      if (followUpAt && (!Number.isFinite(+followUpAt) || !fields.nextAction)) {
+        throw new SalesFlowError("INVALID_INPUT", 400, "请填写有效的下次跟进时间和动作");
+      }
+    }
   }
   return prisma.$transaction(async tx => {
     // Serialize confirm/ignore/retries across processes; transaction rollback releases this lock.
@@ -93,16 +116,23 @@ export async function resolveFollowup(actor: Actor, input: { id: string; custome
       return { status: "ignored", recordId: null };
     }
     if (!fields) throw new Error("INVALID_FIELDS");
+    const owner = hasConfirmation ? await tx.$queryRaw<Array<{ ownerUserId: string | null }>>`
+      SELECT "ownerUserId" FROM "Customer" WHERE "id" = ${customer.id} AND "enterpriseId" = ${actor.enterpriseId} FOR UPDATE`
+      : [];
+    if (hasConfirmation && (owner[0]?.ownerUserId !== input.expectedOwnerUserId)) {
+      throw new SalesFlowError("FOLLOWUP_OWNER_CHANGED", 409, "客户负责人已变更，请刷新后确认");
+    }
     const analysis = emptyFollowupAnalysis(fields);
     const record = await tx.battleRecord.create({ data: { customerId: customer.id, businessPackId: customer.businessPackId,
       operator: actor.userName, operatorUserId: actor.userId, originalCommunication: draft.sourceText,
-      analysisJson: JSON.stringify({ ...analysis, confirmedFollowup: { fields, confirmerId: actor.userId, confirmedAt: now.toISOString(), sourceReference: draft.id } }),
-      finalReply: "", arsenalIdsJson: "[]", actionTaken: "销售确认跟进信息", nextAction: fields.nextAction, createdAt: now } });
+      analysisJson: JSON.stringify({ ...analysis, confirmedFollowup: { fields, confirmerId: actor.userId, confirmedAt: now.toISOString(), sourceReference: draft.id },
+        ...(hasConfirmation ? { actualContactConfirmed: true, customerResponse, nextFollowupOwner: customer.owner } : {}) }),
+      finalReply: "", arsenalIdsJson: "[]", actionTaken: actualAction || "销售确认跟进信息", nextAction: fields.nextAction, followUpAt, createdAt: now } });
     await tx.salesFollowupDraft.update({ where: { id: draft.id }, data: { status: "confirmed", fieldsJson: JSON.stringify(fields), resolvedAt: now, recordId: record.id } });
     await tx.customer.update({ where: { id: customer.id }, data: {
       lastCommunication: confirmedText(fields),
       lastFollowUpAt: now,
-      ...(fields.nextAction ? { nextAction: fields.nextAction } : {})
+      ...(hasConfirmation ? { nextAction: fields.nextAction, nextFollowUpAt: followUpAt } : fields.nextAction ? { nextAction: fields.nextAction } : {})
     } });
     return { status: "confirmed", recordId: record.id };
   });

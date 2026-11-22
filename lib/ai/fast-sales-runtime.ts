@@ -31,6 +31,7 @@ export type FastSalesPreparedContract = {
   approvedFacts: Array<{ sourceId: string; excerpt: string }>;
   materials: FastSalesMaterial[];
   unconfirmedDelivery: boolean;
+  stageContext?: { current: string | null; stages: Array<{ code: string; name: string }> };
 };
 
 type FastSalesProviderOutput = {
@@ -114,6 +115,7 @@ const FAST_SALES_SYSTEM_CONTRACT = [
   "customer_judgment 必须原样复制 approved_customer_judgment；next_action.action 必须原样复制 approved_next_action。",
   "knowledge_context 标明每个片段的用途：outline 仅证明原名称、分组和条目，不证明固定流程；constraint 是答复限制或待核实事项，不证明已拥有资质、可提供材料或已安排人员；facts 只支持原文明确的事实。内部字段为留空占位，不能据此编造销售动作；三档只围绕客户原问和这些证据回答。",
   "citations 只能选择 approved_facts 中的 sourceId；recommended_assets 只能选择 approved_materials 中的 title。",
+  "enterprise_stage_context 只供内部推进判断。阶段名称和顺序使用该企业配置；current 为空时，保持阶段待核对，不推断客户所在阶段。",
   "customer_reply 中禁止出现 YF、YAI、风险边界、不得由AI、系统规则、客户询问、当前判断、分析过程、prompt、context、citation id。"
 ];
 
@@ -138,6 +140,7 @@ export function prepareFastSalesContract(input: {
   approvedFacts?: Array<{ sourceId: string; excerpt: string }>;
   materials?: FastSalesMaterial[];
   unconfirmedDelivery?: boolean;
+  stageContext?: FastSalesPreparedContract["stageContext"];
 }): FastSalesPreparedContract {
   const facts = unique(input.facts).slice(0, 8);
   return {
@@ -155,7 +158,8 @@ export function prepareFastSalesContract(input: {
     },
     replyDrafts: input.replies,
     approvedFacts: (input.approvedFacts ?? []).map(item => ({ sourceId: item.sourceId.trim(), excerpt: item.excerpt.trim() })).filter(item => item.sourceId && item.excerpt).slice(0, 3),
-    materials: (input.materials ?? []).map(item => ({ title: item.title.trim(), reason: item.reason.trim() })).filter(item => item.title).slice(0, 3)
+    materials: (input.materials ?? []).map(item => ({ title: item.title.trim(), reason: item.reason.trim() })).filter(item => item.title).slice(0, 3),
+    ...(input.stageContext ? { stageContext: input.stageContext } : {})
   };
 }
 
@@ -419,7 +423,8 @@ export async function runFastSalesRuntime(input: {
         approved_next_action: "",
         approved_facts: input.prepared.approvedFacts,
         knowledge_context: input.prepared.approvedFacts.map(fact => ({ sourceId: fact.sourceId, role: evidenceRole(fact.excerpt) })),
-        approved_materials: input.prepared.materials
+        approved_materials: input.prepared.materials,
+        ...(input.prepared.stageContext ? { enterprise_stage_context: input.prepared.stageContext } : {})
       },
       temperature: 0,
       maximumOutputTokens: FAST_SALES_MAXIMUM_OUTPUT_TOKENS

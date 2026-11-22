@@ -58,6 +58,8 @@ export type CustomerProfile = {
   lastFollowUpAt: string;
   legacyStage: string;
   currentStage: Pick<CustomerStageOption, "id" | "value" | "label" | "enabled"> | null;
+  stageLabel: string;
+  owner: { id: string; name: string; enabled: boolean } | null;
   tags: CustomerTagOption[];
 };
 

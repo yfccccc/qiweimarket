@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import type { BattleRecord } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
 import { recommendArsenalForCustomer, withArsenalSalesScenes } from "@/lib/arsenal-recommendation";
@@ -7,6 +9,8 @@ import { isCustomerSendableScript } from "@/lib/internal-metadata-guard";
 import { buildCustomerRuleAdvice } from "@/lib/customer-ai-advice";
 import { emptyFollowupAnalysis, type FollowupFields } from "@/lib/sales/conversation";
 import { SalesFlowError } from "@/lib/sales/api-error";
+import { customerStageLabel, customerStageOrder, customerStageSelect, effectiveCustomerStage } from "@/lib/customer-stage";
+import { formalRecordWhere } from "@/lib/customer-report-contract";
 
 type CustomerActor = {
   enterpriseId: string;
@@ -30,6 +34,8 @@ export type CustomerProfileInput = {
 };
 
 export type ManualFollowupInput = {
+  requestId?: string;
+  expectedOwnerUserId?: string | null;
   content: string;
   summary: string;
   customerConcern: string;
@@ -129,20 +135,26 @@ export function parseCustomerProfileInput(value: unknown): CustomerProfileInput 
 export function parseManualFollowupInput(value: unknown): ManualFollowupInput {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new SalesFlowError("INVALID_INPUT", 400, "跟进内容无效");
   const input = value as Record<string, unknown>;
+  const requestId = bounded(input.requestId ?? "", 80, "确认标识");
+  if (requestId && !/^[a-zA-Z0-9-]{16,80}$/.test(requestId)) throw new SalesFlowError("INVALID_INPUT", 400, "确认标识无效");
+  if (requestId && input.adviceDraftId) throw new SalesFlowError("INVALID_INPUT", 400, "已采用的建议需按原建议单独确认");
+  const expectedOwnerUserId = input.expectedOwnerUserId == null ? input.expectedOwnerUserId as null | undefined : bounded(input.expectedOwnerUserId, 128, "计划负责人", true);
   return {
+    requestId,
+    expectedOwnerUserId,
     content: bounded(input.content, 4_000, "本次跟进", true),
     summary: bounded(input.summary ?? input.content, 1_500, "沟通摘要", true),
     customerConcern: bounded(input.customerConcern ?? "", 1_500, "客户当前关注点"),
     result: bounded(input.result ?? "", 1_500, "本次实际结果", !input.adviceDraftId),
-    actionTaken: bounded(input.actionTaken, 1_500, "实际动作"),
-    nextAction: bounded(input.nextAction, 2_000, "下一步动作", true),
+    actionTaken: bounded(input.actionTaken, 1_500, "实际动作", Boolean(requestId && !input.adviceDraftId)),
+    nextAction: bounded(input.nextAction, 2_000, "下一步动作"),
     followUpAt: bounded(input.followUpAt, 80, "下次跟进时间"),
     currentStageId: bounded(input.currentStageId, 128, "客户推进阶段"),
     pendingFacts: bounded(input.pendingFacts ?? "", 1_500, "待确认事实"),
     organizedDraftMode: bounded(input.organizedDraftMode ?? "manual", 40, "整理方式"),
     arsenalIds: uniqueIds(input.arsenalIds ?? [], "销售武器"),
     adviceDraftId: bounded(input.adviceDraftId ?? "", 128, "建议记录"),
-    customerResponse: bounded(input.customerResponse ?? "", 2_000, "客户回应"),
+    customerResponse: bounded(input.customerResponse ?? "", 2_000, "客户反馈（尚无反馈请明确填写）", Boolean(requestId)),
     contextChange: bounded(input.contextChange ?? "", 2_000, "当前新变化")
   };
 }
@@ -168,6 +180,7 @@ function parseAdviceCycleFields(value: string): AdviceCycleFields | null {
 }
 
 const profileInclude = {
+  owner: { select: { id: true, name: true, enabled: true } },
   currentStage: { select: { id: true, value: true, label: true, enabled: true } },
   tagAssignments: {
     include: { tag: { select: { id: true, name: true, description: true, enabled: true } } },
@@ -184,7 +197,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
   const [stages, tags, weapons, activeAdviceDraft, latestCompletedAdviceDraft, latestExecutionRecord] = await Promise.all([
     prisma.stageOption.findMany({
       where: { enterpriseId },
-      orderBy: [{ enabled: "desc" }, { sortOrder: "asc" }, { label: "asc" }],
+      orderBy: customerStageOrder,
       select: { id: true, value: true, label: true, description: true, goal: true, enabled: true }
     }),
     prisma.customerTag.findMany({
@@ -210,7 +223,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
         status: true,
         sourceAssetId: true,
         relatedStageId: true,
-        relatedStage: { select: { value: true, label: true } }
+        relatedStage: { select: { value: true, label: true, enabled: true } }
       }
     }),
     prisma.salesFollowupDraft.findFirst({
@@ -224,7 +237,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       select: { id: true, status: true, fieldsJson: true, recordId: true, createdAt: true, resolvedAt: true }
     }),
     prisma.battleRecord.findFirst({
-      where: { customerId, customer: { enterpriseId }, NOT: { OR: [{ actionTaken: { startsWith: "已生成建议" } }, { actionTaken: { contains: "|analysis-session:" } }] } },
+      where: { customerId, customer: { enterpriseId }, AND: [formalRecordWhere()] },
       orderBy: { createdAt: "desc" },
       select: { id: true, originalCommunication: true, actionTaken: true, nextAction: true, createdAt: true }
     })
@@ -232,16 +245,19 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
   const weaponOptions = weapons.map(({ contentJson, script, relatedStage, ...weapon }) => withArsenalSalesScenes({
     ...weapon,
     ...parseArsenalSolutionContent(contentJson),
-    applicableStage: relatedStage?.label ?? "",
-    applicableStageCode: relatedStage?.value ?? "",
+    applicableStage: relatedStage?.enabled ? relatedStage.label : "",
+    applicableStageCode: relatedStage?.enabled ? relatedStage.value : "",
+    relatedStageId: relatedStage?.enabled ? weapon.relatedStageId : null,
     script: !weapon.sourceAssetId && isCustomerSendableScript(script) ? script : "",
     url: weapon.sourceAssetId ? "" : arsenalResourceUrl(contentJson),
     selectable: !weapon.sourceAssetId
   }));
+  const currentStage = effectiveCustomerStage(customer.currentStage, customer.stage, stages);
+  const stageLabel = customerStageLabel(currentStage, customer.stage);
   const recommendationContext = {
-    stageCode: customer.currentStage?.value ?? customer.stage,
-    stageLabel: customer.currentStage?.label ?? customer.stage,
-    currentStageId: customer.currentStage?.id ?? "",
+    stageCode: currentStage?.value ?? "",
+    stageLabel: currentStage?.label ?? "",
+    currentStageId: currentStage?.id ?? "",
     coreNeed: customer.coreNeed,
     obstacle: customer.obstacle,
     stakeholderRead: customer.stakeholderRead,
@@ -279,7 +295,9 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? "",
       lastFollowUpAt: customer.lastFollowUpAt?.toISOString() ?? "",
       legacyStage: customer.stage,
-      currentStage: customer.currentStage,
+      currentStage,
+      stageLabel,
+      owner: customer.owner,
       tags: customer.tagAssignments.map(item => item.tag)
     },
     options: {
@@ -317,10 +335,12 @@ export async function adoptCustomerAdvice(actor: CustomerActor, customerId: stri
       where: { id: customerId, enterpriseId: actor.enterpriseId, businessPack: { enabled: true } },
       select: {
         id: true, businessPackId: true, stage: true, coreNeed: true, obstacle: true, stakeholderRead: true,
-        lastCommunication: true, risk: true, opportunity: true, nextAction: true, currentStage: { select: { value: true } }
+        lastCommunication: true, risk: true, opportunity: true, nextAction: true, currentStage: { select: customerStageSelect }
       }
     });
     if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不属于当前企业");
+    const stages = customer.currentStage ? [] : await tx.stageOption.findMany({ where: { enterpriseId: actor.enterpriseId }, select: customerStageSelect, orderBy: customerStageOrder });
+    const stage = effectiveCustomerStage(customer.currentStage, customer.stage, stages);
     const unchanged = customer.coreNeed === expected.coreNeed
       && customer.obstacle === expected.obstacle
       && customer.stakeholderRead === expected.stakeholderRead
@@ -328,7 +348,7 @@ export async function adoptCustomerAdvice(actor: CustomerActor, customerId: stri
       && customer.risk === expected.risk
       && customer.opportunity === expected.opportunity
       && customer.nextAction === expected.nextAction
-      && (customer.currentStage?.value ?? customer.stage) === (expected.currentStage?.value ?? expected.legacyStage);
+      && (stage?.value ?? customer.stage) === (expected.currentStage?.value ?? expected.legacyStage);
     if (!unchanged) throw new SalesFlowError("ADVICE_STALE", 409, "客户信息已变化，请重新判断后再采用");
     const active = await tx.salesFollowupDraft.findFirst({
       where: { enterpriseId: actor.enterpriseId, customerId, status: "pending", sourceHash: { startsWith: "customer-advice:" } },
@@ -390,7 +410,7 @@ export async function createCustomer(actor: CustomerActor, input: {
     const businessPackId = await resolveOrCreateDefaultBusinessPackId(actor.enterpriseId, tx);
     const firstStage = await tx.stageOption.findFirst({
       where: { enterpriseId: actor.enterpriseId, enabled: true },
-      orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+      orderBy: customerStageOrder,
       select: { id: true, value: true }
     });
     return tx.customer.create({
@@ -475,8 +495,7 @@ export async function updateCustomerProfile(enterpriseId: string, customerId: st
       opportunity: input.opportunity,
       nextAction: input.nextAction,
       nextFollowUpAt,
-      currentStageId: stage?.id ?? null,
-      ...(stage ? { stage: stage.value } : {})
+      ...(stage ? { currentStageId: stage.id, stage: stage.value } : {})
     } });
     await tx.customerTagAssignment.deleteMany({
       where: { enterpriseId, customerId, ...(input.tagIds.length ? { tagId: { notIn: input.tagIds } } : {}) }
@@ -507,14 +526,53 @@ function manualFollowupFields(content: string, nextAction: string): FollowupFiel
   };
 }
 
+function savedFollowup(record: BattleRecord, customer: {
+  id: string; nextAction: string; nextFollowUpAt: Date | null; lastFollowUpAt: Date | null;
+  currentStage: { id: string; value: string; label: string } | null;
+}) {
+  return {
+    record: {
+      id: record.id, customerId: record.customerId, operator: record.operator, originalCommunication: record.originalCommunication,
+      analysis: emptyFollowupAnalysis(manualFollowupFields(record.originalCommunication, record.nextAction)),
+      finalReply: record.finalReply, arsenalIds: JSON.parse(record.arsenalIdsJson) as string[], actionTaken: record.actionTaken,
+      nextAction: record.nextAction, followUpAt: record.followUpAt?.toISOString() ?? "", createdAt: record.createdAt.toISOString()
+    },
+    customer: { ...customer, nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? "", lastFollowUpAt: customer.lastFollowUpAt?.toISOString() ?? "" }
+  };
+}
+
 export async function createManualFollowup(actor: CustomerActor, customerId: string, input: ManualFollowupInput) {
   const followUpAt = optionalDate(input.followUpAt, "下次跟进时间");
+  if (followUpAt && !input.nextAction) throw new SalesFlowError("INVALID_INPUT", 400, "请填写下次跟进动作，或暂不安排时间");
+  const requestKey = input.requestId ? `formal-followup-request:${input.requestId}` : "";
+  const requestDigest = requestKey ? createHash("sha256").update(JSON.stringify(input)).digest("hex") : "";
   return prisma.$transaction(async tx => {
+    if (requestKey) {
+      // Serialize same-customer confirmations with each other and with reassignment.
+      await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${customerId} AND "enterpriseId" = ${actor.enterpriseId} FOR UPDATE`;
+    }
     const customer = await tx.customer.findFirst({
       where: { id: customerId, enterpriseId: actor.enterpriseId, businessPack: { enabled: true } },
-      select: { id: true, businessPackId: true, currentStageId: true }
+      select: { id: true, businessPackId: true, currentStageId: true, ownerUserId: true, owner: { select: { name: true } },
+        nextAction: true, nextFollowUpAt: true, lastFollowUpAt: true, currentStage: { select: { id: true, value: true, label: true } } }
     });
     if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不属于当前企业");
+    const plan = { id: customer.id, nextAction: customer.nextAction, nextFollowUpAt: customer.nextFollowUpAt, lastFollowUpAt: customer.lastFollowUpAt, currentStage: customer.currentStage };
+    if (requestKey) {
+      const previous = await tx.salesFollowupDraft.findFirst({
+        where: { enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, customerId, userId: actor.userId, sourceHash: requestKey, status: "confirmed" },
+        include: { record: true }
+      });
+      if (previous?.record) {
+        if (JSON.parse(previous.record.analysisJson).confirmationRequestDigest !== requestDigest) {
+          throw new SalesFlowError("FOLLOWUP_REQUEST_CONFLICT", 409, "这次确认已经保存，请刷新记录后再新增跟进");
+        }
+        return savedFollowup(previous.record, plan);
+      }
+    }
+    if (input.expectedOwnerUserId !== undefined && input.expectedOwnerUserId !== customer.ownerUserId) {
+      throw new SalesFlowError("FOLLOWUP_OWNER_CHANGED", 409, "客户负责人已变更，请核对负责人后重新确认");
+    }
     const adviceDraft = input.adviceDraftId ? await tx.salesFollowupDraft.findFirst({
       where: { id: input.adviceDraftId, enterpriseId: actor.enterpriseId, customerId, businessPackId: customer.businessPackId, status: "pending" }
     }) : null;
@@ -569,9 +627,11 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
           result: input.result,
           pendingFacts: input.pendingFacts
         },
+        ...(requestKey ? { actualContactConfirmed: true, confirmationRequestDigest: requestDigest } : {}),
+        ...(input.customerResponse ? { customerResponse: input.customerResponse } : {}),
+        nextFollowupOwner: customer.ownerUserId ? { id: customer.ownerUserId, name: customer.owner?.name ?? "" } : null,
         ...(adviceDraft ? {
           adviceCycle: { draftId: adviceDraft.id, contextFingerprint: adviceFields?.contextFingerprint, source: "customer_active_advice" },
-          customerResponse: input.customerResponse,
           contextChange: input.contextChange
         } : {})
       }),
@@ -588,7 +648,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
         businessPackId: customer.businessPackId,
         customerId: customer.id,
         userId: actor.userId,
-        sourceHash: `formal-followup:${record.id}`,
+        sourceHash: requestKey || `formal-followup:${record.id}`,
         sourceText: content,
         fieldsJson: JSON.stringify(manualFollowupFields(input.summary, input.nextAction)),
         status: "confirmed",
@@ -611,27 +671,9 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       });
       if (completed.count !== 1) throw new SalesFlowError("ADVICE_NOT_ACTIVE", 409, "本轮建议已被执行，请刷新客户");
     }
-    return {
-      record: {
-        id: record.id,
-        customerId: record.customerId,
-        operator: record.operator,
-        originalCommunication: record.originalCommunication,
-        analysis,
-        finalReply: record.finalReply,
-        arsenalIds,
-        actionTaken: record.actionTaken,
-        nextAction: record.nextAction,
-        followUpAt: record.followUpAt?.toISOString() ?? "",
-        createdAt: record.createdAt.toISOString()
-      },
-      customer: {
-        id: customer.id,
-        nextAction: input.nextAction,
-        nextFollowUpAt: followUpAt?.toISOString() ?? "",
-        lastFollowUpAt: now.toISOString(),
-        currentStage: stage ? { id: stage.id, value: stage.value, label: stage.label } : null
-      }
-    };
+    return savedFollowup(record, {
+      ...plan, nextAction: input.nextAction, nextFollowUpAt: followUpAt, lastFollowUpAt: now,
+      currentStage: stage ? { id: stage.id, value: stage.value, label: stage.label } : plan.currentStage
+    });
   });
 }

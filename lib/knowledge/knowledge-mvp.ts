@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { AdvisorAnalysis, KnowledgeCitation } from "@/lib/types";
 import { normalizeKnowledgeCategory } from "@/lib/knowledge/categories";
+import { isLegacyStagePolicy } from "@/lib/customer-stage";
 export { KNOWLEDGE_CATEGORIES, knowledgeCategoryLabel, normalizeKnowledgeCategory } from "@/lib/knowledge/categories";
 export type { KnowledgeCategory } from "@/lib/knowledge/categories";
 
@@ -357,7 +358,7 @@ export async function retrieveKnowledgeSources(store: KnowledgeStore, enterprise
     take: 100,
     select: { id: true, name: true, type: true, contentHash: true, normalizedText: true }
   });
-  return rankKnowledgeSources(rows, query);
+  return rankKnowledgeSources(rows.filter(row => !isLegacyStagePolicy(row.name)), query);
 }
 
 export function groundAnalysisWithKnowledge(analysis: AdvisorAnalysis, citations: KnowledgeCitation[]): AdvisorAnalysis {

@@ -77,7 +77,7 @@ export function CustomerProfileCard({ customerId, onUpdated, showAdvice = true }
   const { customer, options } = data;
   if (!editing) return <section className={styles.panel} aria-labelledby={`customer-profile-${customer.id}`}>
     <div className={`${styles.heading} ${styles.customerHeading}`}>
-      <div><p className={styles.muted}>客户经营</p><div className={styles.customerTitle}><h2 id={`customer-profile-${customer.id}`}>{customer.name}</h2><span className={styles.stageBadge}>{customer.currentStage?.label || "阶段待确认"}</span></div><p className={styles.customerContact}>{customer.contact || "联系人待补充"}</p></div>
+      <div><p className={styles.muted}>客户经营</p><div className={styles.customerTitle}><h2 id={`customer-profile-${customer.id}`}>{customer.name}</h2><span className={styles.stageBadge}>{customer.stageLabel}</span></div><p className={styles.customerContact}>{customer.contact || "联系人待补充"}</p></div>
       <button className="secondary-action" type="button" onClick={() => { setEditing(true); setMessage(""); }}>编辑档案</button>
     </div>
     <CustomerAssignment key={`assignment-${customer.id}`} customerId={customer.id} />
@@ -115,7 +115,7 @@ export function CustomerProfileCard({ customerId, onUpdated, showAdvice = true }
     <fieldset className={styles.grid} disabled={saving}>
       <label>客户名称<input name="name" required maxLength={120} defaultValue={customer.name} /></label>
       <label>联系人或角色<input name="contact" maxLength={120} defaultValue={customer.contact} /></label>
-      <label>客户推进阶段<select name="currentStageId" defaultValue={customer.currentStage?.id || ""}><option value="">阶段待确认</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>
+      <label>客户推进阶段<select name="currentStageId" defaultValue=""><option value="">保持当前阶段 · {customer.stageLabel}</option>{options.stages.filter(stage => stage.enabled).map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
       <label>下次跟进时间<input name="nextFollowUpAt" type="datetime-local" defaultValue={localDateTime(customer.nextFollowUpAt)} /></label>
       <label className={styles.wide}>核心需求<textarea name="coreNeed" maxLength={2000} defaultValue={customer.coreNeed} /></label>
       <label>主要障碍<textarea name="obstacle" maxLength={2000} defaultValue={customer.obstacle} /></label>

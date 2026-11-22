@@ -66,6 +66,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-11-22 | CUSTOMER_OPERATIONS_LOOP_20261122 | LOCAL_ACCEPTANCE | 企业阶段、客户分配、正式跟进与下一次计划 | [原始记录](2026-11-22-customer-operations-loop.md) |
 | 2026-10-28 | WECOM_CALLBACK_ACK_RECOVERY | CI_PASS_PRODUCTION_BLOCKED | 2026-10-29：37bb91c 完整CI与Release Gate通过，Node/Edge编译错误修复；线上v1.4.25健康，14.827GiB/87%容量不达标；须保留现役修复完成基线整合，企微扫码及真实校验/安装未完成 | [原始记录](2026-10-28-wecom-callback-ack-recovery.md) | <!-- 2026-10-29: accepted release lineage integrated; 331ac36 CI/Gate PASS; main app published, separate login authorization unconfigured; capacity blocks deployment. -->
 | 2026-10-12 | REPLY_PAGE_FALLBACK_FIX | LOCAL_REAL_PAGE_ARK_PASS_RELEASE_PENDING | 原页面两题真实Ark三档及知识引用通过；修复校验误拒、复合检索遗漏与规则降级，生产未改 | [原始记录](2026-10-12-reply-page-fallback-fix.md) |
 | 2026-10-12 | MARKETCLAW_V1413_RELEASE | DEPLOYED_KNOWLEDGE_VERIFIED_DATAZONE_PENDING | FAQ问答完整取用；生产第024题及真实Ark三档回复通过；v1.4.12回滚就绪；DataZone审核中 | [原始记录](2026-10-12-marketclaw-v1413-release.json) |
