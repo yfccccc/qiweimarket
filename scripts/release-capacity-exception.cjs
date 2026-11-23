@@ -97,7 +97,7 @@ function checkMemory(plan, baseline, free) {
 
 function availableMemoryBytes(pr115) {
   if (!pr115) return undefined;
-  const match = /^MemAvailable:\\s+(\\d+)\\s+kB$/m.exec(fs.readFileSync('/proc/meminfo', 'utf8'));
+  const match = /^MemAvailable:\s+(\d+)\s+kB$/m.exec(fs.readFileSync('/proc/meminfo', 'utf8'));
   assert.ok(match, 'MemAvailable unavailable');
   return Number(match[1]) * 1024;
 }
@@ -227,5 +227,5 @@ async function main(args) {
     fs.writeFileSync(receipt, JSON.stringify(record), { mode: 0o600 });
   }
 }
-module.exports = { TARGET, PR115_TARGET, releaseBinding, validatePlan, checkCapacity, checkMemory, checkReceipt, consumeOnce, hash, artifactSource };
+module.exports = { TARGET, PR115_TARGET, releaseBinding, validatePlan, checkCapacity, checkMemory, availableMemoryBytes, checkReceipt, consumeOnce, hash, artifactSource };
 if (require.main === module) main(process.argv.slice(2)).catch(() => { console.error('capacityException=FAIL closed; inspect non-secret approval and budget evidence'); process.exitCode = 1; });

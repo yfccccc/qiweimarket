@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { TARGET, PR115_TARGET, releaseBinding, validatePlan, checkCapacity, checkMemory, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
+const { TARGET, PR115_TARGET, releaseBinding, validatePlan, checkCapacity, checkMemory, availableMemoryBytes, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
 const now = Date.parse('2026-11-07T12:00:00Z');
 const GiB = 1024 ** 3;
 function plan() {
@@ -175,4 +175,18 @@ test('PR115 measured disk and startup plus rollback memory are each mandatory', 
   assert.throws(() => checkMemory(p, 460 * MiB, 219 * MiB));
   assert.throws(() => checkMemory(p, 460 * MiB, 199 * MiB));
   assert.doesNotThrow(() => checkMemory(plan(), undefined, undefined));
+});
+
+test('PR115 reads actual Linux meminfo formatting before supervising a release', context => {
+  let contents = ['MemTotal:        7734232 kB', 'MemFree:          111280 kB', 'MemAvailable:     428256 kB', 'SwapCached:         4096 kB'].join('\n') + '\n';
+  const read = context.mock.method(fs, 'readFileSync', (name, encoding) => {
+    assert.equal(name, '/proc/meminfo');
+    assert.equal(encoding, 'utf8');
+    return contents;
+  });
+  assert.equal(availableMemoryBytes(true), 428256 * 1024);
+  assert.equal(availableMemoryBytes(false), undefined);
+  assert.equal(read.mock.callCount(), 1);
+  contents = 'MemTotal:        7734232 kB\n';
+  assert.throws(() => availableMemoryBytes(true), /MemAvailable unavailable/);
 });

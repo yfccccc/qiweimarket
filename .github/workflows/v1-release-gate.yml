@@ -413,7 +413,13 @@ jobs:
             exit 0
           fi
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > formal-draft.json 2>/dev/null; then
-            jq -e --arg name "$archive" '.isDraft and ([.assets[].name] | index($name) | not)' formal-draft.json >/dev/null
+            jq -e '.isDraft' formal-draft.json >/dev/null
+            if jq -e --arg name "$archive" '[.assets[] | select(.name == $name)] | length > 0' formal-draft.json >/dev/null; then
+              jq -e --arg name "$archive" --arg hash "sha256:$ORIGINAL_ARCHIVE_SHA" --argjson size "$(stat -c %s "$archive")" \
+                '[.assets[] | select(.name == $name)] | length == 1 and .[0].digest == $hash and .[0].size == $size and .[0].state == "uploaded"' formal-draft.json >/dev/null
+              echo 'originalOfflineArchive=PASS original verified private Release asset already present' | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
           else
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
               --title "MarketClaw $RELEASE_TAG" --notes 'Formal PR #115 immutable artifact. Production acceptance is recorded separately.'
