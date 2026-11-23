@@ -362,9 +362,13 @@ jobs:
           image="$repo@$RELEASE_DIGEST"
           # Use only the existing release's exact archive identity. A differing
           # export must never replace the receipt from the original image build.
-          docker image tag "$image" "$repo:$RELEASE_TAG"
+          tag="$repo:$RELEASE_TAG"
+          docker buildx imagetools inspect --raw "$tag" > formal-tag-index.json
+          test "sha256:$(sha256sum formal-tag-index.json | cut -d ' ' -f 1)" = "$RELEASE_DIGEST"
+          docker pull "$tag"
+          docker image inspect "$tag" | jq -e --arg image "$image" '.[0].RepoDigests | index($image) != null'
           archive="marketclaw-$RELEASE_TAG-$RELEASE_COMMIT.tar"
-          docker save --output "$archive" "$repo:$RELEASE_TAG"
+          docker save --output "$archive" "$tag"
           python3 - "$archive" <<'PYTHON'
           import gzip
           import json
@@ -383,6 +387,13 @@ jobs:
               if len(index["manifests"]) != 1:
                   raise SystemExit("Expected a single platform in the offline archive")
               manifest = read_json(archive, blob(index["manifests"][0]["digest"]))
+              if "manifests" in manifest:
+                  matches = [item for item in manifest["manifests"]
+                             if item.get("platform", {}).get("os") == "linux"
+                             and item["platform"].get("architecture") == "amd64"]
+                  if len(matches) != 1:
+                      raise SystemExit("Expected a single runnable linux/amd64 manifest")
+                  manifest = read_json(archive, blob(matches[0]["digest"]))
               unpacked = 0
               for layer in manifest["layers"]:
                   with archive.extractfile(blob(layer["digest"])) as stream:
