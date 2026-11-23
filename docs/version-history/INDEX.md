@@ -1,3 +1,4 @@
+- [YUANPEI_V4_ON_V1438_20261123](2026-11-23-yuanpei-v4-on-v1438.md) 原配精材单人 v4 隔离浏览器通过，正式模型、成员和 RSA 待核验。
 - [YUANPEI_CUSTOMER_FOUNDATION_V1](2026-11-11-yuanpei-customer-foundation-v1.md): verified WeCom customer entry, manual creation boundary, retained bulk handover and reporting.
 - [CUSTOMER_BATCH_HANDOVER_V1](2026-11-11-customer-batch-handover-v1.md): administrator preview, filtered and selected bulk assignment, atomic handover history, isolated HTTP/Edge acceptance.
 - [CONVERSATION_WRITE_AUTHORIZATION_P0](2026-11-10-conversation-write-authorization.md): takeover reproduced through real HTTP; 75 authorization/atomicity scenarios and affected regressions pass; separate security fix, Draft PR only, no deployment.
