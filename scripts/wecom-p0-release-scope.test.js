@@ -7,6 +7,28 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+test('PR115 pins the live baseline and independently accepted customer-loop runtime', () => {
+  const version = 'v1.4.38-pr115-staging-test';
+  const profile = profileForVersion(version);
+  assert.equal(profile.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+  assert.equal(profile.application, 'e1687f4214718fd3a186f1e8772676ac1cd8c11d');
+  assertScope(profile.files, version, profile.baseline);
+  for (const file of profile.files) assert.throws(() => assertScope(profile.files.filter(path => path !== file), version, profile.baseline), /exact reviewed/);
+  for (const path of ['prisma/schema.prisma', 'Dockerfile', 'lib/wecom/authorization-service.ts', 'deployment/shared-host/compose.yml', '.env.production']) {
+    assert.throws(() => assertScope([...profile.files, path], version, profile.baseline), /exact reviewed/);
+  }
+  const runner = (dirty = '', runtime = '') => (_cmd, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') { assert.ok(args.includes(profile.baseline) || args.includes(profile.application)); return ''; }
+    if (args.includes('--')) { assert.ok(args.includes(profile.application)); return runtime; }
+    assert.ok(args.includes(profile.baseline));
+    return profile.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), version).applicationCommit, profile.application);
+  assert.throws(() => verifyCommittedCandidate(runner('package-lock.json'), version), /commit tracked/);
+  assert.throws(() => verifyCommittedCandidate(runner('', 'app/api/sales/analyze/route.ts'), version), /fixed application changed/);
+});
+
 test('phone identity pins accepted runtime and exact scope while preserving recovery and employees', () => {
   const p = profileForVersion('v1.4.30-admin-phone-test');
   assert.equal(p.baseline, 'dd136406f867ab5a66d59cffc6a658a63d093652');

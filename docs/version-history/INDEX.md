@@ -66,6 +66,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-11-23 | PR115_CUSTOMER_LOOP_PRE_RELEASE_20261123 | INDEPENDENT_STAGING_CANDIDATE | 精确发布范围、固定镜像、隔离客户经营验收 | [原始记录](2026-11-23-pr115-pre-release.md) |
 | 2026-11-23 | FOLLOWUP_CONFIRMATION_CORRECTIONS_20261123 | DRAFT_REVIEW | 手工与草稿跟进计划、结构化事实、确认重试 | [原始记录](2026-11-23-followup-confirmation-corrections.md) |
 | 2026-11-22 | CUSTOMER_OPERATIONS_LOOP_20261122 | LOCAL_ACCEPTANCE | 企业阶段、客户分配、正式跟进与下一次计划 | [原始记录](2026-11-22-customer-operations-loop.md) |
 | 2026-10-28 | WECOM_CALLBACK_ACK_RECOVERY | CI_PASS_PRODUCTION_BLOCKED | 2026-10-29：37bb91c 完整CI与Release Gate通过，Node/Edge编译错误修复；线上v1.4.25健康，14.827GiB/87%容量不达标；须保留现役修复完成基线整合，企微扫码及真实校验/安装未完成 | [原始记录](2026-10-28-wecom-callback-ack-recovery.md) | <!-- 2026-10-29: accepted release lineage integrated; 331ac36 CI/Gate PASS; main app published, separate login authorization unconfigured; capacity blocks deployment. -->

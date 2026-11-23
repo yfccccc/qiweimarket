@@ -10,6 +10,13 @@ if (!process.env.DATABASE_URL?.includes("127.0.0.1")) throw new Error("Customer 
 
 const baseUrl = process.env.CUSTOMER_OPERATIONS_URL || "http://127.0.0.1:3214";
 assert.ok(["127.0.0.1", "localhost"].includes(new URL(baseUrl).hostname), "Browser acceptance requires a loopback app");
+const fixedImageBusiness = process.argv.includes("--fixed-image-business");
+if (fixedImageBusiness) {
+  assert.equal(baseUrl, "http://localhost:3000");
+  const db = new URL(process.env.DATABASE_URL);
+  assert.deepEqual([db.hostname, db.port, db.pathname], ["127.0.0.1", "5432", "/release_verify"]);
+  assert.match(process.env.CUSTOMER_OPERATIONS_EXPECTED_COMMIT || "", /^[a-f0-9]{40}$/);
+}
 const evidenceDir = process.env.CUSTOMER_OPERATIONS_EVIDENCE_DIR;
 const root = path.resolve(__dirname, "..");
 const prisma = new PrismaClient();
@@ -40,6 +47,19 @@ const password = "Customer-Loop-Only-2026";
 const modelCapture = { calls: 0, input: null };
 
 async function login(page, email) {
+  if (fixedImageBusiness) {
+    await page.goto(`${baseUrl}/api/health`, { waitUntil: "domcontentloaded" });
+    const result = await page.evaluate(async credentials => {
+      const response = await fetch("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(credentials)
+      });
+      return { status: response.status, role: (await response.json()).role };
+    }, { email, password });
+    const admin = email === adminEmail;
+    assert.deepEqual(result, { status: 200, role: admin ? "admin" : "sales" });
+    await page.goto(`${baseUrl}${admin ? "/admin" : "/"}`, { waitUntil: "domcontentloaded" });
+    return;
+  }
   await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
   await page.getByLabel("邮箱", { exact: true }).fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
@@ -203,11 +223,18 @@ async function main() {
     originalCommunication: "客户提问。AI判断：待核实。建议回复：先核对样品。", actionTaken: "手工记录客户跟进",
     analysisJson: "{}", finalReply: "", arsenalIdsJson: "[]", nextAction: "" } });
 
-  const browser = await chromium.launch({ channel: "msedge", headless: true });
+  const browser = await chromium.launch({ ...(process.platform === "win32" ? { channel: "msedge" } : {}), headless: true });
   try {
     const admin = await browser.newContext();
     const adminPage = await admin.newPage();
     await login(adminPage, adminEmail);
+    if (fixedImageBusiness) {
+      const identity = await admin.request.get(`${baseUrl}/api/build-info`);
+      assert.equal(identity.status(), 200);
+      const build = await identity.json();
+      assert.equal(build.commit, process.env.CUSTOMER_OPERATIONS_EXPECTED_COMMIT);
+      assert.equal(build.releaseTag, "v1.4.38-pr115-staging-test");
+    }
     assert.equal((await admin.request.get(`${baseUrl}/api/admin/operation-config`)).status(), 200);
     await adminPage.getByRole("link", { name: "处理待分配客户" }).click();
     await adminPage.getByRole("list", { name: "可分配客户" }).getByRole("checkbox", { name: /浏览器闭环客户/ }).check();
@@ -307,19 +334,25 @@ async function main() {
     await material.locator("summary").click();
     await material.getByText("样品核对项目：颜色、表面效果、规格。", { exact: true }).waitFor();
     await material.getByRole("button", { name: "复制建议说法" }).click();
-    await page.getByRole("button", { name: "智能回复", exact: true }).click();
-    await page.getByLabel("输入或粘贴客户原话").fill("请问 A 型可以先看样品吗？");
-    const analysisReady = page.waitForResponse(response => response.url().endsWith("/api/sales/analyze") && response.request().method() === "POST");
-    await page.getByRole("button", { name: "生成推荐回复" }).click();
-    const analyzed = await analysisReady;
-    assert.equal(analyzed.status(), 200);
-    assert.equal((await analyzed.json()).smartReply.customerJudgment.stage, "核对需求（本企业）");
-    await page.getByRole("button", { name: "复制回复", exact: true }).click();
-    assert.ok((await page.evaluate(() => navigator.clipboard.readText())).length > 0);
+    if (!fixedImageBusiness) {
+      await page.getByRole("button", { name: "智能回复", exact: true }).click();
+      await page.getByLabel("输入或粘贴客户原话").fill("请问 A 型可以先看样品吗？");
+      const analysisReady = page.waitForResponse(response => response.url().endsWith("/api/sales/analyze") && response.request().method() === "POST");
+      await page.getByRole("button", { name: "生成推荐回复" }).click();
+      const analyzed = await analysisReady;
+      assert.equal(analyzed.status(), 200);
+      assert.equal((await analyzed.json()).smartReply.customerJudgment.stage, "核对需求（本企业）");
+      await page.getByRole("button", { name: "复制回复", exact: true }).click();
+      assert.ok((await page.evaluate(() => navigator.clipboard.readText())).length > 0);
+    }
     assert.equal(await prisma.battleRecord.count({ where: { customerId: ids.customer } }), 0);
 
     await page.getByRole("button", { name: "跟进记录", exact: true }).click();
     await page.getByRole("heading", { name: "记录本次跟进", exact: true }).waitFor();
+    if (fixedImageBusiness) {
+      await page.getByLabel("已发生的沟通内容").fill("已致电合成客户并核对样品范围。");
+      await page.getByRole("button", { name: "直接人工记录" }).click();
+    }
     await page.getByLabel(/实际动作/).fill("电话核对了样品范围");
     await page.getByLabel("本次实际结果").fill("客户确认先看样品");
     await page.getByLabel(/客户反馈/).fill("请先确认哑光样品规格");
@@ -384,6 +417,21 @@ async function main() {
     await adminPage.getByText(/实际结果：客户确认先看样品/).click();
     await adminPage.getByText(`记录编号：${confirmedRecord.id}`, { exact: true }).waitFor();
     if (evidenceDir) await adminPage.screenshot({ path: path.join(evidenceDir, "04-admin-same-record.png"), fullPage: true });
+    if (fixedImageBusiness) {
+      const tasksPage = await sales.newPage();
+      await tasksPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+      const tasks = tasksPage.getByRole("region", { name: "我的客户待办" });
+      await tasks.getByRole("button", { name: /今日应跟进/ }).click();
+      await tasks.getByRole("heading", { name: "今日应跟进", exact: true }).waitFor();
+      const dueCustomer = tasks.getByRole("article").filter({ has: tasksPage.getByRole("link", { name: "浏览器闭环客户", exact: true }) });
+      await dueCustomer.getByText("闭环验收销售", { exact: true }).waitFor();
+      await dueCustomer.getByText("联系客户确认样品规格", { exact: true }).waitFor();
+      await dueCustomer.getByText(`${today} 16:30:00`, { exact: true }).waitFor();
+      console.log(JSON.stringify({ status: "PR115_FIXED_IMAGE_BUSINESS_PASS", administratorAndSales: true, assignment: true,
+        confirmedFollowupCount: 1, dueTaskAt: confirmedRecord.followUpAt, adminSameRecord: report.records[0].id === confirmedRecord.id,
+        tenantIsolation: true, realWecomOrModel: false }));
+      return;
+    }
     await page.goto(`${baseUrl}/conversations`, { waitUntil: "domcontentloaded" });
     await page.getByText("尚无可用会话数据", { exact: true }).waitFor();
     await page.getByText(/消息读取和同步状态待核验/).waitFor();
