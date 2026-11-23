@@ -8,6 +8,8 @@
 
 DATABASE_CHANGE=NONE。候选、现网和回滚的 Prisma 目录一致。暂存预发布只在空的合成库应用既有迁移。正式切换前须核对当时备份及恢复，并保留切换前活跃镜像和正式回滚资产。
 
+首轮 Release Gate 在已有 FAQ 测试缺失企业阶段和已确认历史夹具时失败。补齐这两项测试替身及跟进计划控件的旧测试替身，保留原断言及所有运行时输入。
+
 ## Related Versions
 
 - [FOLLOWUP_CONFIRMATION_CORRECTIONS_20261123](2026-11-23-followup-confirmation-corrections.md)，最近业务验收。固定已确认动作、客户反馈及计划重试结果。

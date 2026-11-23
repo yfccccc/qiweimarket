@@ -12,20 +12,31 @@ test('AI suggestion cannot prefill actual outcome/action or save without employe
  try{
   const source=fs.readFileSync('components/customer-operations/customer-manual-followup-form.tsx','utf8');
   const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-  const mod={exports:{}};new Function('require','module','exports',output)(id=>id==='react'?hooks:id==='./use-customer-profile'?{useCustomerProfile:()=>({data,loading:false,error:'',reload:async()=>{}})}:id==='./customer-weapon-library'?{CustomerWeaponSelector:()=>null}:id.endsWith('.module.css')?{}:require(id),mod,mod.exports);
-  const props={customerId:'customer-a',customerMessage:'我有个急单，三天可以见过吗？',conversationContext:'客户原话：我有个急单，三天可以见过吗？\nAI建议回复（未确认发送）：请先核实。',conversationSessionId:'session-a',compact:true};
+  const overrides={
+    react:hooks,
+    './use-customer-profile':{useCustomerProfile:()=>({data,loading:false,error:'',reload:async()=>{}})},
+    './customer-weapon-library':{CustomerWeaponSelector:()=>null},
+    './followup-plan-fields':{FollowupPlanFields:()=>null}
+  };
+  const mod={exports:{}};new Function('require','module','exports',output)(id=>id in overrides?overrides[id]:id.endsWith('.module.css')?{}:require(id),mod,mod.exports);
+  const props={memberId:'sales-a',customerId:'customer-a',customerMessage:'我有个急单，三天可以见过吗？',conversationContext:'客户原话：我有个急单，三天可以见过吗？\nAI建议回复（未确认发送）：请先核实。',conversationSessionId:'session-a',compact:true};
   async function settle(){for(let i=0;i<5;i++){cursor=0;effects=[];tree=mod.exports.CustomerManualFollowupForm(props);effects.forEach(f=>f());await new Promise(setImmediate);}}
   await settle();
   const field=label=>nodes(nodes(tree).find(n=>n.type==='label'&&Array.isArray(n.props.children)&&n.props.children[0]===label)).find(n=>n.type==='textarea');
-  assert.equal(field('本次实际结果').props.value,'');assert.equal(field('实际动作').props.value,'');
+  assert.equal(field('本次实际结果').props.value,'');assert.equal(field('实际动作').props.value,'');assert.equal(field('客户反馈').props.value,'');
   assert.equal(nodes(tree).find(n=>n.type==='select').props.value,'stage-a');
   assert.equal(requests.length,1);assert.ok(requests[0].url.endsWith('/draft'));
   assert.equal(nodes(tree).find(n=>n.type==='button'&&n.props.type==='submit').props.disabled,true);
   nodes(tree).find(n=>n.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});await settle();assert.equal(requests.length,1);
   field('本次实际结果').props.onChange({target:{value:'已发澄清问题，客户尚未回复'}});await settle();
+  nodes(tree).find(n=>n.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});await settle();assert.equal(requests.length,1);
+  field('实际动作').props.onChange({target:{value:'已向客户发出澄清问题'}});await settle();
+  nodes(tree).find(n=>n.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});await settle();assert.equal(requests.length,1);
+  field('客户反馈').props.onChange({target:{value:'未反馈'}});await settle();
   nodes(tree).find(n=>n.type==='form').props.onSubmit({preventDefault(){},currentTarget:{}});await settle();
-  assert.equal(requests.length,2);assert.equal(requests[1].body.content,props.customerMessage);
-  assert.equal(requests[1].body.result,'已发澄清问题，客户尚未回复');assert.equal(requests[1].body.actionTaken,'');
+  assert.equal(requests.length,2);assert.equal(requests[1].body.content,props.conversationContext);
+  assert.equal(requests[1].body.result,'已发澄清问题，客户尚未回复');assert.equal(requests[1].body.actionTaken,'已向客户发出澄清问题');
+  assert.equal(requests[1].body.customerResponse,'未反馈');assert.equal(requests[1].body.planMode,'keep');
   assert.equal(requests[1].body.currentStageId,'stage-a');
  }finally{global.fetch=originalFetch;global.FormData=OriginalFormData;}
 });
