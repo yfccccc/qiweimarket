@@ -10,6 +10,7 @@ const customer = { id: 'local-customer', enterpriseId: 'local-tenant', businessP
 const prisma = {
   businessPack: { findMany: async () => [{ id: customer.businessPackId, enabled: true }], findFirst: async () => ({ id: customer.businessPackId }) },
   customer: { findFirst: async ({where}) => { assert.equal(where.enterpriseId, customer.enterpriseId); return where.id === customer.id ? customer : null; } },
+  stageOption: { findMany: async () => [] },
   arsenalItem: { findMany: async () => [] }, replyPhrase: { findMany: async () => [] },
   knowledgeSource: { findMany: async ({where}) => { assert.deepEqual(where, { enterpriseId: customer.enterpriseId, lifecycle: 'imported' }); return rows; } }
 };
@@ -56,17 +57,26 @@ test('unassigned identity cannot inherit a supplied customer history; existing m
   assert.equal(input.customer_history,''); assert.equal(input.customer_message,message);
   assert.doesNotMatch(JSON.stringify(input),/其他客户已付款/);
 });
-test('actual manual route labels recorded actions and unexecuted plans before generation',async()=>{
+test('manual reply uses structured confirmed facts and drops old text and pending plans',async()=>{
   const route=loadTypescriptModule(path.resolve('app/api/sales/analyze/route.ts'),{
     ...overrides,
+    '@/lib/prisma':{prisma:{...prisma,battleRecord:{findMany:async({where,select})=>{
+      assert.equal(where.customerId,customer.id);
+      assert.deepEqual(where.customer,{enterpriseId:customer.enterpriseId});
+      assert.equal(select.originalCommunication,undefined);
+      assert.equal(select.nextAction,undefined);
+      return [{actionTaken:'已记录需求',analysisJson:JSON.stringify({
+        actualContactConfirmed:true,organizedFollowup:{result:'确认需要样品'},customerResponse:'客户要小结疤',
+        recommendedReply:'旧AI建议不能引用',recommendedAction:'联系仓库找货'
+      })}];
+    }}}},
     '@/lib/auth-mode':{...loadTypescriptModule(path.resolve('lib/auth-mode.ts'),overrides),requireApplicationIdentity:async()=>({enterpriseId:customer.enterpriseId,userId:'local-user',userName:'local',role:'sales'})},
-    '@/lib/sales/followup-store':{salesCustomer:async()=>customer,followupHistory:async()=>({confirmed:[],previousRecords:[{createdAt:new Date('2026-10-16T01:00:00Z'),originalCommunication:'客户要小结疤',actionTaken:'已记录需求',nextAction:'联系仓库找货'}]})},
+    '@/lib/sales/followup-store':{salesCustomer:async()=>({...customer,lastCommunication:'未经确认的旧摘要'})},
     '@/lib/ai/usage-ledger':{runWithAiUsageContext:async(_,fn)=>fn(),markAiUsageKnowledge:()=>{}}
   });
   const response=await route.POST(new Request('http://localhost/api/sales/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customerId:customer.id,communication:'进度怎样？'})}));
   assert.equal(response.status,503); // Deliberately unavailable offline provider, no fabricated reply.
-  assert.match(captured.input.customer_history,/当时沟通：客户要小结疤/);
-  assert.match(captured.input.customer_history,/记录的实际动作：已记录需求/);
-  assert.match(captured.input.customer_history,/当时下一步计划（不代表已执行）：联系仓库找货/);
+  assert.equal(captured.input.customer_history,'实际动作：已记录需求；实际结果：确认需要样品；客户反馈：客户要小结疤');
+  assert.doesNotMatch(JSON.stringify(captured.input),/旧AI建议不能引用|联系仓库找货|未经确认的旧摘要/);
   assert.deepEqual(captured.input.approved_facts,[]);
 });

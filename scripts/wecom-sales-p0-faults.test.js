@@ -13,9 +13,12 @@ const route = loadTypescriptModule(path.join(__dirname, "../app/api/sales/analyz
       id, businessPackId: "pack-a", stage: "deep_following", coreNeed: "确认方案", obstacle: "待核对",
       stakeholderRead: "负责人参与", lastCommunication: "上次已沟通", risk: "待核对", opportunity: "可继续推进", nextAction: "确认下一步",
       currentStage: { label: "深入跟进" }
-    }; },
-    followupHistory: async () => ({ confirmed: [{ fields: { summary: "销售确认的事实" } }], previousRecords: [] })
+    }; }
   },
+  "@/lib/followup-facts": { readConfirmedFollowupFacts: async (_db, tenant, id) => {
+    assert.equal(tenant, "tenant-a"); assert.equal(id, "customer-a");
+    return "销售确认的事实";
+  } },
   "@/lib/battle-store": { arsenalResourceUrl: () => "https://example.invalid/material.pdf", analyzeCustomer: async input => {
     received = input;
     if (input.providerMode !== "rules_only") aiCalls++;
@@ -31,6 +34,7 @@ const request = body => new Request("http://local.test/api/sales/analyze", { met
 test("history and tenant come from server, never client", async () => {
   const response = await route.POST(request()); const body = await response.clone().json(); assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(received.enterpriseId, "tenant-a"); assert.equal(received.businessPackId, "pack-a"); assert.match(received.confirmedHistory, /销售确认的事实/); assert.doesNotMatch(received.confirmedHistory, /伪造/);
+  assert.doesNotMatch(received.confirmedHistory, /上次已沟通/);
 });
 test('unassigned analysis ignores client tenant, pack and history and returns no customer context', async () => {
   fault = '';

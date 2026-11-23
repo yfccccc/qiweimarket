@@ -4,7 +4,7 @@ import { SalesFlowError } from "@/lib/sales/api-error";
 import { DAY_MS, METRICS, type Metric } from "@/lib/customer-report-display";
 export * from "@/lib/customer-report-display";
 export type ReportActor = { enterpriseId: string; userId: string | null; role: string; identityId?: string | null; identitySource?: string; impersonationId?: string };
-export type ReportFilters = { q: string; owner: string; stage: string; from: string; to: string; operator: string; status: string; page: number };
+export type ReportFilters = { q: string; owner: string; stage: string; from: string; to: string; operator: string; status: string; page: number; reviewRecords?: boolean };
 export function shanghaiDay(now: Date) {
   const start = new Date(Math.floor((now.getTime() + 8 * 3_600_000) / DAY_MS) * DAY_MS - 8 * 3_600_000);
   return { start, end: new Date(start.getTime() + DAY_MS) };
@@ -25,7 +25,22 @@ export function reportFilters(params: URLSearchParams): ReportFilters {
   const result = { q: get("q"), owner: get("owner"), stage: get("stage"), from: get("from"), to: get("to"), operator: get("operator"), status: get("status"), page: Math.max(1, Math.min(100000, Math.floor(Number(get("page")) || 1))) };
   dateRange(result.from, result.to);
   if (result.status && !["all", "attention", ...METRICS.map(([key]) => key)].includes(result.status)) throw new SalesFlowError("INVALID_FILTER", 400, "跟进状态无效");
-  return result;
+  return params.get("review") === "1" ? { ...result, reviewRecords: true } : result;
+}
+
+export function legacyFollowupReviewWhere(): Prisma.BattleRecordWhereInput {
+  return { AND: [
+    { NOT: { analysisJson: { contains: '"actualContactConfirmed":true' } } },
+    { OR: [
+      { actionTaken: { in: ["", "销售确认跟进信息"] } },
+      { AND: [
+        { actionTaken: "手工记录客户跟进" },
+        { originalCommunication: { contains: "AI判断" } },
+        { originalCommunication: { contains: "建议回复" } }
+      ] },
+      ...["准备回复", "待回复", "拟回复", "仅整理", "AI判断", "建议回复", "准备发送"].map(prefix => ({ actionTaken: { startsWith: prefix } }))
+    ] }
+  ] };
 }
 
 // Existing recorded actions are the evidence. Drafts, generated/copied replies and
@@ -33,6 +48,7 @@ export function reportFilters(params: URLSearchParams): ReportFilters {
 export function formalRecordWhere(now = new Date()): Prisma.BattleRecordWhereInput {
   return { createdAt: { lte: now }, AND: [
     { actionTaken: { not: "" } },
+    { NOT: legacyFollowupReviewWhere() },
     { NOT: { OR: [
       ...["已生成建议", "已复制回复", "已复制建议", "模拟记录", "测试记录", "诊断记录"].map(prefix => ({ actionTaken: { startsWith: prefix } })),
       { actionTaken: { contains: "|analysis-session:" } },

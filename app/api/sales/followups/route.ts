@@ -8,13 +8,14 @@ export async function GET(request: Request) {
   try {
     const actor = await requireApplicationIdentity();
     const customerId = new URL(request.url).searchParams.get("customerId") || "";
-    const [customer, history] = await Promise.all([salesCustomer(actor, customerId), followupHistory(actor, customerId)]);
+    const [customer, history] = await Promise.all([salesCustomer(actor, customerId, true), followupHistory(actor, customerId)]);
     return NextResponse.json({ customer: {
       id: customer.id,
       name: customer.name,
       stage: customer.stage,
-      stageLabel: customer.currentStage?.label ?? "阶段待确认",
+      stageLabel: customer.stageLabel,
       currentStageId: customer.currentStage?.id ?? "",
+      owner: customer.owner,
       coreNeed: customer.coreNeed,
       nextAction: customer.nextAction,
       nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? "",
@@ -28,7 +29,11 @@ export async function POST(request: Request) {
     const body = await salesRequest(request);
     if (typeof body?.customerId !== "string") throw new SalesFlowError("INVALID_INPUT", 400, "请选择有效客户");
     if (body.action === "stage" && typeof body.sourceText === "string") return NextResponse.json(await stageFollowup(actor, body.customerId, body.sourceText));
-    if ((body.action === "confirm" || body.action === "ignore") && typeof body.id === "string") return NextResponse.json(await resolveFollowup(actor, { id: body.id, customerId: body.customerId, action: body.action, fields: body.fields }));
+    if ((body.action === "confirm" || body.action === "ignore") && typeof body.id === "string") return NextResponse.json(await resolveFollowup(actor, {
+      id: body.id, customerId: body.customerId, action: body.action, fields: body.fields,
+      actualAction: body.actualAction, actualResult: body.actualResult, customerResponse: body.customerResponse,
+      followUpAt: body.followUpAt, expectedOwnerUserId: body.expectedOwnerUserId, planMode: body.planMode
+    }));
     throw new SalesFlowError("INVALID_INPUT", 400, "跟进操作无效");
   } catch (error) { return salesError(error); }
 }

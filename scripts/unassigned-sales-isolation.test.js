@@ -5,6 +5,7 @@ let customerReads=0, knowledgeReads=0, allowPack=true;
 const prisma={
  businessPack:{findFirst:async({where})=>{assert.deepEqual(where,{enterpriseId:'tenant-a',enabled:true});return allowPack?{id:'pack-a'}:null;},findMany:async({where})=>{assert.equal(where.enterpriseId,'tenant-a');return [{id:'pack-a'}];}},
  customer:{findFirst:async({where})=>{customerReads++;assert.equal(where.enterpriseId,'tenant-a');assert.equal(where.businessPackId,'pack-a');return null;}},
+ stageOption:{findMany:async({where})=>{assert.equal(where.enterpriseId,'tenant-a');return [];}},
  knowledgeSource:{findMany:async({where})=>{knowledgeReads++;assert.equal(where.enterpriseId,'tenant-a');return [];}},
  arsenalItem:{findMany:async({where})=>{assert.equal(where.enterpriseId,'tenant-a');assert.equal(where.businessPackId,'pack-a');return [];}},
  replyPhrase:{findMany:async({where})=>{assert.equal(where.enterpriseId,'tenant-a');assert.equal(where.businessPackId,'pack-a');return [];}}

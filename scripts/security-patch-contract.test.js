@@ -18,6 +18,7 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
 const isYuanpeiFoundation = selectedScope?.version === 'v1.4.34-yuanpei-customer-foundation-test';
+const isPr115Staging = selectedScope?.version === 'v1.4.38-pr115-staging-test';
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
@@ -64,6 +65,16 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (isPr115Staging) {
+    assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+    assert.equal(selectedScope.application, 'e1687f4214718fd3a186f1e8772676ac1cd8c11d');
+    const expected = clone(previousPackage);
+    expected.dependencies.next = '16.4.6';
+    assert.deepEqual(pkg, expected, 'PR115 only includes the reviewed Next.js manifest update');
+    const acceptedLock = JSON.parse(execFileSync('git', ['show', selectedScope.application + ':package-lock.json'], { cwd: root, encoding: 'utf8' }));
+    assert.deepEqual(lock, acceptedLock, 'PR115 retains the exact browser-accepted dependency lock');
+    return;
+  }
   if (isYuanpeiFoundation) {
     assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
     assert.deepEqual(pkg, previousPackage, 'Yuanpei foundation must preserve the released package manifest');
@@ -382,7 +393,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isPr115Staging ? '16.4.6' : isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

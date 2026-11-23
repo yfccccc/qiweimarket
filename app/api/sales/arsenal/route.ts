@@ -7,6 +7,7 @@ import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { isCustomerSendableScript } from "@/lib/internal-metadata-guard";
 import { prisma } from "@/lib/prisma";
 import { salesError } from "@/lib/sales/api-error";
+import { customerStageOrder } from "@/lib/customer-stage";
 
 export const dynamic = "force-dynamic";
 
@@ -20,20 +21,20 @@ export async function GET() {
         take: 200,
         select: {
           id: true, title: true, category: true, description: true, script: true, contentJson: true,
-          sourceAssetId: true, relatedStage: { select: { id: true, value: true, label: true } }
+          sourceAssetId: true, relatedStage: { select: { id: true, value: true, label: true, enabled: true } }
         }
       }),
       prisma.stageOption.findMany({
         where: { enterpriseId: actor.enterpriseId, enabled: true },
-        orderBy: [{ sortOrder: "asc" }, { label: "asc" }],
+        orderBy: customerStageOrder,
         select: { id: true, value: true, label: true, goal: true, description: true }
       })
     ]);
     return NextResponse.json({ items: items.map(({ contentJson, script, relatedStage, ...item }) => withArsenalSalesScenes({
       ...item,
       ...parseArsenalSolutionContent(contentJson),
-      applicableStage: relatedStage?.label ?? "",
-      applicableStageCode: relatedStage?.value ?? "",
+      applicableStage: relatedStage?.enabled ? relatedStage.label : "",
+      applicableStageCode: relatedStage?.enabled ? relatedStage.value : "",
       script: !item.sourceAssetId && isCustomerSendableScript(script) ? script : "",
       url: item.sourceAssetId ? "" : arsenalResourceUrl(contentJson)
     })), salesScenes: SALES_SCENES, customerStages: stages.map((stage, index) => ({

@@ -92,6 +92,7 @@ export function applySmartReplyStageContext(analysis: AdvisorAnalysis, stage: st
 
 export function smartReplyCustomerContext(customer: {
   stage: string;
+  stageLabel?: string;
   coreNeed: string;
   obstacle: string;
   stakeholderRead: string;
@@ -102,7 +103,7 @@ export function smartReplyCustomerContext(customer: {
   currentStage?: { label?: string | null } | null;
 }) {
   return {
-    stage: customer.currentStage?.label || customer.stage,
+    stage: customer.stageLabel ?? customer.currentStage?.label ?? customer.stage,
     coreNeed: customer.coreNeed,
     obstacle: customer.obstacle,
     stakeholderRead: customer.stakeholderRead,

@@ -1,6 +1,7 @@
 import { parseArsenalSolutionContent, writeArsenalSolutionContent, type ArsenalSolutionFields } from "@/lib/arsenal-solution";
 import { WHOLE_WOOD_BUSINESS_PACK_V1, WHOLE_WOOD_TEMPLATE_ID } from "@/lib/business-pack/whole-wood-v1";
 import { prisma } from "@/lib/prisma";
+import { customerStageOrder } from "@/lib/customer-stage";
 
 export const SALES_RULE_TYPES = [
   { value: "brand_expression", label: "品牌表达" },
@@ -30,7 +31,7 @@ export async function readEnterpriseOperationConfig(enterpriseId: string) {
   const [customerCategories, customerTags, salesStages, communicationRules, salesAssets, businessPack] = await Promise.all([
     prisma.customerCategory.findMany({ where: { enterpriseId }, orderBy: [{ enabled: "desc" }, { name: "asc" }] }),
     prisma.customerTag.findMany({ where: { enterpriseId }, orderBy: [{ enabled: "desc" }, { name: "asc" }] }),
-    prisma.stageOption.findMany({ where: { enterpriseId }, orderBy: [{ sortOrder: "asc" }, { label: "asc" }] }),
+    prisma.stageOption.findMany({ where: { enterpriseId }, orderBy: customerStageOrder }),
     prisma.salesRule.findMany({ where: { enterpriseId }, orderBy: [{ priority: "asc" }, { createdAt: "asc" }] }),
     prisma.arsenalItem.findMany({
       where: { enterpriseId }, orderBy: { title: "asc" },
@@ -176,7 +177,7 @@ export async function readEnterpriseOperationContext(enterpriseId: string) {
   const [customerCategories, customerTags, salesStages, communicationRules, salesAssets] = await Promise.all([
     prisma.customerCategory.findMany({ where: { enterpriseId, enabled: true }, select: { name: true, description: true, focusPoints: true } }),
     prisma.customerTag.findMany({ where: { enterpriseId, enabled: true }, select: { name: true, description: true } }),
-    prisma.stageOption.findMany({ where: { enterpriseId, enabled: true }, orderBy: { sortOrder: "asc" }, select: { id: true, value: true, label: true, description: true, goal: true, recommendedActions: true, aiRules: true } }),
+    prisma.stageOption.findMany({ where: { enterpriseId, enabled: true }, orderBy: customerStageOrder, select: { id: true, value: true, label: true, description: true, goal: true, recommendedActions: true, aiRules: true } }),
     prisma.salesRule.findMany({ where: { enterpriseId, enabled: true }, orderBy: { priority: "asc" }, select: { ruleType: true, content: true, priority: true } }),
     prisma.arsenalItem.findMany({ where: { enterpriseId, status: "published" }, select: { id: true, title: true, category: true, description: true, script: true, contentJson: true, relatedStageId: true } })
   ]);

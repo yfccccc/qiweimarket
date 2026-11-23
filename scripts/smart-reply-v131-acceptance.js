@@ -94,11 +94,11 @@ const panel = read("components/smart-reply-panel.tsx");
 const schema = read("prisma/schema.prisma");
 
 assert.match(route, /requireApplicationIdentity/);
-assert.match(route, /salesCustomer\(actor, body\.customerId\)/);
+assert.match(route, /salesCustomer\(actor, body\.customerId, true\)/, "Reply analysis must resolve the authorized customer with its current enterprise stage");
 assert.match(route, /enterpriseId: actor\.enterpriseId/);
 assert.doesNotMatch(route, /body\.enterpriseId|body\.businessPackId/, "client-selected tenant identity is forbidden");
-assert.match(route, /history\.confirmed\.slice\(0, 3\)/);
-assert.match(route, /history\.previousRecords\.slice\(0, 3\)/);
+assert.match(route, /readConfirmedFollowupFacts\(prisma, actor\.enterpriseId, customer\.id\)/);
+assert.doesNotMatch(route, /customer\?\.lastCommunication|history\.previousRecords/);
 assert.match(route, /availableArsenalWhere/);
 assert.doesNotMatch(route, /providerMode: "rules_only"/, "AI failure must not return rule templates as recommendations");
 assert.match(route, /SalesFlowError\("AI_UNAVAILABLE", 503/);
