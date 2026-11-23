@@ -31,7 +31,8 @@ export async function POST(request: Request) {
     if (body.action === "stage" && typeof body.sourceText === "string") return NextResponse.json(await stageFollowup(actor, body.customerId, body.sourceText));
     if ((body.action === "confirm" || body.action === "ignore") && typeof body.id === "string") return NextResponse.json(await resolveFollowup(actor, {
       id: body.id, customerId: body.customerId, action: body.action, fields: body.fields,
-      actualAction: body.actualAction, customerResponse: body.customerResponse, followUpAt: body.followUpAt, expectedOwnerUserId: body.expectedOwnerUserId
+      actualAction: body.actualAction, actualResult: body.actualResult, customerResponse: body.customerResponse,
+      followUpAt: body.followUpAt, expectedOwnerUserId: body.expectedOwnerUserId, planMode: body.planMode
     }));
     throw new SalesFlowError("INVALID_INPUT", 400, "跟进操作无效");
   } catch (error) { return salesError(error); }

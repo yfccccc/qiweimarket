@@ -6,13 +6,15 @@ import type { AdvisorAnalysis } from "@/lib/types";
 import { ContextRevision, FOLLOWUP_LABELS, SALES_TABS, type FollowupFields, type SalesTab } from "@/lib/sales/conversation";
 import { readCurrentExternalContact, readCurrentWecomContext } from "@/lib/sales/wecom-context-client";
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
+import { FollowupPlanFields } from "@/components/customer-operations/followup-plan-fields";
+import type { FollowupPlanMode } from "@/lib/followup-confirmation";
 import { SALES_SCENES, type SalesSceneTag } from "@/lib/arsenal-recommendation";
 import { SmartReplyPanel, type CurrentReply } from "@/components/smart-reply-panel";
 import { copyTextWithFallback } from "@/lib/browser-clipboard";
 import styles from "./wecom-sales-workspace.module.css";
 
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string; owner?: { id: string; name: string } | null };
-type Draft = { id: string; fields: FollowupFields; actualAction?: string; customerResponse?: string; followUpAt?: string };
+type Draft = { id: string; fields: FollowupFields; actualAction?: string; actualResult?: string; customerResponse?: string; followUpAt?: string; planMode?: FollowupPlanMode };
 type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; usedWeapons: Array<{ id: string; title: string }> }> };
 type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
@@ -35,6 +37,7 @@ const messages: Record<string, string> = {
   LICENSE_INVALID: "接口许可不可用，请联系管理员核对。", CUSTOMER_CONTEXT_FAILED: "当前客户识别失败，可重试或手动选择。",
   AI_UNAVAILABLE: "AI建议暂时无法生成，已有档案和跟进记录仍可查看。", KNOWLEDGE_UNAVAILABLE: "企业知识库暂时不可用，本次建议未引用企业知识。",
   AI_FALLBACK: "AI 暂时不可用，已切换为规则型安全回复。",
+  FOLLOWUP_REQUEST_CONFLICT: "原跟进记录已保存，本次修改未保存。请查看原记录。",
   NETWORK_ERROR: "网络异常，请稍后重试。", CONTEXT_CHANGED: "当前客户已切换，请核对客户后再操作。",
   WECOM_CHAT_CONTEXT_REQUIRED: "请从企业微信外部单聊工具栏打开当前客户会话。",
   BLOCKED_DATAZONE_PERMISSION: "DataZone 权限尚未开通（48002）。",
@@ -378,8 +381,9 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
   async function resolve(draft: Draft, action: "confirm" | "ignore") {
     await withCustomer(async (id, revision) => {
       const result = await api("/api/sales/followups", { action, id: draft.id, customerId: id, fields: draft.fields,
-        ...(action === "confirm" ? { actualAction: draft.actualAction, customerResponse: draft.customerResponse,
-          followUpAt: draft.followUpAt ? new Date(draft.followUpAt).toISOString() : "", expectedOwnerUserId: customer?.owner?.id ?? null } : {}) });
+        ...(action === "confirm" ? { actualAction: draft.actualAction, actualResult: draft.actualResult, customerResponse: draft.customerResponse,
+          planMode: draft.planMode ?? "keep", followUpAt: draft.planMode === "update" ? draft.followUpAt ?? "" : "",
+          expectedOwnerUserId: customer?.owner?.id ?? null } : {}) });
       await refreshHistory(id, revision);
       if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。" : "已忽略，相同内容不会再次提醒。"); setHistoryRevision(value => value + 1); setAnalysis(null); setMaterials([]); }
     });
@@ -485,12 +489,16 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
         {history.pending.length > 0 && <details className={styles.card}><summary>待确认信息 · {history.pending.length} 条</summary>
           {history.pending.map(draft => <article key={draft.id} className={styles.draft}>
             <p className={styles.muted}>记录客户：{context.customerName} · 下次负责人：{customer?.owner?.name || "待管理员分配"}</p>
-            {Object.entries(FOLLOWUP_LABELS).map(([key, label]) => <label key={key}>{label}<textarea rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => updatePendingDraft(draft.id, { fields: { ...draft.fields, [key]: event.target.value } })} /></label>)}
+            {Object.entries(FOLLOWUP_LABELS).filter(([key]) => key !== "nextAction").map(([key, label]) => <label key={key}>{label}<textarea rows={key === "summary" ? 3 : 2} maxLength={1500} value={draft.fields[key as keyof FollowupFields]} onChange={event => updatePendingDraft(draft.id, { fields: { ...draft.fields, [key]: event.target.value } })} /></label>)}
             <label>实际动作<textarea maxLength={1500} value={draft.actualAction || ""} onChange={event => updatePendingDraft(draft.id, { actualAction: event.target.value })} /></label>
+            <label>本次实际结果<textarea maxLength={1500} value={draft.actualResult || ""} onChange={event => updatePendingDraft(draft.id, { actualResult: event.target.value })} /></label>
             <label>客户反馈<textarea maxLength={2000} placeholder="如尚未反馈，请填写未反馈" value={draft.customerResponse || ""} onChange={event => updatePendingDraft(draft.id, { customerResponse: event.target.value })} /></label>
-            <label>下次跟进时间<input type="datetime-local" value={draft.followUpAt || ""} onChange={event => updatePendingDraft(draft.id, { followUpAt: event.target.value })} /></label>
-            {!draft.followUpAt && <p className={styles.muted}>时间尚未确定时可保存，计划状态将显示待安排。</p>}
-            <div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim() || !draft.actualAction?.trim() || !draft.customerResponse?.trim() || Boolean(draft.followUpAt && !draft.fields.nextAction.trim())} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div>
+            <FollowupPlanFields mode={draft.planMode ?? "keep"} nextAction={draft.fields.nextAction} followUpAt={draft.followUpAt ?? ""}
+              currentAction={customer?.nextAction} currentTime={customer?.nextFollowUpAt} maxLength={1500}
+              onModeChange={value => updatePendingDraft(draft.id, { planMode: value })}
+              onActionChange={value => updatePendingDraft(draft.id, { fields: { ...draft.fields, nextAction: value } })}
+              onTimeChange={value => updatePendingDraft(draft.id, { followUpAt: value })} />
+            <div className={styles.actions}><button disabled={busy || !draft.fields.summary.trim() || !draft.actualAction?.trim() || !draft.actualResult?.trim() || !draft.customerResponse?.trim() || (draft.planMode === "update" && !draft.fields.nextAction.trim())} onClick={() => void resolve(draft, "confirm")}>记入本次跟进</button><button className={styles.secondary} disabled={busy} onClick={() => void resolve(draft, "ignore")}>忽略</button></div>
           </article>)}
         </details>}
         <CustomerHistory key={context.customerId} customerId={context.customerId} revision={historyRevision} />

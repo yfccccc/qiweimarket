@@ -118,7 +118,7 @@ async function main() {
   });
   await check('Actual manual followup transaction updates dashboard, plan and history together', async () => {
     const before = await dashboard.readCustomerDashboard(actor(admin), filters({}));
-    await load('lib/customer-operations.ts').createManualFollowup(actor(wang), never.id, { content: '合成客户已确认收到样品', summary: '收到样品', result: '确认收到', actionTaken: '电话回访', customerConcern: '', nextAction: '三天后确认验收', followUpAt: new Date(+start + 3 * DAY).toISOString(), currentStageId: stage.id, pendingFacts: '', organizedDraftMode: 'manual', arsenalIds: [] });
+    await load('lib/customer-operations.ts').createManualFollowup(actor(wang), never.id, { content: '合成客户已确认收到样品', summary: '收到样品', result: '确认收到', actionTaken: '电话回访', customerConcern: '', planMode: 'update', nextAction: '三天后确认验收', followUpAt: new Date(+start + 3 * DAY).toISOString(), currentStageId: stage.id, pendingFacts: '', organizedDraftMode: 'manual', arsenalIds: [] });
     const after = await dashboard.readCustomerDashboard(actor(admin), filters({}));
     assert.equal(after.metrics.completed, before.metrics.completed + 1); assert.equal(after.metrics.never, before.metrics.never - 1); assert.equal(after.metrics.unplanned, before.metrics.unplanned - 1);
     assert.equal((await reports.readFollowupReport(actor(wang), filters({}), never.id, true)).total, 1);

@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
 import { analyzeCustomer, arsenalResourceUrl } from "@/lib/battle-store";
 import { isCustomerSendableScript } from "@/lib/internal-metadata-guard";
-import { followupHistory, salesCustomer } from "@/lib/sales/followup-store";
-import { confirmedText } from "@/lib/sales/conversation";
+import { salesCustomer } from "@/lib/sales/followup-store";
+import { readConfirmedFollowupFacts } from "@/lib/followup-facts";
 import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { prisma } from "@/lib/prisma";
@@ -22,18 +22,8 @@ export async function POST(request: Request) {
     if (requestedSessionId && !/^[a-zA-Z0-9-]{8,80}$/.test(requestedSessionId)) throw new SalesFlowError("INVALID_INPUT", 400, "分析会话标识无效");
     const analysisSessionId = requestedSessionId || randomUUID();
     const customer = body.customerId == null ? null : await salesCustomer(actor, body.customerId, true);
-    const history = customer ? await followupHistory(actor, customer.id, "actual-contact") : { confirmed: [], previousRecords: [] };
+    const confirmedHistory = customer ? await readConfirmedFollowupFacts(prisma, actor.enterpriseId, customer.id) : "";
     let knowledgeUnavailable = false;
-    const confirmedHistory = [
-      customer?.lastCommunication ? `客户最近沟通记录（含计划时不代表已执行）：${customer.lastCommunication}` : "",
-      ...history.confirmed.slice(0, 3).map(item => `人工确认跟进：${confirmedText(item.fields)}`),
-      ...history.previousRecords.slice(0, 3).map(item => [
-        `记录时间：${item.createdAt.toISOString()}`,
-        item.originalCommunication ? `当时沟通：${item.originalCommunication}` : "",
-        item.actionTaken ? `记录的实际动作：${item.actionTaken}` : "",
-        item.nextAction ? `当时下一步计划（不代表已执行）：${item.nextAction}` : ""
-      ].filter(Boolean).join("；"))
-    ].filter(Boolean).join("\n").slice(0, 12000);
     let generated;
     try {
       generated = await runWithAiUsageContext({

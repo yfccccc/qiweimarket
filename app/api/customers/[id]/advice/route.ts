@@ -60,13 +60,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
           coreNeed: profile.customer.coreNeed,
           obstacle: profile.customer.obstacle,
           stakeholderRead: profile.customer.stakeholderRead,
-          lastCommunication: profile.customer.lastCommunication,
+          lastCommunication: "",
           risk: profile.customer.risk,
           opportunity: profile.customer.opportunity,
           nextAction: profile.customer.nextAction,
-          latestExecution: profile.latestExecution
-            ? [profile.latestExecution.actionTaken, profile.latestExecution.summary, profile.latestExecution.nextAction].filter(Boolean).join("；")
-            : ""
+          latestExecution: profile.confirmedHistory
         },
         recommendation: profile.recommendation
       });

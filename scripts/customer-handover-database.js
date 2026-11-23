@@ -28,7 +28,7 @@ async function main() {
   assert.equal(row.ownerUserId, wang.id); assert.equal(row.createdByUserId, wang.id);
   const legacy = await db.customer.create({ data: { enterpriseId: enterprise.id, businessPackId: pack.id, name: '历史客户 · 待分配', contact: '', stage: 'new', coreNeed: '', obstacle: '', stakeholderRead: '', lastCommunication: '', risk: '', opportunity: '', nextAction: '' } });
   assert.equal(legacy.ownerUserId, null);
-  const input = { content: '客户已确认收到样品。\n粘贴原文保持完整。', summary: '已收样品', result: '收到，待验收', actionTaken: '电话确认', customerConcern: '', nextAction: '回访样品验收', followUpAt: '2026-10-21T02:00:00.000Z', currentStageId: '', pendingFacts: '', organizedDraftMode: 'manual' };
+  const input = { content: '客户已确认收到样品。\n粘贴原文保持完整。', summary: '已收样品', result: '收到，待验收', actionTaken: '电话确认', customerConcern: '', planMode: 'update', nextAction: '回访样品验收', followUpAt: '2026-10-21T02:00:00.000Z', currentStageId: '', pendingFacts: '', organizedDraftMode: 'manual' };
   const first = await ops.createManualFollowup(actor(wang), customer.id, input);
   const privateDraft = await db.salesFollowupDraft.create({ data: { enterpriseId: enterprise.id, businessPackId: customer.businessPackId, customerId: customer.id, userId: wang.id, sourceHash: `private-${suffix}`, sourceText: '未确认建议：可能追加数量', fieldsJson: '{}', status: 'pending' } });
   const before = await db.customer.findUniqueOrThrow({ where: { id: customer.id } });
@@ -40,7 +40,7 @@ async function main() {
   row = await db.customer.findUniqueOrThrow({ where: { id: customer.id } });
   assert.equal(row.ownerUserId, li.id); assert.equal(row.assignmentVersion, 1);
   for (const key of ['nextAction', 'stage', 'source', 'createdByUserId', 'lastCommunication']) assert.equal(row[key], before[key]);
-  assert.equal(+row.nextFollowUpAt, +before.nextFollowUpAt); assert.equal(+row.lastFollowUpAt, +before.lastFollowUpAt);
+  assert.equal(row.nextFollowUpAt.toISOString(), input.followUpAt); assert.equal(+row.nextFollowUpAt, +before.nextFollowUpAt); assert.equal(+row.lastFollowUpAt, +before.lastFollowUpAt);
   assert.equal(await db.battleRecord.count({ where: { customerId: customer.id } }), 1);
   assert.equal(await db.customerHandover.count({ where: { customerId: customer.id } }), 1);
   assert.equal((await db.salesFollowupDraft.findUnique({ where: { id: privateDraft.id } })).status, 'pending');

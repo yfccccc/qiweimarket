@@ -9,6 +9,7 @@ assert.equal(target.hostname, "127.0.0.1");
 assert.ok((target.port === "55441" && target.pathname === "/sales_p0") || (process.env.CI === "true" && target.port === "5432" && target.pathname === "/marketclaw_ci"), "Only the dedicated local or isolated CI database is allowed");
 const db = new PrismaClient();
 const store = loadTypescriptModule(path.join(__dirname, "../lib/sales/followup-store.ts"), { "@/lib/prisma": { prisma: db } });
+const { readConfirmedFollowupFacts } = loadTypescriptModule(path.join(__dirname, "../lib/followup-facts.ts"));
 const { proposeFollowup } = loadTypescriptModule(path.join(__dirname, "../lib/sales/conversation.ts"));
 async function childConfirm(actor, draft, customerId, mode = "confirm") {
   const child = spawn(process.execPath, [__filename, mode], { env: process.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
@@ -51,7 +52,7 @@ async function main() {
   assert.equal(new Set(replies.map(x => x.recordId)).size, 1); assert.equal(await db.battleRecord.count({ where: { customerId: customer.id } }), 1); pass("independent processes commit one official record");
   const confirmed = (await store.followupHistory(actor, customer.id)).confirmed[0];
   assert.equal(confirmed.fields.quantities, "180户"); assert.equal(confirmed.confirmedBy, actor.userName); assert.ok(confirmed.confirmedAt && confirmed.sourceReference); pass("edited fields and confirmation provenance persist");
-  assert.equal((await store.followupHistory(actor, customer.id, "actual-contact")).confirmed.length, 0);
+  assert.equal(await readConfirmedFollowupFacts(db, actor.enterpriseId, customer.id), "");
   pass("older unverified confirmations remain readable and stay out of the AI facts");
   assert.match((await db.customer.findUnique({ where: { id: customer.id } })).lastCommunication, /180户/); pass("confirmed history available for next advice");
   const ignored = await store.stageFollowup(actor, customer.id, "另一个项目，客户尚未决定");

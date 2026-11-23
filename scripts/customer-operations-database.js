@@ -137,6 +137,7 @@ async function main() {
     const followup = await operations.createManualFollowup(actor, createdCustomerId, {
       content: "客户确认先按两套样品验证色差与含水率。",
       actionTaken: "发送样品标准确认单",
+      planMode: "update",
       nextAction: "周五确认样品验收结论",
       followUpAt: "2026-10-04T02:00:00.000Z",
       currentStageId: ids.stageA2

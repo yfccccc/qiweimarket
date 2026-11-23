@@ -3,15 +3,13 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useCustomerProfile } from "./use-customer-profile";
 import { CustomerWeaponSelector } from "./customer-weapon-library";
+import { FollowupPlanFields } from "./followup-plan-fields";
 import type { ManualFollowupResult } from "./types";
 import type { FollowupDraft } from "@/lib/sales/followup-draft";
+import type { FollowupPlanMode } from "@/lib/followup-confirmation";
 import styles from "./customer-operations.module.css";
 
-function localDateTime(value: string) {
-  if (!value) return "";
-  const date = new Date(value); if (Number.isNaN(date.getTime())) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
+type EditableDraft = FollowupDraft & { planMode?: FollowupPlanMode };
 
 function manualDraft(sourceText: string, currentStageId: string): FollowupDraft {
   return { summary: sourceText.slice(0, 1500), customerConcern: "", result: "", actionTaken: "", suggestedStageId: currentStageId, nextAction: "", followUpAt: "", pendingFacts: "", mode: "manual_fallback", provider: "", model: "" };
@@ -21,12 +19,12 @@ function sessionKey(memberId: string, customerId: string, sessionId: string) {
   return `marketclaw:followup-draft:v3:${memberId}:${customerId}:${sessionId || "manual"}`;
 }
 
-type StoredFollowup = { sourceText?: string; draft?: FollowupDraft; requestId?: string; customerResponse?: string; status?: string };
+type StoredFollowup = { sourceText?: string; draft?: EditableDraft; requestId?: string; customerResponse?: string; status?: string };
 
 export function CustomerManualFollowupForm({ customerId, memberId, conversationContext = "", conversationSessionId = "", customerMessage = "", compact = false, onSaved }: { customerId: string; memberId?: string; conversationContext?: string; conversationSessionId?: string; customerMessage?: string; compact?: boolean; onSaved?: (result: ManualFollowupResult) => void | Promise<void> }) {
   const { data, loading, error, reload } = useCustomerProfile(customerId);
   const [sourceText, setSourceText] = useState("");
-  const [draft, setDraft] = useState<FollowupDraft | null>(null);
+  const [draft, setDraft] = useState<EditableDraft | null>(null);
   const [organizing, setOrganizing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -58,7 +56,7 @@ export function CustomerManualFollowupForm({ customerId, memberId, conversationC
     } catch { sessionStorage.removeItem(manualKey); }
   }, [manualKey, conversationSessionId]);
 
-  function storeDraft(key: string, source: string, next: FollowupDraft, feedback: string) {
+  function storeDraft(key: string, source: string, next: EditableDraft, feedback: string) {
     if (key) sessionStorage.setItem(key, JSON.stringify({ sourceText: source, draft: next, requestId: confirmationId.current, customerResponse: feedback } satisfies StoredFollowup));
   }
 
@@ -132,7 +130,7 @@ export function CustomerManualFollowupForm({ customerId, memberId, conversationC
     void organize(source, key);
   }, [conversationContext, conversationSessionId, customerId, data, memberId]);
 
-  function update<K extends keyof FollowupDraft>(key: K, value: FollowupDraft[K]) { setDraft(current => {
+  function update<K extends keyof EditableDraft>(key: K, value: EditableDraft[K]) { setDraft(current => {
     if (!current) return current;
     const next = { ...current, [key]: value };
     storeDraft(draftStorageKey, sourceText, next, customerResponse);
@@ -158,8 +156,9 @@ export function CustomerManualFollowupForm({ customerId, memberId, conversationC
       result: draft.result,
       customerResponse,
       actionTaken: draft.actionTaken,
-      nextAction: draft.nextAction,
-      followUpAt: draft.followUpAt,
+      planMode: draft.planMode ?? "keep",
+      nextAction: draft.planMode === "update" ? draft.nextAction : "",
+      followUpAt: draft.planMode === "update" ? draft.followUpAt : "",
       currentStageId: draft.suggestedStageId,
       pendingFacts: draft.pendingFacts,
       organizedDraftMode: draft.mode,
@@ -177,7 +176,9 @@ export function CustomerManualFollowupForm({ customerId, memberId, conversationC
     else if (draftStorageKey) sessionStorage.setItem(draftStorageKey, JSON.stringify({ status: "saved" }));
     confirmationId.current = "";
     setSourceText(""); setDraft(null); setCustomerResponse(""); setEditingSource(false); setFormKey(value => value + 1);
-    setMessage(result.record.followUpAt ? "跟进记录已保存，客户下一步已同步更新。" : "跟进记录已保存，下一次时间待补。");
+    setMessage(draft.planMode === "cancel" ? "跟进记录已保存，原计划已取消。" :
+      draft.planMode === "update" ? (result.record.followUpAt ? "跟进记录已保存，客户下一步已同步更新。" : "跟进记录已保存，下一次时间待补。") :
+      "跟进记录已保存，现有计划保持不变。");
     await Promise.allSettled([reload(), onSaved?.(result)]);
   }
 
@@ -214,9 +215,9 @@ export function CustomerManualFollowupForm({ customerId, memberId, conversationC
         <label>实际动作<textarea required rows={3} maxLength={1500} value={draft.actionTaken} onChange={event => update("actionTaken", event.target.value)} placeholder="只填写确实发生的动作" /></label>
         <label>客户反馈<textarea required rows={3} maxLength={2000} value={customerResponse} onChange={event => { const feedback = event.target.value; setCustomerResponse(feedback); storeDraft(draftStorageKey, sourceText, draft, feedback); }} placeholder="如客户尚未反馈，请明确填写“未反馈”" /></label>
         {!compact && <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>}
-        <label className={styles.wide}>下一步动作<textarea required={Boolean(draft.followUpAt)} rows={3} maxLength={2000} value={draft.nextAction} onChange={event => update("nextAction", event.target.value)} placeholder="填写下次要做什么，未确定可暂留空" /></label>
-        <label>下次跟进时间<input type="datetime-local" value={localDateTime(draft.followUpAt)} onChange={event => update("followUpAt", event.target.value ? new Date(event.target.value).toISOString() : "")} /></label>
-        {!draft.followUpAt && <p className={styles.muted}>时间尚未确定时可保存，客户会留在「未安排下次跟进」。</p>}
+        <FollowupPlanFields mode={draft.planMode ?? "keep"} nextAction={draft.nextAction} followUpAt={draft.followUpAt}
+          currentAction={customer.nextAction} currentTime={customer.nextFollowUpAt}
+          onModeChange={value => update("planMode", value)} onActionChange={value => update("nextAction", value)} onTimeChange={value => update("followUpAt", value)} />
         {!compact && <label>待确认事实<textarea rows={3} maxLength={1500} value={draft.pendingFacts} onChange={event => update("pendingFacts", event.target.value)} /></label>}
       </div>
       {compact ? <details open={draft.mode === "ai" || Boolean(draft.customerConcern || draft.actionTaken || draft.pendingFacts) || draft.suggestedStageId !== (customer.currentStage?.id || "")}><summary>核对其他记录字段</summary>
@@ -225,7 +226,7 @@ export function CustomerManualFollowupForm({ customerId, memberId, conversationC
         <label>待确认事实<textarea rows={2} maxLength={1500} value={draft.pendingFacts} onChange={event => update("pendingFacts", event.target.value)} /></label>
         <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />
       </details> : <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />}
-      <div className={styles.actions}><button className="primary-action" type="submit" disabled={saving || organizing || !draft.summary.trim() || !draft.result.trim() || !draft.actionTaken.trim() || !customerResponse.trim() || Boolean(draft.followUpAt && !draft.nextAction.trim())}>{saving ? "正在保存…" : "确认实际跟进并保存"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => void organize(sourceText, draftStorageKey)}>{organizing ? "正在整理…" : "重新整理"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => { setDraft(null); setEditingSource(true); setMessage(""); }}>返回修改原文</button></div>
+      <div className={styles.actions}><button className="primary-action" type="submit" disabled={saving || organizing || !draft.summary.trim() || !draft.result.trim() || !draft.actionTaken.trim() || !customerResponse.trim() || (draft.planMode === "update" && !draft.nextAction.trim())}>{saving ? "正在保存…" : "确认实际跟进并保存"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => void organize(sourceText, draftStorageKey)}>{organizing ? "正在整理…" : "重新整理"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => { setDraft(null); setEditingSource(true); setMessage(""); }}>返回修改原文</button></div>
     </form>}
     {message ? <p role={message.startsWith("跟进记录已") || message.startsWith("AI已") || message.startsWith("AI正在") || message.startsWith("本会话") ? "status" : "alert"} className={`${styles.message} ${message.includes("暂不可用") ? styles.error : ""}`}>{message}</p> : null}
   </section>;

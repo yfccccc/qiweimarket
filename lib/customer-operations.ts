@@ -11,6 +11,8 @@ import { emptyFollowupAnalysis, type FollowupFields } from "@/lib/sales/conversa
 import { SalesFlowError } from "@/lib/sales/api-error";
 import { customerStageLabel, customerStageOrder, customerStageSelect, effectiveCustomerStage } from "@/lib/customer-stage";
 import { formalRecordWhere } from "@/lib/customer-report-contract";
+import { followupPlanChange, followupRequestDigest, parseFollowupPlanMode, requireMatchingFollowupRetry, type FollowupPlanMode } from "@/lib/followup-confirmation";
+import { readConfirmedFollowupFacts } from "@/lib/followup-facts";
 
 type CustomerActor = {
   enterpriseId: string;
@@ -50,6 +52,7 @@ export type ManualFollowupInput = {
   adviceDraftId?: string;
   customerResponse?: string;
   contextChange?: string;
+  planMode?: FollowupPlanMode;
 };
 
 export type AdviceAdoptionInput = {
@@ -147,15 +150,16 @@ export function parseManualFollowupInput(value: unknown): ManualFollowupInput {
     customerConcern: bounded(input.customerConcern ?? "", 1_500, "客户当前关注点"),
     result: bounded(input.result ?? "", 1_500, "本次实际结果", !input.adviceDraftId),
     actionTaken: bounded(input.actionTaken, 1_500, "实际动作", Boolean(requestId && !input.adviceDraftId)),
-    nextAction: bounded(input.nextAction, 2_000, "下一步动作"),
-    followUpAt: bounded(input.followUpAt, 80, "下次跟进时间"),
+    nextAction: bounded(input.nextAction ?? "", 2_000, "下一步动作"),
+    followUpAt: bounded(input.followUpAt ?? "", 80, "下次跟进时间"),
     currentStageId: bounded(input.currentStageId, 128, "客户推进阶段"),
     pendingFacts: bounded(input.pendingFacts ?? "", 1_500, "待确认事实"),
     organizedDraftMode: bounded(input.organizedDraftMode ?? "manual", 40, "整理方式"),
     arsenalIds: uniqueIds(input.arsenalIds ?? [], "销售武器"),
     adviceDraftId: bounded(input.adviceDraftId ?? "", 128, "建议记录"),
     customerResponse: bounded(input.customerResponse ?? "", 2_000, "客户反馈（尚无反馈请明确填写）", Boolean(requestId)),
-    contextChange: bounded(input.contextChange ?? "", 2_000, "当前新变化")
+    contextChange: bounded(input.contextChange ?? "", 2_000, "当前新变化"),
+    planMode: parseFollowupPlanMode(input.planMode)
   };
 }
 
@@ -194,7 +198,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
     include: profileInclude
   });
   if (!customer) throw new SalesFlowError("CUSTOMER_NOT_FOUND", 404, "客户不存在或不属于当前企业");
-  const [stages, tags, weapons, activeAdviceDraft, latestCompletedAdviceDraft, latestExecutionRecord] = await Promise.all([
+  const [stages, tags, weapons, activeAdviceDraft, latestCompletedAdviceDraft, latestExecutionRecord, confirmedHistory] = await Promise.all([
     prisma.stageOption.findMany({
       where: { enterpriseId },
       orderBy: customerStageOrder,
@@ -240,7 +244,8 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       where: { customerId, customer: { enterpriseId }, AND: [formalRecordWhere()] },
       orderBy: { createdAt: "desc" },
       select: { id: true, originalCommunication: true, actionTaken: true, nextAction: true, createdAt: true }
-    })
+    }),
+    readConfirmedFollowupFacts(prisma, enterpriseId, customerId)
   ]);
   const weaponOptions = weapons.map(({ contentJson, script, relatedStage, ...weapon }) => withArsenalSalesScenes({
     ...weapon,
@@ -261,21 +266,19 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
     coreNeed: customer.coreNeed,
     obstacle: customer.obstacle,
     stakeholderRead: customer.stakeholderRead,
-    lastCommunication: customer.lastCommunication,
+    lastCommunication: confirmedHistory,
     risk: customer.risk,
     opportunity: customer.opportunity,
     nextAction: customer.nextAction
   };
-  const latestExecution = latestExecutionRecord
-    ? [latestExecutionRecord.actionTaken, latestExecutionRecord.originalCommunication, latestExecutionRecord.nextAction].filter(Boolean).join("；")
-    : "";
   const recommendation = recommendArsenalForCustomer(recommendationContext, weaponOptions);
   const ruleAdvice = buildCustomerRuleAdvice({
     customerId: customer.id,
     businessPackId: customer.businessPackId,
     customerName: customer.name,
     ...recommendationContext,
-    latestExecution
+    lastCommunication: "",
+    latestExecution: confirmedHistory
   }, recommendation);
   const cycleDraft = activeAdviceDraft ?? latestCompletedAdviceDraft;
   const cycleFields = cycleDraft ? parseAdviceCycleFields(cycleDraft.fieldsJson) : null;
@@ -306,6 +309,7 @@ export async function readCustomerProfile(enterpriseId: string, customerId: stri
       weapons: weaponOptions
     },
     recommendation,
+    confirmedHistory,
     adviceFingerprint: ruleAdvice.contextFingerprint,
     ruleAdvice,
     latestExecution: latestExecutionRecord ? {
@@ -542,15 +546,11 @@ function savedFollowup(record: BattleRecord, customer: {
 }
 
 export async function createManualFollowup(actor: CustomerActor, customerId: string, input: ManualFollowupInput) {
-  const followUpAt = optionalDate(input.followUpAt, "下次跟进时间");
-  if (followUpAt && !input.nextAction) throw new SalesFlowError("INVALID_INPUT", 400, "请填写下次跟进动作，或暂不安排时间");
   const requestKey = input.requestId ? `formal-followup-request:${input.requestId}` : "";
-  const requestDigest = requestKey ? createHash("sha256").update(JSON.stringify(input)).digest("hex") : "";
+  const requestDigest = requestKey ? followupRequestDigest(input) : "";
   return prisma.$transaction(async tx => {
-    if (requestKey) {
-      // Serialize same-customer confirmations with each other and with reassignment.
-      await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${customerId} AND "enterpriseId" = ${actor.enterpriseId} FOR UPDATE`;
-    }
+    // The plan snapshot and its updates serialize with other confirmations and reassignment.
+    await tx.$queryRaw`SELECT "id" FROM "Customer" WHERE "id" = ${customerId} AND "enterpriseId" = ${actor.enterpriseId} FOR UPDATE`;
     const customer = await tx.customer.findFirst({
       where: { id: customerId, enterpriseId: actor.enterpriseId, businessPack: { enabled: true } },
       select: { id: true, businessPackId: true, currentStageId: true, ownerUserId: true, owner: { select: { name: true } },
@@ -564,9 +564,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
         include: { record: true }
       });
       if (previous?.record) {
-        if (JSON.parse(previous.record.analysisJson).confirmationRequestDigest !== requestDigest) {
-          throw new SalesFlowError("FOLLOWUP_REQUEST_CONFLICT", 409, "这次确认已经保存，请刷新记录后再新增跟进");
-        }
+        requireMatchingFollowupRetry(JSON.parse(previous.record.analysisJson).confirmationRequestDigest === requestDigest);
         return savedFollowup(previous.record, plan);
       }
     }
@@ -582,6 +580,8 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
     if (adviceDraft && (!input.customerResponse || !input.contextChange)) {
       throw new SalesFlowError("INVALID_INPUT", 400, "请填写客户回应和当前新变化");
     }
+    const planChange = followupPlanChange(input.planMode ?? (adviceDraft && input.nextAction ? "update" : undefined), input.nextAction, input.followUpAt);
+    const nextPlan = { nextAction: customer.nextAction, nextFollowUpAt: customer.nextFollowUpAt, ...planChange };
     const content = adviceDraft
       ? `客户回应：${input.customerResponse}\n当前新变化：${input.contextChange}`
       : input.content;
@@ -638,8 +638,8 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       finalReply: "",
       arsenalIdsJson: JSON.stringify(arsenalIds),
       actionTaken: recordedAction,
-      nextAction: input.nextAction,
-      followUpAt,
+      nextAction: nextPlan.nextAction,
+      followUpAt: nextPlan.nextFollowUpAt,
       createdAt: now
     } });
     if (!adviceDraft) {
@@ -650,7 +650,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
         userId: actor.userId,
         sourceHash: requestKey || `formal-followup:${record.id}`,
         sourceText: content,
-        fieldsJson: JSON.stringify(manualFollowupFields(input.summary, input.nextAction)),
+        fieldsJson: JSON.stringify(manualFollowupFields(input.summary, nextPlan.nextAction)),
         status: "confirmed",
         recordId: record.id,
         createdAt: now,
@@ -660,8 +660,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
     await tx.customer.update({ where: { id: customer.id }, data: {
       lastCommunication: content,
       lastFollowUpAt: now,
-      nextAction: input.nextAction,
-      nextFollowUpAt: followUpAt,
+      ...planChange,
       ...(stage ? { currentStageId: stage.id, stage: stage.value } : {})
     } });
     if (adviceDraft) {
@@ -672,7 +671,7 @@ export async function createManualFollowup(actor: CustomerActor, customerId: str
       if (completed.count !== 1) throw new SalesFlowError("ADVICE_NOT_ACTIVE", 409, "本轮建议已被执行，请刷新客户");
     }
     return savedFollowup(record, {
-      ...plan, nextAction: input.nextAction, nextFollowUpAt: followUpAt, lastFollowUpAt: now,
+      ...plan, ...nextPlan, lastFollowUpAt: now,
       currentStage: stage ? { id: stage.id, value: stage.value, label: stage.label } : plan.currentStage
     });
   });

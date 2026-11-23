@@ -37,6 +37,7 @@ const ids = {
 const salesEmail = `${ids.sales}@example.invalid`;
 const adminEmail = `${ids.admin}@example.invalid`;
 const password = "Customer-Loop-Only-2026";
+const modelCapture = { calls: 0, input: null };
 
 async function login(page, email) {
   await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
@@ -47,6 +48,75 @@ async function login(page, email) {
   const response = await authenticated;
   assert.equal(response.status(), 200, `fixture login failed for ${email}`);
   await page.waitForURL(url => url.pathname === (email === adminEmail ? "/admin" : "/"));
+}
+
+async function verifyRetry(client, url, submitted, id, customerId, count, changes, responseId) {
+  const repeat = await Promise.all([1, 2].map(() => client.post(url, { data: submitted })));
+  for (const response of repeat) {
+    assert.ok(response.ok());
+    assert.equal(responseId(await response.json()), id);
+  }
+  for (const change of changes) {
+    const response = await client.post(url, { data: { ...submitted, ...change } });
+    assert.equal(response.status(), 409);
+    assert.deepEqual(await response.json(), {
+      code: "FOLLOWUP_REQUEST_CONFLICT", error: "原跟进记录已保存，本次修改未保存。请查看原记录。"
+    });
+  }
+  assert.equal(await prisma.battleRecord.count({ where: { customerId } }), count);
+}
+
+function hideSavedResponse(page, url) {
+  let saved;
+  return page.route(url, async route => {
+    const response = await route.fetch();
+    saved = { status: response.status(), body: await response.json() };
+    await route.fulfill({ status: 503, json: { code: "TEMPORARY_TEST_RESPONSE" } });
+  }, { times: 1 }).then(() => () => saved);
+}
+
+async function verifyModelHistory(customerId, feedback, actualResult) {
+  const vars = {
+    MARKETCLAW_REASONING_ARCHITECTURE: "v3", MARKETCLAW_V3_CANDIDATE_VALIDATED: "true",
+    MARKETCLAW_SALES_RESPONSE_MODE: "fast"
+  };
+  const original = Object.fromEntries(Object.keys(vars).map(key => [key, process.env[key]]));
+  Object.assign(process.env, vars);
+  try {
+    const previousCalls = modelCapture.calls;
+    modelCapture.input = null;
+    const provider = {
+      providerName: "synthetic", modelId: "offline-only", capabilities: () => ({ structuredOutput: true }),
+      invokeStructured: async request => {
+        modelCapture.calls++;
+        modelCapture.input = request.input;
+        return { status: "provider_unavailable" };
+      }
+    };
+    const route = loadTypescriptModule(path.join(root, "app/api/sales/analyze/route.ts"), {
+      "@/lib/prisma": { prisma },
+      "@/lib/auth-mode": { requireApplicationIdentity: async () => ({ enterpriseId: ids.enterprise, userId: ids.sales, userName: "合成销售", role: "sales" }) },
+      "@/lib/ai/usage-ledger": { runWithAiUsageContext: async (_context, operation) => operation(), markAiUsageKnowledge: () => {} },
+      "@/lib/ai/configured-production-llm-provider": { configuredProductionLLMProvider: () => provider }
+    });
+    await route.POST(new Request(`${baseUrl}/api/sales/analyze`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ customerId, communication: "那之前的进展怎么样？", confirmedHistory: "客户端伪造的历史事实" })
+    }));
+    assert.equal(modelCapture.calls, previousCalls + 1);
+    const modelInput = modelCapture.input;
+    assert.ok(modelInput.customer_history.includes(`客户反馈：${feedback}`));
+    assert.ok(modelInput.customer_history.includes(`实际结果：${actualResult}`));
+    assert.match(modelInput.customer_history, /实际动作：/);
+    assert.doesNotMatch(JSON.stringify(modelInput), /旧建议不得作为事实|档案混写建议|历史下一步未经执行|客户端伪造的历史事实/);
+    const profile = loadTypescriptModule(path.join(root, "lib/customer-operations.ts"), { "@/lib/prisma": { prisma } });
+    assert.equal((await profile.readCustomerProfile(ids.enterprise, customerId)).confirmedHistory, modelInput.customer_history);
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 }
 
 async function cleanup() {
@@ -253,6 +323,7 @@ async function main() {
     await page.getByLabel(/实际动作/).fill("电话核对了样品范围");
     await page.getByLabel("本次实际结果").fill("客户确认先看样品");
     await page.getByLabel(/客户反馈/).fill("请先确认哑光样品规格");
+    await page.getByLabel("下次跟进计划").selectOption("update");
     await page.getByLabel(/下一步动作/).fill("联系客户确认样品规格");
     const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     await page.getByLabel("下次跟进时间").fill(`${today}T16:30`);
@@ -270,10 +341,10 @@ async function main() {
     assert.equal(confirmation.status(), 201);
     const requestBody = confirmation.request().postDataJSON();
     const confirmedRecord = (await confirmation.json()).record;
-    const retries = await Promise.all([1, 2].map(() => sales.request.post(confirmation.url(), { data: requestBody })));
-    for (const retry of retries) assert.equal((await retry.json()).record.id, confirmedRecord.id);
-    const changed = await sales.request.post(confirmation.url(), { data: { ...requestBody, nextAction: "修改已保存请求" } });
-    assert.equal(changed.status(), 409);
+    const differentTime = new Date(Date.parse(requestBody.followUpAt) + 3600000).toISOString();
+    const changedFacts = [{ customerResponse: "修改反馈" }, { followUpAt: differentTime }];
+    await verifyRetry(sales.request, confirmation.url(), requestBody, confirmedRecord.id, ids.customer, 1,
+      [...changedFacts, { actionTaken: "修改实际动作" }, { nextAction: "修改已保存的下次动作" }], result => result.record.id);
     const wrongOwner = await sales.request.post(confirmation.url(), { data: {
       ...requestBody, requestId: crypto.randomUUID(), expectedOwnerUserId: ids.teammate
     } });
@@ -318,11 +389,100 @@ async function main() {
     await page.getByText(/消息读取和同步状态待核验/).waitFor();
     const noPlan = await scout.request.post(`${baseUrl}/api/customers/${ids.sibling}/followups`, { data: {
       ...requestBody, requestId: crypto.randomUUID(), expectedOwnerUserId: ids.teammate, content: "合成客户暂未确定下次时间",
-      customerResponse: "尚未收到反馈", nextAction: "", followUpAt: "", currentStageId: ""
+      customerResponse: "尚未收到反馈", planMode: undefined, nextAction: "", followUpAt: "", currentStageId: ""
     } });
     assert.equal(noPlan.status(), 201);
     const unplanned = await (await scout.request.get(`${baseUrl}/api/sales/customer-dashboard?status=unplanned`)).json();
     assert.ok(unplanned.customers.some(item => item.id === ids.sibling && item.nextFollowUpAt === null));
+
+    // The manual form defaults to preserving a real, existing plan. Mixed free text
+    // is preserved for history display while structured confirmation feeds analysis.
+    const manualKeepPage = await sales.newPage();
+    await manualKeepPage.setViewportSize({ width: 390, height: 844 });
+    await manualKeepPage.goto(`${baseUrl}/wecom-sidebar/action-log?customerId=${encodeURIComponent(ids.customer)}&context=manual`, { waitUntil: "domcontentloaded" });
+    const mixedSource = "电话原文。建议回复：旧建议不得作为事实；AI判断：档案混写建议。";
+    const mixedFeedback = "客户说请先比哑光和半哑光";
+    const mixedResult = "已确认客户只看样品";
+    await manualKeepPage.getByLabel("已发生的沟通内容").fill(mixedSource);
+    await manualKeepPage.getByRole("button", { name: "直接人工记录" }).click();
+    assert.equal(await manualKeepPage.getByLabel("下次跟进计划").inputValue(), "keep");
+    await manualKeepPage.getByText(/当前计划：联系客户确认样品规格/).waitFor();
+    await manualKeepPage.getByLabel("实际动作").fill("电话回访并核对表面效果");
+    await manualKeepPage.getByLabel("本次实际结果").fill(mixedResult);
+    await manualKeepPage.getByLabel("客户反馈").fill(mixedFeedback);
+    const readSavedManual = await hideSavedResponse(manualKeepPage, confirmation.url());
+    await manualKeepPage.getByRole("button", { name: "确认实际跟进并保存" }).click();
+    await manualKeepPage.getByRole("alert").filter({ hasText: "跟进记录保存失败" }).waitFor();
+    const keptManual = readSavedManual();
+    assert.equal(keptManual.status, 201);
+    assert.equal(keptManual.body.record.followUpAt, confirmedRecord.followUpAt);
+    await manualKeepPage.getByLabel("客户反馈").fill("手工记录修改后重试");
+    await manualKeepPage.getByRole("button", { name: "确认实际跟进并保存" }).click();
+    await manualKeepPage.getByRole("alert").filter({ hasText: "原跟进记录已保存，本次修改未保存。" }).waitFor();
+    assert.equal(await prisma.battleRecord.count({ where: { customerId: ids.customer } }), 2);
+    const manualCustomer = await prisma.customer.findUniqueOrThrow({ where: { id: ids.customer } });
+    assert.equal(manualCustomer.nextAction, afterFollowup.nextAction);
+    assert.equal(manualCustomer.nextFollowUpAt.toISOString(), confirmedRecord.followUpAt);
+    assert.equal(manualCustomer.lastCommunication, mixedSource);
+    await prisma.battleRecord.create({ data: { customerId: ids.customer, businessPackId: ids.pack, operator: "合成历史销售",
+      originalCommunication: "建议回复：旧建议不得作为事实", nextAction: "历史下一步未经执行",
+      actionTaken: "历史下一步未经执行", analysisJson: "{}", finalReply: "", arsenalIdsJson: "[]" } });
+    await verifyModelHistory(ids.customer, mixedFeedback, mixedResult);
+    const manualCancel = await sales.request.post(confirmation.url(), { data: { ...requestBody,
+      requestId: crypto.randomUUID(), planMode: "cancel", nextAction: "", followUpAt: "" } });
+    assert.equal(manualCancel.status(), 201);
+    const cancelledManual = await prisma.customer.findUniqueOrThrow({ where: { id: ids.customer } });
+    assert.equal(cancelledManual.nextAction, "");
+    assert.equal(cancelledManual.nextFollowUpAt, null);
+
+    await prisma.customer.update({ where: { id: ids.sibling }, data: { nextAction: "原有的样品复核", nextFollowUpAt: new Date(confirmedRecord.followUpAt) } });
+    const draftApi = `${baseUrl}/api/sales/followups`;
+    async function stage(sourceText) {
+      const response = await scout.request.post(draftApi, { data: { action: "stage", customerId: ids.sibling, sourceText } });
+      assert.equal(response.status(), 200);
+      const result = await response.json();
+      assert.equal(result.status, "pending");
+      return result;
+    }
+    await stage("客户需要两套合成样品，明天联系核对规格。");
+    await scoutPage.goto(`${baseUrl}/wecom-sidebar/action-log?customerId=${encodeURIComponent(ids.sibling)}&context=manual`, { waitUntil: "domcontentloaded" });
+    await scoutPage.getByText("待确认信息 · 1 条", { exact: true }).click();
+    const pending = scoutPage.locator("article").filter({ has: scoutPage.getByRole("button", { name: "记入本次跟进" }) });
+    await pending.getByText(/当前计划：原有的样品复核/).waitFor();
+    assert.equal(await pending.getByLabel("下次跟进计划").inputValue(), "keep");
+    await pending.getByLabel("实际动作").fill("当面核对了样品规格");
+    await pending.getByLabel("本次实际结果").fill("两种表面已经确认");
+    await pending.getByLabel("客户反馈").fill("客户接受继续看两种表面");
+    if (evidenceDir) await scoutPage.screenshot({ path: path.join(evidenceDir, "05-confirm-draft-keep-plan.png"), fullPage: true });
+    const readSavedDraft = await hideSavedResponse(scoutPage, draftApi);
+    const submittedDraft = scoutPage.waitForRequest(request => request.url() === draftApi && request.method() === "POST");
+    await pending.getByRole("button", { name: "记入本次跟进" }).click();
+    const draftRequest = (await submittedDraft).postDataJSON();
+    await scoutPage.getByRole("alert").filter({ hasText: "操作未完成" }).waitFor();
+    const keptDraft = readSavedDraft();
+    assert.equal(keptDraft.status, 200);
+    const { recordId: draftRecord } = keptDraft.body;
+    await pending.getByLabel("客户反馈").fill("草稿修改后重试");
+    await pending.getByRole("button", { name: "记入本次跟进" }).click();
+    await scoutPage.getByRole("alert").filter({ hasText: "原跟进记录已保存，本次修改未保存。" }).waitFor();
+    await verifyRetry(scout.request, draftApi, draftRequest, draftRecord, ids.sibling, 2,
+      [...changedFacts, { actualAction: "修改实际动作" }, { fields: { ...draftRequest.fields, nextAction: "修改下次动作" } }], result => result.recordId);
+    const siblingPlan = await prisma.customer.findUniqueOrThrow({ where: { id: ids.sibling } });
+    assert.equal(siblingPlan.nextAction, "原有的样品复核");
+    assert.equal(siblingPlan.nextFollowUpAt.toISOString(), confirmedRecord.followUpAt);
+    const siblingHistory = await (await admin.request.get(`${baseUrl}/api/customers/${ids.sibling}/followups`)).json();
+    assert.equal(siblingHistory.records.find(record => record.id === draftRecord)?.result, "两种表面已经确认");
+    await verifyModelHistory(ids.sibling, "客户接受继续看两种表面", "两种表面已经确认");
+    for (const planMode of ["update", "cancel"]) {
+      const nextDraft = await stage(`客户需要合成规格，确认操作 ${planMode}。`);
+      const nextAction = planMode === "update" ? "改为复核新版样品" : "";
+      const response = await scout.request.post(draftApi, { data: { ...draftRequest, id: nextDraft.id,
+        fields: { ...nextDraft.fields, nextAction }, planMode, followUpAt: planMode === "update" ? differentTime : "" } });
+      assert.equal(response.status(), 200);
+      const plan = await prisma.customer.findUniqueOrThrow({ where: { id: ids.sibling } });
+      assert.equal(plan.nextAction, nextAction);
+      assert.equal(plan.nextFollowUpAt?.toISOString() ?? "", planMode === "update" ? differentTime : "");
+    }
     await scout.close();
     await foreign.close();
     await admin.close();
@@ -338,6 +498,10 @@ async function main() {
       ownerTasksAndDueOverdue: "PASS",
       noCountOnCopy: "PASS",
       confirmationRetry: "PASS",
+      manualPlanKeepUpdateCancel: "PASS",
+      draftPlanKeepUpdateCancel: "PASS",
+      bothRetryConflictAndDatabaseCount: "PASS",
+      mixedHistoryConfirmedFactsInModelInput: "PASS",
       legacyStageAndRecordReview: "PASS",
       customerSwitch: "PASS",
       emptyConversationState: "PASS",

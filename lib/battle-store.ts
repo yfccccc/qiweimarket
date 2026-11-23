@@ -14,6 +14,7 @@ import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer
 import { availableArsenalWhere, rejectSuppliedSendRecord } from "@/lib/integration/arsenal-access";
 import { groundAnalysisWithKnowledge, retrieveKnowledgeSources, type KnowledgeStore } from "@/lib/knowledge/knowledge-mvp";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
+import { readConfirmedFollowupFacts } from "@/lib/followup-facts";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
@@ -2116,7 +2117,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     coreNeed: "", obstacle: "", stakeholderRead: "", lastCommunication: "", risk: "", opportunity: "", nextAction: "",
     nextFollowUpAt: "", lastFollowUpAt: "", currentStageId: "", stageLabel: "身份待确认", tags: []
   };
-  if (row && input.confirmedHistory !== undefined) customer.lastCommunication = input.confirmedHistory;
+  if (row) customer.lastCommunication = input.confirmedHistory ?? await readConfirmedFollowupFacts(prisma, input.enterpriseId, row.id);
   const signalAnalysis = analyzeSalesSignals(input.communication);
   const semanticSignals = signalAnalysis.signals;
   const domain = currentTurnAdvisorDomain(packDomain, input.communication, semanticSignals);
