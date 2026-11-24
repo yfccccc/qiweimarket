@@ -68,7 +68,7 @@ for (const name of Object.keys(previousLock.packages)) {
 function verify(pkg, lock) {
   if (isYuanpeiCurrentReply) {
     assert.equal(selectedScope.baseline, '35c7697944395ad94fd582f8273906c07109ea3c');
-    assert.equal(selectedScope.application, '846565f6ff4d593badcfc7f768477beef120393b');
+    assert.equal(selectedScope.application, '55acd4f0d63ff2d11d8a4345291607c040813402');
     assert.deepEqual(pkg, previousPackage, "Yuanpei current reply preserves the released package manifest");
     assert.deepEqual(lock, previousLock, "Yuanpei current reply preserves the released dependency lock");
     assert.equal(pkg.dependencies.next, "16.4.6");

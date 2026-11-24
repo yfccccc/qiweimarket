@@ -1,10 +1,11 @@
 {
   "version": "v1.4.39-yuanpei-current-reply-test",
   "baseline": "35c7697944395ad94fd582f8273906c07109ea3c",
-  "application": "846565f6ff4d593badcfc7f768477beef120393b",
+  "application": "55acd4f0d63ff2d11d8a4345291607c040813402",
   "files": [
     ".github/workflows/v1-ci.yml",
     ".github/workflows/v1-release-gate.yml",
+    "Dockerfile",
     "app/api/wecom/events/route.ts",
     "components/smart-reply-panel.tsx",
     "components/wecom-sales-workspace.tsx",
