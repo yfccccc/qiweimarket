@@ -1,4 +1,4 @@
-import { constants, createHash, privateDecrypt } from "node:crypto";
+import { constants, createHash, createPrivateKey, createPublicKey, privateDecrypt } from "node:crypto";
 import { getCorpAccessToken, WecomProviderError } from "@/lib/wecom/provider-client";
 
 type Fetcher = typeof fetch;
@@ -53,7 +53,14 @@ export function dataZoneConfiguration(corpId: string) {
     throw new DataZoneError("DATAZONE_NOT_CONFIGURED");
   }
   if (!item.privateKeys || typeof item.privateKeys !== "object" || !Object.values(item.privateKeys).some(key => typeof key === "string" && key.trim())) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
-  return item as { programId: string; modelAbilityId: string; modelId?: string; privateKeys: Record<string, string> };
+  return item as {
+    programId: string;
+    modelAbilityId: string;
+    modelId?: string;
+    privateKeys: Record<string, string>;
+    // SHA-256 of SPKI DER from the independently verified WeCom registration.
+    registeredPublicKeyFingerprints?: Record<string, string>;
+  };
 }
 
 const permissionCache = new Map<string, number>();
@@ -120,11 +127,28 @@ export async function callDataZoneProgram(
 }
 
 export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: string) {
-  const key = dataZoneConfiguration(corpId).privateKeys[String(message.public_key_ver)];
-  if (!key) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
+  const configuration = dataZoneConfiguration(corpId);
+  const version = String(message.public_key_ver);
+  const key = configuration.privateKeys[version];
+  if (typeof key !== "string" || !key.trim()) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
+  const registered = configuration.registeredPublicKeyFingerprints?.[version];
+  if (typeof registered !== "string" || !/^[a-f0-9]{64}$/.test(registered)) {
+    throw new DataZoneError("DATAZONE_PUBLIC_KEY_REGISTRATION_MISSING");
+  }
   try {
-    return privateDecrypt({ key: key.replace(/\\n/g, "\n"), padding: constants.RSA_PKCS1_PADDING }, Buffer.from(message.encrypted_secret_key, "base64")).toString("utf8");
-  } catch { throw new DataZoneError("DATAZONE_SECRET_KEY_DECRYPT_FAILED"); }
+    const privateKey = createPrivateKey(key.replace(/\\n/g, "\n"));
+    if (privateKey.asymmetricKeyType !== "rsa") throw new DataZoneError("DATAZONE_SECRET_KEY_DECRYPT_FAILED");
+    const registeredFormat = createPublicKey(privateKey).export({ type: "spki", format: "der" });
+    const fingerprint = createHash("sha256").update(registeredFormat).digest("hex");
+    if (fingerprint !== registered) throw new DataZoneError("DATAZONE_PUBLIC_KEY_MISMATCH");
+    return privateDecrypt(
+      { key: privateKey, padding: constants.RSA_PKCS1_PADDING },
+      Buffer.from(message.encrypted_secret_key, "base64")
+    ).toString("utf8");
+  } catch (error) {
+    if (error instanceof DataZoneError) throw error;
+    throw new DataZoneError("DATAZONE_SECRET_KEY_DECRYPT_FAILED");
+  }
 }
 
 export function parsePreparedMessages(value: Record<string, unknown>) {

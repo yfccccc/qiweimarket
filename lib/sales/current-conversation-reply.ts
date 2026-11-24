@@ -149,6 +149,11 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     if (latest?.status === "ready" && (latest.messageId === newest.msgid || (latest.messageSentAt && latest.messageSentAt.getTime() > newest.send_time * 1000))) {
       return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true);
     }
+    // Verify every message key before creating an analysis record or calling the model.
+    const messages = prepared.map(item => ({
+      msgid: item.msgid,
+      secret_key: decryptDataZoneSecretKey(item, binding.corpId)
+    }));
     const unique = { ...scope, messageId: newest.msgid };
     const result = await prisma.wecomSmartReplyResult.upsert({
       where: { enterpriseId_customerId_conversationScope_messageId: unique }, update: {},
@@ -166,7 +171,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         model_ability_id: configuration.modelAbilityId, model_id: configuration.modelId,
         knowledge_base_id: knowledge.kbId, knowledge_revision: knowledge.revision,
         source_documents: knowledge.sources.map(row => ({ source_id: row.id, content_hash: row.contentHash, text: row.normalizedText })),
-        messages: prepared.map(item => ({ msgid: item.msgid, secret_key: decryptDataZoneSecretKey(item, binding.corpId) }))
+        messages
       });
       if (started.status !== "ANALYSIS_STARTED" || typeof started.jobid !== "string") throw new DataZoneError("DATAZONE_START_FAILED");
       await prisma.wecomSmartReplyResult.updateMany({ where: { id: result.id, ...scope, status: "pending" }, data: { jobId: started.jobid } });
