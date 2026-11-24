@@ -80,7 +80,17 @@ jobs:
       - run: node --test scripts/datazone-runtime-revision.test.js scripts/datazone-protocol.test.js scripts/current-conversation-p0.test.js scripts/release-production.test.js scripts/release-capacity-exception.test.js scripts/knowledge-faq-model-input.test.js scripts/knowledge-faq-retrieval.test.js scripts/knowledge-relevance-ranking.test.js scripts/fast-sales-compound-question.test.js
       - name: Verify the pinned pilot callback and RSA registration guard
         if: env.GATE_RELEASE_TAG == 'v1.4.39-yuanpei-current-reply-test'
-        run: node --test scripts/datazone-callback-receiver.test.js scripts/datazone-rsa-registration.test.js
+        shell: bash
+        run: |
+          base_image=$(awk '$1 == "FROM" { print $2; exit }' Dockerfile)
+          [[ "$base_image" =~ ^node:[^[:space:]]+@sha256:[0-9a-f]{64}$ ]]
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --volume "$GITHUB_WORKSPACE/scripts:/workspace/scripts:ro" \
+            --volume "$GITHUB_WORKSPACE/lib:/workspace/lib:ro" \
+            --volume "$GITHUB_WORKSPACE/app:/workspace/app:ro" \
+            --volume "$GITHUB_WORKSPACE/node_modules/typescript:/workspace/node_modules/typescript:ro" \
+            --workdir /workspace --entrypoint node "$base_image" \
+            --test scripts/datazone-callback-receiver.test.js scripts/datazone-rsa-registration.test.js
       - name: Verify integrated reply facts, customer isolation and confirmed followup
         run: node --test scripts/reply-customer-context.test.js scripts/reply-input-boundary.test.js scripts/reply-action-facts.test.js scripts/reply-knowledge-absence.test.js scripts/reply-fact-fidelity.test.js scripts/unassigned-sales-isolation.test.js scripts/followup-fact-boundary.test.js scripts/knowledge-outline-retrieval.test.js scripts/manual-wecom-reply.test.js
       - run: node scripts/datazone-database-isolation.js
