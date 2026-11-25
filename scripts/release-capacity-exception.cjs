@@ -199,6 +199,17 @@ function checkReceipt(record, plan, session, now, actualBirth) {
   validatePlan(plan, plan, now);
 }
 
+function reportPilotCheckFailure(stage, check, readings, error) {
+  const osCodes = ['EACCES', 'EAGAIN', 'EBUSY', 'EEXIST', 'EIO', 'ENOENT', 'ENOSPC', 'EPERM', 'EROFS', 'ETIMEDOUT'];
+  const code = osCodes.includes(error?.code) ? error.code
+    : error?.code === 'ERR_ASSERTION' ? 'CHECK_REJECTED' : 'CHECK_ERROR';
+  const safeReadings = Object.fromEntries([
+    'freeBytes', 'requiredBytes', 'shortfallBytes', 'observedGrowthBytes', 'peakBytes', 'baselineBytes',
+    'archiveBytes', 'archiveAllocatedBytes', 'memoryAvailableBytes', 'memoryRequiredBytes', 'memoryBaselineBytes'
+  ].map(key => [key, Number.isSafeInteger(readings[key]) && readings[key] >= 0 ? readings[key] : null]));
+  console.error(JSON.stringify({ stage, status: 'FAIL', at: new Date().toISOString(), check, code, ...safeReadings }));
+}
+
 async function main(args) {
   const mode = args.shift();
   if (mode === 'validate') {
@@ -227,68 +238,122 @@ async function main(args) {
   if (mode === 'check') {
     const [version, commit, digest] = args;
     const { pr115, pilot, receipt } = releaseBinding({ version, commit, digest });
-    assert.equal(process.env.MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT, receipt);
-    const record = JSON.parse(privateFile(receipt));
-    validatePlan(record.plan, { version, commit, digest });
-    checkReceipt(record, record.plan, process.env.MARKETCLAW_CAPACITY_EXCEPTION_SESSION, Date.now(), birth(record.parentPid));
-    if (pilot) checkPilotHostResources();
-    checkCapacity(record.plan, record.baseline, availableBytes());
-    checkMemory(record.plan, record.baselineMemory, availableMemoryBytes(pr115 || pilot));
+    const readings = {};
+    let check = 'receipt-verify';
+    try {
+      assert.equal(process.env.MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT, receipt);
+      const record = JSON.parse(privateFile(receipt));
+      validatePlan(record.plan, { version, commit, digest });
+      checkReceipt(record, record.plan, process.env.MARKETCLAW_CAPACITY_EXCEPTION_SESSION, Date.now(), birth(record.parentPid));
+      if (pilot) {
+        readings.baselineBytes = record.baseline;
+        readings.peakBytes = record.plan.peakAdditionalBytes;
+        readings.memoryBaselineBytes = record.baselineMemory;
+        readings.memoryRequiredBytes = Math.max(record.plan.memory.rollbackReserveBytes,
+          record.baselineMemory - record.plan.memory.additionalPeakBytes);
+        check = 'host-resources';
+        checkPilotHostResources();
+      }
+      check = 'disk-reading';
+      readings.freeBytes = availableBytes();
+      check = 'disk-budget';
+      checkCapacity(record.plan, record.baseline, readings.freeBytes);
+      check = 'memory-reading';
+      readings.memoryAvailableBytes = availableMemoryBytes(pr115 || pilot);
+      check = 'memory-budget';
+      checkMemory(record.plan, record.baselineMemory, readings.memoryAvailableBytes);
+    } catch (error) {
+      if (pilot) reportPilotCheckFailure('release-step', check, readings, error);
+      throw error;
+    }
     console.log('capacityExceptionDynamicGate=PASS'); return;
   }
   assert.equal(mode, 'run');
   const [file, version, commit, digest, runner, metadata, archive, checksum, smoke] = args;
   const { pr115, pilot, target, root, receipt } = releaseBinding({ version, commit, digest });
-  assert.equal(file, root + '/capacity-exception.json');
-  assert.equal(runner, root + '/release-formal-slot.sh');
-  assert.equal(metadata, root + '/release-build.json');
-  assert.equal(smoke, root + '/release-production-smoke.cjs');
-  const source = artifactSource(archive, checksum, root);
-  if (pilot) assert.equal(source, 'offline', 'pilot requires the fixed offline archive');
-  if (source === 'offline') {
-    // The existing runner checks the checksum and the official archive identity.
-    // Reject aliases and externally writable input before creating a one-use receipt.
-    for (const p of [archive, checksum]) {
-      const st = fs.lstatSync(p);
-      assert.ok(st.isFile() && !st.isSymbolicLink() && st.uid === 0 && (st.mode & 0o077) === 0, 'root-private offline input required');
-    }
-  }
-  for (const p of [root, path.dirname(receipt)]) {
-    if (!fs.existsSync(p)) fs.mkdirSync(p, { mode: 0o700 });
-    const st = fs.lstatSync(p); assert.ok(st.isDirectory() && !st.isSymbolicLink() && st.uid === 0 && (st.mode & 0o022) === 0);
-  }
-  const plan = JSON.parse(privateFile(file));
-  validatePlan(plan, { version, commit, digest });
   const profilePath = '/opt/marketclaw/release-runner/production.env';
-  const profile = privateFile(profilePath).toString('utf8');
-  for (const [key, expected] of Object.entries({ MC_EXPECTED_ENTERPRISE_ID: target.enterpriseId, MC_EXPECTED_CORP_ID: target.corpId, MC_PUBLIC_URL: target.publicUrl })) {
-    const lines = profile.split(/\r?\n/).filter(line => line.startsWith(key + '='));
-    assert.equal(lines.length, 1, 'ambiguous production identity');
-    const raw = lines[0].slice(key.length + 1);
-    assert.ok([expected, `'${expected}'`, `"${expected}"`].includes(raw), 'wrong enterprise deployment profile');
+  const readings = {};
+  let check = 'artifact-paths';
+  let plan, baseline, session, record;
+  try {
+    assert.equal(file, root + '/capacity-exception.json');
+    assert.equal(runner, root + '/release-formal-slot.sh');
+    assert.equal(metadata, root + '/release-build.json');
+    assert.equal(smoke, root + '/release-production-smoke.cjs');
+    check = 'artifact-files';
+    const source = artifactSource(archive, checksum, root);
+    if (pilot) assert.equal(source, 'offline', 'pilot requires the fixed offline archive');
+    if (source === 'offline') {
+      // The existing runner checks the checksum and the official archive identity.
+      // Reject aliases and externally writable input before creating a one-use receipt.
+      for (const p of [archive, checksum]) {
+        const st = fs.lstatSync(p);
+        assert.ok(st.isFile() && !st.isSymbolicLink() && st.uid === 0 && (st.mode & 0o077) === 0, 'root-private offline input required');
+      }
+    }
+    check = 'receipt-directory';
+    for (const p of [root, path.dirname(receipt)]) {
+      if (!fs.existsSync(p)) fs.mkdirSync(p, { mode: 0o700 });
+      const st = fs.lstatSync(p); assert.ok(st.isDirectory() && !st.isSymbolicLink() && st.uid === 0 && (st.mode & 0o022) === 0);
+    }
+    check = 'approval';
+    plan = JSON.parse(privateFile(file));
+    validatePlan(plan, { version, commit, digest });
+    if (pilot) {
+      readings.peakBytes = plan.peakAdditionalBytes;
+      readings.memoryRequiredBytes = plan.memory.additionalPeakBytes + plan.memory.rollbackReserveBytes;
+    }
+    check = 'deployment-profile';
+    const profile = privateFile(profilePath).toString('utf8');
+    for (const [key, expected] of Object.entries({ MC_EXPECTED_ENTERPRISE_ID: target.enterpriseId, MC_EXPECTED_CORP_ID: target.corpId, MC_PUBLIC_URL: target.publicUrl })) {
+      const lines = profile.split(/\r?\n/).filter(line => line.startsWith(key + '='));
+      assert.equal(lines.length, 1, 'ambiguous production identity');
+      const raw = lines[0].slice(key.length + 1);
+      assert.ok([expected, `'${expected}'`, `"${expected}"`].includes(raw), 'wrong enterprise deployment profile');
+    }
+    check = 'artifact-identity';
+    const identity = JSON.parse(fs.readFileSync(metadata, 'utf8'));
+    assert.equal(identity.commitSHA, commit); assert.equal(identity.imageDigest, digest); assert.equal(identity.releaseTag, version);
+    check = 'disk-reading';
+    const free = availableBytes();
+    readings.freeBytes = free;
+    baseline = free;
+    if (pilot) {
+      check = 'host-resources';
+      checkPilotHostResources();
+      check = 'archive-allocation';
+      const archiveStat = fs.statSync(archive);
+      readings.archiveBytes = archiveStat.size;
+      assert.equal(archiveStat.size, PILOT_ARCHIVE_BYTES, 'uploaded pilot archive size mismatch');
+      assert.equal(identity.offlineArchiveSHA256, PILOT_ARCHIVE_SHA256, 'uploaded pilot archive identity mismatch');
+      const uploadBytes = archiveStat.blocks * 512;
+      readings.archiveAllocatedBytes = uploadBytes;
+      assert.ok(Number.isSafeInteger(uploadBytes) && uploadBytes >= archiveStat.size && uploadBytes <= archiveStat.size + 64 * 1024, 'uploaded pilot archive allocation does not match the measured transport');
+      baseline += uploadBytes;
+      readings.baselineBytes = baseline;
+      check = 'disk-budget';
+      const space = assessPilotSpace(plan, baseline, free);
+      Object.assign(readings, space);
+      console.log(JSON.stringify({ stage: 'after-upload', ...space }));
+    }
+    check = 'disk-budget';
+    checkCapacity(plan, baseline, free);
+    check = 'memory-reading';
+    const baselineMemory = availableMemoryBytes(pr115 || pilot);
+    readings.memoryAvailableBytes = readings.memoryBaselineBytes = baselineMemory;
+    check = 'memory-budget';
+    checkMemory(plan, baselineMemory, baselineMemory);
+    check = 'supervisor-identity';
+    session = crypto.randomBytes(32).toString('hex');
+    record = { status: 'RUNNING', startedAt: new Date().toISOString(), parentPid: process.pid, parentBirth: birth(process.pid), sessionHash: hash(session), planHash: hash(JSON.stringify(plan)), plan, baseline, minimumFreeBytes: free };
+    // A fixed, non-deleted receipt prevents reusing this approval even after failure.
+    if (pr115 || pilot) Object.assign(record, { baselineMemory, minimumMemoryBytes: baselineMemory });
+    check = 'receipt-create';
+    consumeOnce(receipt, record);
+  } catch (error) {
+    if (pilot) reportPilotCheckFailure('after-upload', check, readings, error);
+    throw error;
   }
-  const identity = JSON.parse(fs.readFileSync(metadata, 'utf8'));
-  assert.equal(identity.commitSHA, commit); assert.equal(identity.imageDigest, digest); assert.equal(identity.releaseTag, version);
-  const free = availableBytes();
-  let baseline = free;
-  if (pilot) {
-    checkPilotHostResources();
-    const archiveStat = fs.statSync(archive);
-    assert.equal(archiveStat.size, PILOT_ARCHIVE_BYTES, 'uploaded pilot archive size mismatch');
-    assert.equal(identity.offlineArchiveSHA256, PILOT_ARCHIVE_SHA256, 'uploaded pilot archive identity mismatch');
-    const uploadBytes = archiveStat.blocks * 512;
-    assert.ok(Number.isSafeInteger(uploadBytes) && uploadBytes >= archiveStat.size && uploadBytes <= archiveStat.size + 64 * 1024, 'uploaded pilot archive allocation does not match the measured transport');
-    baseline += uploadBytes;
-    console.log(JSON.stringify({ stage: 'after-upload', ...assessPilotSpace(plan, baseline, free) }));
-  }
-  checkCapacity(plan, baseline, free);
-  const baselineMemory = availableMemoryBytes(pr115 || pilot);
-  checkMemory(plan, baselineMemory, baselineMemory);
-  const session = crypto.randomBytes(32).toString('hex');
-  const record = { status: 'RUNNING', startedAt: new Date().toISOString(), parentPid: process.pid, parentBirth: birth(process.pid), sessionHash: hash(session), planHash: hash(JSON.stringify(plan)), plan, baseline, minimumFreeBytes: free };
-  // A fixed, non-deleted receipt prevents reusing this approval even after failure.
-  if (pr115 || pilot) Object.assign(record, { baselineMemory, minimumMemoryBytes: baselineMemory });
-  consumeOnce(receipt, record);
   let child, timer, cancelled = false;
   const stop = () => {
     if (cancelled) return;
@@ -305,13 +370,27 @@ async function main(args) {
       detached: true, stdio: 'inherit', env: { ...process.env, MARKETCLAW_FORMAL_SLOT_PROFILE: profilePath, MARKETCLAW_CAPACITY_EXCEPTION_RECEIPT: receipt, MARKETCLAW_CAPACITY_EXCEPTION_SESSION: session }
     });
     timer = setInterval(() => {
+      const sample = { baselineBytes: baseline, peakBytes: plan.peakAdditionalBytes,
+        memoryBaselineBytes: record.baselineMemory };
+      if (pilot) sample.memoryRequiredBytes = Math.max(plan.memory.rollbackReserveBytes,
+        record.baselineMemory - plan.memory.additionalPeakBytes);
+      let check = 'disk-reading';
       try {
         const free = availableBytes(); record.minimumFreeBytes = Math.min(free, record.minimumFreeBytes);
+        sample.freeBytes = free;
+        check = 'disk-budget';
         checkCapacity(plan, baseline, free);
+        check = 'memory-reading';
         const freeMemory = availableMemoryBytes(pr115 || pilot);
+        sample.memoryAvailableBytes = freeMemory;
         if (pr115 || pilot) record.minimumMemoryBytes = Math.min(freeMemory, record.minimumMemoryBytes);
-        checkMemory(plan, baselineMemory, freeMemory);
-      } catch { console.error('capacityExceptionDynamicGate=FAIL supervisor stopping this release only'); stop(); }
+        check = 'memory-budget';
+        checkMemory(plan, record.baselineMemory, freeMemory);
+      } catch (error) {
+        if (pilot) reportPilotCheckFailure('supervisor', check, sample, error);
+        console.error('capacityExceptionDynamicGate=FAIL supervisor stopping this release only');
+        stop();
+      }
     }, 1000);
     const code = await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });
     process.exitCode = cancelled || code !== 0 ? 1 : 0;

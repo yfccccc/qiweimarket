@@ -240,3 +240,86 @@ test('v1439 enforces the current disk shortfall, remaining peak and rollback res
   assert.doesNotThrow(() => checkMemory(p, memoryMin, memoryMin));
   assert.throws(() => checkMemory(p, memoryMin - 1, memoryMin - 1), /rollback memory cannot fit/);
 });
+
+test('v1439 post-upload diagnostic logs the rejected check and its original samples without exposing errors or approval data', async () => {
+  const vm = require('node:vm');
+  const script = fs.readFileSync(path.join(__dirname, 'release-capacity-exception.cjs'), 'utf8');
+  const approval = measuredPilot({ reason: 'DO_NOT_LOG_APPROVAL_REASON' });
+  const { root, receipt } = releaseBinding(PILOT_TARGET);
+  const archive = root + '/image.tar';
+  const metadata = root + '/release-build.json';
+  const approvalPath = root + '/capacity-exception.json';
+  const argv = ['run', approvalPath, approval.version, approval.commit, approval.digest,
+    root + '/release-formal-slot.sh', metadata, archive, root + '/image.tar.sha256',
+    root + '/release-production-smoke.cjs'];
+  const files = new Map([
+    ['/var/lib/cloud/data/instance-id', approval.instanceId],
+    [approvalPath, JSON.stringify(approval)],
+    ['/opt/marketclaw/release-runner/production.env', [
+      'MC_EXPECTED_ENTERPRISE_ID=' + approval.enterpriseId,
+      'MC_EXPECTED_CORP_ID=' + approval.corpId,
+      'MC_PUBLIC_URL=' + approval.publicUrl
+    ].join('\n')],
+    [metadata, JSON.stringify({ commitSHA: approval.commit, imageDigest: approval.digest,
+      releaseTag: approval.version, offlineArchiveSHA256: approval.offlineArchiveSHA256 })],
+    ['/proc/123/stat', '123 (node) S ' + '0 '.repeat(23)]
+  ]);
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [PILOT_NOW])); }
+    static now() { return PILOT_NOW; }
+  }
+  const required = 416 * 1024 ** 2;
+  for (const [memory, check, code] of [
+    [required - 1024, 'memory-budget', 'CHECK_REJECTED'],
+    [required, 'receipt-create', 'EEXIST']
+  ]) {
+    const failures = [];
+    let writes = 0;
+    const syntheticFs = {
+      existsSync: () => true,
+      lstatSync: () => ({ uid: 0, mode: 0o600, isFile: () => true, isDirectory: () => true, isSymbolicLink: () => false }),
+      statSync: value => value === archive
+        ? { size: approval.offlineArchiveBytes, blocks: approval.offlineArchiveBytes / 512 }
+        : { dev: 1 },
+      readFileSync: (file, encoding) => {
+        const value = file === '/proc/meminfo' ? 'MemAvailable:       ' + memory / 1024 + ' kB\n' : files.get(file);
+        assert.equal(typeof value, 'string');
+        return encoding ? value : Buffer.from(value);
+      },
+      writeFileSync: (file, _value, options) => {
+        writes++;
+        assert.equal(file, receipt);
+        assert.equal(options.flag, 'wx');
+        throw Object.assign(new Error('DO_NOT_LOG_PRIVATE_PATH'), { code: 'EEXIST' });
+      }
+    };
+    const childProcess = {
+      execFileSync: (cmd, args) => {
+        if (cmd === 'df') return '/dev/root 12000000 4000000 8000000 34% /';
+        if (args[0] === 'info') return '/var/lib/docker';
+        return PR115_TARGET.digest;
+      },
+      spawn: () => assert.fail('no release process may start after gate rejection')
+    };
+    const mockRequire = name => name === 'node:fs' ? syntheticFs : name === 'node:child_process' ? childProcess : require(name);
+    const operation = vm.runInNewContext(script + '\nmain(argv);', {
+      require: mockRequire, module: { exports: {} }, Date: FixedDate, argv: [...argv],
+      process: { platform: 'linux', getuid: () => 0, pid: 123 },
+      console: { log() {}, error(value) { failures.push(value); } }
+    });
+    await assert.rejects(operation);
+    assert.equal(writes, check === 'receipt-create' ? 1 : 0);
+    assert.equal(failures.length, 1);
+    const record = JSON.parse(failures[0]);
+    assert.equal(record.stage, 'after-upload');
+    assert.equal(record.check, check);
+    assert.equal(record.code, code);
+    assert.equal(record.at, new Date(PILOT_NOW).toISOString());
+    assert.equal(record.freeBytes, 8000000 * 1024);
+    assert.equal(record.archiveBytes, approval.offlineArchiveBytes);
+    assert.equal(record.memoryAvailableBytes, memory);
+    assert.equal(record.memoryRequiredBytes, required);
+    assert.equal(record.shortfallBytes, 0);
+    assert.doesNotMatch(failures[0], /DO_NOT_LOG|\/opt\/|approvedBy|sessionHash|instanceId/);
+  }
+});
