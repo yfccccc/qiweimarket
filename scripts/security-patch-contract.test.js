@@ -18,7 +18,8 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
 const isYuanpeiFoundation = selectedScope?.version === 'v1.4.34-yuanpei-customer-foundation-test';
-const isYuanpeiCurrentReply = selectedScope?.version === 'v1.4.39-yuanpei-current-reply-test';
+const isYuanpeiCommandGet = selectedScope?.version === 'v1.4.40-yuanpei-current-reply-test';
+const isYuanpeiCurrentReply = isYuanpeiCommandGet || selectedScope?.version === 'v1.4.39-yuanpei-current-reply-test';
 const isPr115Staging = selectedScope?.version === 'v1.4.38-pr115-staging-test';
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
@@ -67,8 +68,8 @@ for (const name of Object.keys(previousLock.packages)) {
 
 function verify(pkg, lock) {
   if (isYuanpeiCurrentReply) {
-    assert.equal(selectedScope.baseline, '35c7697944395ad94fd582f8273906c07109ea3c');
-    assert.equal(selectedScope.application, '55acd4f0d63ff2d11d8a4345291607c040813402');
+    assert.equal(selectedScope.baseline, isYuanpeiCommandGet ? '55acd4f0d63ff2d11d8a4345291607c040813402' : '35c7697944395ad94fd582f8273906c07109ea3c');
+    assert.equal(selectedScope.application, isYuanpeiCommandGet ? '5e21061809d6fa3991da13aae4f3cab24c148a9f' : '55acd4f0d63ff2d11d8a4345291607c040813402');
     assert.deepEqual(pkg, previousPackage, "Yuanpei current reply preserves the released package manifest");
     assert.deepEqual(lock, previousLock, "Yuanpei current reply preserves the released dependency lock");
     assert.equal(pkg.dependencies.next, "16.4.6");

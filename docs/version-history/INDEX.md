@@ -1,3 +1,5 @@
+- [MARKETCLAW_V1440_COMMAND_GET_CORPID](2026-11-26-v1440-command-get-corpid.md) 指令及数据 GET 使用服务商 CorpID，应用与门禁按补丁版分别登记。
+
 - [YUANPEI_CURRENT_REPLY_GATE_20261124](2026-11-24-yuanpei-current-reply-gate.md) 原配精材当前会话候选的独立正式门禁登记，应用源码固定。
 - [YUANPEI_RSA_REGISTRATION_GUARD_20261124](2026-11-24-yuanpei-rsa-registration-guard.md) 原配精材 RSA 登记指纹校验，本机隔离复验通过，正式登记与手机验收待核实。
 - [YUANPEI_V4_ON_V1438_20261123](2026-11-23-yuanpei-v4-on-v1438.md) 原配精材单人 v4 隔离浏览器通过，正式模型、成员和 RSA 待核验。
