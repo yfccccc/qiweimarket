@@ -36,16 +36,39 @@ const PILOT_ARCHIVE_SHA256 = 'f6577f229178cfec130c57432de339f69e0129670c33b30e59
 const PILOT_ROLLBACK_IMAGE = 'sha256:e24d409218d0f89fb58bcc9408ecaa00fddc49e193aadfe94f16067480bf18d5';
 const DISK_STOP_MARGIN_BYTES = 256 * 1024 ** 2;
 
-function releaseBinding(identity) {
-  if (identity.version === PILOT_TARGET.version && identity.commit === PILOT_TARGET.commit && identity.digest === PILOT_TARGET.digest) {
-    return {
-      pilot: true,
-      pr115: false,
-      target: PILOT_TARGET,
-      root: '/opt/marketclaw/release-artifacts/1.4.39-55acd4f0',
-      receipt: '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1439-single-member.json'
-    };
+const COMMAND_GET_TARGET = Object.freeze({
+  ...PILOT_TARGET,
+  version: 'v1.4.40',
+  commit: '5e21061809d6fa3991da13aae4f3cab24c148a9f',
+  digest: 'sha256:593ac80131beabb7d885d3f09a3a29bb44512b3092060dfa4dfd910e8496d269',
+  approvalId: 'yuanpei-v1440-command-get'
+});
+
+const MEASURED_PILOT_RELEASES = Object.freeze([
+  {
+    target: PILOT_TARGET,
+    root: '/opt/marketclaw/release-artifacts/1.4.39-55acd4f0',
+    receipt: '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1439-single-member.json',
+    notBefore: '2026-11-25T00:00:00Z',
+    archiveBytes: PILOT_ARCHIVE_BYTES,
+    archiveSHA256: PILOT_ARCHIVE_SHA256,
+    rollbackImage: PILOT_ROLLBACK_IMAGE
+  },
+  {
+    target: COMMAND_GET_TARGET,
+    root: '/opt/marketclaw/release-artifacts/1.4.40-5e210618',
+    receipt: '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1440-command-get.json',
+    notBefore: '2026-11-26T00:00:00Z',
+    archiveBytes: 338148352,
+    archiveSHA256: '078cc1a212e2882524edec675c77825ee554c91b58e36463208c0fadf66e2893',
+    rollbackImage: 'sha256:ef7104e876597064eacdd688eb62c30cd702dbb91c3676be4d0eba222e5d539e'
   }
+]);
+
+function releaseBinding(identity) {
+  const measured = MEASURED_PILOT_RELEASES.find(({ target }) =>
+    identity.version === target.version && identity.commit === target.commit && identity.digest === target.digest);
+  if (measured) return { ...measured, pilot: true, pr115: false };
   const pr115 = identity.version === PR115_TARGET.version &&
     identity.commit === PR115_TARGET.commit && identity.digest === PR115_TARGET.digest;
   return pr115
@@ -57,7 +80,7 @@ const budgetKeys = ['imageCompressedBytes', 'imageUnpackedBytes', 'backupBytes',
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 function validatePlan(plan, identity, now = Date.now()) {
-  const { pr115, pilot, target } = releaseBinding(identity);
+  const { pr115, pilot, target, notBefore, archiveBytes, archiveSHA256 } = releaseBinding(identity);
   for (const key of ['version', 'commit', 'digest']) {
     assert.equal(identity[key], target[key], 'release outside one-time approval');
     assert.equal(plan[key], target[key], 'approval identity mismatch');
@@ -68,12 +91,12 @@ function validatePlan(plan, identity, now = Date.now()) {
   for (const key of ['approvedBy', 'operator', 'reason']) assert.ok(typeof plan[key] === 'string' && plan[key].trim().length > 0 && plan[key].length <= 300);
   const issued = Date.parse(plan.approvedAt), expires = Date.parse(plan.expiresAt);
   assert.ok(Number.isFinite(issued) && Number.isFinite(expires) && issued <= now && now < expires, 'approval expired or not yet valid');
-  assert.ok(issued >= Date.parse(pilot ? '2026-11-25T00:00:00Z' : pr115 ? '2026-11-23T00:00:00Z' : '2026-11-07T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
+  assert.ok(issued >= Date.parse(pilot ? notBefore : pr115 ? '2026-11-23T00:00:00Z' : '2026-11-07T00:00:00Z') && expires - issued <= 2 * 3600000, 'window must be at most two hours');
   assert.ok(Array.isArray(plan.evidence) && plan.evidence.length > 0 && plan.evidence.every(x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)), 'measured evidence hashes required');
   if (pilot) {
-    assert.equal(plan.offlineArchiveBytes, PILOT_ARCHIVE_BYTES, 'wrong fixed offline archive size');
-    assert.equal(plan.offlineArchiveSHA256, PILOT_ARCHIVE_SHA256, 'wrong fixed offline archive hash');
-    assert.ok(Number.isSafeInteger(plan.peakAdditionalBytes) && plan.peakAdditionalBytes >= PILOT_ARCHIVE_BYTES, 'missing measured simultaneous disk peak');
+    assert.equal(plan.offlineArchiveBytes, archiveBytes, 'wrong fixed offline archive size');
+    assert.equal(plan.offlineArchiveSHA256, archiveSHA256, 'wrong fixed offline archive hash');
+    assert.ok(Number.isSafeInteger(plan.peakAdditionalBytes) && plan.peakAdditionalBytes >= archiveBytes, 'missing measured simultaneous disk peak');
     assert.ok(Number.isSafeInteger(plan.rollbackPeakBytes) && plan.rollbackPeakBytes > 0, 'missing measured rollback disk peak');
     assert.ok(Number.isSafeInteger(plan.rollbackReserveBytes) && plan.rollbackReserveBytes >= plan.rollbackPeakBytes, 'disk reserve below measured rollback peak');
     validateMemory(plan);
@@ -177,15 +200,15 @@ function hostCheck() {
   assert.equal(process.platform, 'linux'); assert.equal(process.getuid(), 0);
   assert.equal(fs.readFileSync('/var/lib/cloud/data/instance-id', 'utf8').trim(), TARGET.instanceId, 'wrong host');
 }
-function checkPilotHostResources() {
+function checkPilotHostResources(rollbackImage) {
   const dockerRoot = execFileSync('docker', ['info', '--format', '{{.DockerRootDir}}'], { encoding: 'utf8', timeout: 5000 }).trim();
   assert.ok(path.isAbsolute(dockerRoot), 'missing Docker root');
   const expectedDevice = fs.statSync('/').dev;
   for (const dir of ['/opt/marketclaw/release-artifacts', '/opt/marketclaw/backups', dockerRoot, '/var/lib/containerd']) {
     assert.equal(fs.statSync(dir).dev, expectedDevice, 'pilot storage is outside the measured root filesystem');
   }
-  const rollback = execFileSync('docker', ['image', 'inspect', '--format', '{{.Id}}', PILOT_ROLLBACK_IMAGE], { encoding: 'utf8', timeout: 5000 }).trim();
-  assert.equal(rollback, PILOT_ROLLBACK_IMAGE, 'retained rollback image is unavailable');
+  const rollback = execFileSync('docker', ['image', 'inspect', '--format', '{{.Id}}', rollbackImage], { encoding: 'utf8', timeout: 5000 }).trim();
+  assert.equal(rollback, rollbackImage, 'retained rollback image is unavailable');
 }
 function birth(pid) { return fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(') ').at(-1).split(' ')[19]; }
 function consumeOnce(file, record) {
@@ -226,7 +249,7 @@ async function main(args) {
     const plan = JSON.parse(Buffer.from(payload, 'base64').toString('utf8'));
     validatePlan(plan, identity);
     assert.ok(!fs.existsSync(binding.receipt), 'pilot window approval already consumed');
-    checkPilotHostResources();
+    checkPilotHostResources(binding.rollbackImage);
     const free = availableBytes();
     const space = assessPilotSpace(plan, free, free);
     const memory = availableMemoryBytes(true);
@@ -237,7 +260,7 @@ async function main(args) {
   }
   if (mode === 'check') {
     const [version, commit, digest] = args;
-    const { pr115, pilot, receipt } = releaseBinding({ version, commit, digest });
+    const { pr115, pilot, receipt, rollbackImage } = releaseBinding({ version, commit, digest });
     const readings = {};
     let check = 'receipt-verify';
     try {
@@ -252,7 +275,7 @@ async function main(args) {
         readings.memoryRequiredBytes = Math.max(record.plan.memory.rollbackReserveBytes,
           record.baselineMemory - record.plan.memory.additionalPeakBytes);
         check = 'host-resources';
-        checkPilotHostResources();
+        checkPilotHostResources(rollbackImage);
       }
       check = 'disk-reading';
       readings.freeBytes = availableBytes();
@@ -270,7 +293,7 @@ async function main(args) {
   }
   assert.equal(mode, 'run');
   const [file, version, commit, digest, runner, metadata, archive, checksum, smoke] = args;
-  const { pr115, pilot, target, root, receipt } = releaseBinding({ version, commit, digest });
+  const { pr115, pilot, target, root, receipt, archiveBytes, archiveSHA256, rollbackImage } = releaseBinding({ version, commit, digest });
   const profilePath = '/opt/marketclaw/release-runner/production.env';
   const readings = {};
   let check = 'artifact-paths';
@@ -320,12 +343,12 @@ async function main(args) {
     baseline = free;
     if (pilot) {
       check = 'host-resources';
-      checkPilotHostResources();
+      checkPilotHostResources(rollbackImage);
       check = 'archive-allocation';
       const archiveStat = fs.statSync(archive);
       readings.archiveBytes = archiveStat.size;
-      assert.equal(archiveStat.size, PILOT_ARCHIVE_BYTES, 'uploaded pilot archive size mismatch');
-      assert.equal(identity.offlineArchiveSHA256, PILOT_ARCHIVE_SHA256, 'uploaded pilot archive identity mismatch');
+      assert.equal(archiveStat.size, archiveBytes, 'uploaded pilot archive size mismatch');
+      assert.equal(identity.offlineArchiveSHA256, archiveSHA256, 'uploaded pilot archive identity mismatch');
       const uploadBytes = archiveStat.blocks * 512;
       readings.archiveAllocatedBytes = uploadBytes;
       assert.ok(Number.isSafeInteger(uploadBytes) && uploadBytes >= archiveStat.size && uploadBytes <= archiveStat.size + 64 * 1024, 'uploaded pilot archive allocation does not match the measured transport');
@@ -408,5 +431,5 @@ function reportFailure(error) {
   process.exitCode = 1;
 }
 
-module.exports = { TARGET, PR115_TARGET, PILOT_TARGET, releaseBinding, validatePlan, assessPilotSpace, checkCapacity, checkMemory, availableMemoryBytes, checkReceipt, consumeOnce, hash, artifactSource };
+module.exports = { TARGET, PR115_TARGET, PILOT_TARGET, COMMAND_GET_TARGET, releaseBinding, validatePlan, assessPilotSpace, checkCapacity, checkMemory, availableMemoryBytes, checkReceipt, consumeOnce, hash, artifactSource };
 if (require.main === module && process.argv[1] !== '-') main(process.argv.slice(2)).catch(reportFailure);

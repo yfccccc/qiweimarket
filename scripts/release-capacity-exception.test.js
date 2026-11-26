@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { TARGET, PR115_TARGET, PILOT_TARGET, releaseBinding, validatePlan, assessPilotSpace, checkCapacity, checkMemory, availableMemoryBytes, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
+const { TARGET, PR115_TARGET, PILOT_TARGET, COMMAND_GET_TARGET, releaseBinding, validatePlan, assessPilotSpace, checkCapacity, checkMemory, availableMemoryBytes, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
 const now = Date.parse('2026-11-07T12:00:00Z');
 const GiB = 1024 ** 3;
 function plan() {
@@ -322,4 +322,26 @@ test('v1439 post-upload diagnostic logs the rejected check and its original samp
     assert.equal(record.shortfallBytes, 0);
     assert.doesNotMatch(failures[0], /DO_NOT_LOG|\/opt\/|approvedBy|sessionHash|instanceId/);
   }
+});
+
+test('v1.4.40 has the exact patch archive, a new one-use receipt and the v1.4.39 rollback image', () => {
+  const fixed = releaseBinding(COMMAND_GET_TARGET);
+  const previous = releaseBinding(PILOT_TARGET);
+  assert.equal(fixed.pilot, true);
+  assert.equal(fixed.root, '/opt/marketclaw/release-artifacts/1.4.40-5e210618');
+  assert.equal(fixed.receipt, '/opt/marketclaw/release-runner/capacity-exceptions/yuanpei-v1440-command-get.json');
+  assert.notEqual(fixed.receipt, previous.receipt);
+  assert.equal(fixed.rollbackImage, 'sha256:ef7104e876597064eacdd688eb62c30cd702dbb91c3676be4d0eba222e5d539e');
+  const now = Date.parse('2026-11-26T08:30:00Z');
+  const current = {
+    ...plan(), ...COMMAND_GET_TARGET,
+    approvedAt: '2026-11-26T08:00:00Z', expiresAt: '2026-11-26T09:00:00Z',
+    offlineArchiveBytes: fixed.archiveBytes, offlineArchiveSHA256: fixed.archiveSHA256,
+    peakAdditionalBytes: 3 * 1024 ** 3, rollbackPeakBytes: 1, rollbackReserveBytes: 1024 ** 3,
+    memory: { additionalPeakBytes: 224 * 1024 ** 2, rollbackPeakBytes: 128 * 1024 ** 2, rollbackReserveBytes: 192 * 1024 ** 2 }
+  };
+  assert.equal(validatePlan(current, COMMAND_GET_TARGET, now), current.peakAdditionalBytes);
+  assert.throws(() => validatePlan({ ...current, offlineArchiveSHA256: previous.archiveSHA256 }, COMMAND_GET_TARGET, now), /wrong fixed offline archive hash/);
+  assert.throws(() => validatePlan({ ...current, approvalId: PILOT_TARGET.approvalId }, COMMAND_GET_TARGET, now));
+  assert.throws(() => validatePlan(current, { ...COMMAND_GET_TARGET, digest: PILOT_TARGET.digest }, now));
 });

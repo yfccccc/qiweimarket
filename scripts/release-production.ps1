@@ -24,7 +24,7 @@ function Run([string]$File, [string[]]$Arguments) {
 function Assert-ServerCapacity {
   if ($CapacityExceptionPath) {
     $exceptionScript = Join-Path $root 'scripts/release-capacity-exception.cjs'
-    if ($Version -eq 'v1.4.39') {
+    if ($Version -in @('v1.4.39','v1.4.40')) {
       if ($ImageSource -ne 'Offline') { throw 'measured pilot requires the fixed offline archive' }
       $approval = [Convert]::ToBase64String([IO.File]::ReadAllBytes($CapacityExceptionPath))
       $probe = (Get-Content -LiteralPath $exceptionScript -Raw).Replace([string][char]13, '') +
