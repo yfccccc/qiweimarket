@@ -546,13 +546,15 @@ jobs:
           fi
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           image="ghcr.io/yinuocheng123-cloud/marketclaw-oauth-candidate:$EXPECTED_COMMIT"
-          if docker manifest inspect "$image" > /dev/null 2> "$RUNNER_TEMP/oauth-tag-check.log"; then
-            echo 'Exact candidate tag already exists; refusing overwrite or duplicate build.' >&2
-            exit 1
-          fi
-          if ! grep -Eiq 'manifest unknown|no such manifest|not found' "$RUNNER_TEMP/oauth-tag-check.log"; then
-            echo 'Registry tag lookup did not establish absence; stopping.' >&2
-            exit 1
+          if [ "$status" = 200 ]; then
+            if docker manifest inspect "$image" > /dev/null 2> "$RUNNER_TEMP/oauth-tag-check.log"; then
+              echo 'Exact candidate tag already exists; refusing overwrite or duplicate build.' >&2
+              exit 1
+            fi
+            if ! grep -Eiq 'manifest unknown|no such manifest|not found' "$RUNNER_TEMP/oauth-tag-check.log"; then
+              echo 'Registry tag lookup did not establish absence; stopping.' >&2
+              exit 1
+            fi
           fi
       - name: Build and verify exact Linux candidate
         shell: bash
