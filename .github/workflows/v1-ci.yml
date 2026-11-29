@@ -10,6 +10,10 @@ on:
         description: Use the authorized one-time qiweimarket release runner
         type: boolean
         default: false
+      diagnose_conversation_http:
+        description: Isolated evidence capture only; skips unrelated checks and forbids artifacts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ env:
 jobs:
   build:
     name: build
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -57,6 +62,7 @@ jobs:
 
   typecheck:
     name: typecheck
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -91,6 +97,7 @@ jobs:
 
   lint:
     name: lint
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -116,6 +123,7 @@ jobs:
 
   shared-host-release-chain:
     name: shared-host release chain
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -177,6 +185,7 @@ jobs:
 
   prisma-validate:
     name: prisma validate
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -242,44 +251,90 @@ jobs:
         run: |
           psql "$CI_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE conversation_write_p0'
           npx prisma migrate deploy
-          npm run test:conversation-write:http -- --dev
+          if [ "$HTTP_DIAGNOSIS" = true ]; then
+            node - --dev <<'NODE'
+          const originalFetch = globalThis.fetch;
+          globalThis.fetch = async (...args) => {
+            const response = await originalFetch(...args);
+            if (response.status >= 500) {
+              let parsed;
+              try { parsed = await response.clone().json(); } catch {}
+              const code = typeof parsed?.code === 'string' && /^[A-Z_]{1,64}$/.test(parsed.code) ? parsed.code : 'UNCLASSIFIED';
+              console.log(JSON.stringify({ event: 'CI_CONVERSATION_HTTP_FAILURE', at: new Date().toISOString(), status: response.status, code, rawBodyExported: false }));
+            }
+            return response;
+          };
+          require('./scripts/conversation-write-http-acceptance.js');
+          NODE
+          else
+            npm run test:conversation-write:http -- --dev
+          fi
         env:
+          HTTP_DIAGNOSIS: ${{ inputs.diagnose_conversation_http }}
           DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:5432/conversation_write_p0
+      - name: Capture allowlisted conversation failure evidence
+        if: failure()
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const base = 'docs/acceptance/2026-11-10-conversation-write-p0/';
+          const report = fs.existsSync(base + 'http-failure.json') ? JSON.parse(fs.readFileSync(base + 'http-failure.json', 'utf8')) : null;
+          const text = fs.existsSync(base + 'http-server-failure.log') ? fs.readFileSync(base + 'http-server-failure.log', 'utf8') : '';
+          console.log(JSON.stringify({
+            event: 'CI_CONVERSATION_FAILURE_EVIDENCE',
+            reportPresent: report !== null,
+            completedCaseCount: Array.isArray(report?.completedCases) ? report.completedCases.length : null,
+            prismaCodes: [...new Set(text.match(/\\bP[0-9]{4}\\b/g) || [])],
+            transactionTimeoutMentioned: /transaction.{0,120}(?:expired|timed out|closed)|timeout.{0,100}transaction/i.test(text),
+            serverLogPresent: text.length > 0,
+            rawLogExported: false
+          }));
+          NODE
       - name: Reject cross-tenant database writes
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:database-tenant-attack
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify application tenant isolation
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:rc-multi-tenant-isolation
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify followup confirmation transactions across processes
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:wecom-sales-p0:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify WeCom authorization recovery across processes
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:wecom-third-party
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify durable WeCom notification transactions and cancellation ordering
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:wecom-authorization-notifications:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify content supply intake security and lifecycle
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:content-supply
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify pilot multi-user and role boundaries
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:pilot-multi-user
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify two application clients share the existing database
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:rc8-shared-database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
   security-scan:
     name: security scan
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -308,6 +363,7 @@ jobs:
 
   fast-sales-acceptance:
     name: Fast Sales acceptance
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -341,6 +397,7 @@ jobs:
 
   deep-contract-safety:
     name: Deep contract safety
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -375,7 +432,7 @@ jobs:
 
   oauth-diagnostic-tests:
     name: OAuth diagnostics and default regression
-    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !inputs.diagnose_conversation_http && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -424,7 +481,7 @@ jobs:
 
   oauth-linux-candidate:
     name: OAuth Linux candidate artifact
-    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !inputs.diagnose_conversation_http && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) }}
     needs: [build, typecheck, lint, shared-host-release-chain, prisma-validate, database-tenant-isolation, security-scan, fast-sales-acceptance, deep-contract-safety, oauth-diagnostic-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 30
