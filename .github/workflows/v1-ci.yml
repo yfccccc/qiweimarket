@@ -46,6 +46,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(cat .next/BUILD_ID)" = 5ed1512c2fe0c
+          candidate_commit="$(git rev-parse HEAD)"
+          expected_build_id="${candidate_commit:0:12}"
+          actual_build_id="$(cat .next/BUILD_ID)"
+          printf 'BUILD_ID=%s EXPECTED=%s\n' "$actual_build_id" "$expected_build_id"
+          test "$actual_build_id" = "$expected_build_id"
           git diff --exit-code -- app lib package.json package-lock.json prisma
           printf 'Candidate: `5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2`\n\nProduction baseline: `5e21061809d6fa3991da13aae4f3cab24c148a9f`\n\nThree-file scope: PASS\n\nLinux Next build: PASS\n\nNo image push or production deployment.\n' >> "$GITHUB_STEP_SUMMARY"
