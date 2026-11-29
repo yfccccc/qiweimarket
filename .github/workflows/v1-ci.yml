@@ -251,24 +251,46 @@ jobs:
         run: |
           psql "$CI_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE conversation_write_p0'
           npx prisma migrate deploy
-          if [ "$HTTP_DIAGNOSIS" = true ]; then
-            node - --dev <<'NODE'
+          node - --dev <<'NODE'
+          const { createHash } = require('node:crypto');
+          const strict = require('node:assert/strict');
+          const originalEqual = strict.equal;
+          strict.equal = function (...args) {
+            try { return originalEqual.apply(this, args); }
+            catch (error) {
+              const callsite = new Error().stack?.match(/conversation-write-http-acceptance\.js:(\d+):(\d+)/);
+              console.log(JSON.stringify({ event: 'CI_HTTP_ASSERTION_FAILURE', at: new Date().toISOString(), line: callsite ? Number(callsite[1]) : null, expectedStatus: Number.isInteger(args[1]) ? args[1] : null, actualStatus: Number.isInteger(args[0]) ? args[0] : null }));
+              throw error;
+            }
+          };
           const originalFetch = globalThis.fetch;
+          let sequence = 0;
           globalThis.fetch = async (...args) => {
+            const requestSequence = ++sequence;
+            const started = Date.now();
+            const target = new URL(String(args[0]));
+            const callsite = new Error().stack?.match(/conversation-write-http-acceptance\.js:(\d+):(\d+)/);
             const response = await originalFetch(...args);
             if (response.status >= 500) {
               let parsed;
               try { parsed = await response.clone().json(); } catch {}
-              const code = typeof parsed?.code === 'string' && /^[A-Z_]{1,64}$/.test(parsed.code) ? parsed.code : 'UNCLASSIFIED';
-              console.log(JSON.stringify({ event: 'CI_CONVERSATION_HTTP_FAILURE', at: new Date().toISOString(), status: response.status, code, rawBodyExported: false }));
+              const code = ['NETWORK_ERROR', 'CUSTOMER_CONTEXT_FAILED', 'WECOM_APP_UNAVAILABLE', 'LICENSE_INVALID'].includes(parsed?.code) ? parsed.code : 'UNCLASSIFIED';
+              const requestIdHashes = {};
+              for (const name of ['x-request-id', 'x-correlation-id', 'x-github-request-id', 'traceparent']) {
+                const value = response.headers.get(name);
+                if (value) requestIdHashes[name] = createHash('sha256').update(value).digest('hex').slice(0,16);
+              }
+              const retry = response.headers.get('retry-after');
+              const retryAfter = retry && /^\d{1,8}$/.test(retry) ? Number(retry) : retry && /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(retry) ? retry : null;
+              const method = ['GET','POST','PUT','DELETE'].includes(args[1]?.method) ? args[1].method : 'GET';
+              const service = target.origin === 'http://127.0.0.1:3225' ? 'isolated-marketclaw' : 'unclassified';
+              const route = target.pathname === '/api/conversations' ? '/api/conversations' : target.pathname.startsWith('/api/conversations/') ? '/api/conversations/<id>' : 'other';
+              console.log(JSON.stringify({ event: 'CI_CONVERSATION_HTTP_FAILURE', at: new Date().toISOString(), requestSequence, correlation: 'ci-http-' + requestSequence, service, method, route, callerLine: callsite ? Number(callsite[1]) : null, durationMs: Date.now() - started, status: response.status, code, requestIdHashes, retryAfter, rawBodyExported: false }));
             }
             return response;
           };
           require('./scripts/conversation-write-http-acceptance.js');
           NODE
-          else
-            npm run test:conversation-write:http -- --dev
-          fi
         env:
           HTTP_DIAGNOSIS: ${{ inputs.diagnose_conversation_http }}
           DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:5432/conversation_write_p0
@@ -285,7 +307,7 @@ jobs:
             event: 'CI_CONVERSATION_FAILURE_EVIDENCE',
             reportPresent: report !== null,
             completedCaseCount: Array.isArray(report?.completedCases) ? report.completedCases.length : null,
-            prismaCodes: [...new Set(text.match(/\\bP[0-9]{4}\\b/g) || [])],
+            prismaCodes: [...new Set(text.match(/\bP[0-9]{4}\b/g) || [])],
             transactionTimeoutMentioned: /transaction.{0,120}(?:expired|timed out|closed)|timeout.{0,100}transaction/i.test(text),
             serverLogPresent: text.length > 0,
             rawLogExported: false
