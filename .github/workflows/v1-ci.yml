@@ -52,7 +52,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-          MARKETCLAW_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && 'v1.0.0-customer-operations-v1-test' || 'v1.4.32-unified-entry-test' }}
+          MARKETCLAW_RELEASE_TAG: ${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) && 'v1.4.40-oauth-diagnostics-candidate' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && 'v1.0.0-customer-operations-v1-test' || 'v1.4.32-unified-entry-test' }}
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -136,8 +136,30 @@ jobs:
       - name: Validate customer operations committed scope
         if: ${{ (github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1') }}
         run: node scripts/customer-operations-release-scope.js
+      - name: Validate exact OAuth diagnostic candidate scope
+        if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const { createHash } = require('node:crypto');
+          const { execFileSync } = require('node:child_process');
+          const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          const baseline = '1a123f68704f266fee4b19027e30cd2b7d93bcfe';
+          git(['merge-base', '--is-ancestor', '4ab3c881fe5cd38b62ba1a11a31e33a1ca34cf07', 'HEAD']);
+          assert.equal(git(['status', '--porcelain', '--untracked-files=no']), '', 'tracked candidate must be clean');
+          const expected = [".github/workflows/v1-ci.yml",".gitleaksignore","app/api/wecom/oauth/callback/route.ts","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.cjs","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.test.cjs","lib/wecom/oauth-observability.ts","lib/wecom/provider-client.ts","scripts/wecom-oauth-diagnostics.test.cjs"];
+          const actual = git(['diff', '--name-only', baseline, 'HEAD']).split(/\r?\n/).filter(Boolean).sort();
+          assert.deepEqual(actual, expected, 'only the reviewed three source and five CI/test files are permitted');
+          for (const [file, expectedHash] of Object.entries({"app/api/wecom/oauth/callback/route.ts":"74cb20c784afb22f8381bd2b3c3b6094fa2505ae8279e6f1288634d0a76ea666","lib/wecom/provider-client.ts":"430423e22ffc47868aa81ae7001e7fe3b2d5fe565b7b55a8e352de6db970a594","lib/wecom/oauth-observability.ts":"52fb9670446218b48d6e4a8ebde68001f2769885d501c24d5f5306c47cff700b","scripts/wecom-oauth-diagnostics.test.cjs":"2302e7cbd378c56dd42c643cdee3dec4129761ae967dc8c2087bca738d19bd3b","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.cjs":"18dbd76a72d9fda7dc79ee0dc9ae709cf2df2f779231b9c85186ba6cc5433e41","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.test.cjs":"2498e2782a950b4ae9d1449c69303c9c6836e03238b96a4e1f8b5f66dc5d0dc4"})) {
+            assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'), expectedHash, 'reviewed bytes changed: ' + file);
+          }
+          assert.equal(git(['diff', '--name-only', baseline, 'HEAD', '--', 'deployment', 'Dockerfile', 'prisma', 'package.json', 'package-lock.json', 'scripts/rc8-shared-host-gate.js', 'scripts/wecom-p0-release-scope.js']), '', 'deployment, database and existing release validators must remain frozen');
+          console.log('PASS: exact OAuth candidate scope, diagnostic bytes, deployment/database freeze');
+          NODE
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
+        if: ${{ !((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) && (!((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1'))) }}
         run: npm run test:rc8-shared-host -- --scope-version "${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}"
       - name: Verify Prisma singleton, pool budget, and request fanout regression
         run: npm run test:prisma-connection-exhaustion
@@ -347,3 +369,103 @@ jobs:
       - name: Validate live runner control-flow contract
         run: npm run test:v3-live-runner-contract
 
+
+  oauth-diagnostic-tests:
+    name: OAuth diagnostics and default regression
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Run exact diagnostic, redaction and default suites
+        shell: bash
+        env:
+          AUTH_MODE: required
+        run: |
+          set -euo pipefail
+          mkdir -p oauth-ci-results
+          node --test scripts/wecom-oauth-diagnostics.test.cjs | tee oauth-ci-results/diagnostic.log
+          node --test docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.test.cjs | tee oauth-ci-results/filter.log
+          npm test | tee oauth-ci-results/default.log
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          for (const [name, count] of [['diagnostic', 17], ['filter', 3], ['default', 89]]) {
+            const text = fs.readFileSync('oauth-ci-results/' + name + '.log', 'utf8');
+            for (const [field, expected] of [['tests', count], ['pass', count], ['fail', 0], ['cancelled', 0], ['skipped', 0]]) {
+              const match = text.match(new RegExp('^# ' + field + ' (\\d+)$', 'm'));
+              assert.ok(match, name + ': missing ' + field);
+              assert.equal(Number(match[1]), expected, name + ': ' + field);
+            }
+          }
+          NODE
+      - name: Preserve diagnostic test logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: oauth-test-results-${{ github.event.pull_request.head.sha || github.sha }}
+          path: oauth-ci-results/
+          if-no-files-found: warn
+          retention-days: 7
+
+  oauth-linux-candidate:
+    name: OAuth Linux candidate artifact
+    if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: [build, typecheck, lint, shared-host-release-chain, prisma-validate, database-tenant-isolation, security-scan, fast-sales-acceptance, deep-contract-safety, oauth-diagnostic-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Build and verify local Linux image without publishing
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CANDIDATE_VERSION: v1.4.40-oauth-diagnostics-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          mkdir -p oauth-linux-candidate
+          image="marketclaw-oauth-candidate:$EXPECTED_COMMIT"
+          docker build --platform linux/amd64 \
+            --build-arg MARKETCLAW_BUILD_COMMIT="$EXPECTED_COMMIT" \
+            --build-arg MARKETCLAW_RELEASE_TAG="$CANDIDATE_VERSION" \
+            --build-arg SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)" \
+            --label org.opencontainers.image.revision="$EXPECTED_COMMIT" \
+            --label org.opencontainers.image.version="$CANDIDATE_VERSION" \
+            --iidfile oauth-linux-candidate/image-id.txt \
+            -t "$image" . 2>&1 | tee oauth-linux-candidate/build.log
+          image_id="$(cat oauth-linux-candidate/image-id.txt)"
+          docker image inspect "$image" | jq -e --arg sha "$EXPECTED_COMMIT" --arg version "$CANDIDATE_VERSION" \
+            '.[0] | .Os == "linux" and .Architecture == "amd64" and .Config.Labels["org.opencontainers.image.revision"] == $sha and .Config.Labels["org.opencontainers.image.version"] == $version'
+          test "$(docker run --rm --network none --entrypoint cat "$image" .next/BUILD_ID)" = "${EXPECTED_COMMIT:0:12}"
+          docker save "$image" | gzip -n > oauth-linux-candidate/image.tar.gz
+          archive_sha="$(sha256sum oauth-linux-candidate/image.tar.gz | cut -d ' ' -f 1)"
+          jq -n --arg commit "$EXPECTED_COMMIT" --arg version "$CANDIDATE_VERSION" \
+            --arg imageId "$image_id" --arg archiveSHA256 "$archive_sha" --arg runId "$GITHUB_RUN_ID" \
+            '{commit:$commit,version:$version,platform:"linux/amd64",imageId:$imageId,archiveSHA256:$archiveSHA256,runId:$runId,registryPush:false,deployment:false,scope:"Full PR118 candidate; production requires separate exact-scope approval"}' \
+            > oauth-linux-candidate/manifest.json
+          (cd oauth-linux-candidate && sha256sum image.tar.gz image-id.txt manifest.json build.log > SHA256SUMS)
+      - name: Upload Linux candidate and build evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: oauth-linux-candidate-${{ github.event.pull_request.head.sha || github.sha }}
+          path: oauth-linux-candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
