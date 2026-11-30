@@ -31,7 +31,7 @@ test('one explicit pilot sales binding is required before the customer or provid
  for (const identity of [{...actor,userId:'another-sales'}, {...actor,enterpriseId:'another-enterprise'}, {...actor,role:'admin'}]) {
    await assert.rejects(() => service.currentConversationReply(identity,input), denied);
  }
- for (const invalid of ['', '{', JSON.stringify([pilot]), JSON.stringify({...pilot,wecomUserId:''}), JSON.stringify({...pilot,suiteId:'different-suite'})]) {
+ for (const invalid of ['', '{', JSON.stringify([pilot, pilot]), JSON.stringify({...pilot,wecomUserId:''}), JSON.stringify({...pilot,suiteId:'different-suite'})]) {
    process.env.WECOM_DATAZONE_PILOT_JSON = invalid;
    await assert.rejects(() => service.currentConversationReply(actor,input), denied);
  }

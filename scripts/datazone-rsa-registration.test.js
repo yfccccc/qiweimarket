@@ -44,7 +44,7 @@ test("RSA registration is verified before analysis creation", async () => {
     wecomEmployeeBinding: { findMany: async () => [scope] },
     customer: { findFirst: async () => ({ id: "synthetic-customer" }) },
     wecomDataZoneNotification: {
-      findFirst: async () => ({ id: "synthetic-notification", notifyIdCiphertext: "synthetic-notification" }),
+      findFirst: async () => ({ id: "synthetic-notification", notifyIdHash:prepared.map(m=>m.msgid).join(':'), notifyIdCiphertext: "synthetic-notification" }),
       updateMany: async () => ({ count: 1 })
     },
     wecomSmartReplyResult: {
@@ -61,6 +61,7 @@ test("RSA registration is verified before analysis creation", async () => {
       }
     }
   };
+  require('./prepare-receipt-fixture').withPrepareReceipts(prisma);
   class SalesFlowError extends Error {
     constructor(code, status) { super(code); this.code = code; this.status = status; }
   }

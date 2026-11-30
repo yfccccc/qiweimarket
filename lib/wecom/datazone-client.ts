@@ -105,10 +105,14 @@ export async function callDataZoneProgram(
   abilityId: string,
   input: Record<string, unknown>,
   notifyId = "",
-  fetcher: Fetcher = fetch
+  fetcher: Fetcher = fetch,
+  signal?: AbortSignal
 ) {
+  const assertOpen = () => { if (signal?.aborted) throw new DataZoneError("DATAZONE_CONVERSATION_CLOSED"); };
+  assertOpen();
   const configuration = dataZoneConfiguration(corpId);
   const token = await getCorpAccessToken(corpId, fetcher);
+  assertOpen();
   const response = await fetcher(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/sync_call_program?access_token=${encodeURIComponent(token)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -119,7 +123,7 @@ export async function callDataZoneProgram(
       request_data: JSON.stringify({ input })
     }),
     cache: "no-store",
-    signal: AbortSignal.timeout(20_000)
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000)
   });
   if (!response.ok) throw new DataZoneError(`DATAZONE_HTTP_${response.status}`);
   const payload = await response.json().catch(() => null);

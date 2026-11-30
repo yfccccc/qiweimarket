@@ -51,22 +51,28 @@ export async function assertKnowledgeCurrent(enterpriseId: string, wanted: strin
   if ((await effectiveKnowledge(enterpriseId)).revision !== wanted) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");
 }
 
-export async function ensureDataZoneKnowledge(enterpriseId: string, corpId: string) {
+export async function ensureDataZoneKnowledge(enterpriseId: string, corpId: string, signal?: AbortSignal) {
+  const assertOpen = () => { if (signal?.aborted) throw new DataZoneError("DATAZONE_CONVERSATION_CLOSED"); };
+  assertOpen();
   const snapshot = await effectiveKnowledge(enterpriseId);
+  assertOpen();
   const input = { action: "sync_knowledge", knowledge_revision: snapshot.revision, empty: snapshot.rows.length === 0 };
-  let result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, input);
+  let result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, input, "", undefined, signal);
+  assertOpen();
   if (result.knowledge_revision !== snapshot.revision) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");
   if (result.status === "KNOWLEDGE_UPLOAD_REQUIRED") {
     if (!snapshot.rows.length) throw new DataZoneError("DATAZONE_KNOWLEDGE_NOT_READY");
     const bytes = knowledgeDocument(snapshot);
     const token = await getCorpAccessToken(corpId);
+    assertOpen();
     const form = new FormData();
     form.append("media", new Blob([new Uint8Array(bytes)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "marketclaw-effective.docx");
-    const response = await fetch(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/upload_media?access_token=${encodeURIComponent(token)}&type=file`, { method: "POST", body: form, signal: AbortSignal.timeout(20_000), cache: "no-store" });
+    const response = await fetch(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/upload_media?access_token=${encodeURIComponent(token)}&type=file`, { method: "POST", body: form, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000), cache: "no-store" });
     const payload = await response.json().catch(() => null);
     if (!response.ok || payload?.errcode !== 0 || typeof payload.media_id !== "string" || !payload.media_id) throw new DataZoneError("DATAZONE_KNOWLEDGE_UPLOAD_FAILED");
     await assertKnowledgeCurrent(enterpriseId, snapshot.revision);
-    result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, { ...input, file_media_id: payload.media_id });
+    assertOpen();
+    result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, { ...input, file_media_id: payload.media_id }, "", undefined, signal);
   }
   await assertKnowledgeCurrent(enterpriseId, snapshot.revision);
   if (result.knowledge_revision !== snapshot.revision) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");

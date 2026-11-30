@@ -32,10 +32,11 @@ test('effective revision scopes start/result to tenant, customer and original ta
       updateMany: async ({ where, data }) => { const rows = jobs.filter(row => match(row, where)); rows.forEach(row => Object.assign(row, data)); return { count: rows.length }; }
     },
     wecomDataZoneNotification: {
-      findFirst: async ({ where }) => notifications ? { id: where.enterpriseId + '-event', notifyIdCiphertext: 'isolated' } : null,
+      findFirst: async ({ where }) => notifications ? { id: where.enterpriseId + '-event', notifyIdHash:messageId, notifyIdCiphertext: 'isolated' } : null,
       updateMany: async () => ({ count: 1 })
     }
   };
+  require('./prepare-receipt-fixture').withPrepareReceipts(prisma);
   const client = {
     DATAZONE_REPLY_CONTRACT: "three-strategy-v4", DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
     opaqueHash: hash, safeDataZoneError: error => error.code || 'DATAZONE_UNAVAILABLE',

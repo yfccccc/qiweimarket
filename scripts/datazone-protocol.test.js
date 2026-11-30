@@ -81,7 +81,7 @@ test('real service code releases enterprise notifications for another customer a
       return {id:where.id,businessPackId:'bp'};
     }},
     wecomEmployeeBinding:{findMany:async ({where})=>[{suiteId:'suite-test',corpId:'test-corp',wecomUserId:`wecom-${where.userId}`}]},
-    wecomSmartReplyResult:{findFirst:async ({where})=>{resultScopes.push(where.conversationScope);return cached;},upsert:async({create})=>({id:'result',...create}),updateMany:async({where,data})=>{resultStatus=data.status;return {count:where.status==='queued'?1:0};}},
+    wecomSmartReplyResult:{findFirst:async ({where})=>{if(!where.status)resultScopes.push(where.conversationScope);return cached;},upsert:async({create})=>({id:'result',...create}),updateMany:async({where,data})=>{resultStatus=data.status;return {count:where.status==='queued'?1:0};}},
     wecomDataZoneNotification:{findFirst:async({where})=>{
       assert.equal(where.corpId,'test-corp'); assert.equal(where.enterpriseId,'tenant-test'); return notification;
     },updateMany:async({where,data})=>{
@@ -92,6 +92,7 @@ test('real service code releases enterprise notifications for another customer a
     knowledgeSource:{findMany:async()=>[]},arsenalItem:{findMany:async()=>[]},salesFollowupDraft:{findFirst:async()=>null}
   };
   class FixtureError extends Error {constructor(code){super(code);this.code=code;}}
+  require('./prepare-receipt-fixture').withPrepareReceipts(prisma);
   const service=loadTypescriptModule(file('lib/sales/current-conversation-reply.ts'), {
     '@/lib/prisma':{prisma},
     '@/lib/wecom/datazone-knowledge':{ensureDataZoneKnowledge:async()=>({kbId:'kb',revision:'a'.repeat(64)}),assertKnowledgeCurrent:async()=>{if(knowledgeChanged)throw new FixtureError('DATAZONE_KNOWLEDGE_REVISION_CHANGED');}},

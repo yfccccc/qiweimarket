@@ -132,7 +132,7 @@ test("corp-specific configuration forbids global key and knowledge fallback", ()
   const zoneClient = read("lib/wecom/datazone-client.ts");
   assert.match(zoneClient, /WECOM_DATAZONE_CORPS_JSON/);
   assert.doesNotMatch(zoneClient, /WECOM_DATAZONE_PRIVATE_KEYS_JSON|WECOM_DATAZONE_PRIVATE_KEY\?\./);
-  assert.match(service, /ensureDataZoneKnowledge\(actor\.enterpriseId, binding\.corpId\)/);
+  assert.match(service, /ensureDataZoneKnowledge\(actor\.enterpriseId, binding\.corpId, signal\)/);
   assert.match(service, /knowledge_base_id: knowledge\.kbId/);
   assert.match(service, /assertKnowledgeCurrent\(actor\.enterpriseId, knowledge\.revision\)/);
 });
