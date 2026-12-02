@@ -84,7 +84,7 @@ test('review fix: dispatch guard rejects every unauthorized branch or SHA before
   assert.ok(workflow.indexOf('Validate explicit candidate binding') < workflow.indexOf('uses: actions/checkout'));
   for (const ref of [`refs/heads/${profile.workflowBranch}`, 'refs/heads/main', 'refs/heads/other',
     'refs/heads/codex/customer-operations-export-v1', 'refs/heads/codex/isolated-entry-onboarding', 'refs/tags/v1.4.40']) {
-    for (const sha of [profile.application, profile.workflowBase, '5ed1512', '']) {
+    for (const sha of [profile.application, profile.packaging.application, profile.workflowBase, '5ed1512', '']) {
       const context = workflowContext('workflow_dispatch', ref, sha);
       assert.equal(evaluate(jobExpression(workflow, 'release-gate', 'if'), context), true, 'all dispatches must reach the guard');
       assert.equal(evaluate(jobExpression(workflow, 'customer-operations-candidate', 'if'), context), false, 'no secondary dispatch bypass');
@@ -95,7 +95,7 @@ test('review fix: dispatch guard rejects every unauthorized branch or SHA before
         DISPATCH_EVENT: 'workflow_dispatch', DISPATCH_REF: ref, SELF_HOSTED_REQUESTED: 'false'};
       const result = spawnSync(bash, ['-c', guard], {env, encoding: 'utf8'});
       assert.ifError(result.error);
-      assert.equal(result.status === 0, ref === `refs/heads/${profile.workflowBranch}` && sha === profile.application, `${ref} / ${sha || 'EMPTY'}`);
+      assert.equal(result.status === 0, ref === `refs/heads/${profile.workflowBranch}` && [profile.application, profile.packaging.application].includes(sha), `${ref} / ${sha || 'EMPTY'}`);
     }
   }
   const env = {...process.env, GATE_INDEPENDENT: 'true', GATE_CANDIDATE_SHA: profile.application,
@@ -188,4 +188,46 @@ test('both policy adapters reject the workflow checkout before dependencies or D
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /candidate checkout HEAD mismatch/);
   }
+});
+
+function packagingFixture(overrides = {}) {
+  const sha = profile.packaging.application;
+  return fixture({
+    'rev-parse HEAD': sha,
+    [`show -s --format=%P ${sha}`]: profile.application,
+    [`diff --name-status --no-renames ${profile.application} ${sha}`]: 'M\tDockerfile',
+    [`diff --name-status --no-renames ${profile.baseline} ${sha}`]: [...Object.keys(profile.files), 'Dockerfile'].map(f => `M\t${f}`).join('\n'),
+    ...Object.fromEntries(Object.entries({...profile.files, Dockerfile: profile.packaging.dockerfile}).map(([f, blob]) => [`rev-parse ${sha}:${f}`, blob])),
+    ...overrides
+  });
+}
+
+test('packaging derivative preserves exact diagnostic lineage and four file blobs', () => {
+  assert.equal(verifyWithGit(packagingFixture(), profile.packaging.application).status, 'PASS_SCOPE_ONLY');
+  const sha = profile.packaging.application;
+  for (const overrides of [
+    {[`show -s --format=%P ${sha}`]: profile.baseline},
+    {[`show -s --format=%P ${profile.application}`]: '0'.repeat(40)},
+    {[`diff --name-status --no-renames ${profile.application} ${sha}`]: 'M\tDockerfile\nM\tpackage.json'},
+    {[`rev-parse ${sha}:Dockerfile`]: '0'.repeat(40)},
+    ...Object.keys(profile.files).map(f => ({[`rev-parse ${sha}:${f}`]: '0'.repeat(40)}))
+  ]) assert.throws(() => verifyWithGit(packagingFixture(overrides), sha));
+});
+
+test('registered packaging Git objects change only eight exact OpenSSL pins', () => {
+  const git = args => execFileSync('git', args, {cwd: root, encoding: 'utf8'}).trim();
+  const sha = profile.packaging.application;
+  assert.equal(git(['show', '-s', '--format=%P', sha]), profile.application);
+  assert.equal(git(['diff', '--name-status', '--no-renames', profile.application, sha]), 'M\tDockerfile');
+  const before = git(['show', `${profile.application}:Dockerfile`]);
+  const after = git(['show', `${sha}:Dockerfile`]);
+  assert.equal((before.match(/(?:libcrypto3|libssl3)=3\.5\.9-r1/g) || []).length, 8);
+  assert.equal(after, before.replace(/3\.5\.9-r1/g, '3.5.10-r0'));
+  for (const [file, blob] of Object.entries({...profile.files, Dockerfile: profile.packaging.dockerfile})) {
+    assert.equal(git(['rev-parse', `${sha}:${file}`]), blob);
+  }
+  const checkout = workflow.split('      - name: Checkout independent gate policy')[1].split('      - name: Checkout exact candidate')[0];
+  assert.doesNotMatch(checkout, /sparse-checkout:|filter:/);
+  assert.match(checkout, /fetch-depth: 0/);
+  assert.match(checkout, /persist-credentials: false/);
 });

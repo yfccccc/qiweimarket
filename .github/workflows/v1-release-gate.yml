@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       candidate_sha:
-        description: Exact full candidate SHA; independent OAuth requires 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2
+        description: Exact full registered OAuth candidate SHA (original diagnostic or Dockerfile-only packaging repair)
         type: string
         required: true
       temporary_self_hosted:
@@ -61,7 +61,7 @@ jobs:
           [[ "$GATE_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
           if [ "$DISPATCH_EVENT" = workflow_dispatch ]; then
             test "$DISPATCH_REF" = refs/heads/codex/oauth-diagnostics-gate-5ed1512 || { echo '::error::Manual dispatch requires the independent OAuth gate branch'; exit 1; }
-            test "$GATE_CANDIDATE_SHA" = 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2 || { echo '::error::Manual dispatch requires the fixed OAuth candidate SHA'; exit 1; }
+            { test "$GATE_CANDIDATE_SHA" = 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2 || test "$GATE_CANDIDATE_SHA" = d0b58ec66a2d091de3b056bdc177f387fef621b6; } || { echo '::error::Manual dispatch requires an exact registered OAuth candidate SHA'; exit 1; }
             test "$GATE_INDEPENDENT" = true
             test "$SELF_HOSTED_REQUESTED" != true
           fi

@@ -2,6 +2,10 @@
   "version": "v1.4.40-oauth-diagnostics-independent",
   "baseline": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
   "application": "5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2",
+  "packaging": {
+    "application": "d0b58ec66a2d091de3b056bdc177f387fef621b6",
+    "dockerfile": "8e709be8bff45d86badcc90470b02eb661ef31d7"
+  },
   "workflowBranch": "codex/oauth-diagnostics-gate-5ed1512",
   "workflowBase": "3e70866120f4c3d35ccb05094bdffce9c389e7fa",
   "files": {
