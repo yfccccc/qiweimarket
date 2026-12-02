@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const profile = require('./oauth-diagnostics-release-scope.json');
 
@@ -30,8 +31,31 @@ function verifyCandidate(root, candidateSha) {
   return verifyWithGit(git, candidateSha || (head === profile.packaging.application ? head : profile.application));
 }
 
-module.exports = { profile, verifyWithGit, verifyCandidate };
+function originalAuthModeTsconfig(original, generated) {
+  const expected = JSON.parse(original);
+  assert.ok(Array.isArray(expected.include), 'candidate tsconfig include must be an array');
+  expected.include.push('.next-auth-mode-acceptance/dev/types/**/*.ts');
+  assert.deepEqual(JSON.parse(generated), expected, 'only the exact Next auth-mode generated include may be restored');
+  return original;
+}
+
+function restoreAuthModeTypes(root, candidateSha) {
+  const git = args => execFileSync('git', args, {cwd: path.resolve(root), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim();
+  const status = git(['status', '--porcelain=v1', '--untracked-files=all']);
+  assert.ok(status === '' || status === 'M tsconfig.json', 'unexpected source changes after auth-mode test');
+  verifyWithGit(args => args[0] === 'status' ? '' : git(args), candidateSha);
+  if (status) {
+    const original = execFileSync('git', ['show', `${candidateSha}:tsconfig.json`], {cwd: path.resolve(root), encoding: 'utf8'});
+    const file = path.join(path.resolve(root), 'tsconfig.json');
+    const restored = originalAuthModeTsconfig(original, fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(file, restored);
+  }
+  return verifyCandidate(root, candidateSha);
+}
+
+module.exports = { profile, verifyWithGit, verifyCandidate, originalAuthModeTsconfig, restoreAuthModeTypes };
 if (require.main === module) {
-  assert.equal(process.argv.length, 4, 'usage: node oauth-diagnostics-release-scope.js <candidate-root> <candidate-sha>');
-  console.log(JSON.stringify(verifyCandidate(process.argv[2], process.argv[3])));
+  const restore = process.argv[2] === '--restore-auth-mode-types';
+  assert.equal(process.argv.length, restore ? 5 : 4, 'usage: node oauth-diagnostics-release-scope.js [--restore-auth-mode-types] <candidate-root> <candidate-sha>');
+  console.log(JSON.stringify(restore ? restoreAuthModeTypes(process.argv[3], process.argv[4]) : verifyCandidate(process.argv[2], process.argv[3])));
 }

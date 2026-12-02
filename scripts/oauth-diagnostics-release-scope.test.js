@@ -6,7 +6,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
-const { profile, verifyWithGit } = require('./oauth-diagnostics-release-scope');
+const { profile, verifyWithGit, originalAuthModeTsconfig } = require('./oauth-diagnostics-release-scope');
 const root = path.resolve(__dirname, '..');
 const workflow = fs.readFileSync(path.join(root, '.github/workflows/v1-release-gate.yml'), 'utf8').replace(/\r\n/g, '\n');
 
@@ -201,6 +201,26 @@ function packagingFixture(overrides = {}) {
     ...overrides
   });
 }
+
+test('auth-mode cleanup restores exact original bytes and rejects any unrelated config mutation', () => {
+  const original = '{\r\n "compilerOptions": {"strict":true}, "include": ["**/*.ts"]\r\n}\r\n';
+  const expected = JSON.parse(original);
+  expected.include.push('.next-auth-mode-acceptance/dev/types/**/*.ts');
+  assert.equal(originalAuthModeTsconfig(original, JSON.stringify(expected, null, 2)), original);
+  for (const mutate of [
+    value => {value.compilerOptions.strict = false;},
+    value => {value.include.push('unapproved/**/*.ts');},
+    value => {value.include.shift();},
+    value => {value.include.push('.next-auth-mode-acceptance/dev/types/**/*.ts');},
+    value => {value.exclude = ['sensitive.ts'];}
+  ]) {
+    const value = structuredClone(expected); mutate(value);
+    assert.throws(() => originalAuthModeTsconfig(original, JSON.stringify(value)), /only the exact/);
+  }
+  assert.ok(workflow.indexOf('run: npm run test:auth-mode') < workflow.indexOf('Restore only verified auth-mode'));
+  assert.ok(workflow.indexOf('Restore only verified auth-mode') < workflow.indexOf('run: docker build'));
+  assert.match(workflow, /name: Confirm fixed candidate sources remain unchanged/);
+});
 
 test('packaging derivative preserves exact diagnostic lineage and four file blobs', () => {
   assert.equal(verifyWithGit(packagingFixture(), profile.packaging.application).status, 'PASS_SCOPE_ONLY');

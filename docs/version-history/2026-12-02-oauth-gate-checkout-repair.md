@@ -22,6 +22,12 @@ Policy CHANGE_SCOPE additionally registers this exact derivative SHA and Dockerf
 
 Current production read-only evidence: public /api/health returned HTTP 200 with status ok at 2026-12-02T02:03:57Z. Huawei console shows the expected instance running. SSH audit authentication failed; remote-login action was rejected by automatic approval review pending explicit high-privilege read-only scope. No production shell, configuration, database, account or key was changed. Exact running identity, current capacity and recovery assets remain unverified.
 
+## Immutable image and auth-test cleanup
+
+Image Run 46793628726 attempt 1 succeeded, including independent immutable pull and startup. Tag v1.4.40-oauth-diag.d0b58ec and commit d0b58ec are bound to image digest sha256:9ecbfbbaa78a7d0ad0d70127c0a2db4e08754fc05d7d81e70ed36bd7ab44a442. Offline archive SHA256 is ddfd0445aa1df86186f0debc44eaf3c5929eb843e3bcf731483064a8b42d443a. This artifact is retained and must not be rebuilt. PR120 is a one-file stacked Draft against PR119; no merge/deployment.
+
+Gate Run 46793504942 passed container build and shared Compose integration, but its final clean-source assertion rejected modified tsconfig.json. The same run's auth-mode log explicitly reports Next adding only `.next-auth-mode-acceptance/dev/types/**/*.ts`. The policy now restores original bytes immediately after that test only if the worktree has no other changed/untracked file, candidate lineage is exact, and parsed configuration equals the original with exactly that one appended include. Compiler-option changes, extra/missing/duplicate includes or any other config change are rejected before writing. The final clean-source check remains unchanged. Local 14 tests pass, including unrelated-change rejection. No application or image identity changes for this cleanup correction; the previously built artifact is reused.
+
 Related Versions / actually read:
 - 2026-12-01-oauth-independent-release-gate.md: latest policy scope, immutable three-file candidate and existing test evidence are preserved.
 - 2026-11-26-v1440-command-get-corpid.md: runtime and policy identities remain separate; no baseline or callback behavior changes.

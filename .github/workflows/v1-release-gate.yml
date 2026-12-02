@@ -156,6 +156,9 @@ jobs:
       - run: npm run test:v1-auth-boundary
       - run: node --test scripts/identity-entry.test.js scripts/wecom-session-context.test.js
       - run: npm run test:auth-mode
+      - name: Restore only verified auth-mode generated type include
+        if: env.GATE_INDEPENDENT == 'true'
+        run: node ../gate-policy/scripts/oauth-diagnostics-release-scope.js --restore-auth-mode-types "$PWD" "$GATE_CANDIDATE_SHA"
       - name: Verify combined accepted lineage and cross-module business contracts
         if: env.GATE_RELEASE_TAG == 'v1.4.32-integration-test'
         run: |
