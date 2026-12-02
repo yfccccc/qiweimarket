@@ -1,3 +1,4 @@
+- [CURRENT_REPLY_ABORT_20261202](2026-12-02-current-reply-abort.md) 修复原生取消错误传递，关闭后重开回归通过；开发候选，真实验收与生产访问仍受阻。
 - [ON_DEMAND_CONVERSATION_ENGINE_20261130](2026-11-30-on-demand-conversation-engine.md) 全平台公共按需会话候选；合成浏览器/服务测试与类型检查通过，未推送/合并/部署，真实试点待验收。
 - [YUANPEI_CURRENT_REPLY_GATE_20261124](2026-11-24-yuanpei-current-reply-gate.md) 原配精材当前会话候选的独立正式门禁登记，应用源码固定。
 - [YUANPEI_RSA_REGISTRATION_GUARD_20261124](2026-11-24-yuanpei-rsa-registration-guard.md) 原配精材 RSA 登记指纹校验，本机隔离复验通过，正式登记与手机验收待核实。

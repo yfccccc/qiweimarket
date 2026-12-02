@@ -56,6 +56,33 @@ test('wrong event, sender, ambiguous enterprise, duplicate field and stale notif
 const client = loadTypescriptModule(file('lib/wecom/datazone-client.ts'), {
   '@/lib/wecom/provider-client': { getCorpAccessToken: async ()=>'synthetic', WecomProviderError: class extends Error {} }
 });
+test('caller cancellation during transport or response body remains a closed conversation', async () => {
+  const previous=process.env.WECOM_DATAZONE_CORPS_JSON;
+  process.env.WECOM_DATAZONE_CORPS_JSON=JSON.stringify({synthetic:{programId:'synthetic',modelAbilityId:'synthetic',privateKeys:{1:'synthetic'}}});
+  try {
+    for(const phase of ['fetch','body']) {
+      const controller=new AbortController();
+      const fetcher=async(_url,options)=>{
+        if(phase==='fetch'){controller.abort();return fetch('data:application/json,{}',{signal:options.signal});}
+        return {ok:true,json:async()=>{controller.abort();throw controller.signal.reason;}};
+      };
+      await assert.rejects(()=>client.callDataZoneProgram('synthetic','start',{},'',fetcher,controller.signal),error=>error.code==='DATAZONE_CONVERSATION_CLOSED');
+    }
+    const controller=new AbortController();
+    const timeout=new DOMException('synthetic deadline','TimeoutError');
+    await assert.rejects(()=>client.callDataZoneProgram('synthetic','start',{},'',async()=>{throw timeout;},controller.signal),error=>error===timeout);
+    await assert.rejects(()=>client.callDataZoneProgram('synthetic','start',{},'',async()=>({ok:false,status:503}),controller.signal),error=>error.code==='DATAZONE_HTTP_503');
+    const late=new AbortController();
+    const accepted=await client.callDataZoneProgram('synthetic','start',{},'',async()=>({ok:true,json:async()=>{
+      late.abort();return {errcode:0,response_data:JSON.stringify({output:{status:'ANALYSIS_STARTED',jobid:'synthetic-job'}})};
+    }}),late.signal);
+    assert.equal(accepted.jobid,'synthetic-job'); // Preserve a received acknowledgement; callers own later cancellation checks.
+  } finally {
+    if(previous===undefined)delete process.env.WECOM_DATAZONE_CORPS_JSON;
+    else process.env.WECOM_DATAZONE_CORPS_JSON=previous;
+  }
+});
+
 test('client rejects incomplete batches before claiming no message and rejects employee/robot directions', () => {
   assert.throws(()=>client.parsePreparedMessages({status:'NO_CURRENT_CONVERSATION_MESSAGES',has_more:true}), /DATAZONE_MESSAGE_BATCH_INCOMPLETE/);
   for (const sender_type of [1,3]) assert.throws(()=>client.parsePreparedMessages({status:'KEYS_REQUIRED',messages:[{msgid:'m',send_time:1,msgtype:1,sender_type,encrypted_secret_key:'synthetic',public_key_ver:1}]}));

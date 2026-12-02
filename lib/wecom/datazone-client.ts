@@ -124,9 +124,12 @@ export async function callDataZoneProgram(
     }),
     cache: "no-store",
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000)
+  }).catch(error => {
+    assertOpen();
+    throw error;
   });
   if (!response.ok) throw new DataZoneError(`DATAZONE_HTTP_${response.status}`);
-  const payload = await response.json().catch(() => null);
+  const payload = await response.json().catch(() => { assertOpen(); return null; });
   return safeReply(payload);
 }
 

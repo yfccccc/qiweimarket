@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { loadTypescriptModule: load } = require('./typescript-module-loader');
-let rows, notifications, events, versions, gate, syncing, denyContact, counter, lock;
+let rows, notifications, events, versions, gate, startGate, syncing, denyContact, counter, lock;
 const grants = [
   { enterpriseId:'tenant-a',userId:'sales-a',suiteId:'suite',corpId:'corp-a',agentId:'agent-a',wecomUserId:'member-a' },
   { enterpriseId:'tenant-a',userId:'sales-b',suiteId:'suite',corpId:'corp-a',agentId:'agent-a',wecomUserId:'member-b' },
@@ -31,7 +31,10 @@ const prisma = {
   $queryRaw:async()=>[],
   $transaction:async fn=>{const previous=lock;let release;lock=new Promise(r=>release=r);await previous;try{return await fn(prisma);}finally{release();}}
 };
-class DataZoneError extends Error { constructor(code){super(code);this.code=code;} }
+const transport=load(path.resolve(__dirname,'../lib/wecom/datazone-client.ts'),{
+  '@/lib/wecom/provider-client':{getCorpAccessToken:async()=> 'synthetic',WecomProviderError:class extends Error{}}
+});
+const {DataZoneError}=transport;
 const analysis = {intent_label:'intent',judgment:'judgment',next_action:'next',risk:'risk',reply_options:['short','standard','detailed'].map(text=>({status:'ready',text,source_refs:[]}))};
 const service=load(path.resolve(__dirname,'../lib/sales/current-conversation-reply.ts'),{
   '@/lib/prisma':{prisma},
@@ -60,12 +63,12 @@ const service=load(path.resolve(__dirname,'../lib/sales/current-conversation-rep
         const n=notifications.find(n=>n.notifyIdCiphertext===notify);
         return {status:'KEYS_REQUIRED',messages:n.messages.map(m=>({...m}))};
       }
-      if(kind==='start')return {status:'ANALYSIS_STARTED',jobid:'job-'+counter};
+      if(kind==='start'){if(startGate)await startGate();return {status:'ANALYSIS_STARTED',jobid:'job-'+counter};}
       return {status:'ready',analysis};
     }
   }
 });
-function reset(){rows=[];notifications=[];events=[];versions={'tenant-a':'v-a','tenant-b':'v-b'};gate=null;syncing=0;denyContact=false;counter=0;lock=Promise.resolve();process.env.WECOM_DATAZONE_PILOT_JSON=JSON.stringify(grants);}
+function reset(){rows=[];notifications=[];events=[];versions={'tenant-a':'v-a','tenant-b':'v-b'};gate=null;startGate=null;syncing=0;denyContact=false;counter=0;lock=Promise.resolve();process.env.WECOM_DATAZONE_PILOT_JSON=JSON.stringify(grants);}
 function notify(n,i=0,message=n){const g=grants[i];notifications.push({id:'notify-'+n,enterpriseId:g.enterpriseId,suiteId:g.suiteId,corpId:g.corpId,notifyIdHash:'hash-'+n,notifyIdCiphertext:'token-'+n,receivedAt:new Date(),messages:[{msgid:'msg-'+message,send_time:100+message,msgtype:1,sender_type:2,public_key_ver:1,encrypted_secret_key:'synthetic-encrypted'}]});}
 const call = (i=0,extra={},signal) => service.currentConversationReply(actor(i),{...input(i),...extra},signal);
 const count=kind=>events.filter(e=>e.kind===kind).length;
@@ -79,6 +82,28 @@ test('new notification during an old analysis is not acknowledged by the old res
 test('D five notifications coalesce into latest complete snapshot and one AI task',async()=>{for(let i=1;i<=5;i++)notify(i);await ready();assert.equal(count('start'),1);assert.equal(count('prepare'),1);assert.equal(events.find(e=>e.kind==='prepare').notify,'token-5');assert.equal(events.find(e=>e.kind==='start').body.messages[0].msgid,'msg-5');});
 test('E closed request cannot start knowledge or AI work',async()=>{notify(1);const c=new AbortController();c.abort();await assert.rejects(()=>call(0,{},c.signal),e=>e.code==='DATAZONE_CONVERSATION_CLOSED');assert.equal(events.length,0);});
 test('F cancellation after prepare caches encrypted envelope; reopen never re-prepares',async()=>{notify(1);const c=new AbortController();gate=async()=>c.abort();await assert.rejects(()=>call(0,{},c.signal));assert.equal(count('start'),0);gate=null;await ready();assert.equal(count('prepare'),1);assert.equal(count('start'),1);assert.equal(JSON.stringify(rows).includes('synthetic-decrypted-key'),false);});
+test('native fetch cancellation does not poison the message; reopen keeps the same operation identity',async()=>{
+  notify(1);const controller=new AbortController();
+  const previous=process.env.WECOM_DATAZONE_CORPS_JSON;
+  process.env.WECOM_DATAZONE_CORPS_JSON=JSON.stringify({synthetic:{programId:'synthetic',modelAbilityId:'synthetic',privateKeys:{1:'synthetic'}}});
+  try {
+    startGate=()=>transport.callDataZoneProgram('synthetic','start',{},'',async(_url,options)=>{
+      controller.abort();return fetch('data:application/json,{}',{signal:options.signal});
+    },controller.signal);
+    await assert.rejects(()=>call(0,{},controller.signal),error=>error.code==='DATAZONE_CONVERSATION_CLOSED');
+    const queued=rows.find(row=>row.status==='queued');assert.ok(queued);
+    assert.equal(rows.some(row=>row.status==='failed'),false);
+    startGate=null;await ready();
+    assert.equal(count('prepare'),1);
+    const attempts=events.filter(event=>event.kind==='start');
+    assert.equal(attempts.length,2);
+    assert.ok(attempts.every(event=>event.body.operation_id===queued.id));
+    assert.equal(rows.filter(row=>row.status==='ready').length,1);
+  } finally {
+    if(previous===undefined)delete process.env.WECOM_DATAZONE_CORPS_JSON;
+    else process.env.WECOM_DATAZONE_CORPS_JSON=previous;
+  }
+});
 test('G duplicate notify and distinct notify with unchanged message never duplicate AI',async()=>{notify(1);await ready();await call();notify(2,0,1);assert.equal((await call()).status,'READY');assert.equal(count('start'),1);assert.equal(count('prepare'),2);await call();assert.equal(count('prepare'),2);});
 test('concurrent requests serialize prepare across tabs/process claims',async()=>{notify(1);let release,entered;const reached=new Promise(r=>entered=r);gate=()=>{entered();return new Promise(r=>release=r);};const first=call();await reached;assert.equal((await call()).status,'ANALYZING');assert.equal(count('prepare'),1);release();await first;assert.equal(count('start'),1);});
 test('SYNCING resumes existing scan without starting premature AI',async()=>{notify(1);syncing=1;assert.equal((await call()).status,'ANALYZING');assert.equal(count('start'),0);await ready();assert.equal(count('start'),1);assert.equal(rows.filter(r=>r.conversationScope.startsWith('prepare:')).length,1);});
