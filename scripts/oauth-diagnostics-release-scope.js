@@ -42,7 +42,7 @@ function originalAuthModeTsconfig(original, generated) {
 function restoreAuthModeTypes(root, candidateSha) {
   const git = args => execFileSync('git', args, {cwd: path.resolve(root), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim();
   const status = git(['status', '--porcelain=v1', '--untracked-files=all']);
-  assert.ok(status === '' || status === 'M tsconfig.json', 'unexpected source changes after auth-mode test');
+  assert.ok(status === '' || status === 'M tsconfig.json', `unexpected source changes after auth-mode test: ${status}`);
   verifyWithGit(args => args[0] === 'status' ? '' : git(args), candidateSha);
   if (status) {
     const original = execFileSync('git', ['show', `${candidateSha}:tsconfig.json`], {cwd: path.resolve(root), encoding: 'utf8'});

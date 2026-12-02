@@ -218,6 +218,7 @@ test('auth-mode cleanup restores exact original bytes and rejects any unrelated 
     assert.throws(() => originalAuthModeTsconfig(original, JSON.stringify(value)), /only the exact/);
   }
   assert.ok(workflow.indexOf('run: npm run test:auth-mode') < workflow.indexOf('Restore only verified auth-mode'));
+  assert.ok(workflow.indexOf('name: Verify built candidate ID') < workflow.indexOf('Restore only verified auth-mode'), 'production type generation must restore next-env before the strict one-file cleanup');
   assert.ok(workflow.indexOf('Restore only verified auth-mode') < workflow.indexOf('run: docker build'));
   assert.match(workflow, /name: Confirm fixed candidate sources remain unchanged/);
 });

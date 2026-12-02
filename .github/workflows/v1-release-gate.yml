@@ -156,9 +156,6 @@ jobs:
       - run: npm run test:v1-auth-boundary
       - run: node --test scripts/identity-entry.test.js scripts/wecom-session-context.test.js
       - run: npm run test:auth-mode
-      - name: Restore only verified auth-mode generated type include
-        if: env.GATE_INDEPENDENT == 'true'
-        run: node ../gate-policy/scripts/oauth-diagnostics-release-scope.js --restore-auth-mode-types "$PWD" "$GATE_CANDIDATE_SHA"
       - name: Verify combined accepted lineage and cross-module business contracts
         if: env.GATE_RELEASE_TAG == 'v1.4.32-integration-test'
         run: |
@@ -191,6 +188,9 @@ jobs:
       - name: Verify built candidate ID
         run: |
           node -e 'const fs=require("node:fs"),a=require("node:assert/strict");a.equal(fs.readFileSync(".next/BUILD_ID","utf8").trim(),process.env.GATE_CANDIDATE_SHA.slice(0,12));'
+      - name: Restore only verified auth-mode generated type include
+        if: env.GATE_INDEPENDENT == 'true'
+        run: node ../gate-policy/scripts/oauth-diagnostics-release-scope.js --restore-auth-mode-types "$PWD" "$GATE_CANDIDATE_SHA"
       - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ env.GATE_CANDIDATE_SHA }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }} .
       - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
