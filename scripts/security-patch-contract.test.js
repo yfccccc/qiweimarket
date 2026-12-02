@@ -5,17 +5,21 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 
-const root = path.resolve(__dirname, "..");
 const scopeArgs = process.argv.slice(2);
-assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
-if (scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
+const independent = scopeArgs.length === 2 && scopeArgs[0] === '--oauth-candidate-root';
+assert.ok(independent || scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
+const root = independent ? path.resolve(scopeArgs[1]) : path.resolve(__dirname, "..");
+const candidateRequire = require('node:module').createRequire(path.join(root, 'package.json'));
+const independentScope = independent ? require('./oauth-diagnostics-release-scope') : null;
+if (independentScope) independentScope.verifyCandidate(root);
+if (!independent && scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
 const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0': 'node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js',
   'test:wecom-sales-p0:database': 'node scripts/wecom-sales-p0-database.js',
   'test:wecom-sales-p0:browser': 'node scripts/wecom-sales-p0-browser.js',
   'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
 }) : {};
-const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
+const selectedScope = independentScope ? independentScope.profile : scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
 const isYuanpeiFoundation = selectedScope?.version === 'v1.4.34-yuanpei-customer-foundation-test';
 const isYuanpeiCommandGet = selectedScope?.version === 'v1.4.40-yuanpei-current-reply-test';
@@ -67,6 +71,12 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (independentScope) {
+    assert.deepEqual(pkg, previousPackage, 'OAuth diagnostics must preserve the production manifest');
+    assert.deepEqual(lock, previousLock, 'OAuth diagnostics must preserve the production dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.6');
+    return;
+  }
   if (isYuanpeiCurrentReply) {
     assert.equal(selectedScope.baseline, isYuanpeiCommandGet ? '55acd4f0d63ff2d11d8a4345291607c040813402' : '35c7697944395ad94fd582f8273906c07109ea3c');
     assert.equal(selectedScope.application, isYuanpeiCommandGet ? '5e21061809d6fa3991da13aae4f3cab24c148a9f' : '55acd4f0d63ff2d11d8a4345291607c040813402');
@@ -401,11 +411,11 @@ async function main() {
     const pkg = clone(currentPackage), lock = clone(currentLock); mutate(pkg, lock);
     assert.throws(() => verify(pkg, lock));
   }
-  const nextVersion = require("next/package.json").version;
+  const nextVersion = candidateRequire("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isPr115Staging || isYuanpeiCurrentReply ? '16.4.6' : isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
-  if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
-  const sharp = require("sharp");
+  assert.equal(nextVersion, independentScope || isPr115Staging || isYuanpeiCurrentReply ? '16.4.6' : isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  if (productionFreeze) assert.equal(candidateRequire("source-map-js/package.json").version, "1.2.2");
+  const sharp = candidateRequire("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();
   const avif = await sharp(png).avif().toBuffer();
   const metadata = await sharp(avif).metadata();

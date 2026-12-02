@@ -6,6 +6,10 @@ on:
       - main
   workflow_dispatch:
     inputs:
+      candidate_sha:
+        description: Exact full candidate SHA; independent OAuth requires 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2
+        type: string
+        required: true
       temporary_self_hosted:
         description: Use the authorized one-time qiweimarket release runner
         type: boolean
@@ -16,8 +20,11 @@ permissions:
 
 jobs:
   release-gate:
-    if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
+    if: ${{ !(github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: candidate
     services:
       postgres:
         image: postgres:16.10-alpine3.22
@@ -34,20 +41,64 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
+      GATE_WORKFLOW_SHA: ${{ github.workflow_sha }}
+      GATE_CANDIDATE_SHA: ${{ github.event_name != 'workflow_dispatch' && (github.event.pull_request.head.sha || github.sha) || inputs.candidate_sha }}
+      GATE_INDEPENDENT: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/oauth-diagnostics-gate-5ed1512' }}
+      GATE_RELEASE_TAG: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/oauth-diagnostics-gate-5ed1512') && 'v1.4.40-oauth-diagnostics-independent' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
-      - uses: actions/checkout@v6
+      - name: Validate explicit candidate binding before checkout
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        env:
+          DISPATCH_EVENT: ${{ github.event_name }}
+          DISPATCH_REF: ${{ github.ref }}
+          SELF_HOSTED_REQUESTED: ${{ inputs.temporary_self_hosted }}
+        run: |
+          set -euo pipefail
+          [[ "$GATE_CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GATE_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [ "$DISPATCH_EVENT" = workflow_dispatch ]; then
+            test "$DISPATCH_REF" = refs/heads/codex/oauth-diagnostics-gate-5ed1512 || { echo '::error::Manual dispatch requires the independent OAuth gate branch'; exit 1; }
+            test "$GATE_CANDIDATE_SHA" = 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2 || { echo '::error::Manual dispatch requires the fixed OAuth candidate SHA'; exit 1; }
+            test "$GATE_INDEPENDENT" = true
+            test "$SELF_HOSTED_REQUESTED" != true
+          fi
+          printf 'GATE_WORKFLOW_SHA=%s\nCANDIDATE_SHA=%s\n' "$GATE_WORKFLOW_SHA" "$GATE_CANDIDATE_SHA"
+      - name: Checkout independent gate policy
+        if: env.GATE_INDEPENDENT == 'true'
+        uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.GATE_WORKFLOW_SHA }}
+          path: gate-policy
+          sparse-checkout: |
+            scripts
+            .github/workflows
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout exact candidate without injecting gate policy
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.GATE_CANDIDATE_SHA }}
+          path: candidate
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 22.18.0
+          cache-dependency-path: candidate/package-lock.json
           cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
           package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
+      - name: Verify independent policy identity and exact candidate scope
+        if: env.GATE_INDEPENDENT == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ../gate-policy rev-parse HEAD)" = "$GATE_WORKFLOW_SHA"
+          git -C ../gate-policy merge-base --is-ancestor 3e70866120f4c3d35ccb05094bdffce9c389e7fa "$GATE_WORKFLOW_SHA"
+          node --test ../gate-policy/scripts/oauth-diagnostics-release-scope.test.js
+          node ../gate-policy/scripts/oauth-diagnostics-release-scope.js "$PWD" "$GATE_CANDIDATE_SHA"
       - run: npm ci
       - name: Commercial readiness contracts
         run: npm run test:commercial-readiness
@@ -75,20 +126,25 @@ jobs:
       - run: npm run test:build-info
       - run: node --test scripts/ark-model-version.test.js
       - run: node --test scripts/wecom-p0-release-scope.test.js
-      - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
+      - name: Existing RC8 gate for registered legacy scopes
+        if: env.GATE_INDEPENDENT != 'true'
+        run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
+      - name: RC8 checks with policy-owned exact OAuth scope
+        if: env.GATE_INDEPENDENT == 'true'
+        run: node ../gate-policy/scripts/rc8-shared-host-gate.js --oauth-candidate-root "$PWD"
       - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-entry-recovery.test.js scripts/wecom-test-reauthorization.test.js
       - run: node --test scripts/datazone-runtime-revision.test.js scripts/datazone-protocol.test.js scripts/current-conversation-p0.test.js scripts/release-production.test.js scripts/release-capacity-exception.test.js scripts/knowledge-faq-model-input.test.js scripts/knowledge-faq-retrieval.test.js scripts/knowledge-relevance-ranking.test.js scripts/fast-sales-compound-question.test.js
       - name: Verify the pinned pilot callback and RSA registration guard
-        if: env.GATE_RELEASE_TAG == 'v1.4.40-yuanpei-current-reply-test'
+        if: env.GATE_RELEASE_TAG == 'v1.4.40-yuanpei-current-reply-test' || env.GATE_INDEPENDENT == 'true'
         shell: bash
         run: |
           base_image=$(awk '$1 == "FROM" { print $2; exit }' Dockerfile)
           [[ "$base_image" =~ ^node:[^[:space:]]+@sha256:[0-9a-f]{64}$ ]]
           docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
-            --volume "$GITHUB_WORKSPACE/scripts:/workspace/scripts:ro" \
-            --volume "$GITHUB_WORKSPACE/lib:/workspace/lib:ro" \
-            --volume "$GITHUB_WORKSPACE/app:/workspace/app:ro" \
-            --volume "$GITHUB_WORKSPACE/node_modules/typescript:/workspace/node_modules/typescript:ro" \
+            --volume "$GITHUB_WORKSPACE/candidate/scripts:/workspace/scripts:ro" \
+            --volume "$GITHUB_WORKSPACE/candidate/lib:/workspace/lib:ro" \
+            --volume "$GITHUB_WORKSPACE/candidate/app:/workspace/app:ro" \
+            --volume "$GITHUB_WORKSPACE/candidate/node_modules/typescript:/workspace/node_modules/typescript:ro" \
             --workdir /workspace --entrypoint node "$base_image" \
             --test scripts/datazone-callback-receiver.test.js scripts/datazone-rsa-registration.test.js
       - name: Verify integrated reply facts, customer isolation and confirmed followup
@@ -130,9 +186,12 @@ jobs:
       - run: npm run build
         env:
           MARKETCLAW_RELEASE_TAG: ${{ env.GATE_RELEASE_TAG }}
-          MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          MARKETCLAW_BUILD_COMMIT: ${{ env.GATE_CANDIDATE_SHA }}
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.event.pull_request.head.sha || github.sha }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ github.event.pull_request.head.sha || github.sha }} .
+      - name: Verify built candidate ID
+        run: |
+          node -e 'const fs=require("node:fs"),a=require("node:assert/strict");a.equal(fs.readFileSync(".next/BUILD_ID","utf8").trim(),process.env.GATE_CANDIDATE_SHA.slice(0,12));'
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ env.GATE_CANDIDATE_SHA }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }} .
       - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
         env:
@@ -142,7 +201,7 @@ jobs:
           network=marketclaw-rc8-release-gate-db
           storage=marketclaw-rc8-release-gate-storage
           candidate_port=3210
-          env_file="$GITHUB_WORKSPACE/.rc8-compose-gate.env"
+          env_file="$GITHUB_WORKSPACE/candidate/.rc8-compose-gate.env"
           source_env="$env_file"
           model_root="/opt/marketclaw/ci-model-$GITHUB_RUN_ID"
           cookies="$RUNNER_TEMP/rc8-compose.cookies"
@@ -152,7 +211,7 @@ jobs:
           cat > "$env_file" <<EOF
           MARKETCLAW_COMPOSE_PROJECT_NAME=marketclaw-rc8-release-gate
           MARKETCLAW_ENV_FILE=$env_file
-          MARKETCLAW_IMAGE=marketclaw-v1:${{ github.event.pull_request.head.sha || github.sha }}
+          MARKETCLAW_IMAGE=marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }}
           MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
           MARKETCLAW_RELEASE_ID=$GATE_RELEASE_TAG-gate
           MARKETCLAW_SHARED_DATABASE_NETWORK=$network
@@ -192,7 +251,7 @@ jobs:
           sudo install -d -o "$(id -u)" -g "$(id -g)" -m 700 "$model_root"
           sed 's/doubao-seed-2-0-lite-260428/doubao-seed-2-0-lite-260215/' "$source_env" > "$model_root/old.runtime.env"
           sed "s|^MARKETCLAW_ENV_FILE=.*|MARKETCLAW_ENV_FILE=$model_root/old.runtime.env|" "$source_env" > "$model_root/old.env"
-          image_id=$(docker image inspect "marketclaw-v1:${{ github.event.pull_request.head.sha || github.sha }}" --format '{{.Id}}')
+          image_id=$(docker image inspect "marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }}" --format '{{.Id}}')
           model=$(docker run --rm --network none --read-only "$image_id" node scripts/start.js --print-runtime-contract | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).model')
           test "$model" = doubao-seed-2-0-lite-260428
           before=$(sha256sum "$model_root/old.runtime.env" "$model_root/old.env")
@@ -220,12 +279,16 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/rc8-login.json" http://127.0.0.1:3210/api/auth/login)" = 200
           authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
           grep -Fq "\"releaseTag\":\"$GATE_RELEASE_TAG\"" <<< "$authenticated_build_info"
-          grep -Fq '"commit":"${{ github.event.pull_request.head.sha || github.sha }}"' <<< "$authenticated_build_info"
+          grep -Fq '"commit":"${{ env.GATE_CANDIDATE_SHA }}"' <<< "$authenticated_build_info"
+          grep -Fq "\"buildId\":\"${GATE_CANDIDATE_SHA:0:12}\"" <<< "$authenticated_build_info"
+      - name: Confirm fixed candidate sources remain unchanged
+        if: env.GATE_INDEPENDENT == 'true'
+        run: node ../gate-policy/scripts/oauth-diagnostics-release-scope.js "$PWD" "$GATE_CANDIDATE_SHA"
 
 
   customer-operations-candidate:
     name: Customer operations candidate
-    if: ${{ (github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1') }}
+    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -243,12 +306,13 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      GATE_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:55449/customer_operations_v1
       AUTH_MODE: required
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.GATE_CANDIDATE_SHA }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v6

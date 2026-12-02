@@ -1,3 +1,4 @@
+- [OAUTH_INDEPENDENT_RELEASE_GATE_PREPARE_ONLY](2026-12-01-oauth-independent-release-gate.md) 固定5ed1512与CI策略分离检出，精确父提交/三文件Blob及构建身份绑定；仅本地未提交补丁，未触发Actions或生产操作。
 - [MARKETCLAW_V1440_COMMAND_GET_CORPID](2026-11-26-v1440-command-get-corpid.md) 指令及数据 GET 使用服务商 CorpID，应用与门禁按补丁版分别登记。
 
 - [YUANPEI_CURRENT_REPLY_GATE_20261124](2026-11-24-yuanpei-current-reply-gate.md) 原配精材当前会话候选的独立正式门禁登记，应用源码固定。

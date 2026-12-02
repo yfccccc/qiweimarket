@@ -1,0 +1,12 @@
+{
+  "version": "v1.4.40-oauth-diagnostics-independent",
+  "baseline": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
+  "application": "5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2",
+  "workflowBranch": "codex/oauth-diagnostics-gate-5ed1512",
+  "workflowBase": "3e70866120f4c3d35ccb05094bdffce9c389e7fa",
+  "files": {
+    "app/api/wecom/oauth/callback/route.ts": "31279deb550936ef8539e09ac52691dcb6877110",
+    "lib/wecom/oauth-observability.ts": "e2240a41ef1181bd3127f724574f4903b36de868",
+    "lib/wecom/provider-client.ts": "a8f0a6d1d9beef9ac444d041d6e2c3ab3c652e74"
+  }
+}
