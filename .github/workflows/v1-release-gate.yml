@@ -72,9 +72,6 @@ jobs:
         with:
           ref: ${{ env.GATE_WORKFLOW_SHA }}
           path: gate-policy
-          sparse-checkout: |
-            scripts
-            .github/workflows
           fetch-depth: 0
           persist-credentials: false
       - name: Checkout exact candidate without injecting gate policy
