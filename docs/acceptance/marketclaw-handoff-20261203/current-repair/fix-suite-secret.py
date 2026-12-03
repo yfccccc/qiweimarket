@@ -83,7 +83,10 @@ def verified(a,running=True):
  if actual['OomKillDisable'] is not hc['OomKillDisable']:
   info=api('GET','/info')
   need(isinstance(info,dict) and 'OomKillDisable' in info and info['OomKillDisable'] is False)
-  if actual['OomKillDisable'] is False:need(type(info.get('CgroupVersion')) is str and info['CgroupVersion']=='2')
+  if actual['OomKillDisable'] is False:
+   st=a.get('State')
+   need(running is False and isinstance(st,dict) and st.get('Status')=='created' and st.get('Running') is False)
+   need(type(info.get('CgroupVersion')) is str and info['CgroupVersion']=='2')
   tell('OOM_GUARD=ENABLED; '+('UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE' if actual['OomKillDisable'] is None else 'UNSET_NULL_STORED_AS_FALSE'))
   actual['OomKillDisable']=hc['OomKillDisable']
  need(same(actual,hc) and same(a['Config'],oldconf))

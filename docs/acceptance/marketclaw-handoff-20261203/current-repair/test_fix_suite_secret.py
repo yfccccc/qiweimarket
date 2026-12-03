@@ -477,6 +477,7 @@ class Base(unittest.TestCase):
 
 # old value, new value, what /info reports, extra edit, expected result
 MISSING = "missing"
+CREATED = {"Status": "created", "Running": False}
 GATE_CASES = [
     ("explicit_false_to_explicit_null_when_unsupported_is_accepted", False, None, False, None, True),
     ("identical_false_needs_no_exception", False, False, False, None, True),
@@ -529,6 +530,24 @@ GATE_CASES = [
     ("false_to_null_cgroup_version_integer_two_is_still_accepted", False, None, False, None, True, 2),
     ("identical_null_cgroup_version_missing_needs_no_exception", None, None, False, None, True, MISSING),
     ("identical_false_cgroup_version_one_needs_no_exception", False, False, False, None, True, "1"),
+    # the new direction is only valid for a freshly created candidate that has not been started
+    ("null_to_false_running_check_is_rejected", None, False, False, None, False, "2", CREATED, True),
+    ("null_to_false_state_missing_is_rejected", None, False, False, None, False, "2", MISSING),
+    ("null_to_false_state_null_is_rejected", None, False, False, None, False, "2", None),
+    ("null_to_false_state_empty_is_rejected", None, False, False, None, False, "2", {}),
+    ("null_to_false_state_running_is_rejected", None, False, False, None, False, "2", {"Status": "running", "Running": True}),
+    ("null_to_false_state_running_in_running_check_is_rejected", None, False, False, None, False, "2", {"Status": "running", "Running": True}, True),
+    ("null_to_false_status_created_but_running_true_is_rejected", None, False, False, None, False, "2", {"Status": "created", "Running": True}),
+    ("null_to_false_status_running_but_running_false_is_rejected", None, False, False, None, False, "2", {"Status": "running", "Running": False}),
+    ("null_to_false_status_exited_is_rejected", None, False, False, None, False, "2", {"Status": "exited", "Running": False}),
+    ("null_to_false_running_flag_integer_zero_is_rejected", None, False, False, None, False, "2", {"Status": "created", "Running": 0}),
+    ("null_to_false_running_flag_missing_is_rejected", None, False, False, None, False, "2", {"Status": "created"}),
+    ("null_to_false_status_missing_is_rejected", None, False, False, None, False, "2", {"Running": False}),
+    # the earlier direction never looked at the container state and still does not
+    ("false_to_null_running_state_in_running_check_is_still_accepted", False, None, False, None, True, "2", {"Status": "running", "Running": True}, True),
+    ("false_to_null_state_missing_is_still_accepted", False, None, False, None, True, "2", MISSING),
+    ("identical_null_running_state_needs_no_exception", None, None, False, None, True, "2", {"Status": "running", "Running": True}, True),
+    ("identical_false_running_state_needs_no_exception", False, False, False, None, True, "2", {"Status": "running", "Running": True}, True),
 ]
 
 
@@ -540,7 +559,7 @@ def STORES_FALSE(host):
 class GateTests(Base):
     """Calls the script's real verified() with synthetic inspect documents."""
 
-    def check(self, old, new, info, edit, accepted, cgroup="2"):
+    def check(self, old, new, info, edit, accepted, cgroup="2", state=CREATED, running=False):
         world = self.world(oom_old=old, info_oom=info, info_cgroup=cgroup)
         ns, original = world.ns, world.containers[ORIGINAL_ID]
         created = copy.deepcopy(original)
@@ -549,6 +568,10 @@ class GateTests(Base):
             created["HostConfig"].pop("OomKillDisable", None)
         else:
             created["HostConfig"]["OomKillDisable"] = new
+        if state == MISSING:
+            del created["State"]
+        else:
+            created["State"] = copy.deepcopy(state)
         if edit:
             section, key, value = edit
             (created["Mounts"][0] if section == "Mounts" else created[section])[key] = value
@@ -556,10 +579,10 @@ class GateTests(Base):
                   expected=ns["env"](original), oldconf=copy.deepcopy(original["Config"]))
         untouched = copy.deepcopy(created)
         if accepted:
-            ns["verified"](created, False)
+            ns["verified"](created, running)
         else:
             with self.assertRaises(RuntimeError):
-                ns["verified"](created, False)
+                ns["verified"](created, running)
         self.assertEqual(created, untouched, "the inspected document must not be modified")
         queries = len(world.requests("GET", "/info"))
         self.assertLessEqual(queries, 1)
@@ -600,21 +623,57 @@ class FlowTests(Base):
         self.assertEqual(world.leftovers(), [])
         self.assertNoSecretInOutput(world)
 
-    def test_original_null_stored_back_as_false_succeeds_and_keeps_the_original(self):
-        # Mirrors the engine behaviour recorded locally on a real Docker engine: an unset (null) request is stored as false.
-        world = self.world(oom_old=None, engine=STORES_FALSE)
-        world.run_main()
-        self.assertEqual(world.exit, 0, world.text())
-        original, replacement = world.containers.get(ORIGINAL_ID), world.containers[NEW_ID]
-        self.assertIsNone(original["HostConfig"]["OomKillDisable"])
-        self.assertIs(replacement["HostConfig"]["OomKillDisable"], False)
-        self.assertEqual(world.deleted, [])
-        self.assertFalse(original["State"]["Running"])
-        self.assertEqual((replacement["Name"], replacement["State"]["Running"]), ("/" + NAME, True))
-        self.assertIn("OOM_GUARD=ENABLED; UNSET_NULL_STORED_AS_FALSE", world.text())
-        self.assertNotIn("UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE", world.text())
-        self.assertIn("OLD_CONTAINER_RETAINED=true", world.text())
+    def test_original_null_still_false_after_start_rolls_back(self):
+        # Allowed by the previous candidate; the recorded engine only reports false before start, so this must roll back.
+        world = self.world(oom_old=None, engine=STORES_FALSE).run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_APP", world.text())
+        self.assertIn(("VERIFY_CREATED_APP", "created", False, True), world.seen)
+        self.assertIn(("VERIFY_APP", "running", False, False), world.seen)
+        self.assertRolledBack(world)
+        self.assertIsNone(world.containers[ORIGINAL_ID]["HostConfig"]["OomKillDisable"])
+        self.assertEqual(world.deleted, [NEW_ID])
+        self.assertEqual(world.secret_prompts, 1)
+        self.assertFalse((world.out / "complete.json").exists())
         self.assertNoSecretInOutput(world)
+
+    def test_candidate_already_running_at_the_created_check_never_stops_the_original(self):
+        world = self.world(oom_old=None, engine=STORES_FALSE)
+        real = world.docker
+
+        def docker(method, url, body):
+            status, payload = real(method, url, body)
+            if method == "GET" and url.endswith(f"/containers/{NEW_ID}/json") and world.ns.get("phase") == "VERIFY_CREATED_APP":
+                payload["State"] = {"Status": "running", "Running": True}
+            return status, payload
+
+        world.docker = docker
+        world.run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+        self.assertNotIn("OOM_GUARD", world.text())
+        # the candidate is reported as running in this scenario, so cleanup may stop the candidate; the original is never touched
+        self.assertEqual(world.requests("POST", f"{ORIGINAL_ID}/"), [])
+        self.assertEqual(world.requests("POST", "/rename"), [])
+        self.assertEqual(world.containers[ORIGINAL_ID]["State"]["Running"], True)
+        self.assertEqual({p: p.read_bytes() for p in world.sources}, world.before)
+        self.assertFalse((world.out / "complete.json").exists())
+
+    def test_candidate_state_missing_at_the_created_check_never_stops_the_original(self):
+        world = self.world(oom_old=None, engine=STORES_FALSE)
+        real = world.docker
+
+        def docker(method, url, body):
+            status, payload = real(method, url, body)
+            if method == "GET" and url.endswith(f"/containers/{NEW_ID}/json") and world.ns.get("phase") == "VERIFY_CREATED_APP":
+                del payload["State"]
+            return status, payload
+
+        world.docker = docker
+        world.run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+        self.assertNotIn("OOM_GUARD", world.text())
+        self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
+        self.assertEqual(world.containers[ORIGINAL_ID]["State"]["Running"], True)
+        self.assertEqual({p: p.read_bytes() for p in world.sources}, world.before)
 
     # Lifecycle recorded on a non-production Docker 29.7.2 engine (cgroup v2, capability false):
     # the created container reports explicit false, the started container reports explicit null.
@@ -653,6 +712,7 @@ class FlowTests(Base):
         world = self.world(**self.LIFECYCLE, tty="\n").run_main()
         self.assertIn("FIX_STOPPED_PHASE=OWNER_OAUTH_ACCEPTANCE", world.text())
         self.assertIn(("VERIFY_APP", "running", None, False), world.seen)
+        self.assertFalse((world.out / "complete.json").exists())
         self.assertRolledBack(world)
         self.assertIsNone(world.containers[ORIGINAL_ID]["HostConfig"]["OomKillDisable"])
         self.assertEqual(world.deleted, [NEW_ID])
@@ -671,13 +731,41 @@ class FlowTests(Base):
         self.assertNotIn("OOM_GUARD", world.text())
         self.assertEqual(world.requests("GET", "/info")[1:], [], "no capability query beyond the preflight one, if any")
 
-    def test_original_null_stored_as_false_then_login_declined_rolls_back(self):
-        world = self.world(oom_old=None, engine=STORES_FALSE, tty="\n").run_main()
+    def test_observed_lifecycle_drifting_back_to_false_at_the_final_check_rolls_back(self):
+        world = self.world(**self.LIFECYCLE)
+
+        def confirm_then_drift():
+            self.assertFalse((world.out / "complete.json").exists())
+            world.containers[NEW_ID]["HostConfig"]["OomKillDisable"] = False
+            return "NEW_OAUTH_PASS\n"
+
+        world.tty = confirm_then_drift
+        world.run_main()
         self.assertIn("FIX_STOPPED_PHASE=OWNER_OAUTH_ACCEPTANCE", world.text())
+        self.assertIn(("OWNER_OAUTH_ACCEPTANCE", "running", False, False), world.seen)
+        self.assertFalse((world.out / "complete.json").exists(), "no completion record without a passing final check")
         self.assertRolledBack(world)
-        self.assertIsNone(world.containers[ORIGINAL_ID]["HostConfig"]["OomKillDisable"])
         self.assertEqual(world.deleted, [NEW_ID])
         self.assertNoSecretInOutput(world)
+
+    def test_completion_record_is_written_only_after_the_typed_confirmation(self):
+        world = self.world(**self.LIFECYCLE)
+        present = []
+
+        def confirm():
+            present.append((world.out / "complete.json").exists())
+            return "NEW_OAUTH_PASS\n"
+
+        world.tty = confirm
+        world.run_main()
+        self.assertEqual(world.exit, 0, world.text())
+        self.assertEqual(present, [False], "asked exactly once, and nothing was recorded before the answer")
+        self.assertTrue((world.out / "complete.json").exists())
+        for answer in ("\n", "new_oauth_pass\n", "yes\n", ""):
+            with self.subTest(answer=answer):
+                declined = self.world(**self.LIFECYCLE, tty=answer).run_main()
+                self.assertFalse((declined.out / "complete.json").exists())
+                self.assertRolledBack(declined)
 
     def test_original_null_stored_as_false_on_a_supporting_host_never_stops_the_original(self):
         world = self.world(oom_old=None, info_oom=True, engine=STORES_FALSE).run_main()
