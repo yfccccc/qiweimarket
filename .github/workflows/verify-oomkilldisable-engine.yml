@@ -1,0 +1,194 @@
+name: Verify OomKillDisable on a disposable Docker 29.7.2 engine
+
+# Evidence only. Synthetic data on a throwaway GitHub-hosted runner.
+# Not a deployment, not a production observation, no secrets, no checkout.
+on:
+  push:
+    branches:
+      - codex/verify-marketclaw-oom-engine
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  oomkilldisable-evidence:
+    if: ${{ github.repository == 'yfccccc/qiweimarket' && github.ref == 'refs/heads/codex/verify-marketclaw-oom-engine' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Docker Hub official image docker:29.7.2-dind, pinned by manifest-list digest.
+      ENGINE_IMAGE: docker@sha256:3ef33f2e220b79ed3ef3b99d81746f06f306cd6340e2cb7331d17ae996e74cb6
+      EXPECT_VERSION: 29.7.2
+      EXPECT_API: "1.55"
+      # moby tag docker-v29.7.2 resolves to this commit.
+      EXPECT_COMMIT: 6a43e3d5afddf4111da0f864bbc7cae5d7e95001
+      ROUNDS: "2"
+    steps:
+      - name: Create, inspect, start, inspect with false / null / missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d "$RUNNER_TEMP/mc-oomcheck.XXXXXX")
+          engine="mc-oomcheck-engine-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sock="$scratch/run/docker.sock"
+          cleanup() {
+            docker rm --force --volumes "$engine" >/dev/null 2>&1 || true
+            sudo rm -rf -- "$scratch"
+          }
+          trap cleanup EXIT
+          mkdir "$scratch/run"
+
+          # Synthetic image content: one static program that only waits.
+          cat > "$scratch/pause.c" <<'C'
+          #include <unistd.h>
+          int main(void) { for (;;) pause(); }
+          C
+          gcc -static -Os -o "$scratch/pause" "$scratch/pause.c"
+
+          # The only download. The engine itself then runs with no network at all,
+          # so the test image can only come from the local import below.
+          docker pull --quiet "$ENGINE_IMAGE"
+          docker run --detach --name "$engine" --privileged --network none \
+            --volume "$scratch/run:/mc-run" "$ENGINE_IMAGE" \
+            dockerd --host=unix:///mc-run/docker.sock >/dev/null
+          for attempt in $(seq 1 60); do
+            if sudo curl -fsS -o /dev/null --unix-socket "$sock" http://engine/_ping 2>/dev/null; then break; fi
+            if [ "$attempt" = 60 ]; then docker logs "$engine" || true; exit 1; fi
+            sleep 1
+          done
+
+          sudo --preserve-env=EXPECT_VERSION,EXPECT_API,EXPECT_COMMIT,ROUNDS,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT \
+            python3 -I - "$sock" "$scratch/pause" <<'PY' | tee "$scratch/evidence.txt"
+          import http.client, io, json, os, re, socket, sys, tarfile
+
+          SOCK, PAUSE = sys.argv[1], sys.argv[2]
+          VERSION, API, COMMIT = os.environ['EXPECT_VERSION'], os.environ['EXPECT_API'], os.environ['EXPECT_COMMIT']
+          ROUNDS = int(os.environ['ROUNDS'])
+          RUN = 'run-%s-%s' % (os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'])
+          REPO = 'mc-oomcheck-synthetic'
+          MISSING = object()
+          FIXTURES = (('false', False), ('null', None), ('missing', MISSING))
+          RAW = re.compile(rb'"OomKillDisable"\s*:\s*([^,}\s]+)')
+
+
+          class Conn(http.client.HTTPConnection):
+              def connect(self):
+                  self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  self.sock.settimeout(60)
+                  self.sock.connect(SOCK)
+
+
+          def api(method, path, body=None, ctype='application/json'):
+              conn = Conn('engine')
+              try:
+                  conn.request(method, '/v' + API + path, body=body, headers={'Content-Type': ctype} if body is not None else {})
+                  resp = conn.getresponse()
+                  return resp.status, resp.read()
+              finally:
+                  conn.close()
+
+
+          def need(ok, what):
+              if not ok:
+                  raise SystemExit('ASSERTION FAILED: ' + what)
+
+
+          def say(key, value):
+              print('%s=%s' % (key, json.dumps(value, sort_keys=True)), flush=True)
+
+
+          def observe(cid):
+              status, raw = api('GET', '/containers/%s/json' % cid)
+              need(status == 200, 'inspect HTTP 200')
+              doc = json.loads(raw)
+              host = doc['HostConfig']
+              present = 'OomKillDisable' in host
+              return doc, {'keyPresent': present,
+                           'value': json.dumps(host['OomKillDisable']) if present else None,
+                           'rawTokens': [t.decode() for t in RAW.findall(raw)]}
+
+
+          print('SCOPE=disposable GitHub-hosted runner, isolated engine with no network, synthetic image only; '
+                'NOT a production observation; no production configuration or customer data', flush=True)
+
+          status, raw = api('GET', '/version')
+          need(status == 200, '/version HTTP 200')
+          ver = json.loads(raw)
+          status, raw = api('GET', '/info')
+          need(status == 200, '/info HTTP 200')
+          info = json.loads(raw)
+          say('ENGINE_VERSION', {k: ver.get(k) for k in ('Version', 'ApiVersion', 'MinAPIVersion', 'GitCommit', 'Os', 'Arch', 'KernelVersion')})
+          say('ENGINE_INFO', {k: info.get(k) for k in ('ServerVersion', 'OSType', 'Architecture', 'CgroupVersion', 'CgroupDriver', 'Driver', 'OperatingSystem')})
+          say('INFO_OomKillDisable', {'keyPresent': 'OomKillDisable' in info, 'value': json.dumps(info.get('OomKillDisable')) if 'OomKillDisable' in info else None})
+          need(ver.get('Version') == VERSION and info.get('ServerVersion') == VERSION, 'engine version is ' + VERSION)
+          need(ver.get('ApiVersion') == API, 'API version is ' + API)
+          need(ver.get('Os') == 'linux' and info.get('OSType') == 'linux', 'engine OS is linux')
+          need(info.get('CgroupVersion') == '2', 'cgroup version is 2')
+          commit = ver.get('GitCommit') or ''
+          need(len(commit) >= 7 and COMMIT.startswith(commit) and commit.startswith('6a43e3d'), 'GitCommit matches ' + COMMIT)
+          print('ENGINE_MATCH=all asserted conditions hold', flush=True)
+
+          tarball = io.BytesIO()
+          with tarfile.open(fileobj=tarball, mode='w') as tar:
+              entry = tarfile.TarInfo('pause')
+              entry.mode, entry.size = 0o755, os.path.getsize(PAUSE)
+              with open(PAUSE, 'rb') as fh:
+                  tar.addfile(entry, fh)
+          image = '%s:%s' % (REPO, RUN)
+          status, raw = api('POST', '/images/create?fromSrc=-&repo=%s&tag=%s' % (REPO, RUN), tarball.getvalue(), 'application/x-tar')
+          need(status == 200 and b'"error' not in raw, 'synthetic image import succeeds')
+          status, raw = api('GET', '/images/%s/json' % image)
+          need(status == 200, 'synthetic image exists')
+          image_id = json.loads(raw)['Id']
+          say('IMAGE', {'ref': image, 'id': image_id, 'source': 'local import of one static program'})
+
+          created, rounds = [], []
+          try:
+              for number in range(1, ROUNDS + 1):
+                  outcome = {}
+                  for name, value in FIXTURES:
+                      host = {'NetworkMode': 'none'}
+                      if value is not MISSING:
+                          host['OomKillDisable'] = value
+                      sent = json.dumps({'Image': image, 'Cmd': ['/pause'], 'HostConfig': host}, sort_keys=True)
+                      status, raw = api('POST', '/containers/create?name=mc-oomcheck-%s-r%d-%s' % (RUN, number, name), sent.encode())
+                      need(status == 201, 'create HTTP 201 for ' + name)
+                      reply = json.loads(raw)
+                      cid = reply['Id']
+                      created.append(cid)
+                      _, after_create = observe(cid)
+                      status, _ = api('POST', '/containers/%s/start' % cid)
+                      need(status == 204, 'start HTTP 204 for ' + name)
+                      doc, after_start = observe(cid)
+                      need(doc['State']['Running'] is True, 'container is running for ' + name)
+                      status, _ = api('POST', '/containers/%s/stop?t=0' % cid)
+                      need(status == 204, 'stop HTTP 204 for ' + name)
+                      status, _ = api('DELETE', '/containers/%s' % cid)
+                      need(status == 204, 'delete HTTP 204 for ' + name)
+                      status, _ = api('GET', '/containers/%s/json' % cid)
+                      need(status == 404, 'container is gone for ' + name)
+                      created.remove(cid)
+                      outcome[name] = {'afterCreate': after_create, 'afterStart': after_start, 'createWarnings': reply.get('Warnings') or []}
+                      say('FIXTURE', {'round': number, 'fixture': name, 'sentBody': sent, 'createHttp': 201,
+                                      'createWarnings': reply.get('Warnings') or [], 'afterCreate': after_create,
+                                      'afterStart': after_start, 'running': True, 'removed': True})
+                  rounds.append(outcome)
+          finally:
+              for cid in created:
+                  api('DELETE', '/containers/%s?force=1' % cid)
+              status, _ = api('DELETE', '/images/' + image_id)
+              say('CLEANUP', {'leftoverContainersForceRemoved': len(created), 'imageDeleteHttp': status})
+
+          need(all(r == rounds[0] for r in rounds), 'all rounds return the same result')
+          say('REPEATABLE', {'rounds': ROUNDS, 'identical': True})
+          for name, _ in FIXTURES:
+              say('SUMMARY', {'requested': name, 'afterCreate': rounds[0][name]['afterCreate']['value'] if rounds[0][name]['afterCreate']['keyPresent'] else 'KEY MISSING',
+                              'afterStart': rounds[0][name]['afterStart']['value'] if rounds[0][name]['afterStart']['keyPresent'] else 'KEY MISSING'})
+          PY
+
+          {
+            echo '### OomKillDisable evidence (synthetic, not a production observation)'
+            echo '```'
+            cat "$scratch/evidence.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
