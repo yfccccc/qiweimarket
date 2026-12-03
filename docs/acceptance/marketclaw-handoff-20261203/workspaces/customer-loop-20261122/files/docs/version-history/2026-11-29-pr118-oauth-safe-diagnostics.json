@@ -1,0 +1,104 @@
+{
+  "Version_ID": "PR118_OAUTH_SAFE_DIAGNOSTICS_20261129",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "LOCAL_DIAGNOSTICS_PASS_LOGIN_ROOT_CAUSE_UNRESOLVED",
+  "UNIQUE_GOAL": "Restore valid enterprise/member OAuth and downstream business flow; this delta repairs the confirmed loss of diagnostic details.",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "Within local candidate diagnostics and sanitized evidence scope",
+  "GOAL_PROGRESS": "Failure boundary established; exact live provider operation/code unavailable.",
+  "PROGRESS_DELTA": "26 targeted tests and typecheck pass; reconciliation repair 3 tests pass; all original evidence retained.",
+  "已完成": [
+    "Audit SSH identity and evidence inventory read only",
+    "Reconciler review and evidence-preservation fixes",
+    "Local safe provider error code/operation classification",
+    "Isolation/Session/state/redaction/concurrency targeted regression"
+  ],
+  "baselineCommit": "1a123f68704f266fee4b19027e30cd2b7d93bcfe",
+  "deployedCommit": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
+  "CHANGE_SCOPE": {
+    "files": [
+      "lib/wecom/provider-client.ts",
+      "lib/wecom/oauth-observability.ts",
+      "app/api/wecom/oauth/callback/route.ts",
+      "scripts/wecom-oauth-diagnostics.test.cjs"
+    ],
+    "reason": "Provider code discarded by OAuth callback; suite token acquisition and identity exchange collapse into identical log events.",
+    "behavior": "Error classification only; no retry, credential refresh, authorization, binding, role, cookie or Session changes.",
+    "database": "NONE",
+    "configuration": "NONE",
+    "externalAPIs": "No new calls; existing request sequence unchanged",
+    "production": "NONE",
+    "incidentalRefactoring": "NONE"
+  },
+  "tests": {
+    "targeted": {
+      "pass": 26,
+      "fail": 0,
+      "skipped": 0,
+      "command": "node --test scripts/wecom-oauth-diagnostics.test.cjs scripts/wecom-unified-entry.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-toolbar-configuration.test.js"
+    },
+    "typecheck": "PASS: tsc --noEmit --incremental false",
+    "reconciler": {
+      "pass": 3,
+      "fail": 0
+    },
+    "defaults": "89/89 historical baseline retained, deliberately not rerun",
+    "P0_2": "Historical PASS retained; source hashes unchanged, not rerun",
+    "P0_3": "Historical PASS retained; checkpoint hash unchanged, not rerun",
+    "build": "NOT TESTED for this delta; previous production build evidence retained, no new build/runtime started",
+    "realWecom": "NOT TESTED; BLOCKED_OWNER_ACCEPTANCE_MISSING"
+  },
+  "hashes": {
+    "lib/wecom/provider-client.ts": "c26750ebecd27f47ccfee6e292938fb837176559cbff835c49bc14bd0f4133bd",
+    "lib/wecom/oauth-observability.ts": "f3ed266cb0597a99aa8e4ebfa3bfe72698d69a4548a9d637f6a5067832129988",
+    "app/api/wecom/oauth/callback/route.ts": "74cb20c784afb22f8381bd2b3c3b6094fa2505ae8279e6f1288634d0a76ea666",
+    "scripts/wecom-oauth-diagnostics.test.cjs": "b712efd7c3d87a13a733d9d08e39951057d0f1fe8bbd8fe9892f1a70bfdc9487"
+  },
+  "preservedHashes": {
+    "lib/wecom/read-checkpoint.ts": "00820f4bdb8cf26f5e258e44197fb7c71f94a30b4e93df23562ae649ea43df53",
+    "lib/sales/current-conversation-reply.ts": "cd3ae374321aa7294a1c1c38412fda8d1b2d0c789a4abba9af84c617194fdfa8",
+    "scripts/pr118-polling-remediation.cjs": "efe7bbc1e13227107854f93cdd41a72cfebb3c1a8d60b2ff39b25ac832ce823f",
+    "docs/acceptance/pr118-review-20261128/oauth-forensics/oauth-snapshot.cjs": "ba62468fc001427e006a4286d92a38f0de194aa119adf05c5101b0363ca5a169"
+  },
+  "historicalTestNote": "oauth-failure-boundary.test.cjs and its original 7/7 log document pre-fix behavior. They are retained as historical reproducer, not a passing contract for modified candidate. New regression is scripts/wecom-oauth-diagnostics.test.cjs.",
+  "knownLimits": [
+    "Cannot recover historical codes omitted by production logs.",
+    "Local candidate not deployed; production behavior unchanged.",
+    "Non-provider thrown exceptions remain unclassified operation=unknown.",
+    "Official review chronology pending; not inferred from program publication."
+  ],
+  "rollback": "Restore only the three source files from diagnostic-fix-20261129/pre-change.json after verifying this delta; retain all pre-existing PR118 changes and evidence. No production rollback required.",
+  "Related Versions": [
+    {
+      "file": "2026-11-28-pr118-p0-3.json",
+      "relation": "Recent accepted concurrency fix",
+      "impact": "Preserve checkpoint and frozen 89/89 evidence; no PG startup."
+    },
+    {
+      "file": "2026-11-28-pr118-p0-2.json",
+      "relation": "Recent polling budget fix",
+      "impact": "Preserve service ordering and budget assertions; no repeated load test."
+    },
+    {
+      "file": "2026-11-28-pr118-browser-cookie-stop.json",
+      "relation": "Recent browser verification history",
+      "impact": "Do not confuse a diagnostic fixture failure with product failure; subsequent successful browser-cookie-fixed evidence retained."
+    },
+    {
+      "file": "2026-09-26-wecom-smart-reply-oauth-v1.md",
+      "relation": "Original OAuth observability and cookie safety",
+      "impact": "Reuse flat safe events and correlation, preserve redirect/state/Session."
+    },
+    {
+      "file": "2026-09-14-wecom-third-party-first-auth-v1.md",
+      "relation": "Provider and trusted identity contracts",
+      "impact": "Retain suite cache, server-derived tenant/member identity and active authorization checks."
+    }
+  ],
+  "additionalHistoricalEvidenceRead": "Original rotation-r1-application-candidate.patch/closeout: earlier unintegrated POST-only install diagnostics omit OAuth getuserinfo3rd and include unrelated credential-source changes. Do not apply that rotation bundle to PR118; retain it unchanged.",
+  "BLOCKER": "Live operation/code absent from retained logs; formal review and native real-account acceptance pending. Diagnostic candidate cannot itself restore production login.",
+  "NEXT_SINGLE_ACTION": "Obtain one correlated provider operation/error classification through a separately authorized observation path; do not repeat snapshot/root SSH or infer the code.",
+  "PRODUCTION_DEPLOY_PERMISSION": "NONE",
+  "resources": "No Docker, WSL, DB, app server or remote Codex started. Small local reconciliation fixtures removed after tests; unique evidence retained.",
+  "toolFailures": "One orchestration JavaScript syntax error occurred before shell execution. Retried with non-interpolated function serialization; no partial source mutation."
+}

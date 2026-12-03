@@ -1,0 +1,80 @@
+{
+  "Version_ID": "PR118_FIVE_REGRESSION_FIXTURE_REPAIR_STOP_20261128",
+  "date": "2026-11-28 Asia/Shanghai",
+  "status": "STOPPED_P0_ASSERTION_FAILED",
+  "UNIQUE_GOAL": "Restore the five existing regressions with a stateful WecomReadCheckpoint fixture and reach 89/89 without weakening assertions",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "No architecture migration or business-code changes; stopped on fourth P0 failure",
+  "GOAL_PROGRESS": "First three targeted regressions passed independently; fourth failed; fifth and full acceptance not run",
+  "PROGRESS_DELTA": "Added stateful checkpoint fixture, scoped task fixtures and cleanup; exposed error-message versus error-code assertion mismatch",
+  "ROOT_CAUSE": {
+    "original": "Old Prisma fixtures omit wecomReadCheckpoint; five original upsert TypeErrors preserved",
+    "current": "Fourth test previously injected SalesFlowError=FixtureError whose Error.message was the code. This round removed that override; actual SalesFlowError stores code/status separately and message is Chinese. Original assert.rejects(/DATAZONE_PILOT_MEMBER_FORBIDDEN/) now fails on message. This is a fixture/assertion contract mismatch exposed by this round's change, not evidence of authorization bypass.",
+    "trigger": "scripts/datazone-protocol.test.js:132",
+    "actualMessage": "自动读取仅对已授权的指定试点销售账号开放",
+    "expectedMessagePattern": "DATAZONE_PILOT_MEMBER_FORBIDDEN",
+    "source": "lib/sales/api-error.ts:5-7; lib/sales/current-conversation-reply.ts pilotDenied"
+  },
+  "MODIFIED_FILES": [
+    "scripts/wecom-checkpoint-fixture.js",
+    "scripts/three-tier-current-reply.test.js",
+    "scripts/datazone-protocol.test.js",
+    "docs/acceptance/pr118-review-20261128/five-regressions/fixture-repair-stop-20261128.json",
+    "docs/version-history/2026-11-28-pr118-fixture-repair-stop.json",
+    "docs/version-history/INDEX.md"
+  ],
+  "FIX_DETAILS": [
+    "Checkpoint map implements upsert, findUnique, findFirst, conditional updateMany, Date/OR/AND predicates, increment, primary-key collision, detached query results and reset",
+    "Three-tier fixtures seed per-scope tasks using actual effective knowledge revisions; task updates apply predicates; per-test reset and environment cleanup",
+    "Fourth fixture now tracks notification receipts and task states, supplies effectiveKnowledge, separates real DataZoneError from SalesFlowError; original assertions unchanged; later added recovery assertions were NOT reached"
+  ],
+  "FIXTURE_CONTRACT_STATUS": "PARTIAL: real lease code exercised in first three tests; standalone expired lease/stale token/CAS race acceptance not run",
+  "THREE_TIER_REPLY_STATUS": "PASS targeted original test",
+  "SALES_IDENTITY_STATUS": "PASS targeted original test",
+  "DATA_SCOPE_ISOLATION": "PASS targeted original test only; no PostgreSQL proof",
+  "NOTIFICATION_RELIABILITY": "FAIL: fourth test stops at pilot rejection assertion before model-failure and cross-customer continuation checks",
+  "KNOWLEDGE_VERSION_BINDING": "NOT TESTED fifth test unchanged",
+  "POLLING_BUDGET": "Previous P0-2 901/1200 and 21/21 retained; source unchanged this round, not re-executed",
+  "TEST_RESULTS": [
+    {
+      "order": 1,
+      "exit_code": 0
+    },
+    {
+      "order": 2,
+      "exit_code": 0
+    },
+    {
+      "order": 3,
+      "exit_code": 0
+    },
+    {
+      "order": 4,
+      "exit_code": 1
+    }
+  ],
+  "REGRESSION_STATUS": "NOT COMPLETE: default 89-test suite, TypeScript, P0-2 re-run NOT TESTED because of stop condition",
+  "PRODUCTION_STATUS": "No production connection; no dependency installation, business/schema changes, commit, push, merge, deployment or PR mutation",
+  "BLOCKER": "Fourth P0 assertion failed. This report does not claim 89/89 or restored complete candidate acceptance eligibility",
+  "NEXT_SINGLE_ACTION": "Repair the fourth test's error-object fixture contract without weakening the expected denial, then rerun that test alone",
+  "Related_Versions": [
+    {
+      "file": "2026-11-28-pr118-p0-2.json",
+      "reason": "Preserve passed polling ordering, budget and failure evidence"
+    },
+    {
+      "file": "2026-11-28-current-reply-candidate-review.md",
+      "reason": "Preserve candidate identity and real/synthetic acceptance distinction"
+    },
+    {
+      "file": "2026-11-28-local-login-hydration.md",
+      "reason": "Preserve unrelated login patches and evidence"
+    },
+    {
+      "file": "2026-11-28-continuous-current-reply-local.md",
+      "reason": "Preserve continuous polling and manual edit protection"
+    }
+  ],
+  "rollback": "No reset or rollback performed. Existing business patches and original diagnostics preserved; this round's incomplete test patches retained.",
+  "fullEvidence": "docs/acceptance/pr118-review-20261128/five-regressions/fixture-repair-stop-20261128.json"
+}

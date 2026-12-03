@@ -1,0 +1,118 @@
+{
+  "Version_ID": "PR118_P0_3_ATOMIC_CHECKPOINT_20261128",
+  "date": "2026-11-28 Asia/Shanghai",
+  "status": "P0_3_PASS_NOT_FULL_BUSINESS_ACCEPTANCE",
+  "UNIQUE_GOAL": "修复八个独立进程首次创建同一检查点的P2002竞争；保持现有状态机并完成真实PostgreSQL定点验收。",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "只修改检查点首次建行及必要测试、夹具、证据输出；无架构或依赖变更。",
+  "GOAL_PROGRESS": "本轮P0-3验收通过；真实企微、浏览器及云端CI仍需后续候选验收，不代表可交付生产。",
+  "PROGRESS_DELTA": "原八进程1成功7次P2002，变为1成功7等待0异常；另五轮首次创建及进程恢复通过。",
+  "已完成": [
+    "核实真实索引：唯一约束仅WecomReadCheckpoint_pkey(id)",
+    "核实Prisma/Client6.12.0和PostgreSQL17.4",
+    "最小原子创建修复及真实SQL捕获",
+    "原始8进程、5轮新检查点竞争、CAS、进程kill/restart、过期和旧令牌拒绝",
+    "默认89/89、P0-2原规模21/21组、TypeScript",
+    "保存原始失败与修改前源码；停机及报告落盘核实"
+  ],
+  "ROOT_CAUSE": {
+    "source": "lib/wecom/read-checkpoint.ts 原upsert({where:{id},update:{},create:scope})",
+    "engine": "Prisma引擎6.12.0 can_use_connector_native_upsert 检查 !empty_update；空更新不进入native upsert。回退读取后创建存在首次创建并发窗口。",
+    "reference": "https://raw.githubusercontent.com/prisma/prisma-engines/6.12.0/query-engine/core/src/query_graph_builder/write/upsert.rs",
+    "previousSQL": "INSERT INTO public.WecomReadCheckpoint ... RETURNING id；没有ON CONFLICT，原日志7次主键冲突。",
+    "classification": "真实业务数据库接口竞争；不是外部网络故障、数据库约束错误或测试预期错误。"
+  },
+  "POSTGRES_UPSERT_ATOMICITY": "PASS：createMany({data:[scope],skipDuplicates:true})后findUniqueOrThrow，再保留原CAS。实际SQL INSERT ... ON CONFLICT DO NOTHING。唯一索引仅id，冲突不更新已有行；没有吞P2002或自动重试。",
+  "CHECKPOINT_UNIQUE_STATUS": "PASS：原始8进程场景及5轮全新ID场景；每轮开始该ID行数0，结束1行，恰好1持有者7等待。无需删除旧测试数据或原始失败记录。",
+  "CAS_CONCURRENCY_STATUS": "PASS：真实独立Node进程和PostgreSQL后台PID；8进程竞争仅一胜，数据库attempts=1；到期重领后attempts=2。每进程池上限2，数据库max_connections100。",
+  "LEASE_RECOVERY_STATUS": "PASS：终止真实租约持有进程；新8进程在到期前均等待。仅将合成行leaseUntil调整至过去以触发真实DB/墙钟过期判断，未改业务5分钟期限、未用虚拟时钟。8个重启进程仅一胜；旧token完成count0，新token完成count1，重复完成count0；版本/任务payload/回执不覆盖。",
+  "P2002_STATUS": "PASS：修复后原场景和全部新并发场景未处理P2002=0。独立负向契约预期P2003外键失败被明确断言，证明非唯一键数据库错误仍抛出。",
+  "DEFAULT_TEST_STATUS": "PASS：npm test 89/89，fail0 skipped0；原五项业务断言保留。",
+  "POLLING_BUDGET": {
+    "status": "PASS",
+    "groups": 21,
+    "clients": [
+      1,
+      10,
+      50,
+      100
+    ],
+    "target": {
+      "clients": 100,
+      "rounds": 50,
+      "requests": 5000,
+      "resultQueries": 901,
+      "budget": 1200,
+      "prepare": 100,
+      "start": 100,
+      "duplicatePrepare": 0,
+      "duplicateStart": 0,
+      "knowledgeSync": 1,
+      "failures": 0,
+      "timeouts": 0
+    },
+    "idle100": {
+      "requests": 1200,
+      "wecomContactCalls": 0,
+      "dataZoneCalls": 0
+    },
+    "allGroupsFailures": 0,
+    "allGroupsDuplicateStarts": 0,
+    "scope": "合成外部提供方与有状态内存存储；真实检查点数据库并发另由PG脚本证明。SYNCING续读的prepare按原规则保留，不作为重复分析。"
+  },
+  "EXTERNAL_SIDE_EFFECT_STATUS": "合成负载无重复分析启动；100 ANALYZING无重复prepare。未连接真实外部服务，不能声称外部副作用绝对仅一次。业务服务源码本轮哈希不变。",
+  "WAITING_STATUS": "底层未取得租约仍返回null；原调用者映射ANALYZING/PROCESSING或DATAZONE_KNOWLEDGE_PENDING，没有新增或改变业务状态机。",
+  "TYPE_SCRIPT_STATUS": "PASS tsc --noEmit --incremental false exit0；本轮未重复完整构建。",
+  "MODIFIED_FILES": [
+    "lib/wecom/read-checkpoint.ts",
+    "scripts/wecom-checkpoint-fixture.js",
+    "scripts/pr118-polling-remediation.cjs",
+    "scripts/pr118-postgres-acceptance.cjs",
+    "docs/acceptance/pr118-review-20261128/p0-3/",
+    "docs/version-history/2026-11-28-pr118-p0-3.json",
+    "docs/version-history/INDEX.md"
+  ],
+  "FIX_DETAILS": [
+    "业务仅将空更新upsert替换为原子插入和重新读取；CAS、随机token、租约过期、完成逻辑不变",
+    "共同夹具增加有状态createMany/skipDuplicates和findUniqueOrThrow；保留唯一键与CAS语义",
+    "预算夹具只适配新数据库方法及另存证据目录；原assert行逐行一致",
+    "扩展既有PG验收脚本：实际SQL、五轮首次创建、已存在数据保护、独立进程中断恢复、旧token拒绝"
+  ],
+  "DATABASE_CHANGE": "无Schema或迁移修改；复用隔离pr118_acceptance_20261128，32项候选迁移完成状态核实。新增合成测试行，保留旧库和全部历史证据。",
+  "PRODUCTION_STATUS": "无生产连接/修改，无提交、推送、合并、部署，无PR状态变更。PRODUCTION_DEPLOY_PERMISSION=NONE。",
+  "RESOURCES": "复用本项目已停止的PG55464，验收后pg_ctl fast stop exit0；status返回no server running（该检查工具退出码1为已停止状态）。未启动Docker/WSL/浏览器。新测试数据和日志保留供审查。",
+  "BLOCKER": "本轮P0-3无阻塞。完整候选仍缺真实企微非生产授权环境、后续浏览器/业务验收及当前候选云端CI；BLOCKED_OWNER_ACCEPTANCE_MISSING。",
+  "NEXT_SINGLE_ACTION": "恢复完整候选验收中的浏览器登录、Session及手机端三档回复/引用/复制检查；本轮按定点范围结束。",
+  "EVIDENCE": {
+    "originalFailure": "../candidate-acceptance/postgres-checkpoint-results-20261128.json",
+    "originalSQL": "../candidate-acceptance/postgres-startup-20261128.log",
+    "before": "pre-change.json",
+    "originalScenario": "original-eight-process.json",
+    "repeatedRecovery": "repeated-and-recovery.json",
+    "defaults": "default-tests.log",
+    "budget": "load-remediation.json",
+    "typeScript": "typescript.log",
+    "audit": "scope-audit.json",
+    "postgresLog": "postgres.log"
+  },
+  "Related_Versions": [
+    {
+      "file": "2026-11-28-pr118-candidate-postgres-stop.json",
+      "reason": "本轮实际P0根因及原始七次P2002，修复后对照而不覆盖"
+    },
+    {
+      "file": "2026-11-28-pr118-fourth-error-contract.json",
+      "reason": "保留已修复错误对象契约和业务断言"
+    },
+    {
+      "file": "2026-11-28-pr118-p0-2.json",
+      "reason": "本轮重新执行原21组和1200预算；不改服务调度与预期"
+    },
+    {
+      "file": "2026-11-28-pr118-fixture-repair-stop.json",
+      "reason": "复用状态夹具并保留独立租约/CAS约束，不能用固定成功Mock"
+    }
+  ],
+  "rollback": "未执行回退；修改前四个相关文件源码和哈希保存在pre-change.json，可逐项审查本轮增量，禁止reset丢弃已有补丁。",
+  "toolFailures": "一次functions JavaScript解析错误发生在执行shell前，未写文件；随后改用函数序列化成功。无P0测试失败。"
+}

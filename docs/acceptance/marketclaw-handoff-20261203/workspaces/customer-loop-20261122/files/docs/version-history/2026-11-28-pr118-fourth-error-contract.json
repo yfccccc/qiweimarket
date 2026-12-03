@@ -1,0 +1,53 @@
+{
+  "Version_ID": "PR118_FOURTH_ERROR_CONTRACT_20261128",
+  "date": "2026-11-28 Asia/Shanghai",
+  "status": "FOURTH_PASS_FIFTH_FAIL_STOPPED",
+  "branch": "codex/current-reply-review-20261128",
+  "baseCommit": "1a123f68704f266fee4b19027e30cd2b7d93bcfe",
+  "UNIQUE_GOAL": "Repair the fourth regression's error-object contract, execute the whole fourth test, then fifth and default suite in order",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "Single assertion change; no business/schema changes; stopped after fifth failure",
+  "GOAL_PROGRESS": "Fourth full test passed; fifth failed before business checks; default suite not run",
+  "PROGRESS_DELTA": "Fourth identity rejection now verifies actual code/status/message while all later original and additional assertions execute",
+  "completed": [
+    "Confirmed SalesFlowError(code,status,message): code/status are properties, Error.message is message",
+    "Confirmed pilotDenied uses code DATAZONE_PILOT_MEMBER_FORBIDDEN, status 403 and unchanged Chinese message",
+    "Confirmed three-tier and AgentID tests already inspect error.code",
+    "Changed one assert.rejects matcher from message regex to exact code/status/message object",
+    "Ran entire fourth test, then fifth; stopped immediately on failure"
+  ],
+  "MODIFIED_FILES": [
+    "scripts/datazone-protocol.test.js",
+    "docs/acceptance/pr118-review-20261128/five-regressions/fourth-contract-result-20261128.json",
+    "docs/version-history/2026-11-28-pr118-fourth-error-contract.json",
+    "docs/version-history/INDEX.md"
+  ],
+  "FOURTH_RESULT": {
+    "status": "PASS",
+    "fullEvidence": "docs/acceptance/pr118-review-20261128/five-regressions/fourth-contract-result-20261128.json"
+  },
+  "FIFTH_RESULT": {
+    "status": "FAIL",
+    "fullEvidence": "docs/acceptance/pr118-review-20261128/five-regressions/fourth-contract-result-20261128.json"
+  },
+  "DEFAULT_SUITE": "NOT TESTED because fifth P0 failed; no 89/89 claim",
+  "POLLING_BUDGET": "Existing P0-2 code and evidence retained; not rerun",
+  "PRODUCTION_STATUS": "No production access, dependencies installed, commits, pushes, merges, deployments or PR state changes",
+  "BLOCKER": "Fifth fixture still lacks the checkpoint model; knowledge/task binding assertions not reached",
+  "NEXT_SINGLE_ACTION": "Connect the existing stateful checkpoint fixture to the fifth test and validate its actual storage/error contracts, then run that test alone",
+  "Related_Versions": [
+    {
+      "file": "2026-11-28-pr118-fixture-repair-stop.json",
+      "reason": "Previous fourth test failure and incomplete fifth fixture; preserve all prior patches and raw evidence"
+    },
+    {
+      "file": "2026-11-28-pr118-p0-2.json",
+      "reason": "Do not alter accepted polling order/budget"
+    },
+    {
+      "file": "2026-11-28-current-reply-candidate-review.md",
+      "reason": "Preserve candidate and synthetic-vs-real acceptance boundary"
+    }
+  ],
+  "rollback": "No rollback performed; this round changes only the fourth test's assertion matcher. Previous incomplete fixture work retained."
+}

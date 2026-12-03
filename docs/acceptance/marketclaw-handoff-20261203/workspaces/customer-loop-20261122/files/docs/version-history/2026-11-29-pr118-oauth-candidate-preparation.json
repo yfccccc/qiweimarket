@@ -1,0 +1,77 @@
+{
+  "Version_ID": "MC-OAUTH-DIAG-LOCAL-20261129.1",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "LOCAL_PREPARATION_PASS_CI_BLOCKED_NOT_DEPLOYABLE",
+  "modules": [
+    "app/api/wecom/oauth/callback/route.ts",
+    "lib/wecom/provider-client.ts",
+    "lib/wecom/oauth-observability.ts"
+  ],
+  "objective": "Prepare existing diagnostic patch to capture next real provider failure",
+  "baseline": {
+    "head": "1a123f68704f266fee4b19027e30cd2b7d93bcfe",
+    "patchBase": "5e21061809d6fa3991da13aae4f3cab24c148a9f"
+  },
+  "changes": "No application source edits in this preparation; preserved three-file patch, reran explicitly approved checks, packaged artifacts and precise pending change request",
+  "results": {
+    "diagnostic": "17/17 PASS",
+    "filter": "3/3 PASS",
+    "default": "89/89 PASS",
+    "typeScript": "PASS",
+    "build": "PASS",
+    "P0_2": "Preserved, not rerun",
+    "P0_3": "Preserved, not rerun"
+  },
+  "reason": "All local checks passed; no authorization for commit/push so cloud CI cannot verify exact candidate",
+  "conclusion": "No business recovery claim; only local preparation complete",
+  "risks": [
+    "Full Windows validation build includes other dirty PR118 changes; not a diagnostic-only Linux release",
+    "Provider operation/code still absent from historical evidence",
+    "Final deployment requires exact approved commit/image and human acceptance"
+  ],
+  "rollback": "No production change. Pre-existing configs restored; only task cache removed. Preserve all prior evidence and candidate work.",
+  "Related Versions": [
+    {
+      "file": "2026-11-29-pr118-oauth-provider-response.json",
+      "relation": "直接三文件诊断基线",
+      "impact": "保持补丁和17项诊断测试；不扩展业务逻辑"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-safe-diagnostics.json",
+      "relation": "安全序列化和原始源码证据",
+      "impact": "沿用白名单、不记录异常对象、保留原始源码"
+    },
+    {
+      "file": "2026-11-28-pr118-p0-3.json",
+      "relation": "已通过的并发基线",
+      "impact": "不改并发模块、不重复P0验收"
+    },
+    {
+      "file": "2026-11-28-pr118-browser-cookie-stop.json",
+      "relation": "此前浏览器观测限制",
+      "impact": "不将自动构建替代真实业务验收"
+    }
+  ],
+  "historicalContextRead": [
+    {
+      "file": "2026-11-29-pr118-oauth-provider-response.json",
+      "impact": "保持补丁和17项诊断测试；不扩展业务逻辑"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-safe-diagnostics.json",
+      "impact": "沿用白名单、不记录异常对象、保留原始源码"
+    },
+    {
+      "file": "2026-11-28-pr118-p0-3.json",
+      "impact": "不改并发模块、不重复P0验收"
+    },
+    {
+      "file": "2026-11-28-pr118-browser-cookie-stop.json",
+      "impact": "不将自动构建替代真实业务验收"
+    }
+  ],
+  "evidence": "docs/acceptance/pr118-review-20261128/oauth-forensics/candidate-prep-20261129/REPORT.md",
+  "patchSHA256": "6ed914a175397e42ff1735d0364796fe0aec35a51a173c078c149b4658f9e2b1",
+  "PRODUCTION_DEPLOY_PERMISSION": "NONE",
+  "noCommitPushMergeDeploy": true
+}

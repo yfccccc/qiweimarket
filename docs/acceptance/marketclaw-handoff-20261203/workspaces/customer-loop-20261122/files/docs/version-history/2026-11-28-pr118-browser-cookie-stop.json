@@ -1,0 +1,80 @@
+{
+  "Version_ID": "PR118_BROWSER_COOKIE_OBSERVATION_STOP_20261128",
+  "date": "2026-11-28 Asia/Shanghai",
+  "status": "STOPPED_ON_SESSION_ASSERTION_FIXTURE_DIAGNOSED",
+  "UNIQUE_GOAL": "真实浏览器验收登录、Session及手机端三档回复；不更改已通过数据库模块。",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "按P0停止要求停止后续验收；未修改业务或降低标准。失败后只做源码和合成Cookie观测诊断。",
+  "GOAL_PROGRESS": "当前候选完整构建通过；真实Edge正常登录POST返回200，截图出现合成企业工作台。Session断言失败，后续关键交互均未执行。",
+  "PROGRESS_DELTA": "建立真实密码/数据库/浏览器验收入口并保留截图；发现Playwright Cookie查询口径造成的假阴性风险。",
+  "已完成": [
+    "读取P0-3和相关登录/连续消息原始记录",
+    "无生产配置环境构建当前候选",
+    "复用隔离PostgreSQL，新增3个临时合成账号",
+    "Edge151.0.4129.59、390x844视口实际填写并提交登录表单",
+    "保存两张截图、原始异常和请求格式；停机与临时账号退役",
+    "源码及最小纯函数复现确认Cookie URL过滤不适用于HTTP数值回环地址"
+  ],
+  "LOGIN_BROWSER_STATUS": "FAIL（验收脚本断言）；真实表单POST JSON 200，URL无凭据，截图已显示登录后合成企业工作台。不能据此认定登录业务失败，也不能认定完整登录验收通过。",
+  "SESSION_STATUS": "BLOCKED：normal.ctx.cookies('http://127.0.0.1:34228')找不到Secure Cookie。该API过滤方法对本场景不可靠；未采集未经URL过滤的实际Cookie元数据，签发属性、持续有效性、退出失效均未完成验证。",
+  "SALES_IDENTITY_STATUS": "PARTIAL：截图显示浏览器验收企业0；未完成/api/account企业/销售绑定及双Session隔离断言。",
+  "THREE_TIER_REPLY_STATUS": "NOT TESTED：停止条件触发后未进入。",
+  "REFERENCE_ACCURACY_STATUS": "NOT TESTED。",
+  "MOBILE_ACCEPTANCE_STATUS": "NOT TESTED（完整验收）；仅取得390px登录后工作台截图，不是三档回复验收。",
+  "CUSTOMER_SWITCH_STATUS": "NOT TESTED。",
+  "BUILD_STATUS": "PASS：当前P0-3源码npm run build退出0，构建日志保留；无生产数据库连接。",
+  "ROOT_CAUSE": {
+    "failedAssertion": "scripts/pr118-login-browser.cjs:70 assert.ok(cookie)",
+    "observed": "真实POST /api/auth/login，Content-Type application/json，HTTP200；截图有合成企业名称。请求未携带URL凭据。随后cookies(BASE)返回未找到目标Cookie。",
+    "fixtureContract": "Playwright1.62.1 coreBundle.js:13046 filterCookies；HTTP + 非localhost主机名 + Secure 会被过滤。isLocalHostname只接受localhost或.localhost，不包括127.0.0.1。",
+    "minimalDiagnostic": {
+      "syntheticSecureCookieStored": 1,
+      "unfilteredCount": 1,
+      "http127FilteredCount": 0,
+      "https127FilteredCount": 1
+    },
+    "boundary": "此复现证明观测方法可以产生假阴性；并未重新打开实际浏览器Cookie库。不是证实应用未签发Session，更不是证明全部Session安全要求已通过。",
+    "minimalNextFix": "仅修验收脚本：读取context.cookies()，按已核实的name/domain/path定位Cookie；保留Secure/HttpOnly/SameSite断言，再通过实际受保护页面/API验证有效性。采集响应Cookie属性时只保存布尔值/属性，不保存Cookie值。不降低应用安全配置。当前未实施。"
+  },
+  "MODIFIED_FILES": [
+    "scripts/pr118-login-browser.cjs（新增真实浏览器测试脚本，本轮失败保留）",
+    "docs/acceptance/pr118-review-20261128/browser/（构建、截图、异常、诊断、报告）",
+    "docs/version-history/2026-11-28-pr118-browser-cookie-stop.json",
+    "docs/version-history/INDEX.md"
+  ],
+  "PRESERVED_RESULTS": "89/89、P0-2、P0-3原始文件保留；检查点文件SHA256仍为00820f4bdb8cf26f5e258e44197fb7c71f94a30b4e93df23562ae649ea43df53。本轮没有修改任何业务模块或Schema。",
+  "PRODUCTION_STATUS": "无生产连接，无依赖安装/Prisma升级，无提交推送合并部署，无PR Draft状态变更。",
+  "RESOURCES": "临时Edge和Next服务已由finally关闭；3个临时身份/成员禁用，身份authVersion递增；PG55464已停止。保留隔离数据库、唯一证据和当前构建供后续验收。",
+  "BLOCKER": "Cookie观测断言失败，需先修复验收脚本契约再恢复浏览器验收。真实企微环境仍缺失；BLOCKED_OWNER_ACCEPTANCE_MISSING。",
+  "NEXT_SINGLE_ACTION": "仅修复HTTP回环环境下的Cookie观测方式，先重跑正常登录和Session断言，再按顺序恢复剩余验收。",
+  "EVIDENCE": [
+    "login-results.json",
+    "login-run.log",
+    "login-app.log",
+    "01-normal-login.png",
+    "FAIL-normal-password-login.png",
+    "cookie-filter-diagnosis.json",
+    "build-result.json",
+    "build.log",
+    "postgres.log"
+  ],
+  "Related_Versions": [
+    {
+      "file": "2026-11-28-pr118-p0-3.json",
+      "reason": "保护已通过数据库模块及89/89、预算成果"
+    },
+    {
+      "file": "2026-11-28-pr118-candidate-postgres-stop.json",
+      "reason": "候选完整验收与真实/合成证据边界"
+    },
+    {
+      "file": "2026-11-28-local-login-hydration.md",
+      "reason": "真实表单入口、凭据保护及Session验收的既有结果"
+    },
+    {
+      "file": "2026-11-28-continuous-current-reply-local.md",
+      "reason": "保留连续调度、客户切换与编辑保护，不修改业务实现"
+    }
+  ],
+  "rollback": "没有业务变更或生产操作，无需生产回滚；保留失败脚本和证据以便定点修正，不重置工作区。"
+}

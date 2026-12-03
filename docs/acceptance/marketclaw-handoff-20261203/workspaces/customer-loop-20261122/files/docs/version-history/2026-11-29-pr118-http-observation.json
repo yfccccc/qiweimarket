@@ -1,0 +1,111 @@
+{
+  "Version_ID": "PR118_HTTP_OBSERVATION_20261129",
+  "date": "2026-11-29T05:06:14.315Z",
+  "status": "OBSERVATION_PASS_FULL_CI_ARTIFACT_BLOCKED",
+  "modules": [
+    ".github/workflows/v1-ci.yml"
+  ],
+  "objective": "Complete candidate CI and Linux image before real OAuth diagnosis",
+  "baseline": "a8c091ff3e69424cc063c515eacd2b589780308f",
+  "commit": "07cdb1568191faa7da6b454a5abd3b336a928818",
+  "changes": "Safe HTTP/response metadata and assertion location; fix Prisma code extraction boundary. No business changes.",
+  "results": {
+    "at": "2026-11-29T05:06:14.315Z",
+    "baseline": "a8c091ff3e69424cc063c515eacd2b589780308f",
+    "commit": "07cdb1568191faa7da6b454a5abd3b336a928818",
+    "CI_FAILURE_ROOT_CAUSE": [
+      "Project HTTP expected201 got503",
+      "Independent artifact upload quota rejection",
+      "Historical scanner false positives already documented"
+    ],
+    "HTTP_503_ROOT_CAUSE": {
+      "status": "UNRESOLVED",
+      "runId": 46224179274,
+      "jobId": 141225381339,
+      "job": "database tenant isolation",
+      "step": "Verify conversation ownership through real authenticated HTTP",
+      "atBeijing": "2026-11-29T12:19:40+08:00",
+      "target": "http://127.0.0.1:3225/api/conversations",
+      "method": "POST",
+      "originalCorrelationId": null,
+      "originalResponseHeaders": null,
+      "originalUnderlyingError": null,
+      "missingReason": "Original harness only printed assertion message; runner server failure file was not retained",
+      "githubQuotaCausalLink": false,
+      "latestDiagnosis": {
+        "runId": 46227006373,
+        "passed": 75,
+        "originalFailureReproduced": false,
+        "expectedRollback503Count": 2,
+        "requestIdHeadersPresent": false,
+        "retryAfter": null
+      }
+    },
+    "ARTIFACT_QUOTA_STATUS": {
+      "uploadRejected": true,
+      "repositoryArtifactCount": 123,
+      "repositoryArtifactBytes": 2312282,
+      "accountPlan": "UNKNOWN",
+      "accountStorage": "UNKNOWN",
+      "remainingFreeStorage": "UNKNOWN",
+      "billingApi": "404 user scope required",
+      "browser": "login required",
+      "paidChanges": false,
+      "deletions": 0
+    },
+    "QUOTA_RESET_DATE": "UNKNOWN; no supported promise of December1 recovery",
+    "FREE_RESOLUTION": "Official GHCR currently free; exact private candidate upload needs approval after auto-review denial",
+    "MODIFIED_FILES": [
+      ".github/workflows/v1-ci.yml"
+    ],
+    "DEFAULT_TEST_STATUS": "Frozen PASS89/89; not rerun",
+    "DIAGNOSTIC_TEST_STATUS": "Frozen PASS17/17 and filter3/3; new workflow observer7/7 PASS; cloudHTTP75PASS",
+    "FULL_CI_STATUS": "NOT PASSED current commit",
+    "LINUX_ARTIFACT_STATUS": "NOT GENERATED",
+    "ARTIFACT_SHA256": null,
+    "PRODUCTION_STATUS": "UNCHANGED",
+    "BLOCKER": "Two automatic approval rejections require explicit GHCR scope and one full-CI rerun exception; original503 root remains unproven",
+    "NEXT_SINGLE_ACTION": "Approve the two exact items in CI_FREE_STORAGE_APPROVAL.md",
+    "UNIQUE_GOAL": "Complete candidate CI and Linux image before real OAuth diagnosis",
+    "DEVIATION_VALUE": 0,
+    "DEVIATION_STATUS": "Only approved workflow changed; rejected plans not executed",
+    "GOAL_PROGRESS": "HTTP target classified and safe observation improved",
+    "PROGRESS_DELTA": "7 observation checks plus one enriched75-case cloud run; free alternative identified",
+    "已完成": [
+      "HTTP/context classification",
+      "Prisma evidence regex correction",
+      "No-cost registry evaluation",
+      "Read-only quota and build environment audit"
+    ]
+  },
+  "reason": "Original root error was not retained; new observation did not reproduce failure. No permission to push GHCR or replace current CI with historical checks.",
+  "conclusion": "Not deployable; exact next authorization prepared.",
+  "risks": [
+    "Underlying historical503 unknown",
+    "No current fullCI or Linux artifact"
+  ],
+  "rollback": "Only a new scoped revert commit if authorized; no production change.",
+  "Related Versions": [
+    {
+      "file": "2026-11-29-pr118-oauth-ci-extension.json",
+      "relation": "Immediate CI blocker baseline",
+      "impact": "Preserve five-file boundary and frozen tests"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-git-ci.json",
+      "relation": "Original diagnostic source commit",
+      "impact": "No further application changes"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-provider-response.json",
+      "relation": "OAuth diagnostic contract",
+      "impact": "No credential/object logging"
+    }
+  ],
+  "historicalContextRead": [
+    "2026-11-29-pr118-oauth-ci-extension.json",
+    "2026-11-29-pr118-oauth-git-ci.json",
+    "2026-11-29-pr118-oauth-provider-response.json"
+  ],
+  "PRODUCTION_DEPLOY_PERMISSION": "NONE"
+}

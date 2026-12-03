@@ -1,0 +1,162 @@
+{
+  "Version_ID": "PR118_P0_2_POLLING_BUDGET_20261128",
+  "date": "2026-11-28 Asia/Shanghai",
+  "status": "P0_2_SYNTHETIC_ACCEPTANCE_PASS_NOT_RELEASE_READY",
+  "UNIQUE_GOAL": "解决100个ANALYZING会话查询超预算，查明并消除知识等待造成的99次重复prepare",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "范围未扩大",
+  "GOAL_PROGRESS": "本轮两项定点整改完成；不代表整体验收完成",
+  "PROGRESS_DELTA": "固定虚拟时钟；知识就绪检查先于prepare；原规模21组合成负载通过",
+  "baselineCommit": "1a123f68704f266fee4b19027e30cd2b7d93bcfe",
+  "commitCreated": false,
+  "ROOT_CAUSE": [
+    {
+      "category": "D",
+      "problem": "每轮RealDate.now()+round*interval累计了真实CPU/等待时间；名义一分钟实际观测跨度64832ms",
+      "fix": "固定scenarioEpoch；50个周期保留，时点0..58800ms归属于[0,60000)窗口，预算仍为1200"
+    },
+    {
+      "category": "A",
+      "problem": "先prepare，后等待共享知识租约，导致99个会话在再次领取通知时重复prepare",
+      "fix": "将现有ensureDataZoneKnowledge调用移到prepare之前，保留CAS及SYNCING续读"
+    }
+  ],
+  "QUERY_1201_TRACE": {
+    "evidenceType": "本轮诊断复现；前轮原执行未留逐调用日志，无法追溯其历史第1201次身份",
+    "customer": "c99",
+    "task": "r99",
+    "round": 49,
+    "index": 1201,
+    "status": "pending",
+    "kind": "正常周期轮询，不是初始查询、失败重试或最终确认",
+    "virtualOffsetMs": 64832,
+    "previousSameTaskIndex": 1101,
+    "previousOffsetMs": 59560,
+    "gapMs": 5272,
+    "sameTaskCallNumber": 12,
+    "overdueMs": 272,
+    "chain": [
+      "scenario round49",
+      "Promise.all index99",
+      "invoke c99",
+      "currentConversationReply pending branch",
+      "acquireReadCheckpoint result CAS",
+      "callDataZoneProgram get_analysis r99"
+    ],
+    "details": "docs/acceptance/pr118-review-20261128/p0-2/root-cause-evidence.json"
+  },
+  "DUPLICATE_PREPARE_99_TRACE": {
+    "notificationId": "n2",
+    "customers": "c1..c99",
+    "receiptCount": 99,
+    "callsPerReceipt": 2,
+    "rounds": [
+      0,
+      4
+    ],
+    "casAcquireCountsPerReceipt": [
+      1,
+      1
+    ],
+    "receiptTransition": "processing lease -> retry(DATAZONE_KNOWLEDGE_PENDING) -> acquired lease -> done",
+    "taskUpsertsPerReceipt": 1,
+    "analysisStartsPerReceipt": 1,
+    "distinction": {
+      "duplicateCalls": "99 additional calls to mocked DataZone transport",
+      "duplicatePreparation": "same notification/customer envelopes requested twice",
+      "externalSideEffects": "no real remote requests were made; source review shows completed Zone scan can reuse saved scan state, while grant is stored again. Actual provider side effects NOT VERIFIED",
+      "duplicateAnalysis": "0; each conversation starts once",
+      "databaseWrites": "receipt lifecycle updates repeat as intended; one analysis upsert/row per conversation, no ready result overwrite in this pending-only scenario"
+    },
+    "details": "docs/acceptance/pr118-review-20261128/p0-2/duplicate-prepare-99.csv"
+  },
+  "MODIFIED_FILES": [
+    "lib/sales/current-conversation-reply.ts",
+    "scripts/pr118-polling-remediation.cjs",
+    "docs/version-history/2026-11-28-pr118-p0-2.json",
+    "docs/version-history/INDEX.md",
+    "docs/acceptance/pr118-review-20261128/p0-2/"
+  ],
+  "DATABASE_CHANGE": "NONE_THIS_ROUND; earlier uncommitted checkpoint schema and migration retained, not applied",
+  "POLLING_BUDGET": {
+    "target": {
+      "clients": 100,
+      "mode": "analyzing",
+      "tabs": 1,
+      "scheduledSeconds": 60,
+      "requests": 5000,
+      "contactChecks": 100,
+      "knowledge": 1,
+      "prepare": 100,
+      "start": 100,
+      "result": 901,
+      "duplicatePrepare": 0,
+      "duplicateStart": 0,
+      "failures": 0,
+      "expectedNoNotification": 396,
+      "timeouts": 0,
+      "maxConcurrent": 100,
+      "averageResponseMs": 93.288,
+      "failureRate": 0,
+      "timeoutRate": 0,
+      "analysisRows": 100,
+      "frontendRequestsPerVirtualMinute": 5000,
+      "dataZoneCallsPerVirtualMinute": 1102,
+      "wecomContactCallsPerVirtualMinute": 100,
+      "measurementScope": "service calls with synthetic transport and atomic memory storage; excludes token/auth overhead; no real PostgreSQL"
+    },
+    "budget": 1200,
+    "assertionsUnchanged": [
+      "100 clients",
+      "50 rounds",
+      "1200 query maximum",
+      "zero execution failures",
+      "zero duplicate starts"
+    ],
+    "addedAssertions": [
+      "zero repeated prepare during ANALYZING knowledge wait",
+      "same-task result interval >=5000ms",
+      "fixed virtual schedule"
+    ]
+  },
+  "IDEMPOTENCY_STATUS": "100 ANALYZING tasks, 100 starts, 0 duplicate starts; 100 continuous sessions process 300 notifications/messages; no real PostgreSQL verification",
+  "TEST_RESULTS": {
+    "target100Analyzing": "PASS",
+    "fullLoadGroups": 21,
+    "fullLoad": "PASS",
+    "typecheck": "PASS",
+    "diffCheck": "PASS",
+    "diagnosticWriterFailure": "First post-fix trace hit ENOENT before assertions due duplicated evidence path. Preserved fixed-trace.json; only tracer path corrected; fixed-confirmed trace PASS.",
+    "syncing": "Repeated prepare remains visible for legitimate SYNCING continuation; at 100 sessions 1101 calls/1001 repeats, no start"
+  },
+  "PRODUCTION_STATUS": "NO_CONNECTION_NO_WRITES_NO_COMMIT_NO_PUSH_NO_MERGE_NO_DEPLOY; Draft not changed",
+  "BLOCKER": "P0-2 none; full candidate still needs real PostgreSQL concurrency, complete application/browser regression and real WeCom/owner acceptance; no cloud CI result for uncommitted changes",
+  "NEXT_SINGLE_ACTION": "负责人复核本轮定点整改证据；后续工作另按候选验收范围推进",
+  "rollback": "No rollback performed. Reverse only the knowledge-call relocation and fixed-epoch fixture delta if rejected; retain all earlier patches and evidence.",
+  "Related_Versions": [
+    {
+      "file": "2026-11-28-current-reply-candidate-review.md",
+      "relation": "最近候选及固定提交；保持Draft、三档和生产边界"
+    },
+    {
+      "file": "2026-11-28-local-login-hydration.md",
+      "relation": "保留已完成登录补丁；本轮不修改登录"
+    },
+    {
+      "file": "2026-11-28-continuous-current-reply-local.md",
+      "relation": "保持前端1.2秒调度、单请求及编辑保护；修复服务端调用顺序和合成时钟"
+    },
+    {
+      "file": "2026-11-24-yuanpei-rsa-registration-guard.md",
+      "relation": "保留模型启动前RSA与租户校验"
+    },
+    {
+      "file": "2026-11-23-yuanpei-v4-on-v1438.md",
+      "relation": "保留单人试点和v4三档契约"
+    }
+  ],
+  "hashes": {
+    "lib/sales/current-conversation-reply.ts": "cd3ae374321aa7294a1c1c38412fda8d1b2d0c789a4abba9af84c617194fdfa8",
+    "scripts/pr118-polling-remediation.cjs": "754b0b23c00fc657e173f6a4241d87f39920af0d5eae02e58deec2aa690fa055"
+  }
+}

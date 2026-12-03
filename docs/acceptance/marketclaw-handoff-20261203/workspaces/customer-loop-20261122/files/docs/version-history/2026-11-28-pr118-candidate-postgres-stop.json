@@ -1,0 +1,90 @@
+{
+  "Version_ID": "PR118_CANDIDATE_ACCEPTANCE_POSTGRES_P0_STOP_20261128",
+  "date": "2026-11-28",
+  "status": "STOPPED_P0_FAILURE_NOT_DELIVERABLE",
+  "branch": "codex/current-reply-review-20261128",
+  "baseCommit": "1a123f68704f266fee4b19027e30cd2b7d93bcfe",
+  "UNIQUE_GOAL": "完成自动读取、上下文理解、三档回复候选验收；不连接生产，不提交推送合并部署。",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "按P0停止条件停止后续验收；没有降低测试标准或修改业务来掩盖失败。",
+  "GOAL_PROGRESS": "第五项及89/89默认测试、TypeScript、构建通过；隔离数据库32项迁移通过，首次八进程竞争失败；尚不具备交付条件。",
+  "PROGRESS_DELTA": "恢复第五项真实检查点业务验证；首次用真实PostgreSQL多进程揭示7次首次建行唯一键冲突。",
+  "已完成": [
+    "复用有状态检查点夹具修复第五项，保留原始异常和业务断言",
+    "执行默认89项、TypeScript和完整构建",
+    "复核P0-2哈希及原始901/1200、21组通过记录",
+    "独立数据库应用32项候选迁移，八进程同步领取同一首次检查点",
+    "保存七条完整Prisma异常、SQL日志、进程和数据库后台PID；正常关闭测试实例"
+  ],
+  "MODIFIED_FILES": [
+    "scripts/datazone-runtime-revision.test.js",
+    "scripts/pr118-postgres-acceptance.cjs",
+    "docs/acceptance/pr118-review-20261128/five-regressions/fifth-fixture-results-20261128.json",
+    "docs/acceptance/pr118-review-20261128/candidate-acceptance/",
+    "docs/version-history/2026-11-28-pr118-candidate-postgres-stop.json",
+    "docs/version-history/INDEX.md"
+  ],
+  "FIX_DETAILS": "第五项接入现有有状态存储，真实acquire/finish/lease逻辑执行；真实错误类型及code断言，任务/通知作用域和版本绑定断言；未修改业务Schema或业务预期。新增PG验收使用真实Prisma、真实检查点模块和8个独立进程；未Mock数据库。",
+  "ROOT_CAUSE": {
+    "classification": "真实业务数据库接口并发缺陷；内存夹具没有模拟Prisma首次upsert的并发SQL窗口。",
+    "source": "lib/wecom/read-checkpoint.ts:12 acquireReadCheckpoint 的 upsert({where:{id},update:{},create:scope})",
+    "observed": "PostgreSQL同一时刻记录7条INSERT主键冲突；真实Prisma P2002 target[id]；1个成功租约，持久行attempts=1。没有证明重复租约或重复分析。",
+    "stackCaveat": "TypeScript loader转译后Prisma堆栈指向updateMany第16行；PostgreSQL日志明确失败SQL为INSERT，应以SQL证据定位首次创建。",
+    "cause": "本次环境中的空update upsert使用非原子的先查询后INSERT路径，多个进程同时首次创建未存在行；未处理并发创建碰撞。没有外部请求或自动重试。",
+    "nextMinimalFix": "下一轮仅将首次建行改为数据库冲突安全的插入再读取（例如createMany skipDuplicates），保留现有作用域校验、CAS和租约令牌；不能吞掉非主键错误或无条件返回成功。当前未实施修复。"
+  },
+  "REGRESSION_STATUS": "PARTIAL：默认通过不代表真实数据库并发通过。",
+  "DEFAULT_TEST_STATUS": "PASS 89/89；fail=0 skipped=0，详见原始执行JSON。",
+  "POLLING_BUDGET": "PASS（复用有效历史证据）：100 ANALYZING，901/1200；prepare100/start100，重复0；21/21组。两关键文件哈希一致，本轮不重复运行。",
+  "POSTGRES_CONCURRENCY_STATUS": "FAIL：PostgreSQL17.4；独立pr118_acceptance_20261128，32迁移成功；8Node进程/8数据库后台PID，连接池每进程2，服务max_connections100；7次P2002，1成功。租约过期/旧令牌/进程中断恢复及多企业员工客户数据库验收NOT TESTED（首个P0失败后停止）。",
+  "NOTIFICATION_RELIABILITY": "PARTIAL：第四项合成测试完整通过；真实数据库首次建行竞争FAIL，不能声称多实例通知可靠。",
+  "BUILD_STATUS": "PASS：tsc --noEmit --incremental false exit0；npm run build exit0，37/37静态页面。构建用合成loopback数据库URL，无生产连接。",
+  "LOGIN_BROWSER_STATUS": "NOT TESTED：本轮P0停止后未启动浏览器；既有登录单元/历史浏览器记录不替代本轮验收。",
+  "WECHAT_READ_STATUS": "BLOCKED：用户确认没有授权非生产测试企业/销售/测试客户会话；未使用生产客户。",
+  "CONTEXT_ACCURACY_STATUS": "NOT TESTED（真实业务）；现有合成回归通过不能替代真实历史上下文与品牌产品验收。",
+  "THREE_TIER_REPLY_STATUS": "PASS（既有合成业务回归范围）；真实企微及本轮手机交互NOT TESTED。",
+  "KNOWLEDGE_VERSION_BINDING": "PASS（第五项）：原始任务/版本、变更后旧任务拒绝、查询发布版本一致、CAS旧令牌与作用域断言；真实PG对应场景NOT TESTED。",
+  "MOBILE_ACCEPTANCE_STATUS": "NOT TESTED：布局、引用核对、逐档复制及客户切换未在本轮浏览器执行。",
+  "DATA_SCOPE_ISOLATION": "PASS（默认测试范围）；真实PG多企业员工客户隔离NOT TESTED，不能推广为数据库验收通过。",
+  "CI_STATUS": "BLOCKED：候选未提交且禁止推送，无该工作区云端运行。默认入口含第五项；新PG脚本未纳入CI。工作流PR触发仅main，与历史记录PR118非main目标不符；本轮未重新远程确认目标、未修改流程。",
+  "PRODUCTION_STATUS": "PASS：无生产连接或写入；无提交推送合并部署；未变更PR Draft状态。",
+  "BLOCKER": [
+    "P0：首次检查点并发创建7次P2002",
+    "真实企微测试环境缺失",
+    "本轮浏览器和后续PG故障恢复未执行",
+    "云端CI无候选运行记录",
+    "BLOCKED_OWNER_ACCEPTANCE_MISSING"
+  ],
+  "NEXT_SINGLE_ACTION": "按停止条件报告本次P0；下一轮定点修复检查点首次创建竞争并先重跑完全相同八进程场景。",
+  "DELIVERY_RECOMMENDATION": "不可交付甲方进入真实业务。89/89不是业务验收完成；需要消除PG P0并补齐浏览器、真实企微及负责人验收。",
+  "WECHAT_MINIMUM_CONDITIONS": [
+    "明确批准的非生产企业及套件/应用授权，已绑定的测试销售账号",
+    "内部测试客户和允许发送的消息，准备另一客户用于隔离验证",
+    "非生产回调入口与DataZone程序、权限和必要RSA配置",
+    "批准的品牌、产品、规则及知识版本；可核对的当前和历史消息",
+    "真实企业微信手机入口和负责人完成展示、引用、复制验收；不自动发送回复"
+  ],
+  "RESOURCES": "复用此前已停止的本项目PG55464，创建独立测试DB，测试后pg_ctl fast stop exit0；旧库未修改。保留新DB和证据。未启动Docker/WSL或浏览器服务。已构建.next约82MB保留供后续验收，不删除已有资产。",
+  "WINDOWS_SAVE_STATUS": "此前超长命令失败未执行；改为分段写入后JSON实际落盘并解析成功。PG原始结果直接保存完整文件，控制台截断不影响原件。",
+  "EVIDENCE": {
+    "regressions": "docs/acceptance/pr118-review-20261128/five-regressions/fifth-fixture-results-20261128.json",
+    "postgres": "docs/acceptance/pr118-review-20261128/candidate-acceptance/postgres-checkpoint-results-20261128.json",
+    "sql": "docs/acceptance/pr118-review-20261128/candidate-acceptance/postgres-startup-20261128.log",
+    "p02": "docs/acceptance/pr118-review-20261128/p0-2/load-remediation.json"
+  },
+  "Related_Versions": [
+    {
+      "file": "2026-11-28-pr118-fixture-repair-stop.json",
+      "reason": "前三项和第四项错误契约问题，保留原始失败记录"
+    },
+    {
+      "file": "2026-11-28-pr118-fourth-error-contract.json",
+      "reason": "第四项PASS第五项旧夹具FAIL是本轮起点"
+    },
+    {
+      "file": "2026-11-28-pr118-p0-2.json",
+      "reason": "保持已通过的预算逻辑与代码哈希，不重复整改"
+    }
+  ],
+  "rollback": "本轮无回退，未修改生产；所有原有补丁保留。后续如需撤销仅评审本轮夹具和验收脚本增量，禁止整体重置。"
+}

@@ -1,0 +1,7 @@
+{
+  "mode": "virtual source overlay on existing verified dependencies; no source or dependency copied",
+  "candidateRoot": "C:\\Users\\Administrator\\Documents\\New project 14\\marketclaw-owner-auto-login",
+  "dependencyRoot": "C:/Users/Administrator/.codex/worktrees/marketclaw-oauth-independent/marketclaw-core",
+  "errorCount": 0,
+  "diagnostics": []
+}

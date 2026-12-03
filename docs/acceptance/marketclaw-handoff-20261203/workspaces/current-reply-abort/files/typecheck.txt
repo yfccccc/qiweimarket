@@ -1,0 +1,1505 @@
+[96mapp/account/password/page.tsx[0m:[93m3[0m:[93m48[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useEffect, useState } from "react";
+[7m [0m [91m                                               ~~~~~~~[0m
+[96mapp/account/password/page.tsx[0m:[93m37[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 37[0m   return <main className="shell auth-shell"><section className="auth-card account-card">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 38[0m     <p className="eyebrow">MarketClaw · 我的账号</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 48[0m     </form>
+[7m   [0m [91m~~~~~~~~~~~[0m
+[7m 49[0m   </section></main>;
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/account/reset-password/page.tsx[0m:[93m3[0m:[93m48[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useEffect, useState } from "react";
+[7m [0m [91m                                               ~~~~~~~[0m
+[96mapp/account/reset-password/page.tsx[0m:[93m34[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 34[0m   return <main className="shell auth-shell"><section className="auth-card account-card">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 35[0m     <p className="eyebrow">MarketClaw · 密码找回</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 44[0m     <a className="link-action" href="/login">返回登录</a>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 45[0m   </section></main>;
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/admin/ai/page.tsx[0m:[93m4[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m   return <AiOperationsPanel />;
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/admin/customers/assignment/page.tsx[0m:[93m4[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m   return <CustomerBatchAssignment />;
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/admin/followup-records/page.tsx[0m:[93m2[0m:[93m56[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m export default function FollowupRecordsPage() { return <FollowupRecords />; }
+[7m [0m [91m                                                       ~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/admin/knowledge/new/page.tsx[0m:[93m2[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { Suspense } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mapp/admin/knowledge/new/page.tsx[0m:[93m8[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m8[0m   return <>
+[7m [0m [91m         ~~[0m
+[96mapp/admin/knowledge/page.tsx[0m:[93m2[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { Suspense } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mapp/admin/knowledge/page.tsx[0m:[93m7[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m7[0m   return <><PageHeading title="企业知识库" description="统一查看、维护和新增当前企业的正式知识。" />
+[7m [0m [91m         ~~[0m
+[96mapp/admin/layout.tsx[0m:[93m4[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m   return <AdminShell testEnvironment={process.env.NODE_ENV !== "production" && process.env.AUTH_MODE === "test"}>{children}</AdminShell>;
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/admin/materials/arsenal/page.tsx[0m:[93m3[0m:[93m52[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function SalesAssetsPage() { return <SalesAssets />; }
+[7m [0m [91m                                                   ~~~~~~~~~~~~~~~[0m
+[96mapp/admin/materials/customers/page.tsx[0m:[93m5[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m5[0m   return <>
+[7m [0m [91m         ~~[0m
+[96mapp/admin/materials/page.tsx[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useState } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mapp/admin/materials/page.tsx[0m:[93m28[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m28[0m   return <>
+[7m  [0m [91m         ~~[0m
+[96mapp/admin/materials/page.tsx[0m:[93m41[0m:[93m132[0m - [91merror[0m[90m TS7006: [0mParameter 'template' implicitly has an 'any' type.
+
+[7m41[0m         <label>选择行业模板<select value={templateId} onChange={event => setTemplateId(event.target.value)}>{data.availableTemplates.map(template => <option key={template.id} value={template.id}>{template.industry} · {template.name}</option>)}</select></label>
+[7m  [0m [91m                                                                                                                                   ~~~~~~~~[0m
+[96mapp/admin/materials/rules/page.tsx[0m:[93m3[0m:[93m59[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function CommunicationRulesPage() { return <CommunicationRules />; }
+[7m [0m [91m                                                          ~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/admin/materials/stages/page.tsx[0m:[93m3[0m:[93m52[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function StageConfigPage() { return <StageConfig />; }
+[7m [0m [91m                                                   ~~~~~~~~~~~~~~~[0m
+[96mapp/admin/members/page.tsx[0m:[93m2[0m:[93m42[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useState, type FormEvent } from "react";
+[7m [0m [91m                                         ~~~~~~~[0m
+[96mapp/admin/members/page.tsx[0m:[93m56[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 56[0m   return <tr><td><input aria-label={`${member.name}的姓名`} value={name} maxLength={80} onChange={event => setName(event.target.value)} /><small className="admin-user-id">{member.id}</small></td><td><input type="email" aria-label={`${member.name}的账号`} value={email} maxLength={320} onChange={event => setEmail(event.target.value)} /></td>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 57[0m     <td><select aria-label={`${member.name}的角色`} value={role} onChange={event => setRole(event.target.value as "admin" | "sales")}><option value="admin">管理员</option><option value="sales">销售</option></select></td>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 61[0m       {message ? <small className={message === "已保存" || message.startsWith("临时密码已设置") || message.startsWith("一次性临时凭据已生成") ? "member-save-ok" : "member-save-error"} role="status">{message}</small> : null}{temporaryCredential ? <output className="temporary-credential" aria-label={`${member.name}的一次性临时凭据`}>{temporaryCredential}</output> : null}</td>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 62[0m   </tr>;
+[7m   [0m [91m~~~~~~~[0m
+[96mapp/admin/members/page.tsx[0m:[93m59[0m:[93m250[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m59[0m     <td><div className="member-actions"><button type="button" disabled={busy || unchanged || !name.trim() || !email.trim()} onClick={() => void save()}>{busy ? "处理中…" : "保存"}</button><button type="button" disabled={busy} onClick={() => setResetOpen(value => !value)}>重置密码</button><button type="button" disabled={busy || !member.deletion?.allowed} title={member.deletion?.allowed ? "删除未产生业务数据的成员" : "已有业务历史，只能停用"} onClick={() => void remove()}>删除</button></div>
+[7m  [0m [91m                                                                                                                                                                                                                                                         ~~~~~[0m
+[96mapp/admin/members/page.tsx[0m:[93m107[0m:[93m152[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m107[0m       <div className="admin-table-wrap"><table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>状态</th><th>操作</th></tr></thead><tbody>{data.members.map(member => <MemberRow key={`${member.id}-${member.role}-${member.enabled}`} member={member} onSaved={reload} />)}</tbody></table></div>
+[7m   [0m [91m                                                                                                                                                       ~~~~~~[0m
+[96mapp/admin/page.tsx[0m:[93m7[0m:[93m38[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m7[0m   const admins = data.members.filter(member => member.role === "admin").length;
+[7m [0m [91m                                     ~~~~~~[0m
+[96mapp/admin/page.tsx[0m:[93m8[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m8[0m   return <>
+[7m [0m [91m         ~~[0m
+[96mapp/admin/wecom-identity/page.tsx[0m:[93m17[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 17[0m   return <main className="page-shell" style={{ maxWidth: 640, margin: "0 auto", padding: "32px 20px" }}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 18[0m     <h1>企业微信管理员核验</h1>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 60[0m     <p><a href="/admin/wecom-toolbar">返回企业微信连接</a></p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 61[0m   </main>;
+[7m   [0m [91m~~~~~~~~~[0m
+[96mapp/admin/wecom-toolbar/page.tsx[0m:[93m24[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m24[0m   return <>
+[7m  [0m [91m         ~~[0m
+[96mapp/conversations/page.tsx[0m:[93m10[0m:[93m60[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m10[0m function list(values?: string[]) { return values?.length ? <ul>{values.map(value => <li key={value}>{value}</li>)}</ul> : <p className="conversation-empty-line">尚无已确认信息</p>; }
+[7m  [0m [91m                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/customers/new/page.tsx[0m:[93m3[0m:[93m37[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useState } from "react";
+[7m [0m [91m                                    ~~~~~~~[0m
+[96mapp/customers/new/page.tsx[0m:[93m29[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 29[0m   return <main className="shell tenant-entry-form-shell">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 30[0m     <section className="hero compact-hero">
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 44[0m     </form>
+[7m   [0m [91m~~~~~~~~~~~[0m
+[7m 45[0m   </main>;
+[7m   [0m [91m~~~~~~~~~[0m
+[96mapp/layout.tsx[0m:[93m8[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m8[0m   return <html lang="zh-CN"><body><SessionActions />{children}</body></html>;
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/login/page.tsx[0m:[93m3[0m:[93m48[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useEffect, useState } from "react";
+[7m [0m [91m                                               ~~~~~~~[0m
+[96mapp/login/page.tsx[0m:[93m80[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 80[0m   return <main className="shell auth-shell">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 81[0m     <section className="auth-card">
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m100[0m     </section>
+[7m   [0m [91m~~~~~~~~~~~~~~[0m
+[7m101[0m   </main>;
+[7m   [0m [91m~~~~~~~~~[0m
+[96mapp/page.tsx[0m:[93m28[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m28[0m   return <BattleConsole initialModule={query?.module} initialState={context.state} initialCustomerId={renderedFailure ? "" : context.resolvedCustomerId} contextFailure={renderedFailure} autoSelectSingleCustomer={false} initialTodayBattle={todayBattle} />;
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m3[0m:[93m56[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useEffect, useRef, useState } from "react";
+[7m [0m [91m                                                       ~~~~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m122[0m:[93m98[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m122[0m     const targetName = window.prompt(`目标企业名称（当前：${currentEnterprise.name}）\n可选：${enterprises.map(item => item.name).join("、")}`, currentEnterprise.name)?.trim();
+[7m   [0m [91m                                                                                                 ~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m124[0m:[93m37[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m124[0m     const target = enterprises.find(item => item.name === targetName);
+[7m   [0m [91m                                    ~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m131[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m131[0m   return <PlatformShell><header className="admin-page-heading"><span className="admin-eyebrow">账号安全</span><h1>企业账号管理</h1><p>只管理企业账号生命周期，不读取企业客户或业务数据。</p></header>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m132[0m     {error && !resetTarget ? <p className="state-message error" role="alert">{error}</p> : null}{message ? <p className="state-message success" role="status">{message}</p> : null}{credential ? <output className="temporary-credential" aria-label="一次性临时凭据">{credential}</output> : null}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m144[0m     {enterprises.map(enterprise => <section className="admin-card" key={enterprise.id}><h2>{enterprise.name} <small>{enterprise.users.length} 人</small></h2><p className="admin-muted">tenantId：<code>{enterprise.id}</code></p><div className="admin-table-wrap"><table><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>救援操作</th></tr></thead><tbody>{enterprise.users.map(member => <tr key={member.id}><td><strong>{member.name}</strong><small className="admin-user-id">{member.email}</small></td><td>{member.role}</td><td>{member.enabled ? member.identity?.mustChangePassword ? "待首次改密" : "已启用" : "已停用"}</td><td><div className="member-actions"><button disabled={busy || !member.identity} onClick={() => void correctProfile(member)}>修正资料</button><button disabled={busy} onClick={() => void correctMembership(enterprise, member)}>纠正企业/角色</button><button disabled={busy} onClick={() => void act(enterprise.id, member)}>{member.enabled ? "停用" : "恢复"}</button><button disabled={busy} onClick={() => beginReset({ scope: "enterprise", id: member.id, enterpriseId: enterprise.id, name: member.name })}>重置密码</button><button disabled={busy || !member.identity} onClick={() => void invalidate(member.identity?.id)}>注销会话</button></div></td></tr>)}</tbody></table></div></section>)}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m145[0m   </PlatformShell>;
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m142[0m:[93m253[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m142[0m     <section className="admin-card"><h2>平台管理员</h2><p className="admin-muted">平台管理员账号与企业业务数据权限分离；最后一名已启用的平台管理员不能被停用。</p><div className="admin-table-wrap"><table><thead><tr><th>用户</th><th>状态</th><th>操作</th></tr></thead><tbody>{platformAdministrators.map(member => <tr key={member.id}><td><strong>{member.name}</strong><small className="admin-user-id">{member.email}</small></td><td>{member.enabled ? member.identity?.mustChangePassword ? "待首次改密" : "已启用" : "已停用"}</td><td><div className="member-actions"><button disabled={busy} onClick={() => void correctProfile(member)}>修正资料</button><button disabled={busy} onClick={() => void platformAct(member)}>{member.enabled ? "停用" : "恢复"}</button><button disabled={busy} onClick={() => beginReset({ scope: "platform", id: member.id, name: member.name })}>重置密码</button><button disabled={busy || !member.identity} onClick={() => void invalidate(member.identity?.id)}>注销会话</button></div></td></tr>)}</tbody></table></div></section>
+[7m   [0m [91m                                                                                                                                                                                                                                                            ~~~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m143[0m:[93m220[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m143[0m     <section className="admin-card"><h2>创建企业管理员</h2><form className="admin-member-form" onSubmit={event => void create(event)}><label>企业<select name="enterpriseId" required><option value="">请选择</option>{enterprises.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label>姓名<input name="name" required maxLength={80} /></label><label>邮箱<input name="email" type="email" required maxLength={320} /></label><TemporaryCredentialFields mode={createCredentialMode} onModeChange={setCreateCredentialMode} password={createCredential} onPasswordChange={setCreateCredential} confirmation={createCredentialConfirmation} onConfirmationChange={setCreateCredentialConfirmation} /><div className="admin-form-footer"><small>临时密码有效 24 小时；数据库只保存哈希，首次登录必须改密。</small><button className="primary" disabled={busy}>创建管理员</button></div></form></section>
+[7m   [0m [91m                                                                                                                                                                                                                           ~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m144[0m:[93m22[0m - [91merror[0m[90m TS7006: [0mParameter 'enterprise' implicitly has an 'any' type.
+
+[7m144[0m     {enterprises.map(enterprise => <section className="admin-card" key={enterprise.id}><h2>{enterprise.name} <small>{enterprise.users.length} 人</small></h2><p className="admin-muted">tenantId：<code>{enterprise.id}</code></p><div className="admin-table-wrap"><table><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>救援操作</th></tr></thead><tbody>{enterprise.users.map(member => <tr key={member.id}><td><strong>{member.name}</strong><small className="admin-user-id">{member.email}</small></td><td>{member.role}</td><td>{member.enabled ? member.identity?.mustChangePassword ? "待首次改密" : "已启用" : "已停用"}</td><td><div className="member-actions"><button disabled={busy || !member.identity} onClick={() => void correctProfile(member)}>修正资料</button><button disabled={busy} onClick={() => void correctMembership(enterprise, member)}>纠正企业/角色</button><button disabled={busy} onClick={() => void act(enterprise.id, member)}>{member.enabled ? "停用" : "恢复"}</button><button disabled={busy} onClick={() => beginReset({ scope: "enterprise", id: member.id, enterpriseId: enterprise.id, name: member.name })}>重置密码</button><button disabled={busy || !member.identity} onClick={() => void invalidate(member.identity?.id)}>注销会话</button></div></td></tr>)}</tbody></table></div></section>)}
+[7m   [0m [91m                     ~~~~~~~~~~[0m
+[96mapp/platform/accounts/page.tsx[0m:[93m144[0m:[93m365[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m144[0m     {enterprises.map(enterprise => <section className="admin-card" key={enterprise.id}><h2>{enterprise.name} <small>{enterprise.users.length} 人</small></h2><p className="admin-muted">tenantId：<code>{enterprise.id}</code></p><div className="admin-table-wrap"><table><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>救援操作</th></tr></thead><tbody>{enterprise.users.map(member => <tr key={member.id}><td><strong>{member.name}</strong><small className="admin-user-id">{member.email}</small></td><td>{member.role}</td><td>{member.enabled ? member.identity?.mustChangePassword ? "待首次改密" : "已启用" : "已停用"}</td><td><div className="member-actions"><button disabled={busy || !member.identity} onClick={() => void correctProfile(member)}>修正资料</button><button disabled={busy} onClick={() => void correctMembership(enterprise, member)}>纠正企业/角色</button><button disabled={busy} onClick={() => void act(enterprise.id, member)}>{member.enabled ? "停用" : "恢复"}</button><button disabled={busy} onClick={() => beginReset({ scope: "enterprise", id: member.id, enterpriseId: enterprise.id, name: member.name })}>重置密码</button><button disabled={busy || !member.identity} onClick={() => void invalidate(member.identity?.id)}>注销会话</button></div></td></tr>)}</tbody></table></div></section>)}
+[7m   [0m [91m                                                                                                                                                                                                                                                                                                                                                                            ~~~~~~[0m
+[96mapp/platform/page.tsx[0m:[93m3[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mapp/platform/page.tsx[0m:[93m100[0m:[93m32[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m100[0m     active: enterprises.filter(item => item.enterpriseStatus === "active").length,
+[7m   [0m [91m                               ~~~~[0m
+[96mapp/platform/page.tsx[0m:[93m101[0m:[93m31[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m101[0m     trial: enterprises.filter(item => item.enterpriseStatus === "active" && item.enterpriseType === "trial").length,
+[7m   [0m [91m                              ~~~~[0m
+[96mapp/platform/page.tsx[0m:[93m102[0m:[93m35[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m102[0m     attention: enterprises.filter(item => item.enterpriseStatus !== "active" || item.remainingDays <= 30).length
+[7m   [0m [91m                                  ~~~~[0m
+[96mapp/platform/page.tsx[0m:[93m111[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m111[0m   return <PlatformShell administrator={administrator}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m112[0m     <header className="admin-page-heading admin-page-heading-with-action">
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m129[0m     </div> : null}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~[0m
+[7m130[0m   </PlatformShell>;
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~[0m
+[96mapp/platform/wecom-toolbar/page.tsx[0m:[93m14[0m:[93m12[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m14[0m     return <PlatformShell administrator={{ name: identity.userName, email: identity.userEmail }}>
+[7m  [0m [91m           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m15[0m       <PageHeading title="企微入口配置" description="企业微信后台只需添加一次 MarketClaw；进入后可切换智能回复、参谋部、武器库和跟进记录。" />
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m16[0m       <WecomToolbarConfiguration items={items} />
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m17[0m     </PlatformShell>;
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/wecom-sidebar/action-log/page.tsx[0m:[93m3[0m:[93m92[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function Page({ searchParams }: { searchParams?: SalesPageQuery }) { return <WecomSalesPage tab="followup" searchParams={searchParams} />; }
+[7m [0m [91m                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/wecom-sidebar/advisor/page.tsx[0m:[93m3[0m:[93m92[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function Page({ searchParams }: { searchParams?: SalesPageQuery }) { return <WecomSalesPage tab="advisor" searchParams={searchParams} />; }
+[7m [0m [91m                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/wecom-sidebar/arsenal/page.tsx[0m:[93m3[0m:[93m92[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function Page({ searchParams }: { searchParams?: SalesPageQuery }) { return <WecomSalesPage tab="arsenal" searchParams={searchParams} />; }
+[7m [0m [91m                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/wecom-sidebar/customer-sandbox/page.tsx[0m:[93m3[0m:[93m92[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function Page({ searchParams }: { searchParams?: SalesPageQuery }) { return <WecomSalesPage tab="advisor" searchParams={searchParams} />; }
+[7m [0m [91m                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/wecom-sidebar/reply/page.tsx[0m:[93m3[0m:[93m92[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m export default function Page({ searchParams }: { searchParams?: SalesPageQuery }) { return <WecomSalesPage tab="reply" searchParams={searchParams} />; }
+[7m [0m [91m                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mapp/wecom/admin-identity/page.tsx[0m:[93m16[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 16[0m   return <main className="page-shell" style={{ maxWidth: 640, margin: "0 auto", padding: "32px 20px" }}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 17[0m     <h1>企业微信管理员核验</h1>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 24[0m       : <><WecomAdminPhoneStart />{(failed || item?.phase === "failed") && <p role="alert">{item?.failure || "身份核验未通过。请联系平台负责人核查，不要重复安装或授权。"}</p>}</>}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 25[0m   </main>;
+[7m   [0m [91m~~~~~~~~~[0m
+[96mapp/wecom/status/page.tsx[0m:[93m22[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m22[0m   return <main className="shell tenant-entry-form-shell"><section className="hero compact-hero"><p className="eyebrow">MarketClaw 企业微信</p><h1>{message.title}</h1><p>{message.detail}</p>{code === "AUTHORIZED_EXISTING_TENANT" ? <a className="primary-action" href="/admin/wecom-toolbar">查看企业微信连接</a> : null}</section></main>;
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/action-log-form.tsx[0m:[93m2[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useState } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mcomponents/action-log-form.tsx[0m:[93m11[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m11[0m   return <section className="panel stack"><label>新增跟进记录<textarea value={text} onChange={event => setText(event.target.value)} /></label><button className="primary" disabled={!text} onClick={save}>保存</button>{message ? <p>{message}</p> : null}</section>;
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/admin-knowledge-panel.tsx[0m:[93m3[0m:[93m34[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useRef, useState } from "react";
+[7m [0m [91m                                 ~~~~~~~[0m
+[96mcomponents/admin-knowledge-panel.tsx[0m:[93m36[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 36[0m   return <section className="admin-card" data-testid="enterprise-knowledge-panel">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 37[0m     <h2 id="knowledge-upload">新增资料</h2>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 56[0m     <p className="admin-form-link"><Link href="/admin/knowledge">返回企业知识库</Link></p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 57[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/admin-knowledge-panel.tsx[0m:[93m49[0m:[93m29[0m - [91merror[0m[90m TS7006: [0mParameter 'warning' implicitly has an 'any' type.
+
+[7m49[0m       {preview.warnings.map(warning => <p key={warning} className="admin-muted">{warning}</p>)}
+[7m  [0m [91m                            ~~~~~~~[0m
+[96mcomponents/admin/admin-shell.tsx[0m:[93m4[0m:[93m80[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+[7m [0m [91m                                                                               ~~~~~~~[0m
+[96mcomponents/admin/admin-shell.tsx[0m:[93m77[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 77[0m   return <div className="admin-console" data-compact={pathname === "/admin" || pathname === "/admin/followup-records" || batchAssignment}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 78[0m     <a className="admin-skip" href="#admin-main">跳至页面内容</a>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m107[0m     </div>
+[7m   [0m [91m~~~~~~~~~~[0m
+[7m108[0m   </div>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/admin/admin-shell.tsx[0m:[93m81[0m:[93m138[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m81[0m       <button className="admin-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-menu" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? "收起导航" : "管理导航"}</button>
+[7m  [0m [91m                                                                                                                                         ~~~~~[0m
+[96mcomponents/admin/ai-operations-panel.tsx[0m:[93m3[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mcomponents/admin/ai-operations-panel.tsx[0m:[93m47[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m47[0m   return <>
+[7m  [0m [91m         ~~[0m
+[96mcomponents/admin/ai-operations-panel.tsx[0m:[93m58[0m:[93m365[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m58[0m         <div className="admin-ai-heading"><div><span className="admin-eyebrow">AI用量</span><h2 id="ai-usage-heading">{periodLabel}真实调用统计</h2></div><div className="admin-ai-filters"><label>成员<select aria-label="成员" value={memberId} disabled={usageLoading} onChange={event => setMemberId(event.target.value)}><option value="all">全部成员</option>{usage.memberOptions.map(member => <option key={member.id} value={member.id}>{member.label}{member.enabled ? "" : "（已停用）"}</option>)}</select></label><div className="admin-ai-periods" role="group" aria-label="AI用量统计周期">{([['today', '今日'], ['7d', '7天'], ['month', '本月']] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={period === value} disabled={usageLoading && period === value} onClick={() => setPeriod(value)}>{label}</button>)}</div></div></div>
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                            ~~~~~~[0m
+[96mcomponents/admin/ai-operations-panel.tsx[0m:[93m67[0m:[93m171[0m - [91merror[0m[90m TS7006: [0mParameter 'row' implicitly has an 'any' type.
+
+[7m67[0m         <div className="admin-table-wrap"><table><thead><tr><th>成员</th><th>调用次数</th><th>输入量</th><th>输出量</th></tr></thead><tbody>{usage.members.length ? usage.members.map(row => <tr key={row.id}><td>{row.label}{row.enabled === false ? "（已停用）" : ""}</td><td>{row.calls}</td><td>{number(row.inputTokens)}</td><td>{number(row.outputTokens)}</td></tr>) : <tr><td colSpan={4}>本周期暂无成员调用</td></tr>}</tbody></table></div>
+[7m  [0m [91m                                                                                                                                                                          ~~~[0m
+[96mcomponents/admin/ai-operations-panel.tsx[0m:[93m68[0m:[93m165[0m - [91merror[0m[90m TS7006: [0mParameter 'row' implicitly has an 'any' type.
+
+[7m68[0m         <div className="admin-table-wrap"><table><thead><tr><th>功能</th><th>调用次数</th><th>总 Token</th></tr></thead><tbody>{usage.features.length ? usage.features.map(row => <tr key={row.id}><td>{featureLabels[row.label] ?? "其他"}</td><td>{row.calls}</td><td>{number(row.totalTokens)}</td></tr>) : <tr><td colSpan={3}>{periodLabel}暂无功能调用</td></tr>}</tbody></table></div>
+[7m  [0m [91m                                                                                                                                                                    ~~~[0m
+[96mcomponents/admin/ai-operations-panel.tsx[0m:[93m70[0m:[93m238[0m - [91merror[0m[90m TS7006: [0mParameter 'row' implicitly has an 'any' type.
+
+[7m70[0m       <details className="admin-card"><summary>查看最近 AI 调用</summary><div className="admin-table-wrap"><table><thead><tr><th>时间</th><th>成员</th><th>功能</th><th>Token</th><th>状态</th></tr></thead><tbody>{usage.recent.length ? usage.recent.map(row => <tr key={row.id}><td className="admin-ai-timestamp">{time(row.createdAt)}</td><td>{row.memberName ?? "未知成员"}</td><td>{featureLabels[row.feature] ?? "其他"}</td><td>{row.tokenStatus === "AVAILABLE" ? number(row.totalTokens) : "暂无可靠数据"}</td><td>{row.status === "success" ? "成功" : "未成功"}</td></tr>) : <tr><td colSpan={5}>本周期暂无调用明细</td></tr>}</tbody></table></div></details>
+[7m  [0m [91m                                                                                                                                                                                                                                             ~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m4[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m25[0m:[93m52[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m25[0m   const items = activeCategory ? data.items.filter(item => normalizeKnowledgeCategory(item.category) === activeCategory) : data.items;
+[7m  [0m [91m                                                   ~~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m87[0m:[93m23[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m87[0m   if (loading) return <section className="admin-card" role="status">正在读取企业知识…</section>;
+[7m  [0m [91m                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m90[0m:[93m41[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m90[0m   const activeCount = data.items.filter(item => item.status === "ACTIVE").length;
+[7m  [0m [91m                                        ~~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m91[0m:[93m42[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m91[0m   const pendingCount = data.items.filter(item => item.status === "PENDING_CONFIRMATION").length;
+[7m  [0m [91m                                         ~~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m92[0m:[93m43[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m92[0m   const disabledCount = data.items.filter(item => item.status === "DISABLED").length;
+[7m  [0m [91m                                          ~~~~[0m
+[96mcomponents/admin/knowledge-documents.tsx[0m:[93m109[0m:[93m196[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m109[0m       {items.length ? <div className="admin-table-wrap"><table className="admin-document-table"><thead><tr><th>名称</th><th>分类</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{knowledgeCategoryLabel(item.category)}</td><td><span className="admin-badge">{statusLabel(item.status)}</span></td><td>{new Date(item.updatedAt).toLocaleString("zh-CN")}</td><td><div className="admin-row-actions"><button type="button" onClick={() => openView(item)}>查看</button><button type="button" disabled={busyId === item.id} onClick={() => openEditor(item)}>编辑</button><button type="button" disabled={busyId === item.id} onClick={() => void update(item, { lifecycle: item.lifecycle === "imported" ? "disabled" : "imported" })}>{item.lifecycle === "imported" ? "停用" : item.lifecycle === "pending_confirmation" ? "启用" : "恢复"}</button><button className="admin-danger-action" type="button" disabled={busyId === item.id} onClick={() => void remove(item)}>删除</button></div></td></tr>)}</tbody></table></div> : <div className="admin-empty-state"><h3>这个分类还没有知识</h3><p>点击“新增资料”手工录入或上传 Word、Excel、PDF、PPT或文本文件。</p><Link className="admin-button-link primary" href="/admin/knowledge/new">+ 新增资料</Link></div>}
+[7m   [0m [91m                                                                                                                                                                                                   ~~~~[0m
+[96mcomponents/admin/knowledge-overview.tsx[0m:[93m20[0m:[93m52[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m20[0m   const items = activeCategory ? data.items.filter(item => normalizeKnowledgeCategory(item.category) === activeCategory) : data.items;
+[7m  [0m [91m                                                   ~~~~[0m
+[96mcomponents/admin/knowledge-overview.tsx[0m:[93m22[0m:[93m23[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m22[0m   if (loading) return <section className="admin-card" role="status">正在读取企业知识…</section>;
+[7m  [0m [91m                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/admin/knowledge-overview.tsx[0m:[93m46[0m:[93m165[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m46[0m       {items.length ? <div className="admin-table-wrap"><table><thead><tr><th>知识名称</th><th>分类</th><th>来源</th><th>状态</th><th>更新时间</th></tr></thead><tbody>{items.map(item => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{knowledgeCategoryLabel(item.category)}</td><td>{sourceLabel(item.type)}</td><td><span className="admin-badge">{statusLabel(item.lifecycle)}</span></td><td>{new Date(item.updatedAt).toLocaleString("zh-CN")}</td></tr>)}</tbody></table></div> : <div className="admin-empty-state"><h3>这个分类还没有知识</h3><p>新增一份文字或 TXT / Markdown 资料后，系统即可按段落检索和引用。</p><Link className="admin-button-link primary" href={`/admin/knowledge/new${activeCategory ? `?category=${activeCategory}` : ""}`}>新增知识</Link></div>}
+[7m  [0m [91m                                                                                                                                                                    ~~~~[0m
+[96mcomponents/admin/operation-config/communication-rules.tsx[0m:[93m2[0m:[93m42[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useState, type FormEvent } from "react";
+[7m [0m [91m                                         ~~~~~~~[0m
+[96mcomponents/admin/operation-config/communication-rules.tsx[0m:[93m8[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m8[0m   return <div className="operation-form-grid"><label>规则类型<select value={form.ruleType} onChange={event => setForm({ ...form, ruleType: event.target.value })}>{ruleTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>优先级<input type="number" min={1} max={999} value={form.priority} onChange={event => setForm({ ...form, priority: Number(event.target.value) })} /></label><label className="operation-wide">规则内容<textarea required maxLength={2000} value={form.content} onChange={event => setForm({ ...form, content: event.target.value })} /></label></div>;
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/admin/operation-config/communication-rules.tsx[0m:[93m19[0m:[93m534[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m19[0m     {data ? <><section className="admin-card operation-section"><div className="operation-section-title"><div><h2>新增沟通规则</h2><p>数字越小优先级越高；这里只维护规则，不改变现有 AI 调用链。</p></div></div><form className="operation-create-form" onSubmit={create}><RuleFields form={form} setForm={setForm} /><button className="primary" disabled={busy || !form.content.trim()}>新增沟通规则</button></form><SaveMessage value={message} /></section><section className="operation-editor-list" aria-label="沟通规则列表">{data.communicationRules.length ? data.communicationRules.map(item => <RuleRow key={item.id} item={item} save={body => mutate("PATCH", body).then(() => undefined)} />) : <section className="admin-card"><p className="empty-hint">暂无沟通规则。</p></section>}</section></> : null}
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ~~~~[0m
+[96mcomponents/admin/operation-config/customer-config.tsx[0m:[93m2[0m:[93m42[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useState, type FormEvent } from "react";
+[7m [0m [91m                                         ~~~~~~~[0m
+[96mcomponents/admin/operation-config/customer-config.tsx[0m:[93m10[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m10[0m   return <article className="operation-editor-card">
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m11[0m     <div className="operation-form-grid"><label>分类名称<input value={name} maxLength={80} onChange={event => setName(event.target.value)} /></label><label>说明<input value={description} maxLength={500} onChange={event => setDescription(event.target.value)} /></label><label className="operation-wide">重点关注<textarea value={focusPoints} maxLength={1200} onChange={event => setFocusPoints(event.target.value)} /></label></div>
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m12[0m     <div className="operation-row-footer"><span className="admin-badge">{item.enabled ? "已启用" : "已停用"}</span><div><button className="secondary" disabled={busy || !name.trim()} onClick={() => void submit()}>保存</button><button className="secondary" disabled={busy} onClick={() => void submit(!item.enabled)}>{item.enabled ? "停用" : "启用"}</button></div></div><SaveMessage value={message} />
+[7m  [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m13[0m   </article>;
+[7m  [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/admin/operation-config/customer-config.tsx[0m:[93m32[0m:[93m110[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m32[0m         <div className="operation-editor-list">{data.customerCategories.length ? data.customerCategories.map(item => <CategoryRow key={item.id} item={item} save={body => mutate("PATCH", body).then(() => undefined)} />) : <p className="empty-hint">暂无客户分类。</p>}</div></section>
+[7m  [0m [91m                                                                                                             ~~~~[0m
+[96mcomponents/admin/operation-config/customer-config.tsx[0m:[93m35[0m:[93m98[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m35[0m         <div className="operation-editor-list">{data.customerTags.length ? data.customerTags.map(item => <TagRow key={item.id} item={item} save={body => mutate("PATCH", body).then(() => undefined)} />) : <p className="empty-hint">暂无客户标签。</p>}</div></section></> : null}
+[7m  [0m [91m                                                                                                 ~~~~[0m
+[96mcomponents/admin/operation-config/operation-page.tsx[0m:[93m4[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m   return <div className="operation-page-intro">
+[7m [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m5[0m     <Link href="/admin/materials">← 返回企业经营配置</Link>
+[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m6[0m     <div><h1>{title}</h1><p>{description}</p></div>
+[7m [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m7[0m   </div>;
+[7m [0m [91m~~~~~~~~[0m
+[96mcomponents/admin/operation-config/sales-assets.tsx[0m:[93m2[0m:[93m42[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useState, type FormEvent } from "react";
+[7m [0m [91m                                         ~~~~~~~[0m
+[96mcomponents/admin/operation-config/sales-assets.tsx[0m:[93m13[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 13[0m   return <div className="operation-form-grid">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 14[0m     <label>武器名称<input disabled={disabled} required maxLength={120} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 22[0m     <label>关联知识库内容<textarea disabled={disabled} maxLength={1000} value={form.knowledgeReference} onChange={event => setForm({ ...form, knowledgeReference: event.target.value })} /></label>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 23[0m   </div>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/admin/operation-config/sales-assets.tsx[0m:[93m34[0m:[93m546[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m34[0m     {data ? <><section className="admin-card operation-section"><div className="operation-section-title"><div><h2>新增销售武器</h2><p>把适用推进阶段、客户场景、资料、话术与下一步动作维护在同一单元中。</p></div></div><form className="operation-create-form" onSubmit={create}><AssetFields form={form} stages={data.salesStages} setForm={setForm} /><button className="primary" disabled={busy || !form.name.trim()}>新增销售武器</button></form><SaveMessage value={message} /></section><section className="operation-editor-list" aria-label="销售武器列表">{data.salesAssets.length ? data.salesAssets.map(item => <AssetRow key={item.id} item={item} stages={data.salesStages} save={body => mutate("PATCH", body).then(() => undefined)} />) : <section className="admin-card"><p className="empty-hint">暂无销售武器，可返回企业经营配置选择行业模板。</p></section>}</section></> : null}
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ~~~~[0m
+[96mcomponents/admin/operation-config/stage-config.tsx[0m:[93m2[0m:[93m42[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useState, type FormEvent } from "react";
+[7m [0m [91m                                         ~~~~~~~[0m
+[96mcomponents/admin/operation-config/stage-config.tsx[0m:[93m12[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 12[0m   return <article className="operation-editor-card">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 13[0m     <div className="operation-stage-heading"><strong><span>{index + 1}</span>{item.name}</strong><div><button aria-label={`${item.name}上移`} className="secondary" disabled={busy || index === 0} onClick={() => void run({ kind: "stage", id: item.id, operation: "move", direction: "up" }, "顺序已更新。")}>↑</button><button aria-label={`${item.name}下移`} className="secondary" disabled={busy || index === total - 1} onClick={() => void run({ kind: "stage", id: item.id, operation: "move", direction: "down" }, "顺序已更新。")}>↓</button></div></div>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 24[0m     <div className="operation-row-footer"><span className="admin-badge">{item.enabled ? "已启用" : "已停用"}</span><div><button className="secondary" disabled={busy || !form.name.trim()} onClick={() => void run({ kind: "stage", id: item.id, ...form, enabled: item.enabled })}>保存</button><button className="secondary" disabled={busy} onClick={() => void run({ kind: "stage", id: item.id, ...form, enabled: !item.enabled })}>{item.enabled ? "停用" : "启用"}</button></div></div><SaveMessage value={message} />
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 25[0m   </article>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/admin/operation-config/stage-config.tsx[0m:[93m42[0m:[93m121[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m42[0m       <section className="operation-editor-list" aria-label="客户推进阶段列表">{data.salesStages.length ? data.salesStages.map((item, index) => <StageRow key={item.id} item={item} index={index} total={data.salesStages.length} save={body => mutate("PATCH", body).then(() => undefined)} />) : <section className="admin-card"><p className="empty-hint">暂无客户推进阶段，可返回企业经营配置选择行业模板，或自行新增。</p></section>}</section></> : null}
+[7m  [0m [91m                                                                                                                        ~~~~[0m
+[96mcomponents/admin/operation-config/stage-config.tsx[0m:[93m42[0m:[93m127[0m - [91merror[0m[90m TS7006: [0mParameter 'index' implicitly has an 'any' type.
+
+[7m42[0m       <section className="operation-editor-list" aria-label="客户推进阶段列表">{data.salesStages.length ? data.salesStages.map((item, index) => <StageRow key={item.id} item={item} index={index} total={data.salesStages.length} save={body => mutate("PATCH", body).then(() => undefined)} />) : <section className="admin-card"><p className="empty-hint">暂无客户推进阶段，可返回企业经营配置选择行业模板，或自行新增。</p></section>}</section></> : null}
+[7m  [0m [91m                                                                                                                              ~~~~~[0m
+[96mcomponents/admin/operation-config/use-operation-config.ts[0m:[93m2[0m:[93m50[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useCallback, useEffect, useState } from "react";
+[7m [0m [91m                                                 ~~~~~~~[0m
+[96mcomponents/admin/operation-config/use-operation-config.ts[0m:[93m55[0m:[93m41[0m - [91merror[0m[90m TS7006: [0mParameter 'reason' implicitly has an 'any' type.
+
+[7m55[0m   useEffect(() => { void reload().catch(reason => { setError(reason instanceof Error ? reason.message : "加载失败，请重试。"); setLoading(false); }); }, [reload]);
+[7m  [0m [91m                                        ~~~~~~[0m
+[96mcomponents/admin/temporary-credential-fields.tsx[0m:[93m28[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m28[0m   return <>
+[7m  [0m [91m         ~~[0m
+[96mcomponents/admin/temporary-credential-fields.tsx[0m:[93m36[0m:[93m158[0m - [91merror[0m[90m TS7006: [0mParameter 'event' implicitly has an 'any' type.
+
+[7m36[0m       <PasswordInput label={`${labelPrefix}${passwordLabel}`} autoComplete="new-password" required minLength={12} maxLength={512} value={password} onChange={event => onPasswordChange(event.target.value)} />
+[7m  [0m [91m                                                                                                                                                             ~~~~~[0m
+[96mcomponents/admin/temporary-credential-fields.tsx[0m:[93m37[0m:[93m166[0m - [91merror[0m[90m TS7006: [0mParameter 'event' implicitly has an 'any' type.
+
+[7m37[0m       <PasswordInput label={`${labelPrefix}${confirmationLabel}`} autoComplete="new-password" required minLength={12} maxLength={512} value={confirmation} onChange={event => onConfirmationChange(event.target.value)} />
+[7m  [0m [91m                                                                                                                                                                     ~~~~~[0m
+[96mcomponents/admin/use-knowledge-assets.ts[0m:[93m2[0m:[93m50[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useCallback, useEffect, useState } from "react";
+[7m [0m [91m                                                 ~~~~~~~[0m
+[96mcomponents/admin/use-knowledge-assets.ts[0m:[93m40[0m:[93m16[0m - [91merror[0m[90m TS7006: [0mParameter 'current' implicitly has an 'any' type.
+
+[7m40[0m     setLoading(current => current && data.items.length === 0);
+[7m  [0m [91m               ~~~~~~~[0m
+[96mcomponents/admin/wecom-toolbar-configuration.tsx[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useState } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mcomponents/admin/wecom-toolbar-configuration.tsx[0m:[93m25[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m25[0m   return <>
+[7m  [0m [91m         ~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m3[0m:[93m54[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useMemo, useRef, useState } from "react";
+[7m [0m [91m                                                     ~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m36[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 36[0m   return <header className="sidebar-workbench-header">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 37[0m     <div>
+[7m   [0m [91m~~~~~~~~~[0m
+[7m...[0m 
+[7m 41[0m     </div>
+[7m   [0m [91m~~~~~~~~~~[0m
+[7m 42[0m   </header>;
+[7m   [0m [91m~~~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m553[0m:[93m28[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m553[0m     : state.customers.find(item => item.id === customerId) ?? (arsenalFocus ? {
+[7m   [0m [91m                           ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m573[0m:[93m59[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m573[0m   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
+[7m   [0m [91m                                                          ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m579[0m:[93m19[0m - [91merror[0m[90m TS7006: [0mParameter 'id' implicitly has an 'any' type.
+
+[7m579[0m           ids.map(id => state.arsenal.find(item => item.id === id)).filter((item): item is ArsenalItem => Boolean(item && !item.sourceAssetId)),
+[7m   [0m [91m                  ~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m579[0m:[93m44[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m579[0m           ids.map(id => state.arsenal.find(item => item.id === id)).filter((item): item is ArsenalItem => Boolean(item && !item.sourceAssetId)),
+[7m   [0m [91m                                           ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m579[0m:[93m77[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m579[0m           ids.map(id => state.arsenal.find(item => item.id === id)).filter((item): item is ArsenalItem => Boolean(item && !item.sourceAssetId)),
+[7m   [0m [91m                                                                            ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m592[0m:[93m12[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m592[0m       .map(item => ({
+[7m   [0m [91m           ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m602[0m:[93m15[0m - [91merror[0m[90m TS7006: [0mParameter 'entry' implicitly has an 'any' type.
+
+[7m602[0m       .filter(entry => arsenalScenario === "全部" || entry.scenario === arsenalScenario)
+[7m   [0m [91m              ~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m603[0m:[93m15[0m - [91merror[0m[90m TS7006: [0mParameter 'entry' implicitly has an 'any' type.
+
+[7m603[0m       .filter(entry => {
+[7m   [0m [91m              ~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m609[0m:[93m70[0m - [91merror[0m[90m TS7006: [0mParameter 'record' implicitly has an 'any' type.
+
+[7m609[0m   const usedArsenalIds = useMemo(() => new Set(state.records.flatMap(record => record.arsenalIds)), [state.records]);
+[7m   [0m [91m                                                                     ~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m646[0m:[93m47[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m646[0m     const nextCustomer = state.customers.find(item => item.id === nextCustomerId);
+[7m   [0m [91m                                              ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m680[0m:[93m21[0m - [91merror[0m[90m TS7006: [0mParameter 'previous' implicitly has an 'any' type.
+
+[7m680[0m     setSandboxDraft(previous => ({ ...previous, [field]: value }));
+[7m   [0m [91m                    ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m702[0m:[93m16[0m - [91merror[0m[90m TS7006: [0mParameter 'previous' implicitly has an 'any' type.
+
+[7m702[0m       setState(previous => ({
+[7m   [0m [91m               ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m704[0m:[93m43[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m704[0m         customers: previous.customers.map(item => item.id === requestCustomerId ? {
+[7m   [0m [91m                                          ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m757[0m:[93m39[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m757[0m     const next = state.customers.find(item => item.id === id);
+[7m   [0m [91m                                      ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m871[0m:[93m20[0m - [91merror[0m[90m TS7006: [0mParameter 'previous' implicitly has an 'any' type.
+
+[7m871[0m     setReplyDrafts(previous => ({ ...previous, [createReplyContextKey(contextBase, replyMode)]: manualReply }));
+[7m   [0m [91m                   ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m880[0m:[93m22[0m - [91merror[0m[90m TS7006: [0mParameter 'previous' implicitly has an 'any' type.
+
+[7m880[0m       setReplyDrafts(previous => ({ ...previous, [createReplyContextKey(contextBase, replyMode)]: value }));
+[7m   [0m [91m                     ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m921[0m:[93m210[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<CustomerStage, string>'.
+
+[7m921[0m           <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "请手动选择本次要跟进的客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{customer.stageLabel || stageLabels[customer.stage]}</span> : null}</div>
+[7m   [0m [91m                                                                                                                                                                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m924[0m:[93m317[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m924[0m         {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select aria-label="切换当前客户" value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
+[7m   [0m [91m                                                                                                                                                                                                                                                                                                                            ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m958[0m:[93m20[0m - [91merror[0m[90m TS7006: [0mParameter 'previous' implicitly has an 'any' type.
+
+[7m958[0m           setState(previous => ({
+[7m   [0m [91m                   ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m960[0m:[93m47[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m960[0m             customers: previous.customers.map(item => item.id === customer.id ? {
+[7m   [0m [91m                                              ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m974[0m:[93m34[0m - [91merror[0m[90m TS7006: [0mParameter 'record' implicitly has an 'any' type.
+
+[7m974[0m             {customerRecords.map(record => {
+[7m   [0m [91m                                 ~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1013[0m:[93m20[0m - [91merror[0m[90m TS7006: [0mParameter 'previous' implicitly has an 'any' type.
+
+[7m1013[0m           setState(previous => ({
+[7m    [0m [91m                   ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1015[0m:[93m47[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1015[0m             customers: previous.customers.map(item => item.id === customer.id ? {
+[7m    [0m [91m                                              ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m36[0m - [91merror[0m[90m TS7031: [0mBinding element 'item' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                   ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m42[0m - [91merror[0m[90m TS7031: [0mBinding element 'scenario' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                         ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m52[0m - [91merror[0m[90m TS7031: [0mBinding element 'displayName' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                                   ~~~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m65[0m - [91merror[0m[90m TS7031: [0mBinding element 'useMoment' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                                                ~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m76[0m - [91merror[0m[90m TS7031: [0mBinding element 'problemSolved' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                                                           ~~~~~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m91[0m - [91merror[0m[90m TS7031: [0mBinding element 'howToUse' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                                                                          ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1118[0m:[93m101[0m - [91merror[0m[90m TS7031: [0mBinding element 'problemKeywords' implicitly has an 'any' type.
+
+[7m1118[0m             {arsenalWeapons.map(({ item, scenario, displayName, useMoment, problemSolved, howToUse, problemKeywords }) => {
+[7m    [0m [91m                                                                                                    ~~~~~~~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1169[0m:[93m38[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1169[0m       ? analysis.detectedIntents.map(item => advisorIntentLabel(item, analysis)).join(" / ")
+[7m    [0m [91m                                     ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1172[0m:[93m35[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1172[0m     const hesitant = intents.some(item => ["deferral", "browsing", "negative_feedback", "service_complaint", "unresolved_past_issue"].includes(item));
+[7m    [0m [91m                                  ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1173[0m:[93m36[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1173[0m     const comparing = intents.some(item => ["comparison", "price_objection", "self_supply_comparison", "existing_supplier"].includes(item));
+[7m    [0m [91m                                   ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1174[0m:[93m36[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1174[0m     const advancing = intents.some(item => ["meeting_invitation", "sample_request", "pilot_start", "procurement_cooperation", "distribution_cooperation", "strategic_cooperation"].includes(item));
+[7m    [0m [91m                                   ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1177[0m:[93m64[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1177[0m     const concerns = analysis ? Array.from(new Set(intents.map(item => item === "ordinary_inquiry" || item === "quote_request" ? "报价与用量" : item === "price_objection" ? "价格与整单成本" : advisorIntentLabel(item, analysis)))).slice(0, 2) : [];
+[7m    [0m [91m                                                               ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1197[0m:[93m226[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<AdvisorGenerationState, string>'.
+
+[7m1197[0m           {advisorGenerationState !== "idle" ? <div className={`state-message advisor-generation-state ${advisorGenerationTone}`} data-testid="advisor-generation-state" data-state={advisorGenerationState} aria-live="polite">{advisorGenerationMessages[advisorGenerationState]}</div> : null}
+[7m    [0m [91m                                                                                                                                                                                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1208[0m:[93m43[0m - [91merror[0m[90m TS2322: [0mType 'unknown' is not assignable to type 'Key | null | undefined'.
+
+[7m1208[0m             <ol>{concerns.map(item => <li key={item}>{item}</li>)}</ol>
+[7m    [0m [91m                                          ~~~[0m
+
+  [96m../../../.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/@types/react/index.d.ts[0m:[93m259[0m:[93m9[0m
+    [7m259[0m         key?: Key | null | undefined;
+    [7m   [0m [96m        ~~~[0m
+    The expected type comes from property 'key' which is declared here on type 'DetailedHTMLProps<LiHTMLAttributes<HTMLLIElement>, HTMLLIElement>'
+[96mcomponents/battle-console.tsx[0m:[93m1208[0m:[93m54[0m - [91merror[0m[90m TS2322: [0mType 'unknown' is not assignable to type 'ReactNode'.
+
+[7m1208[0m             <ol>{concerns.map(item => <li key={item}>{item}</li>)}</ol>
+[7m    [0m [91m                                                     ~~~~~~[0m
+
+  [96m../../../.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/@types/react/index.d.ts[0m:[93m2267[0m:[93m9[0m
+    [7m2267[0m         children?: ReactNode | undefined;
+    [7m    [0m [96m        ~~~~~~~~[0m
+    The expected type comes from property 'children' which is declared here on type 'DetailedHTMLProps<LiHTMLAttributes<HTMLLIElement>, HTMLLIElement>'
+[96mcomponents/battle-console.tsx[0m:[93m1222[0m:[93m75[0m - [91merror[0m[90m TS7006: [0mParameter 'citation' implicitly has an 'any' type.
+
+[7m1222[0m             <div className="record-list">{analysis.knowledgeCitations.map(citation => <article key={citation.sourceId}>
+[7m    [0m [91m                                                                          ~~~~~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1249[0m:[93m107[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1249[0m             {moreRecommendedMaterials.length ? <div className="weapon-list">{moreRecommendedMaterials.map(item => <article key={item.id} className="weapon-card">
+[7m    [0m [91m                                                                                                          ~~~~[0m
+[96mcomponents/battle-console.tsx[0m:[93m1267[0m:[93m92[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m1267[0m               <article><small>风险细节</small>{analysis.risks.length ? <ul>{analysis.risks.map(item => <li key={item}>{item}</li>)}</ul> : <p>暂无额外风险。</p>}</article>
+[7m    [0m [91m                                                                                           ~~~~[0m
+[96mcomponents/content-supply-arsenal.tsx[0m:[93m2[0m:[93m58[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useCallback, useEffect, useRef, useState } from "react";
+[7m [0m [91m                                                         ~~~~~~~[0m
+[96mcomponents/content-supply-arsenal.tsx[0m:[93m33[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 33[0m   return <section className="work-section supplied-arsenal" aria-labelledby="supplied-heading">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 34[0m     <h2 id="supplied-heading">来源资产 · 审核与复制</h2>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 56[0m     {notice ? <p role="status" className="state-message success">{notice}</p> : null}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 57[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/content-supply-arsenal.tsx[0m:[93m38[0m:[93m16[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m38[0m     {items.map(item => <article className="weapon-card" key={item.id} data-source-asset-id={item.sourceAssetId}>
+[7m  [0m [91m               ~~~~[0m
+[96mcomponents/content-supply-arsenal.tsx[0m:[93m43[0m:[93m47[0m - [91merror[0m[90m TS7006: [0mParameter 'f' implicitly has an 'any' type.
+
+[7m43[0m         <ul>{item.envelope.factReferences.map(f => <li key={f.factId}>{f.statement}<small> · {item.envelope!.evidenceReferences.find(e => e.evidenceId===f.factId)?.locator}</small></li>)}</ul>
+[7m  [0m [91m                                              ~[0m
+[96mcomponents/content-supply-arsenal.tsx[0m:[93m43[0m:[93m134[0m - [91merror[0m[90m TS7006: [0mParameter 'e' implicitly has an 'any' type.
+
+[7m43[0m         <ul>{item.envelope.factReferences.map(f => <li key={f.factId}>{f.statement}<small> · {item.envelope!.evidenceReferences.find(e => e.evidenceId===f.factId)?.locator}</small></li>)}</ul>
+[7m  [0m [91m                                                                                                                                     ~[0m
+[96mcomponents/conversation-center/knowledge-candidate-actions.tsx[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useState } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mcomponents/conversation-center/knowledge-candidate-actions.tsx[0m:[93m22[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 22[0m   return <div className="candidate-actions">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 23[0m     <button className="primary-action" type="button" disabled={busy || !privacyChecked} onClick={() => void act("approve")}>批准入库</button>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 25[0m     {message ? <small role="status">{message}</small> : null}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 26[0m   </div>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-advice-execution-form.tsx[0m:[93m3[0m:[93m37[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useState } from "react";
+[7m [0m [91m                                    ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-advice-execution-form.tsx[0m:[93m52[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 52[0m   return <form className={styles.executionForm} onSubmit={event => void save(event)}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 53[0m     <fieldset disabled={saving}>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 63[0m     <div className={styles.actions}><button className="primary-action" type="submit" disabled={saving}>{saving ? "正在保存…" : "保存执行结果"}</button></div>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 64[0m   </form>;
+[7m   [0m [91m~~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-ai-advice.tsx[0m:[93m3[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-ai-advice.tsx[0m:[93m100[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m100[0m   return <section className={styles.adviceSection} aria-labelledby="customer-ai-advice-heading" aria-busy={loading || adopting}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m101[0m     <div className={styles.heading}>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m121[0m     <p className={styles.muted} role="status" aria-live="polite">{message || (loading ? "正在结合当前客户信息生成建议；规则建议仍可直接使用。" : "建议仅供销售判断，不会自动发送、成交或修改客户阶段。")}</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m122[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-ai-advice.tsx[0m:[93m112[0m:[93m129[0m - [91merror[0m[90m TS7006: [0mParameter 'weapon' implicitly has an 'any' type.
+
+[7m112[0m     <div className={styles.adviceWeapons}><small>建议使用的武器</small>{visibleAdvice.weapons.length ? <div>{visibleAdvice.weapons.map(weapon => <a key={weapon.id} href={`#customer-weapon-${encodeURIComponent(weapon.id)}`}>查看武器：{weapon.title}</a>)}</div> : <p className={styles.muted}>当前企业暂无可关联武器，建议仍可直接使用。</p>}</div>
+[7m   [0m [91m                                                                                                                                ~~~~~~[0m
+[96mcomponents/customer-operations/customer-ai-advice.tsx[0m:[93m115[0m:[93m248[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m115[0m       <div className={styles.weaponActions}><button className="secondary-action" type="button" onClick={() => void copyWording()}>{copied ? "已复制" : "复制建议说法"}</button><button className="primary-action" type="button" onClick={() => setShowExecution(value => !value)}>{showExecution ? "收起执行记录" : "记录执行结果"}</button></div>
+[7m   [0m [91m                                                                                                                                                                                                                                                       ~~~~~[0m
+[96mcomponents/customer-operations/customer-assignment.tsx[0m:[93m2[0m:[93m56[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { FormEvent, useEffect, useState, useRef } from "react";
+[7m [0m [91m                                                       ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-assignment.tsx[0m:[93m29[0m:[93m89[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m29[0m     attempt.current = null; setMessage("负责人已确认，原计划时间及历史记录保留。"); setPage(1); setRevision(value => value + 1);
+[7m  [0m [91m                                                                                        ~~~~~[0m
+[96mcomponents/customer-operations/customer-assignment.tsx[0m:[93m31[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 31[0m   return <section className={styles.form} aria-label="客户负责人及交接">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 32[0m     {data && <><p><strong>当前负责人：{data.owner?.name || "待分配"}{data.owner?.enabled === false ? "（已停用，待调整）" : ""}</strong> · 建档人：{data.createdBy?.name || "历史未记录"}</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 40[0m     <p role="status">{message || (!data ? "正在加载负责人…" : "")}</p><button className="secondary-action" disabled={saving} onClick={() => setRevision(value => value + 1)}>刷新负责人</button>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 41[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-assignment.tsx[0m:[93m35[0m:[93m160[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m35[0m         <label>新负责人<select aria-label="新负责人" name="ownerUserId" required defaultValue={data.owner?.id || ""}><option value="">选择有效成员</option>{data.members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
+[7m  [0m [91m                                                                                                                                                               ~~~~~~[0m
+[96mcomponents/customer-operations/customer-assignment.tsx[0m:[93m37[0m:[93m77[0m - [91merror[0m[90m TS7006: [0mParameter 'event' implicitly has an 'any' type.
+
+[7m37[0m       <details><summary>管理交接记录 · 共 {data.total} 条</summary>{data.events.map(event => <article key={event.id} className={styles.historyEntry}><p>{event.fromName} → {event.toName}</p><p>{event.actorName} · {new Date(event.createdAt).toLocaleString("zh-CN")}</p>{event.note && <p>{event.note}</p>}</article>)}
+[7m  [0m [91m                                                                            ~~~~~[0m
+[96mcomponents/customer-operations/customer-assignment.tsx[0m:[93m40[0m:[93m146[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m40[0m     <p role="status">{message || (!data ? "正在加载负责人…" : "")}</p><button className="secondary-action" disabled={saving} onClick={() => setRevision(value => value + 1)}>刷新负责人</button>
+[7m  [0m [91m                                                                                                                                                 ~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m4[0m:[93m61[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m import { useEffect, useRef, useState, type FormEvent } from "react";
+[7m [0m [91m                                                            ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m27[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m27[0m   return <><strong>{row.name}</strong><small>{[row.currentStage?.label || row.stage, sourceNames[source] ?? source, ...row.tagAssignments.map(({ tag }) => tag.name)].filter(Boolean).join(" · ")}</small></>;
+[7m  [0m [91m         ~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m103[0m:[93m70[0m - [91merror[0m[90m TS7006: [0mParameter 'customer' implicitly has an 'any' type.
+
+[7m103[0m       {Boolean(issue.customers?.length) && <ul>{issue.customers?.map(customer => <li key={customer.id}>
+[7m   [0m [91m                                                                     ~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m104[0m:[93m46[0m - [91merror[0m[90m TS7006: [0mParameter 'row' implicitly has an 'any' type.
+
+[7m104[0m         {customer.name || preview?.rows.find(row => row.id === customer.id)?.name || `客户 ${customer.id}`}
+[7m   [0m [91m                                             ~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m110[0m:[93m73[0m - [91merror[0m[90m TS7006: [0mParameter 'row' implicitly has an 'any' type.
+
+[7m110[0m       <ul className={styles.rows} aria-label="交接预览名单">{preview.rows.map(row => <li key={row.id} className={styles.previewRow}>
+[7m   [0m [91m                                                                        ~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m128[0m:[93m32[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m128[0m               {data.owners.map(member => <option key={member.id} value={member.id}>{member.name}{member.enabled ? "" : "（已停用）"}</option>)}
+[7m   [0m [91m                               ~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m131[0m:[93m63[0m - [91merror[0m[90m TS7006: [0mParameter 'source' implicitly has an 'any' type.
+
+[7m131[0m               <option value="">全部来源</option>{data.sources.map(source => <option key={source} value={source}>{sourceNames[source] ?? source}</option>)}
+[7m   [0m [91m                                                              ~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m134[0m:[93m60[0m - [91merror[0m[90m TS7006: [0mParameter 'tag' implicitly has an 'any' type.
+
+[7m134[0m               <option value="">全部标签</option>{data.tags.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
+[7m   [0m [91m                                                           ~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m137[0m:[93m62[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m137[0m               <option value="">全部阶段</option>{data.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
+[7m   [0m [91m                                                             ~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m150[0m:[93m28[0m - [91merror[0m[90m TS7006: [0mParameter 'row' implicitly has an 'any' type.
+
+[7m150[0m             {data.rows.map(row => <li key={row.id}><label className={styles.selectRow}>
+[7m   [0m [91m                           ~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m153[0m:[93m28[0m - [91merror[0m[90m TS7006: [0mParameter 'current' implicitly has an 'any' type.
+
+[7m153[0m                 setChecked(current => selected ? [...current, row.id] : current.filter(id => id !== row.id));
+[7m   [0m [91m                           ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m153[0m:[93m88[0m - [91merror[0m[90m TS7006: [0mParameter 'id' implicitly has an 'any' type.
+
+[7m153[0m                 setChecked(current => selected ? [...current, row.id] : current.filter(id => id !== row.id));
+[7m   [0m [91m                                                                                       ~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m160[0m:[93m68[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m160[0m               <option value="">请选择负责人</option>{data.recipients.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}
+[7m   [0m [91m                                                                   ~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m163[0m:[93m71[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m163[0m               {filters.owner === "unassigned" && data.recipients.some(member => member.id === data.actorId) &&
+[7m   [0m [91m                                                                      ~~~~~~[0m
+[96mcomponents/customer-operations/customer-batch-assignment.tsx[0m:[93m165[0m:[93m114[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m165[0m               <button className="primary" disabled={!count || count > data.maxCustomers || !data.recipients.some(member => member.id === recipient)}>
+[7m   [0m [91m                                                                                                                 ~~~~~~[0m
+[96mcomponents/customer-operations/customer-history.tsx[0m:[93m2[0m:[93m37[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useEffect, useState } from "react";
+[7m [0m [91m                                    ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-history.tsx[0m:[93m22[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 22[0m   return <section className={`${styles.panel} ${styles.form}`} aria-label="正式沟通历史">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 23[0m     <h3>正式沟通历史</h3><p className={styles.muted}>按记录时间倒序。当前情况与历史分别保存；更正请新增补充记录并注明原记录，不覆盖原文。交接事件不计入沟通。</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 46[0m     </>}
+[7m   [0m [91m~~~~~~~~[0m
+[7m 47[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-history.tsx[0m:[93m31[0m:[93m25[0m - [91merror[0m[90m TS7006: [0mParameter 'record' implicitly has an 'any' type.
+
+[7m31[0m       {data.records.map(record => <article key={record.id} className={styles.historyEntry}>
+[7m  [0m [91m                        ~~~~~~[0m
+[96mcomponents/customer-operations/customer-history.tsx[0m:[93m41[0m:[93m75[0m - [91merror[0m[90m TS7006: [0mParameter 'weapon' implicitly has an 'any' type.
+
+[7m41[0m         {record.usedWeapons.length > 0 && <p>关联资料：{record.usedWeapons.map(weapon => weapon.title).join("、")}</p>}
+[7m  [0m [91m                                                                          ~~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m3[0m:[93m56[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { FormEvent, useEffect, useRef, useState } from "react";
+[7m [0m [91m                                                       ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m43[0m:[93m16[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m43[0m     setFormKey(value => value + 1);
+[7m  [0m [91m               ~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m133[0m:[93m94[0m - [91merror[0m[90m TS7006: [0mParameter 'current' implicitly has an 'any' type.
+
+[7m133[0m   function update<K extends keyof EditableDraft>(key: K, value: EditableDraft[K]) { setDraft(current => {
+[7m   [0m [91m                                                                                             ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m178[0m:[93m101[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m178[0m     setSourceText(""); setDraft(null); setCustomerResponse(""); setEditingSource(false); setFormKey(value => value + 1);
+[7m   [0m [91m                                                                                                    ~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m185[0m:[93m23[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m185[0m   if (loading) return <section className={styles.panel} aria-busy="true"><p className={styles.muted}>正在准备跟进记录…</p></section>;
+[7m   [0m [91m                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m217[0m:[93m193[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m217[0m         {!compact && <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>}
+[7m   [0m [91m                                                                                                                                                                                                ~~~~~[0m
+[96mcomponents/customer-operations/customer-manual-followup-form.tsx[0m:[93m225[0m:[93m180[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m225[0m         <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                                                   ~~~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m5[0m:[93m48[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m5[0m import { FormEvent, useEffect, useState } from "react";
+[7m [0m [91m                                               ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m74[0m:[93m23[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m74[0m   if (loading) return <section className={styles.panel} aria-busy="true"><p className={styles.muted}>正在加载客户档案…</p></section>;
+[7m  [0m [91m                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m93[0m:[93m102[0m - [91merror[0m[90m TS7006: [0mParameter 'tag' implicitly has an 'any' type.
+
+[7m93[0m       <div><small>客户标签</small><div className={styles.tags}>{customer.tags.length ? customer.tags.map(tag => <span className={styles.tag} key={tag.id}>{tag.name}{tag.enabled ? "" : " · 已停用"}</span>) : <span className={styles.muted}>暂无标签</span>}</div></div>
+[7m  [0m [91m                                                                                                     ~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m111[0m:[93m52[0m - [91merror[0m[90m TS7006: [0mParameter 'tag' implicitly has an 'any' type.
+
+[7m111[0m   const selectedTagIds = new Set(customer.tags.map(tag => tag.id));
+[7m   [0m [91m                                                   ~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m118[0m:[93m145[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m118[0m       <label>客户推进阶段<select name="currentStageId" defaultValue=""><option value="">保持当前阶段 · {customer.stageLabel}</option>{options.stages.filter(stage => stage.enabled).map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                ~~~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m118[0m:[93m173[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m118[0m       <label>客户推进阶段<select name="currentStageId" defaultValue=""><option value="">保持当前阶段 · {customer.stageLabel}</option>{options.stages.filter(stage => stage.enabled).map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                                            ~~~~~[0m
+[96mcomponents/customer-operations/customer-profile-card.tsx[0m:[93m128[0m:[93m124[0m - [91merror[0m[90m TS7006: [0mParameter 'tag' implicitly has an 'any' type.
+
+[7m128[0m     <fieldset className={styles.tagOptions} disabled={saving}><legend>客户标签</legend>{options.tags.length ? options.tags.map(tag => <label className={styles.tagChoice} key={tag.id}><input type="checkbox" name="tagIds" value={tag.id} defaultChecked={selectedTagIds.has(tag.id)} disabled={!tag.enabled && !selectedTagIds.has(tag.id)} /><span>{tag.name}{tag.enabled ? "" : "（已停用，保留历史关联）"}</span></label>) : <p className={styles.muted}>企业尚未配置客户标签。</p>}</fieldset>
+[7m   [0m [91m                                                                                                                           ~~~[0m
+[96mcomponents/customer-operations/customer-weapon-library.tsx[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useState } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mcomponents/customer-operations/customer-weapon-library.tsx[0m:[93m43[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 43[0m   return <section className={styles.weaponSection} aria-labelledby="customer-weapons-heading">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 44[0m     <div className={styles.heading}>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 70[0m     <p className={styles.muted} role="status" aria-live="polite">{copiedId ? "建议说法已复制，请核对后自行发送。" : "推荐仅用于辅助判断，不会自动发送。"}</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 71[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/followup-plan-fields.tsx[0m:[93m25[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m25[0m   return <>
+[7m  [0m [91m         ~~[0m
+[96mcomponents/customer-operations/my-customers.tsx[0m:[93m2[0m:[93m37[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useEffect, useState } from "react";
+[7m [0m [91m                                    ~~~~~~~[0m
+[96mcomponents/customer-operations/my-customers.tsx[0m:[93m15[0m:[93m55[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m15[0m   useEffect(() => { const refresh = () => setRevision(value => value + 1); window.addEventListener("focus", refresh); return () => window.removeEventListener("focus", refresh); }, []);
+[7m  [0m [91m                                                      ~~~~~[0m
+[96mcomponents/customer-operations/my-customers.tsx[0m:[93m16[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 16[0m   return <details><summary>我的客户 · 按当前负责人</summary><button className="secondary-action" onClick={() => setRevision(value => value + 1)}>刷新我的客户</button>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 17[0m     {error ? <p role="alert">{error}</p> : !data ? <p role="status">正在加载…</p> : <>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 26[0m     </>}
+[7m   [0m [91m~~~~~~~~[0m
+[7m 27[0m   </details>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-operations/my-customers.tsx[0m:[93m16[0m:[93m115[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m16[0m   return <details><summary>我的客户 · 按当前负责人</summary><button className="secondary-action" onClick={() => setRevision(value => value + 1)}>刷新我的客户</button>
+[7m  [0m [91m                                                                                                                  ~~~~~[0m
+[96mcomponents/customer-operations/my-customers.tsx[0m:[93m18[0m:[93m27[0m - [91merror[0m[90m TS7006: [0mParameter 'customer' implicitly has an 'any' type.
+
+[7m18[0m       {data.customers.map(customer => {
+[7m  [0m [91m                          ~~~~~~~~[0m
+[96mcomponents/customer-operations/use-customer-profile.ts[0m:[93m3[0m:[93m50[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useCallback, useEffect, useState } from "react";
+[7m [0m [91m                                                 ~~~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m3[0m:[93m26[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useState } from "react";
+[7m [0m [91m                         ~~~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m17[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 17[0m   return <section className={`${styles.report} ${sales ? "" : styles.compact}`} aria-label={sales ? "我的客户待办" : "驾驶舱"}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 18[0m     <header className={styles.heading}><div><h1>{sales ? "我的客户待办" : "驾驶舱"}</h1><p>{sales ? "北京时间 · 这里仅统计当前由你负责的客户。企业共享客户可在销售工作区选择。" : "北京时间 · 本企业客户经营"}</p></div><div className={styles.actions}>{!sales && <><a href="#team-overview">团队经营 ↓</a><Link href="/admin/followup-records">跟进记录与导出 →</Link></>}<button type="button" onClick={state.refresh}>刷新数据</button></div></header>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 65[0m     <p className={styles.note}>这里显示客户经营计划；企微会话待回复队列未接入本驾驶舱，不推断 DataZone 授权或消息状态。</p>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 66[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m33[0m:[93m192[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m33[0m       {!sales && <label>当前负责人<select name="owner" defaultValue={state.query.get("owner") || ""}><option value="">全部负责人</option><option value="unassigned">未分配负责人</option>{options?.members.map(member => <option key={member.id} value={member.id}>{member.name}{member.enabled ? "" : "（已停用）"}</option>)}</select></label>}
+[7m  [0m [91m                                                                                                                                                                                               ~~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m34[0m:[93m136[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m34[0m       <label>客户阶段<select name="stage" defaultValue={state.query.get("stage") || ""}><option value="">全部阶段</option>{options?.stages.map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+[7m  [0m [91m                                                                                                                                       ~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m42[0m:[93m74[0m - [91merror[0m[90m TS7006: [0mParameter 'customer' implicitly has an 'any' type.
+
+[7m42[0m       {!sales ? <div className={styles.customerList}>{data.customers.map(customer => <details key={customer.id} className={styles.customer}>
+[7m  [0m [91m                                                                         ~~~~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m53[0m:[93m58[0m - [91merror[0m[90m TS7006: [0mParameter 'customer' implicitly has an 'any' type.
+
+[7m53[0m <div className={styles.customerList}>{data.customers.map(customer => <article key={customer.id} className={styles.customer}>
+[7m  [0m [91m                                                         ~~~~~~~~[0m
+[96mcomponents/customer-reports/customer-dashboard.tsx[0m:[93m62[0m:[93m482[0m - [91merror[0m[90m TS7006: [0mParameter 'person' implicitly has an 'any' type.
+
+[7m62[0m       {!sales && <section id="team-overview" className={styles.team} aria-labelledby="team-heading"><div className={styles.toolbar}><h2 id="team-heading">团队经营情况</h2><a href="#customer-list">返回客户列表 ↑</a></div><p className={styles.note}>用于发现经营遗漏，不作员工排名。统计范围与上方基础筛选一致；实际跟进按记录人统计客户去重数，历史缺失记录人ID不推断归属。点击人员查看其负责客户。</p><div className={styles.tableWrap}><table><thead><tr><th>负责人</th><th>负责客户</th><th>今日应跟进</th><th>已逾期</th><th>今日实际跟进客户</th><th>未安排计划</th></tr></thead><tbody>{data.team.map(person => <tr key={person.id}><th><button type="button" onClick={() => { state.change({ owner: person.id, status: "all" }); document.getElementById("customer-list")?.scrollIntoView({ block: "start" }); }}>{person.name}{person.enabled ? "" : "（已停用）"}</button></th><td>{person.total}</td><td>{person.due}</td><td>{person.overdue}</td><td>{person.completed}</td><td>{person.unplanned}</td></tr>)}</tbody></table></div></section>}
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ~~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m3[0m:[93m37[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useState } from "react";
+[7m [0m [91m                                    ~~~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m23[0m:[93m119[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m23[0m     ["客户", state.query.get("q")], ["负责人", state.query.get("owner") === "unassigned" ? "未分配" : admin.data.members.find(member => member.id === state.query.get("owner"))?.name],
+[7m  [0m [91m                                                                                                                      ~~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m24[0m:[93m35[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m24[0m     ["阶段", admin.data.stages.find(stage => stage.id === state.query.get("stage"))?.label], ["跟进人员", state.query.get("operator")],
+[7m  [0m [91m                                  ~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m27[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 27[0m   return <section className={`${styles.report} ${styles.compact}`} aria-label="企业正式跟进记录">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 28[0m     <header className={styles.heading}><div><h1>跟进记录</h1><p><Link href="/admin">返回驾驶舱</Link> · 北京时间</p></div><div className={styles.recordHeadingActions}>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 64[0m     </>}
+[7m   [0m [91m~~~~~~~~[0m
+[7m 65[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m40[0m:[93m180[0m - [91merror[0m[90m TS7006: [0mParameter 'member' implicitly has an 'any' type.
+
+[7m40[0m       <label>当前负责人<select name="owner" defaultValue={state.query.get("owner") || ""}><option value="">全部负责人</option><option value="unassigned">未分配</option>{admin.data.members.map(member => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label>
+[7m  [0m [91m                                                                                                                                                                                   ~~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m42[0m:[93m158[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m42[0m       <label>客户阶段<select name="stage" defaultValue={state.query.get("stage") || ""}><option value="">全部阶段</option>{(data?.stages ?? admin.data.stages.filter(stage => stage.enabled)).map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+[7m  [0m [91m                                                                                                                                                             ~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m42[0m:[93m187[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m42[0m       <label>客户阶段<select name="stage" defaultValue={state.query.get("stage") || ""}><option value="">全部阶段</option>{(data?.stages ?? admin.data.stages.filter(stage => stage.enabled)).map(stage => <option key={stage.id} value={stage.id}>{stage.label}</option>)}</select></label>
+[7m  [0m [91m                                                                                                                                                                                          ~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m50[0m:[93m60[0m - [91merror[0m[90m TS7006: [0mParameter 'record' implicitly has an 'any' type.
+
+[7m50[0m       <div className={styles.recordList}>{data.records.map(record => <details key={record.id} className={styles.record}>
+[7m  [0m [91m                                                           ~~~~~~[0m
+[96mcomponents/customer-reports/followup-records.tsx[0m:[93m61[0m:[93m136[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m61[0m           {record.pendingFacts && <p>待确认事项：{record.pendingFacts}</p>}{record.usedWeapons.length > 0 && <p>使用资料：{record.usedWeapons.map(item => item.title).join("、")}</p>}{record.finalReply && <p>保存的回复（未证实已发送）：{record.finalReply}</p>}<p className={styles.note}>记录编号：{record.id}</p>
+[7m  [0m [91m                                                                                                                                       ~~~~[0m
+[96mcomponents/customer-reports/report-controls.tsx[0m:[93m2[0m:[93m52[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useEffect, useId, useRef, useState } from "react";
+[7m [0m [91m                                                   ~~~~~~~[0m
+[96mcomponents/customer-reports/report-controls.tsx[0m:[93m12[0m:[93m39[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m12[0m     const refresh = () => setRevision(value => value + 1);
+[7m  [0m [91m                                      ~~~~~[0m
+[96mcomponents/customer-reports/report-controls.tsx[0m:[93m21[0m:[93m54[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m21[0m   return { query, change, refresh: () => setRevision(value => value + 1), url: `${endpoint}?${query}`, revision };
+[7m  [0m [91m                                                     ~~~~~[0m
+[96mcomponents/customer-reports/report-controls.tsx[0m:[93m49[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m49[0m   return <div className={styles.export}><button type="button" className="secondary-action" disabled={busy} onClick={() => void download()}>{busy ? "正在生成 Excel…" : "导出 Excel"}</button>{message && <p role="status">{message}</p>}</div>;
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/password-input.tsx[0m:[93m3[0m:[93m59[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useId, useState, type InputHTMLAttributes } from "react";
+[7m [0m [91m                                                          ~~~~~~~[0m
+[96mcomponents/password-input.tsx[0m:[93m14[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 14[0m   return <div className={styles.field}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 15[0m     <label htmlFor={inputId}>{label}</label>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 27[0m     </div>
+[7m   [0m [91m~~~~~~~~~~[0m
+[7m 28[0m   </div>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/password-input.tsx[0m:[93m20[0m:[93m35[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m20[0m         onClick={() => setVisible(value => !value)}>
+[7m  [0m [91m                                  ~~~~~[0m
+[96mcomponents/platform/enterprise-create-form.tsx[0m:[93m3[0m:[93m51[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useRef, type FormEvent } from "react";
+[7m [0m [91m                                                  ~~~~~~~[0m
+[96mcomponents/platform/enterprise-create-form.tsx[0m:[93m50[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 50[0m   return <section className="admin-dialog-panel platform-create-dialog" role="dialog" aria-modal="true" aria-labelledby="platform-create-title" aria-describedby="platform-create-description">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 51[0m     <div className="admin-dialog-heading">
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 63[0m     </form>
+[7m   [0m [91m~~~~~~~~~~~[0m
+[7m 64[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/platform/enterprise-lifecycle-table.tsx[0m:[93m3[0m:[93m35[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useMemo, useState } from "react";
+[7m [0m [91m                                  ~~~~~~~[0m
+[96mcomponents/platform/enterprise-lifecycle-table.tsx[0m:[93m84[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 84[0m   return <section className="admin-card platform-enterprise-list" aria-labelledby="enterprise-list-title">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 85[0m     <div className="platform-section-heading">
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m129[0m     {!filtered.length ? <div className="admin-empty-state" role="status"><h3>当前筛选没有企业</h3><p>可切换其他状态筛选查看保留的企业记录。</p></div> : null}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m130[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/platform/enterprise-lifecycle-table.tsx[0m:[93m90[0m:[93m21[0m - [91merror[0m[90m TS7006: [0mParameter 'enterprise' implicitly has an 'any' type.
+
+[7m90[0m       {filtered.map(enterprise => {
+[7m  [0m [91m                    ~~~~~~~~~~[0m
+[96mcomponents/platform/enterprise-lifecycle-table.tsx[0m:[93m93[0m:[93m364[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<"test" | "formal" | "trial" | "internal", string>'.
+
+[7m93[0m           <tr><td data-label="企业"><strong className="platform-enterprise-name" title={enterprise.name}>{enterprise.name}</strong><small className="admin-user-id">{enterprise.memberCount} 位成员 · {enterprise.activeAdministratorCount} 位有效管理员</small></td><td data-label="类型 / 状态"><div className="platform-enterprise-state"><span className="platform-table-text" title={ENTERPRISE_TYPE_LABELS[enterprise.enterpriseType]}>{ENTERPRISE_TYPE_LABELS[enterprise.enterpriseType]}</span><span className={`platform-status platform-status-${enterprise.enterpriseStatus}`}>{ENTERPRISE_STATUS_LABELS[enterprise.enterpriseStatus]}</span></div>{enterprise.deletionRequestedAt ? <small className="platform-delete-pending">删除待确认</small> : null}</td><td data-label="BusinessPack"><span className="platform-table-text" title={enterprise.businessPackName ?? "未配置"}>{enterprise.businessPackName ?? "未配置"}</span></td><td data-label="服务期限" className={enterprise.remainingDays < 0 ? "platform-expired" : undefined}><div className="platform-service-window"><strong>{remainingLabel(enterprise.remainingDays)}</strong><small>至 {formatDate(enterprise.expireAt)}</small></div></td><td data-label="操作"><div className="platform-primary-actions"><button type="button" className="admin-enter-enterprise" disabled={Boolean(pendingId) || enterprise.enterpriseStatus !== "active"} onClick={() => void onEnter(enterprise)}>{pendingId === enterprise.id ? "正在进入…" : "进入企业"}</button><button className="admin-secondary-button" type="button" aria-expanded={expanded} aria-controls={`enterprise-actions-${enterprise.id}`} onClick={() => { setExpandedId(expanded ? "" : enterprise.id); setEditId(""); setDeleteId(""); setConfirmation(null); }}>{expanded ? "收起" : "更多操作"}</button></div></td></tr>
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/platform/enterprise-lifecycle-table.tsx[0m:[93m93[0m:[93m416[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<"test" | "formal" | "trial" | "internal", string>'.
+
+[7m93[0m           <tr><td data-label="企业"><strong className="platform-enterprise-name" title={enterprise.name}>{enterprise.name}</strong><small className="admin-user-id">{enterprise.memberCount} 位成员 · {enterprise.activeAdministratorCount} 位有效管理员</small></td><td data-label="类型 / 状态"><div className="platform-enterprise-state"><span className="platform-table-text" title={ENTERPRISE_TYPE_LABELS[enterprise.enterpriseType]}>{ENTERPRISE_TYPE_LABELS[enterprise.enterpriseType]}</span><span className={`platform-status platform-status-${enterprise.enterpriseStatus}`}>{ENTERPRISE_STATUS_LABELS[enterprise.enterpriseStatus]}</span></div>{enterprise.deletionRequestedAt ? <small className="platform-delete-pending">删除待确认</small> : null}</td><td data-label="BusinessPack"><span className="platform-table-text" title={enterprise.businessPackName ?? "未配置"}>{enterprise.businessPackName ?? "未配置"}</span></td><td data-label="服务期限" className={enterprise.remainingDays < 0 ? "platform-expired" : undefined}><div className="platform-service-window"><strong>{remainingLabel(enterprise.remainingDays)}</strong><small>至 {formatDate(enterprise.expireAt)}</small></div></td><td data-label="操作"><div className="platform-primary-actions"><button type="button" className="admin-enter-enterprise" disabled={Boolean(pendingId) || enterprise.enterpriseStatus !== "active"} onClick={() => void onEnter(enterprise)}>{pendingId === enterprise.id ? "正在进入…" : "进入企业"}</button><button className="admin-secondary-button" type="button" aria-expanded={expanded} aria-controls={`enterprise-actions-${enterprise.id}`} onClick={() => { setExpandedId(expanded ? "" : enterprise.id); setEditId(""); setDeleteId(""); setConfirmation(null); }}>{expanded ? "收起" : "更多操作"}</button></div></td></tr>
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/platform/enterprise-lifecycle-table.tsx[0m:[93m93[0m:[93m557[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<"active" | "disabled" | "archived", string>'.
+
+[7m93[0m           <tr><td data-label="企业"><strong className="platform-enterprise-name" title={enterprise.name}>{enterprise.name}</strong><small className="admin-user-id">{enterprise.memberCount} 位成员 · {enterprise.activeAdministratorCount} 位有效管理员</small></td><td data-label="类型 / 状态"><div className="platform-enterprise-state"><span className="platform-table-text" title={ENTERPRISE_TYPE_LABELS[enterprise.enterpriseType]}>{ENTERPRISE_TYPE_LABELS[enterprise.enterpriseType]}</span><span className={`platform-status platform-status-${enterprise.enterpriseStatus}`}>{ENTERPRISE_STATUS_LABELS[enterprise.enterpriseStatus]}</span></div>{enterprise.deletionRequestedAt ? <small className="platform-delete-pending">删除待确认</small> : null}</td><td data-label="BusinessPack"><span className="platform-table-text" title={enterprise.businessPackName ?? "未配置"}>{enterprise.businessPackName ?? "未配置"}</span></td><td data-label="服务期限" className={enterprise.remainingDays < 0 ? "platform-expired" : undefined}><div className="platform-service-window"><strong>{remainingLabel(enterprise.remainingDays)}</strong><small>至 {formatDate(enterprise.expireAt)}</small></div></td><td data-label="操作"><div className="platform-primary-actions"><button type="button" className="admin-enter-enterprise" disabled={Boolean(pendingId) || enterprise.enterpriseStatus !== "active"} onClick={() => void onEnter(enterprise)}>{pendingId === enterprise.id ? "正在进入…" : "进入企业"}</button><button className="admin-secondary-button" type="button" aria-expanded={expanded} aria-controls={`enterprise-actions-${enterprise.id}`} onClick={() => { setExpandedId(expanded ? "" : enterprise.id); setEditId(""); setDeleteId(""); setConfirmation(null); }}>{expanded ? "收起" : "更多操作"}</button></div></td></tr>
+[7m  [0m [91m                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/platform/platform-shell.tsx[0m:[93m21[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 21[0m   return <div className="admin-console platform-console">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 22[0m     <a className="admin-skip" href="#platform-main">跳至页面内容</a>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 39[0m     </div>
+[7m   [0m [91m~~~~~~~~~~[0m
+[7m 40[0m   </div>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/session-actions.tsx[0m:[93m4[0m:[93m37[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m import { useEffect, useState } from "react";
+[7m [0m [91m                                    ~~~~~~~[0m
+[96mcomponents/session-actions.tsx[0m:[93m43[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 43[0m   return <nav className={`session-actions${pathname === "/wecom-sidebar" || pathname.startsWith("/wecom-sidebar/") ? " sales-session-actions" : ""}${pathname === "/admin" || pathname.startsWith("/admin/") ? " admin-session-actions" : ""}`} aria-label="当前会话">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 44[0m     {adminPage ? <details key={pathname} className="admin-account-menu" onKeyDown={event => {
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 46[0m     }}><summary>账户</summary><div className="admin-account-items">{actions}</div></details> : actions}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 47[0m   </nav>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m3[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m78[0m:[93m22[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<ReplyMode, "failed" | "ready" | "insufficient_evidence">'.
+
+[7m78[0m   const tierStatus = result?.optionStatus?.[replyMode] ?? "ready";
+[7m  [0m [91m                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m81[0m:[93m29[0m - [91merror[0m[90m TS7053: [0mElement implicitly has an 'any' type because expression of type 'any' can't be used to index type 'Record<ReplyMode, ResultCitation[]>'.
+
+[7m81[0m   const selectedCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
+[7m  [0m [91m                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m82[0m:[93m70[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m82[0m   const sourceMarkers = sourceMarkerOnly ? selectedCitations.filter((item): item is SourceMarker => "source_id" in item && typeof item.source_id === "string" && typeof item.content_hash === "string") : [];
+[7m  [0m [91m                                                                     ~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m83[0m:[93m77[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m83[0m   const activeCitations = sourceMarkerOnly ? [] : selectedCitations.filter((item): item is ReplyCitation => "sourceId" in item);
+[7m  [0m [91m                                                                            ~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m115[0m:[93m23[0m - [91merror[0m[90m TS7006: [0mParameter 'latest' implicitly has an 'any' type.
+
+[7m115[0m       setCopyFeedback(latest => latest?.attempt === copyFeedback.attempt ? null : latest);
+[7m   [0m [91m                      ~~~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m181[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m181[0m   return <section className={`${styles.card} ${styles.smartReply}`} aria-labelledby="smart-reply-heading" aria-busy={status === "loading" || busy} data-analysis-session-id={result?.analysisSessionId || undefined} data-final-response-source={result?.generationMode === "RULE_FALLBACK" ? "RULE_FALLBACK" : result ? "ARK" : undefined} data-fallback-reason={result?.fallbackReason || undefined}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m182[0m     <div className={styles.sectionHeading}>
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m261[0m     </div> : null}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~[0m
+[7m262[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m246[0m:[93m137[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m246[0m         {sourceMarkerOnly ? <div><p>来源及版本匹配不代表回复内容已被资料证实，请人工核实后使用。此试点不展示知识原文。</p><ul className={styles.citationList}>{sourceMarkers.map(item => <li key={item.source_id}><span>来源：{item.source_id}</span><small>SHA256：{item.content_hash}</small></li>)}</ul>{!sourceMarkers.length ? <p>本档未返回有效来源标记，事实待核实。</p> : null}</div> : activeCitations.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{activeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本档回复缺少可核验知识依据，相关事实待核实。</p>}
+[7m   [0m [91m                                                                                                                                        ~~~~[0m
+[96mcomponents/smart-reply-panel.tsx[0m:[93m246[0m:[93m431[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m246[0m         {sourceMarkerOnly ? <div><p>来源及版本匹配不代表回复内容已被资料证实，请人工核实后使用。此试点不展示知识原文。</p><ul className={styles.citationList}>{sourceMarkers.map(item => <li key={item.source_id}><span>来源：{item.source_id}</span><small>SHA256：{item.content_hash}</small></li>)}</ul>{!sourceMarkers.length ? <p>本档未返回有效来源标记，事实待核实。</p> : null}</div> : activeCitations.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{activeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本档回复缺少可核验知识依据，相关事实待核实。</p>}
+[7m   [0m [91m                                                                                                                                                                                                                                                                                                                                                                                                                                              ~~~~[0m
+[96mcomponents/today-battle-board.tsx[0m:[93m3[0m:[93m50[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useCallback, useEffect, useState } from "react";
+[7m [0m [91m                                                 ~~~~~~~[0m
+[96mcomponents/today-battle-board.tsx[0m:[93m21[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 21[0m   return <article className="today-battle-card" data-priority={customer.priority}>
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 22[0m     <header>
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 38[0m     </footer>
+[7m   [0m [91m~~~~~~~~~~~~~[0m
+[7m 39[0m   </article>;
+[7m   [0m [91m~~~~~~~~~~~~[0m
+[96mcomponents/today-battle-board.tsx[0m:[93m73[0m:[93m71[0m - [91merror[0m[90m TS7006: [0mParameter 'customer' implicitly has an 'any' type.
+
+[7m73[0m     {visible.length ? <div className="today-battle-list">{visible.map(customer => <BattleCustomerCard key={customer.customerId} customer={customer} />)}</div> : null}
+[7m  [0m [91m                                                                      ~~~~~~~~[0m
+[96mcomponents/wecom-admin-phone-start.tsx[0m:[93m2[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m2[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mcomponents/wecom-admin-phone-start.tsx[0m:[93m34[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m34[0m   return <p role="status" aria-live="polite">{message}</p>;
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/wecom-channel-adapter.tsx[0m:[93m3[0m:[93m45[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m3[0m import { useEffect, useRef, useState } from "react";
+[7m [0m [91m                                            ~~~~~~~[0m
+[96mcomponents/wecom-channel-adapter.tsx[0m:[93m64[0m:[93m48[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m64[0m   if (mode === "WECOM_CONTEXT_LOADING") return <div className="channel-banner" data-channel-mode={mode} role="status" aria-live="polite"><strong>正在识别当前企微客户…</strong><span>只读取当前客户标识，不读取聊天原文。</span></div>;
+[7m  [0m [91m                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/wecom-sales-page.tsx[0m:[93m19[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m19[0m   return <WecomSalesWorkspace initialTab={tab} enterpriseName={identity.enterpriseName} memberId={identity.userId} initialCustomer={initialCustomer} initialManual={query?.context === "manual"} />;
+[7m  [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m4[0m:[93m58[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/index.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m4[0m import { useCallback, useEffect, useRef, useState } from "react";
+[7m [0m [91m                                                         ~~~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m50[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 50[0m   return <svg className={styles.tabIcon} viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 51[0m     {tab === "reply" && <><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3Z" /><path d="M7 7h10M7 11h7" /></>}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 54[0m     {tab === "followup" && <><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3" /><rect x="9" y="2" width="6" height="4" rx="1" /><path d="m8 13 3 3 5-6" /></>}
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 55[0m   </svg>;
+[7m   [0m [91m~~~~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m363[0m:[93m63[0m - [91merror[0m[90m TS7006: [0mParameter 'caught' implicitly has an 'any' type.
+
+[7m363[0m       void refreshHistory(initialCustomer.id, revision).catch(caught => { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); });
+[7m   [0m [91m                                                              ~~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m457[0m:[93m33[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m457[0m     const item = customers.find(value => value.id === id);
+[7m   [0m [91m                                ~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m484[0m:[93m124[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m484[0m       if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。" : "已忽略，相同内容不会再次提醒。"); setHistoryRevision(value => value + 1); setAnalysis(null); setMaterials([]); }
+[7m   [0m [91m                                                                                                                           ~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m488[0m:[93m16[0m - [91merror[0m[90m TS7006: [0mParameter 'current' implicitly has an 'any' type.
+
+[7m488[0m     setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === id ? { ...item, ...update } : item) }));
+[7m   [0m [91m               ~~~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m488[0m:[93m71[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m488[0m     setHistory(current => ({ ...current, pending: current.pending.map(item => item.id === id ? { ...item, ...update } : item) }));
+[7m   [0m [91m                                                                      ~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m499[0m:[93m54[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m499[0m   const weaponTypes = Array.from(new Set(arsenal.map(item => item.category))).sort((left, right) => weaponCategoryLabel(left).localeCompare(weaponCategoryLabel(right), "zh-CN"));
+[7m   [0m [91m                                                     ~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m499[0m:[93m121[0m - [91merror[0m[90m TS2345: [0mArgument of type 'unknown' is not assignable to parameter of type 'string'.
+
+[7m499[0m   const weaponTypes = Array.from(new Set(arsenal.map(item => item.category))).sort((left, right) => weaponCategoryLabel(left).localeCompare(weaponCategoryLabel(right), "zh-CN"));
+[7m   [0m [91m                                                                                                                        ~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m499[0m:[93m161[0m - [91merror[0m[90m TS2345: [0mArgument of type 'unknown' is not assignable to parameter of type 'string'.
+
+[7m499[0m   const weaponTypes = Array.from(new Set(arsenal.map(item => item.category))).sort((left, right) => weaponCategoryLabel(left).localeCompare(weaponCategoryLabel(right), "zh-CN"));
+[7m   [0m [91m                                                                                                                                                                ~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m500[0m:[93m42[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m500[0m   const filteredArsenal = arsenal.filter(item => (
+[7m   [0m [91m                                         ~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m501[0m:[93m54[0m - [91merror[0m[90m TS7006: [0mParameter 'scene' implicitly has an 'any' type.
+
+[7m501[0m     (sceneFilter === "all" || item.salesScenes?.some(scene => scene.id === sceneFilter))
+[7m   [0m [91m                                                     ~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m517[0m:[93m225[0m - [91merror[0m[90m TS7006: [0mParameter 'item' implicitly has an 'any' type.
+
+[7m517[0m       {manual && !context.externalUserId && <label>手动选择客户 · 企业共享范围<select aria-label="手动选择客户" value={context.customerId} onChange={event => void chooseManual(event.target.value)}><option value="">选择客户</option>{customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+[7m   [0m [91m                                                                                                                                                                                                                                ~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m539[0m:[93m160[0m - [91merror[0m[90m TS7006: [0mParameter 'stage' implicitly has an 'any' type.
+
+[7m539[0m             <label>客户阶段<select value={stageFilter} onChange={event => setStageFilter(event.target.value)}><option value="all">全部阶段</option>{customerStages.map(stage => <option key={stage.code} value={stage.code}>{stage.name}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                               ~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m540[0m:[93m171[0m - [91merror[0m[90m TS2322: [0mType 'unknown' is not assignable to type 'Key | null | undefined'.
+
+[7m540[0m             <label>武器类型<select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="all">全部类型</option>{weaponTypes.map(type => <option key={type} value={type}>{weaponCategoryLabel(type)}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                                          ~~~[0m
+
+  [96m../../../.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/@types/react/index.d.ts[0m:[93m259[0m:[93m9[0m
+    [7m259[0m         key?: Key | null | undefined;
+    [7m   [0m [96m        ~~~[0m
+    The expected type comes from property 'key' which is declared here on type 'DetailedHTMLProps<OptionHTMLAttributes<HTMLOptionElement>, HTMLOptionElement>'
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m540[0m:[93m182[0m - [91merror[0m[90m TS2322: [0mType 'unknown' is not assignable to type 'string | number | readonly string[] | undefined'.
+
+[7m540[0m             <label>武器类型<select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="all">全部类型</option>{weaponTypes.map(type => <option key={type} value={type}>{weaponCategoryLabel(type)}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                                                     ~~~~~[0m
+
+  [96m../../../.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/@types/react/index.d.ts[0m:[93m3435[0m:[93m9[0m
+    [7m3435[0m         value?: string | readonly string[] | number | undefined;
+    [7m    [0m [96m        ~~~~~[0m
+    The expected type comes from property 'value' which is declared here on type 'DetailedHTMLProps<OptionHTMLAttributes<HTMLOptionElement>, HTMLOptionElement>'
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m540[0m:[93m216[0m - [91merror[0m[90m TS2345: [0mArgument of type 'unknown' is not assignable to parameter of type 'string'.
+
+[7m540[0m             <label>武器类型<select value={typeFilter} onChange={event => setTypeFilter(event.target.value)}><option value="all">全部类型</option>{weaponTypes.map(type => <option key={type} value={type}>{weaponCategoryLabel(type)}</option>)}</select></label>
+[7m   [0m [91m                                                                                                                                                                                                                       ~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m569[0m:[93m76[0m - [91merror[0m[90m TS7006: [0mParameter 'current' implicitly has an 'any' type.
+
+[7m569[0m           if (activeContext.current.customerId === updated.id) setCustomer(current => current?.id === updated.id
+[7m   [0m [91m                                                                           ~~~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m583[0m:[93m51[0m - [91merror[0m[90m TS7006: [0mParameter 'value' implicitly has an 'any' type.
+
+[7m583[0m           if (valid(revision)) setHistoryRevision(value => value + 1);
+[7m   [0m [91m                                                  ~~~~~[0m
+[96mcomponents/wecom-sales-workspace.tsx[0m:[93m586[0m:[93m32[0m - [91merror[0m[90m TS7006: [0mParameter 'draft' implicitly has an 'any' type.
+
+[7m586[0m           {history.pending.map(draft => <article key={draft.id} className={styles.draft}>
+[7m   [0m [91m                               ~~~~~[0m
+[96mcomponents/workbench-operations-overview.tsx[0m:[93m55[0m:[93m10[0m - [91merror[0m[90m TS7016: [0mCould not find a declaration file for module 'react/jsx-runtime'. 'C:/Users/Administrator/.codex/worktrees/customer-loop-20261122/marketclaw-core/node_modules/react/jsx-runtime.js' implicitly has an 'any' type.
+  If the 'react' package actually exposes this module, consider sending a pull request to amend 'https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react'
+
+[7m 55[0m   return <section className="operations-overview" aria-labelledby="operations-overview-title">
+[7m   [0m [91m         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m 56[0m     <header className="operations-overview-header">
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m 91[0m     </div>
+[7m   [0m [91m~~~~~~~~~~[0m
+[7m 92[0m   </section>;
+[7m   [0m [91m~~~~~~~~~~~~[0m

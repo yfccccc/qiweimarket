@@ -1,0 +1,53 @@
+{
+  "Version_ID": "PR118_OAUTH_GIT_CI_20261129",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "THREE_FILE_COMMIT_PUSH_PASS_CI_FAIL_ARTIFACT_BLOCKED",
+  "modules": [
+    "app/api/wecom/oauth/callback/route.ts",
+    "lib/wecom/oauth-observability.ts",
+    "lib/wecom/provider-client.ts"
+  ],
+  "objective": "Commit only reviewed OAuth diagnostics and prepare cloud evidence",
+  "baseline": "1a123f68704f266fee4b19027e30cd2b7d93bcfe",
+  "commit": "4ab3c881fe5cd38b62ba1a11a31e33a1ca34cf07",
+  "changes": "Three source files committed and pushed; no other source/test/workflow changes included",
+  "results": {
+    "ci": "7/9 PASS, overall FAIL",
+    "linuxBuild": "PASS",
+    "typeScript": "PASS",
+    "artifact": "NONE",
+    "security": "FAIL historical fingerprints"
+  },
+  "reason": "Existing workflow selects old scope and history scanner finds four manifest hashes; no test upload/artifact steps",
+  "conclusion": "Not deployable; exact additional CI/test scope needs authorization",
+  "risks": [
+    "Current branch differs from production in29 files",
+    "Exact commit default89/diagnostic17/filter3 not cloud-tested",
+    "No Linux artifact or full CI PASS"
+  ],
+  "rollback": "No production change; preserve original commits and all dirty work. No amend/reset. Future reversal only separately scoped revert.",
+  "Related Versions": [
+    {
+      "file": "2026-11-29-pr118-oauth-candidate-preparation.json",
+      "relation": "Immediate prepared patch",
+      "impact": "Reuse approved source hashes and local artifact evidence"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-provider-response.json",
+      "relation": "Provider diagnostic design",
+      "impact": "No further source changes or raw error logging"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-safe-diagnostics.json",
+      "relation": "Security constraints",
+      "impact": "Preserve whitelist/state/Session behavior"
+    }
+  ],
+  "historicalContextRead": [
+    "2026-11-29-pr118-oauth-candidate-preparation.json",
+    "2026-11-29-pr118-oauth-provider-response.json",
+    "2026-11-29-pr118-oauth-safe-diagnostics.json"
+  ],
+  "evidence": "docs/acceptance/pr118-review-20261128/oauth-forensics/cloud-prep-20261129/REPORT.md",
+  "PRODUCTION_DEPLOY_PERMISSION": "NONE"
+}

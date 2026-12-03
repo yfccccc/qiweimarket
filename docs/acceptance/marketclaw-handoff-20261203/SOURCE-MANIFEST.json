@@ -1,0 +1,335 @@
+{
+  "date": "2026-12-03 Asia/Shanghai",
+  "base": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
+  "files": [
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "app/api/auth/login/route.ts",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "afa66938cc688a52bacd81b78467828202fb21116f36e76482b2f9ef953afbe9"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "app/login/page.tsx",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "6c0c09eba64b49b4be7c23497f32d6a8823ffa4b2643fe3f6f1d254f09bf702a"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/INDEX.md",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "9bb3d792fac34293bf9cd47497ba233bb8e8b0c4655cc0f852ac7f0fd3ea52bd"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "lib/sales/current-conversation-reply.ts",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "cd3ae374321aa7294a1c1c38412fda8d1b2d0c789a4abba9af84c617194fdfa8"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "lib/wecom/datazone-knowledge.ts",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "8303f4c32cc96ea80698b0f4dd1a76b02fc7a5ee69fdb2020f47914188ff9e2d"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "prisma/schema.prisma",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "2ef7ff0645e004a8174863e9733722ee0a28243d6f7c1bed359f43eb42e6a824"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/datazone-protocol.test.js",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "2d009e0c8a76c4d77ad279f664fec1cd57af76a47f80855f18a6ca58de841ee0"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/datazone-runtime-revision.test.js",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "fbfe47454e21a1debdeebb56d95747d1a6840ff5c683cee64147da3b7e3e84c4"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/login-hydration-safety.test.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "f988a657c620311970207267b6e3129441e0c8c5b5238ad7c5352e88e841dd45"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/three-tier-current-reply.test.js",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "modified",
+      "sha256": "5e4206363b147cfe1f5804a153f76e5441076d672caf2edc6563e555f30ab5cd"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-28-pr118-browser-cookie-stop.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "4d0d6eec534e5b6396ed7bbaf12fec8473a84ebda0c2780115b6b5deacfaaa9f"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-28-pr118-candidate-postgres-stop.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "bbbb9e18cd2eb6d5df3f6cff04daa0c530d40b9f983bba32fdd9d1c029beff46"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-28-pr118-fixture-repair-stop.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "0311071dac34393c9a5468f1ccb75243fc4e7596e53e91d52ec74a99a7c926fe"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-28-pr118-fourth-error-contract.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "f939205f82014d21fc7a99f8630f19bd31e98b43e7f823e2663266d796100ecd"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-28-pr118-p0-2.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "78a29917830596bed2327c0c436a0a4eca2b2347b3788e8fe6ce5162ee909d73"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-28-pr118-p0-3.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "8f83d504820d5eda89b35ca9bef681116eee93a62919feb7b0415ae69f35f3ee"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-http-observation.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "6007e6c246910e166c096a6c940e764eeea9485ca8ca74cf3ad06af84427e5cc"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-oauth-candidate-preparation.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "137340b6753b94d04b9eac532c6f052deadf0b9f68830ba056bc55273bf0a0ef"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-oauth-ci-extension.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "6e87d9ef71f6d3a7ea7cdd8fed5a55743c95d1a3deab973e93e5ad82078433b4"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-oauth-git-ci.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "eb39156e72bb32f31fea4419d323b6ec324fd3f7480d04cd269d1218da68bfcb"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-oauth-private-candidate.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "b3678f85734db64663ec117b880fa232ec4fabe7a312fa75daee53bb573b6477"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-oauth-provider-response.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "f504d959f3c2ad7271b22f59e5666ee703b84fdca1f5c8b4b15d76b6ddffc074"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "docs/version-history/2026-11-29-pr118-oauth-safe-diagnostics.json",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "33491efbe656f8f7feeca91d2d63414c2d97fdd8d940a4d9d9f599b98a5cd853"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "lib/wecom/read-checkpoint.ts",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "00820f4bdb8cf26f5e258e44197fb7c71f94a30b4e93df23562ae649ea43df53"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "prisma/migrations/20261128090000_wecom_read_checkpoints/migration.sql",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "585001650a87b8fa40ed76ea45b5afe8205e024df08c922d69e9a9b4e02baf15"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/login-native-post.test.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "4e4da7fb3e0667f4a5c166897f22613caf6849843810aaf5c37325e2d7349d3b"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/pr118-login-browser.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "461ac6dfddeef75f8d12b5bda8bca91da359038ecc7f054ae050671794fd3c5d"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/pr118-mobile-browser.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "4ce9f3e5afab77498a91d280ee3774bfca8130c1df483fbcac61980325e0bfe8"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/pr118-polling-budget.test.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "c59787f63b1fc7b9c413d90f2c332bad2ec355315317661a63131d224c2e5f73"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/pr118-polling-load.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "555695750333f4010bd460608b355db2cfc6f2e27cc5757553f5a8b5e3905b0b"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/pr118-polling-remediation.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "efe7bbc1e13227107854f93cdd41a72cfebb3c1a8d60b2ff39b25ac832ce823f"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/pr118-postgres-acceptance.cjs",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "20da2451e8cf93fbd576629dbcca952966f6244a53c76c01b9496dccecea8841"
+    },
+    {
+      "workspace": "customer-loop-20261122",
+      "path": "scripts/wecom-checkpoint-fixture.js",
+      "baseCommit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+      "branch": "codex/current-reply-review-20261128",
+      "status": "untracked",
+      "sha256": "e37d9061e7e6d1358def374d5bee45da09632ba53403b603e5f3e06044a52645"
+    },
+    {
+      "workspace": "current-repair",
+      "path": "fix-suite-secret.py",
+      "baseCommit": null,
+      "branch": null,
+      "status": "modified",
+      "sha256": "c837a246bdd9fd79be3cb2c299a65657027406e1c01b333b400f2083935fa875"
+    },
+    {
+      "workspace": "current-repair",
+      "path": "fix-suite-secret-commands.md",
+      "baseCommit": null,
+      "branch": null,
+      "status": "modified",
+      "sha256": "d4f3be44b4db6fe8bf96022d76a703d394648eaab3dfb3e239c99bd259834545"
+    },
+    {
+      "workspace": "current-repair",
+      "path": "readonly-1.sh",
+      "baseCommit": null,
+      "branch": null,
+      "status": "modified",
+      "sha256": "3f523c4e448d474df9e648665ffd194bfd3af8a4ff3a4613ca837b250f47b747"
+    },
+    {
+      "workspace": "current-repair",
+      "path": "readonly-2.sh",
+      "baseCommit": null,
+      "branch": null,
+      "status": "modified",
+      "sha256": "8008773dbedd4125645ad3e05741522412747226329643a0403eb58e9f6fb4a1"
+    },
+    {
+      "workspace": "current-reply-abort",
+      "path": "DELIVERY.md",
+      "baseCommit": "6b9ca7502eb245b95bd38a3668b350806c03086c",
+      "branch": "codex/current-reply-abort-20261202",
+      "status": "untracked",
+      "sha256": "d1b9c60413d2cdd956c5220d0e36ba45f39d069bdb69f19d447a25637d2b0539"
+    },
+    {
+      "workspace": "current-reply-abort",
+      "path": "typecheck-verified-dependencies.json",
+      "baseCommit": "6b9ca7502eb245b95bd38a3668b350806c03086c",
+      "branch": "codex/current-reply-abort-20261202",
+      "status": "untracked",
+      "sha256": "597d42b2cf42d507eb266a5566a8274c50c98f93e3fff9d305d1be0578c398aa"
+    },
+    {
+      "workspace": "current-reply-abort",
+      "path": "typecheck.cjs",
+      "baseCommit": "6b9ca7502eb245b95bd38a3668b350806c03086c",
+      "branch": "codex/current-reply-abort-20261202",
+      "status": "untracked",
+      "sha256": "59afd5dd1879cb40760e6d88b0ba93300ca804ed6a2c8d83a62caf1e3aeb848e"
+    },
+    {
+      "workspace": "current-reply-abort",
+      "path": "typecheck.txt",
+      "baseCommit": "6b9ca7502eb245b95bd38a3668b350806c03086c",
+      "branch": "codex/current-reply-abort-20261202",
+      "status": "untracked",
+      "sha256": "541ac068dbebde8f3a279b14b097283bf7f87dbb246a5b52924d3061bd625078"
+    }
+  ],
+  "note": "This recovery snapshot includes the SuiteSecret repair, PR118 local changes and the on-demand conversation delivery files. Other historical working copies and private runtime evidence remain local."
+}

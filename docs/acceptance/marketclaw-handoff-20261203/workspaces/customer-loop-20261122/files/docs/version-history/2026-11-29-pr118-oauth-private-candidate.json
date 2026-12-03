@@ -1,0 +1,82 @@
+{
+  "Version_ID": "PR118_OAUTH_PRIVATE_CANDIDATE_20261129",
+  "date": "2026-11-29T05:35:27.790Z",
+  "status": "CURRENT_CI_11_PASS_PRIVATE_LINUX_IMAGE_VERIFIED_NOT_DEPLOYED",
+  "modules": [
+    ".github/workflows/v1-ci.yml"
+  ],
+  "objective": "Verifiable OAuth diagnostic candidate CI and Linux image preparation",
+  "baseline": "07cdb1568191faa7da6b454a5abd3b336a928818",
+  "commit": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+  "changes": "Current full CI retained; test counts/hashes in log+summary; candidate-only packages write after all checks; private GHCR and digest verification.",
+  "results": {
+    "at": "2026-11-29T05:35:27.790Z",
+    "CURRENT_HEAD": "ac0cf831ca1f36bede2453dac07f02cd6baae470",
+    "HTTP_503_ROOT_CAUSE": "Historical unexpected503 arose from isolated local POST /api/conversations; underlying exception was not retained and remains unproven. Current full CI75-case HTTP acceptance passes; two observed503s are expected forced database rollback tests, not production OAuth.",
+    "GITLEAKS_STATUS": "PASS8.24.3;629commits scanned;exact historical12b fingerprint skipped;no leaks;dependency audit0 vulnerabilities",
+    "ARTIFACT_QUOTA_STATUS": "Original Actions quota unchanged; ordinary test logs now in Actions logs/Job Summary; candidate stored in private free GHCR",
+    "FULL_CI_STATUS": "PASS11/11 on current commit/run46229012037; no historical result substitution",
+    "DEFAULT_TEST_STATUS": "PASS89/89 current run",
+    "OAUTH_DIAGNOSTIC_STATUS": "PASS17/17 plus redaction3/3 current run",
+    "LINUX_BUILD_STATUS": "PASS Linux AMD64 Docker image; OCI revision/version and BUILD_ID verified",
+    "GHCR_PUSH_STATUS": "PASS",
+    "IMAGE_DIGEST": "ghcr.io/yinuocheng123-cloud/marketclaw-oauth-candidate@sha256:3099e3081e84c33afff22f26d5c579bd9880b647384013b42e846ef0ceb12cd3",
+    "IMAGE_SHA256": "3a0f8961e53afad2211e8217f0b5352349e06444729a1dc33d96b4a717746dbb",
+    "IMAGE_SHA256_OBJECT": "Temporary Docker image.tar.gz produced on CI runner; archive not uploaded or retained locally. Durable artifact is private GHCR image by registry digest.",
+    "PACKAGE_VISIBILITY": "private; verified through GitHub API after push",
+    "BILLING_IMPACT": "No storage purchase, budget/payment changes, historical artifact deletion or retention changes. Official policy states GHCR container storage/bandwidth currently free. Hosted runner consumption under existing account; account bill not readable.",
+    "PR_DRAFT_STATUS": "OPEN/Draft; verified current head",
+    "PRODUCTION_STATUS": "UNCHANGED; no deployment/restart/database/config/authorization changes; root SSH remains revoked",
+    "BLOCKER": "No blocker for this candidate preparation. Separate three-file production candidate/approval and real OAuth evidence still missing.",
+    "NEXT_SINGLE_ACTION": "Prepare exact three-file independent diagnostic release candidate for separate production change approval; do not deploy this33-file full candidate.",
+    "UNIQUE_GOAL": "Verifiable OAuth diagnostic candidate CI and Linux image preparation",
+    "DEVIATION_VALUE": 0,
+    "DEVIATION_STATUS": "Only approved workflow changed; full PR118 image explicitly not a three-file production diagnostic image",
+    "GOAL_PROGRESS": "Current full CI and private Linux candidate image completed",
+    "PROGRESS_DELTA": "From blocked upload/CI to11/11 current jobs and verified GHCR digest",
+    "已完成": [
+      "503 safe-observation and current HTTP acceptance",
+      "Gitleaks exact ignore failure explanation and fresh full-history pass",
+      "Quota-independent logs and private registry path",
+      "Linux image architecture/version/digest/archive hash checks",
+      "All11 sanitized logs archived with verified hashes"
+    ],
+    "realBusinessAcceptance": "NOT TESTED; no login/message-read/reply recovery claim",
+    "oldFiveHourGoal": "Historical only; not resumed",
+    "implementationFiles": [
+      ".github/workflows/v1-ci.yml"
+    ],
+    "scopeFromRecordedProduction": 33
+  },
+  "reason": "Removed dependency on quota-blocked log/image attachments; exact scanner rules worked at current HEAD.",
+  "conclusion": "Candidate preparation complete; business recovery and independent production release remain unproven.",
+  "risks": [
+    "Historical503 root unknown",
+    "Full candidate33-file delta not diagnostic-only production scope",
+    "No real provider error captured"
+  ],
+  "rollback": "No production change. Normal follow-up commit only; no history rewriting. Candidate image retained privately; no automatic deletion.",
+  "Related Versions": [
+    {
+      "file": "2026-11-29-pr118-http-observation.json",
+      "relation": "Current HTTP observability and approval blockers",
+      "impact": "Preserve assertions and execute newly authorized fullCI"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-ci-extension.json",
+      "relation": "Five-file boundary",
+      "impact": "No sixth implementation file or application modification"
+    },
+    {
+      "file": "2026-11-29-pr118-oauth-provider-response.json",
+      "relation": "Independent three-source diagnostic patch",
+      "impact": "Full candidate must not substitute for production diagnostic scope"
+    }
+  ],
+  "historicalContextRead": [
+    "2026-11-29-pr118-http-observation.json",
+    "2026-11-29-pr118-oauth-ci-extension.json",
+    "2026-11-29-pr118-oauth-provider-response.json"
+  ],
+  "PRODUCTION_DEPLOY_PERMISSION": "NONE"
+}

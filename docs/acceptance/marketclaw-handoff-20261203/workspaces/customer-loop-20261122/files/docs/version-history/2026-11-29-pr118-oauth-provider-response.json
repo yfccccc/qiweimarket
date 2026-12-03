@@ -1,0 +1,94 @@
+{
+  "Version_ID": "PR118_OAUTH_PROVIDER_RESPONSE_EVIDENCE_20261129",
+  "date": "2026-11-29 Asia/Shanghai",
+  "status": "LOCAL_PASS_PRODUCTION_DIAGNOSTIC_PLAN_PENDING_APPROVAL",
+  "modules": [
+    "WecomProviderError",
+    "OAuth observability",
+    "diagnostic tests",
+    "one-time log filter"
+  ],
+  "objective": "Identify actual first provider failure without conflating suite token acquisition with employee identity exchange; preserve business errors and secrets.",
+  "baseline": "PR118_OAUTH_SAFE_DIAGNOSTICS_20261129 local delta; deployed v1.4.40 5e21061809d6fa3991da13aae4f3cab24c148a9f remains unchanged.",
+  "changes": [
+    "Preserve HTTP status, numeric provider errcode and request/response times on parsed provider responses/errors.",
+    "Retain original provider error as cause when attaching per-request OAuth operation, without mutating shared cached errors.",
+    "Allowlist all emitted response metadata; no raw errors/URLs/bodies/identities.",
+    "Prepare but do not execute three-source-file production patch and server-local log filter."
+  ],
+  "results": {
+    "oauthDiagnostics": {
+      "pass": 17,
+      "fail": 0
+    },
+    "typeScript": "PASS",
+    "filter": {
+      "pass": 3,
+      "fail": 0
+    },
+    "unchangedBaselines": "Preserved; no default89/P0-2/P0-3 or full26 rerun",
+    "productionBusinessAcceptance": "NOT TESTED"
+  },
+  "rootCause": "Specific production failure is still unknown; confirmed diagnostics root cause is callback logging error.name only and provider parse discarding HTTP/time evidence.",
+  "businessAcceptance": "BLOCKED_OWNER_ACCEPTANCE_MISSING; no restored-login, auto-read or live-three-tier claim.",
+  "modified": [
+    "lib/wecom/provider-client.ts",
+    "lib/wecom/oauth-observability.ts",
+    "scripts/wecom-oauth-diagnostics.test.cjs",
+    "docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/",
+    "docs/version-history/2026-11-29-pr118-oauth-provider-response.json",
+    "docs/version-history/INDEX.md"
+  ],
+  "productionPlan": "docs\\acceptance\\pr118-review-20261128\\oauth-forensics\\provider-detail-20261129\\PRODUCTION_CHANGE_PLAN.md",
+  "patchSHA256": "6ed914a175397e42ff1735d0364796fe0aec35a51a173c078c149b4658f9e2b1",
+  "rollback": "Local before.json preserves this turn input; previous diagnostic pre-change.json preserves original three sources. Reverse only approved diagnostic delta; never reset full PR118. Production plan retains verified pre-change artifact/upstream; no DB/config credential changes in code patch.",
+  "risks": [
+    "New log fields increase failed-event size; shared HTTP helpers add small timestamp/WeakMap overhead.",
+    "No real production response captured. Transport exceptions remain original and have null response metadata.",
+    "Existing frozen collector drops new fields; proposed one-time filter is separate and not executed.",
+    "Production rollout requires exact future version/commit/digest and explicit approval; whole PR118 is outside diagnostic rollout scope."
+  ],
+  "Related Versions": [
+    {
+      "file": "2026-11-29-pr118-oauth-safe-diagnostics.json",
+      "relation": "Immediate candidate diagnostics baseline",
+      "impact": "Reuse safe error/operation logging and existing tests; fill only missing response evidence."
+    },
+    {
+      "file": "2026-11-28-pr118-browser-cookie-stop.json",
+      "relation": "Recent local authentication acceptance history",
+      "impact": "Keep failure-of-observation distinct from authentication failure; preserve later valid Session evidence."
+    },
+    {
+      "file": "2026-11-28-pr118-p0-3.json",
+      "relation": "Recent frozen concurrency baseline",
+      "impact": "No checkpoint/DB change or repeat acceptance."
+    },
+    {
+      "file": "2026-09-26-wecom-smart-reply-oauth-v1.md",
+      "relation": "Original OAuth event and cookie design",
+      "impact": "Preserve state correlation, fixed failure redirect and Session attributes."
+    },
+    {
+      "file": "2026-09-14-wecom-third-party-first-auth-v1.md",
+      "relation": "Actual suite/OAuth identity contract",
+      "impact": "CorpId and UserId remain from a single trusted provider response, never client-selected."
+    }
+  ],
+  "historicalEvidence": "Original rotation-r1 candidate request metadata and closeout read previously; no credential-source/rotation changes imported.",
+  "UNIQUE_GOAL": "Restore all valid enterprises and members login, message read and existing three-tier replies.",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "Sole OAuth identity diagnosis; no production writes.",
+  "GOAL_PROGRESS": "Actual call graph and log-loss layer identified; candidate response diagnostics verified.",
+  "PROGRESS_DELTA": "17 affected tests + typecheck +3 new filter tests pass; precise production plan delivered.",
+  "已完成": [
+    "Provider error inventory:39 sites",
+    "Actual two-provider-call identity chain",
+    "Candidate response metadata and cause preservation",
+    "Scoped patch/field/rollback/verification plan"
+  ],
+  "BLOCKER": "Live provider operation/code not in historical records; new production observation requires separately approved change.",
+  "NEXT_SINGLE_ACTION": "Review exact production diagnostic plan and approve only the next intended stage, without treating it as deployment approval.",
+  "PRODUCTION_DEPLOY_PERMISSION": "NONE",
+  "noCommitPushMergeDeploy": true
+}
