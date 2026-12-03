@@ -118,11 +118,22 @@ jobs:
     name: shared-host release chain
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
+    env:
+      HANDOFF_GATE: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-handoff-gate' }}
+      HANDOFF_CANDIDATE_SHA: 96a23c50d3012b5282e0179e82ccd636c7bc7a9b
     steps:
       - name: Checkout full history
         uses: actions/checkout@v6
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the exact same-image handoff candidate beside the gate policy
+        if: env.HANDOFF_GATE == 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.HANDOFF_CANDIDATE_SHA }}
+          path: handoff-candidate
           fetch-depth: 0
           persist-credentials: false
       - name: Set up Node.js
@@ -132,22 +143,39 @@ jobs:
           cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
           package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm ci
       - name: Validate customer operations committed scope
         if: ${{ (github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1') }}
         run: node scripts/customer-operations-release-scope.js
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
+        if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && env.HANDOFF_GATE != 'true' }}
         run: npm run test:rc8-shared-host -- --scope-version "${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}"
+      - name: Validate the exact same-image handoff candidate, its repair regressions and the shared-host chain
+        if: env.HANDOFF_GATE == 'true'
+        working-directory: handoff-candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = yfccccc/qiweimarket
+          node --test ../scripts/marketclaw-handoff-gate-scope.test.js
+          node ../scripts/marketclaw-handoff-gate-scope.js --regression "$PWD" "$HANDOFF_CANDIDATE_SHA"
+          node ../scripts/rc8-shared-host-gate.js --handoff-candidate-root "$PWD"
+          node ../scripts/marketclaw-handoff-gate-scope.js "$PWD" "$HANDOFF_CANDIDATE_SHA"
       - name: Verify Prisma singleton, pool budget, and request fanout regression
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:scope-guard
       - name: Verify RC9 WeCom callback protocol security
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:rc9-wecom-security
       - name: Verify durable WeCom authorization acknowledgement and runtime recovery
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:wecom-authorization-notifications
       - name: Verify RC11 API state tenant HTTP contract
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:rc11-api-state-tenant
 
   prisma-validate:
