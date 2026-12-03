@@ -80,10 +80,11 @@ def verified(a,running=True):
  need(env(a)==expected and a['Image']==IMAGE and same(mounts(a),mounts(original)))
  actual=copy.deepcopy(a['HostConfig'])
  need(oom_ok(actual) and oom_ok(hc))
- if not same(actual,hc) and 'OomKillDisable' in actual and actual['OomKillDisable'] is None and hc.get('OomKillDisable') is False:
-  need(api('GET','/info').get('OomKillDisable') is False)
-  actual['OomKillDisable']=False
-  tell('OOM_GUARD=ENABLED; UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE')
+ if actual['OomKillDisable'] is not hc['OomKillDisable']:
+  info=api('GET','/info')
+  need(isinstance(info,dict) and 'OomKillDisable' in info and info['OomKillDisable'] is False)
+  tell('OOM_GUARD=ENABLED; '+('UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE' if actual['OomKillDisable'] is None else 'UNSET_NULL_STORED_AS_FALSE'))
+  actual['OomKillDisable']=hc['OomKillDisable']
  need(same(actual,hc) and same(a['Config'],oldconf))
  need(netshape(a)==netshape(original) if running else set(a['NetworkSettings']['Networks'])==set(nets))
 def rollback():

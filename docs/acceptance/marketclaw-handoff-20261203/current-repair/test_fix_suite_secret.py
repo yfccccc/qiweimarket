@@ -479,7 +479,7 @@ GATE_CASES = [
     ("new_true_is_rejected", False, True, False, None, False),
     ("true_on_both_sides_is_rejected", True, True, True, None, False),
     ("old_true_new_null_is_rejected", True, None, False, None, False),
-    ("reverse_null_to_false_is_rejected", None, False, False, None, False),
+    ("explicit_null_to_explicit_false_when_unsupported_is_accepted", None, False, False, None, True),
     ("old_key_missing_new_null_is_rejected", MISSING, None, False, None, False),
     ("new_integer_zero_is_rejected", False, 0, False, None, False),
     ("old_integer_zero_is_rejected", 0, None, False, None, False),
@@ -489,7 +489,26 @@ GATE_CASES = [
     ("config_field_bool_as_int_is_rejected", False, False, False, ("Config", "Tty", 0), False),
     ("mount_flag_bool_as_int_is_rejected", False, False, False, ("Mounts", "RW", 1), False),
     ("key_missing_on_both_sides_is_rejected", MISSING, MISSING, False, None, False),
+    ("null_to_false_host_reports_support_is_rejected", None, False, True, None, False),
+    ("null_to_false_host_capability_missing_is_rejected", None, False, MISSING, None, False),
+    ("null_to_false_host_capability_null_is_rejected", None, False, None, None, False),
+    ("null_to_false_host_capability_integer_zero_is_rejected", None, False, 0, None, False),
+    ("null_to_false_host_capability_string_false_is_rejected", None, False, "false", None, False),
+    ("old_null_new_key_missing_is_rejected", None, MISSING, False, None, False),
+    ("old_null_new_true_is_rejected", None, True, False, None, False),
+    ("old_null_new_integer_zero_is_rejected", None, 0, False, None, False),
+    ("old_null_new_string_false_is_rejected", None, "false", False, None, False),
+    ("old_key_missing_new_false_is_rejected", MISSING, False, False, None, False),
+    ("null_to_false_other_host_field_changed_is_rejected", None, False, False, ("HostConfig", "Memory", 1), False),
+    ("null_to_false_other_host_field_bool_as_int_is_rejected", None, False, False, ("HostConfig", "Privileged", 0), False),
+    ("null_to_false_config_field_bool_as_int_is_rejected", None, False, False, ("Config", "Tty", 0), False),
+    ("null_to_false_mount_flag_bool_as_int_is_rejected", None, False, False, ("Mounts", "RW", 1), False),
 ]
+
+
+def STORES_FALSE(host):
+    """Engine behaviour recorded on a real local Docker engine: null and false requests both come back as explicit false."""
+    return {**host, "OomKillDisable": False if host.get("OomKillDisable") in (None, False) else host["OomKillDisable"]}
 
 
 class GateTests(Base):
@@ -519,7 +538,11 @@ class GateTests(Base):
         queries = len(world.requests("GET", "/info"))
         self.assertLessEqual(queries, 1)
         if accepted:
-            self.assertEqual(queries, 1 if (old, new) == (False, None) else 0)
+            differs = (old, new) in ((False, None), (None, False))
+            self.assertEqual(queries, 1 if differs else 0)
+            token = {(False, None): "UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE", (None, False): "UNSET_NULL_STORED_AS_FALSE"}.get((old, new))
+            self.assertEqual([line for line in world.output if "OOM_GUARD" in line],
+                             [f"OOM_GUARD=ENABLED; {token}"] if differs else [])
 
 
 for _number, (_title, *_case) in enumerate(GATE_CASES, 1):
@@ -550,6 +573,61 @@ class FlowTests(Base):
         self.assertTrue((world.out / "complete.json").exists())
         self.assertEqual(world.leftovers(), [])
         self.assertNoSecretInOutput(world)
+
+    def test_original_null_stored_back_as_false_succeeds_and_keeps_the_original(self):
+        # Mirrors the engine behaviour recorded locally on a real Docker engine: an unset (null) request is stored as false.
+        world = self.world(oom_old=None, engine=STORES_FALSE)
+        world.run_main()
+        self.assertEqual(world.exit, 0, world.text())
+        original, replacement = world.containers.get(ORIGINAL_ID), world.containers[NEW_ID]
+        self.assertIsNone(original["HostConfig"]["OomKillDisable"])
+        self.assertIs(replacement["HostConfig"]["OomKillDisable"], False)
+        self.assertEqual(world.deleted, [])
+        self.assertFalse(original["State"]["Running"])
+        self.assertEqual((replacement["Name"], replacement["State"]["Running"]), ("/" + NAME, True))
+        self.assertIn("OOM_GUARD=ENABLED; UNSET_NULL_STORED_AS_FALSE", world.text())
+        self.assertNotIn("UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE", world.text())
+        self.assertIn("OLD_CONTAINER_RETAINED=true", world.text())
+        self.assertNoSecretInOutput(world)
+
+    def test_original_null_stored_back_as_null_succeeds_without_exception(self):
+        world = self.world(oom_old=None).run_main()
+        self.assertEqual(world.exit, 0, world.text())
+        self.assertIsNone(world.containers[NEW_ID]["HostConfig"]["OomKillDisable"])
+        self.assertNotIn("OOM_GUARD", world.text())
+        self.assertEqual(world.requests("GET", "/info")[1:], [], "no capability query beyond the preflight one, if any")
+
+    def test_original_null_stored_as_false_then_login_declined_rolls_back(self):
+        world = self.world(oom_old=None, engine=STORES_FALSE, tty="\n").run_main()
+        self.assertIn("FIX_STOPPED_PHASE=OWNER_OAUTH_ACCEPTANCE", world.text())
+        self.assertRolledBack(world)
+        self.assertIsNone(world.containers[ORIGINAL_ID]["HostConfig"]["OomKillDisable"])
+        self.assertEqual(world.deleted, [NEW_ID])
+        self.assertNoSecretInOutput(world)
+
+    def test_original_null_stored_as_false_on_a_supporting_host_never_stops_the_original(self):
+        world = self.world(oom_old=None, info_oom=True, engine=STORES_FALSE).run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+        self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
+        self.assertRolledBack(world)
+
+    def test_original_null_with_host_capability_missing_never_stops_the_original(self):
+        world = self.world(oom_old=None, info_oom=MISSING, engine=STORES_FALSE).run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+        self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
+        self.assertRolledBack(world)
+
+    def test_original_null_but_engine_drops_the_key_never_stops_the_original(self):
+        world = self.world(oom_old=None, engine=lambda host: {k: v for k, v in host.items() if k != "OomKillDisable"}).run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+        self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
+        self.assertRolledBack(world)
+
+    def test_original_null_but_engine_returns_true_never_stops_the_original(self):
+        world = self.world(oom_old=None, engine=lambda host: {**host, "OomKillDisable": True}).run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+        self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
+        self.assertRolledBack(world)
 
     def test_enter_at_the_login_prompt_rolls_back(self):
         world = self.world(tty="\n").run_main()
