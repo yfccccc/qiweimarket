@@ -57,6 +57,8 @@ def static_checks():
     check("normal double-click selects the result in Explorer", 'explorer.exe" /select,"%OUT%"' in text)
     check("call only receives the three whitelisted tokens", re.findall(r"call :(\w+) (.*?)[)\r]", text) ==
           [("mark", '"%%g"'), ("key", '"%%b" "%%c"'), ("pick", "%%i")])
+    coded = [l for l in text.split("\r\n") if "[code " in l]
+    check("the failure code line shows numbers only", coded == ['if not "%RC%"=="0" echo  [code %RC%: lines %TOTAL%, accepted %GOOD%, keys %N%, skipped %SKIP%]'])
     loop = [l for l in text.split("\r\n") if l.startswith("for /f") and "%W%.ok" in l]
     check("the only file parsed token by token is the whitelist output", len(loop) == 1 and "tokens=1-7" in loop[0]
           and not re.search(r'for /f[^\r]*"%W%\.(out|raw|all)"', text))
@@ -99,7 +101,48 @@ def run_tool(tool, profile, tmp, cwd):
     env = dict(os.environ, USERPROFILE=profile, TEMP=tmp, TMP=tmp, MARKETCLAW_HOSTKEY_TEST="1")
     r = subprocess.run([os.environ.get("ComSpec", "cmd.exe"), "/d", "/c", tool], env=env, cwd=cwd,
                        capture_output=True, timeout=90, stdin=subprocess.DEVNULL)
-    return r.returncode, r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+    out = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+    code = re.findall(r"\[code [^\]\r\n]*\]", out)
+    print("ran", ascii(os.path.basename(os.path.dirname(tool))), "rc", r.returncode, "stage", code[0] if code else "-", flush=True)
+    return r.returncode, out
+
+
+def shape(line):
+    """A line with every fingerprint and key blob removed, ASCII-escaped: safe to log."""
+    line = re.sub(rb"SHA256:[A-Za-z0-9+/]{43}", b"SHA256:<fp>", line)
+    return ascii(re.sub(rb"AAAA[A-Za-z0-9+/=]{20,}", b"<key>", line).decode("utf-8", "replace"))[:110]
+
+
+def diagnose(raw, kh, tmp):
+    """Synthetic data only: replays the tool's own filter stages with the same system programs and reports counts."""
+    sys32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+    text = raw.decode("utf-8")
+    line = [l for l in text.split("\r\n") if 'findstr.exe" /r /c:"^#' in l][0]
+    pats = [p.replace("%H1%", r"123\.60\.14\.103").replace("%H2%", r"\[123\.60\.14\.103\]:22") for p in re.findall(r'/c:"([^"]*)"', line)]
+    out = b"".join(subprocess.run([keygen_path(), "-l", "-F", q, "-f", kh], capture_output=True, timeout=60).stdout
+                   for q in (HOST, "[%s]:22" % HOST))
+    f_out, f_raw, f_all = (os.path.join(tmp, "diag." + x) for x in ("out", "raw", "all"))
+    open(f_out, "wb").write(out)
+    with open(f_out, "rb") as i, open(f_raw, "wb") as o:
+        r1 = subprocess.run([os.path.join(sys32, "find.exe"), "/v", ""], stdin=i, stdout=o, timeout=60).returncode
+    with open(f_all, "wb") as o:
+        r2 = subprocess.run([os.path.join(sys32, "findstr.exe"), "/r", "/c:.", f_raw], stdout=o, timeout=60).returncode
+    ends = lambda b: "crlf=%d lf_only=%d" % (b.count(b"\r\n"), len(re.findall(rb"(?<!\r)\n", b)))
+    d_raw, d_all = open(f_raw, "rb").read(), open(f_all, "rb").read()
+    print("diag stage1 ssh-keygen bytes", len(out), ends(out))
+    print("diag stage2 find /v rc", r1, "bytes", len(d_raw), ends(d_raw))
+    print("diag stage3 non-empty rc", r2, "lines", len(d_all.splitlines()))
+    fs = os.path.join(sys32, "findstr.exe")
+    union = subprocess.run([fs, "/r"] + ["/c:" + p for p in pats] + [f_all], capture_output=True, timeout=60)
+    accepted = union.stdout.splitlines()
+    print("diag stage4 whitelist rc", union.returncode, "accepted", len(accepted), "of", len(d_all.splitlines()))
+    for n, p in enumerate(pats):
+        one = subprocess.run([fs, "/r", "/c:" + p, f_all], capture_output=True, timeout=60)
+        print("diag pattern %d matches %d rc %d :: %s" % (n, len(one.stdout.splitlines()), one.returncode, ascii(p)))
+    for l in d_all.splitlines():
+        print("diag line", "accepted" if l in accepted else "REJECTED", shape(l))
+    for f in (f_out, f_raw, f_all):
+        os.remove(f)
 
 
 def result_files(d):
@@ -149,6 +192,7 @@ def windows_checks(raw):
             check(name + ": console shows the Chinese success line", "成功" in out and "MarketClaw-SSH" not in out.replace("MarketClaw-SSH.txt", ""))
 
         def expect_none(name, tool_dir, rc, out):
+            check(name + ": stage line reports the failure code", "[code 2: " in out)
             check(name + ": exit code 2 and no result file", rc == 2 and result_files(tool_dir) == [], "rc=%s files=%s\n%s" % (rc, result_files(tool_dir), out))
             check(name + ": readable guidance, live scan rejected", "没有成功" in out and "官方控制台" in out and "NOT accepted" in out)
 
@@ -156,6 +200,11 @@ def windows_checks(raw):
         p, d, t = setup("probe", known_hosts(keys, "target"))
         probe = subprocess.run([keygen_path(), "-l", "-F", HOST, "-f", os.path.join(p, ".ssh", "known_hosts")], capture_output=True, timeout=60)
         print("probe rc", probe.returncode, "ends", repr(probe.stdout[-3:]), "lines", [re.sub(rb"SHA256:\S+", b"SHA256:<fp>", l)[:90] for l in probe.stdout.splitlines()])
+
+        try:
+            diagnose(raw, os.path.join(p, ".ssh", "known_hosts"), tmp)
+        except Exception as e:  # diagnostics must never hide the real assertions
+            print("diag failed", ascii(repr(e)))
 
         p, d, t = setup("plain", known_hosts(keys, "target"))
         expect_ok("plain multi-host", d, *run_tool(t, p, tmp, cwd))
@@ -202,6 +251,8 @@ def windows_checks(raw):
 
 
 def main():
+    for stream in (sys.stdout, sys.stderr):  # python -I ignores PYTHONIOENCODING; the runner console is cp1252
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     raw = static_checks()
     sample = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDN0ZXN0LW9ubHktc3ludGhldGljLWtleS1ieXRlcyE="
     check("fingerprint helper has the SHA256:43-char shape", re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint(sample)) is not None)

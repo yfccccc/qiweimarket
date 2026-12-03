@@ -133,6 +133,7 @@ echo  注意：不要用“现在连一下服务器看到的指纹”来代替�
 echo  没有生成任何文件。 No file was created. Use the original Windows account
 echo  or the cloud provider's official console. A live network scan is NOT accepted.
 :end
+if not "%RC%"=="0" echo  [code %RC%: lines %TOTAL%, accepted %GOOD%, keys %N%, skipped %SKIP%]
 del "%W%.out" "%W%.raw" "%W%.all" "%W%.ok" "%W%.n1" "%W%.n2" "%W%.n3" "%W%.lst" "%W%.txt" >nul 2>&1
 echo.
 if not defined MARKETCLAW_HOSTKEY_TEST echo  按任意键关闭窗口 / Press any key to close.
