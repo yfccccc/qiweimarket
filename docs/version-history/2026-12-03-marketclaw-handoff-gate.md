@@ -4,8 +4,8 @@
 
 - Version ID: `MARKETCLAW_HANDOFF_GATE_20261203`
 - Date: `2026-12-03`（Asia/Shanghai）
-- Status: `IN_PROGRESS` — 仅为本地评审分支上的登记补丁，供维护者复核；未推送、未在 GitHub 运行、未获任何批准，不构成发布许可。
-- Modules: `.github/workflows/v1-release-gate.yml`、`.github/workflows/v1-ci.yml`（仅 shared-host release chain 作业）、`scripts/marketclaw-handoff-gate-scope.{json,js,test.js}`、`scripts/rc8-shared-host-gate.js`、`scripts/security-patch-contract.test.js`、`scripts/oauth-diagnostics-release-scope.test.js`（一行）。
+- Status: `IN_PROGRESS` — 仅为评审分支上的登记补丁，供维护者复核；未获任何批准，不构成发布许可。初版 `4b7216e` 由所有者在 fork 实跑；本记录下方“三方评审收尾”是其后的增量提交，本机未在 GitHub 运行。
+- Modules: `.github/workflows/v1-release-gate.yml`、`.github/workflows/v1-ci.yml`（初版只动 shared-host release chain；收尾后九个作业）、`scripts/marketclaw-handoff-gate-scope.{json,js,test.js}`、`scripts/marketclaw-handoff-gate-fetch.sh`、`scripts/rc8-shared-host-gate.js`、`scripts/security-patch-contract.test.js`、`scripts/oauth-diagnostics-release-scope.test.js`（一行）。
 - Baseline commit/tag/release: 门禁分支 `codex/marketclaw-handoff-gate` 自 `45d3cd7dc0e59e42dc6fcaf2b072e8d36fc8fb4f`（`codex/oauth-diagnostics-gate-5ed1512` 顶端）创建；生产基线 `v1.4.40 / 5e21061809d6fa3991da13aae4f3cab24c148a9f`。
 - Result commit/PR/release: `PENDING`
 
@@ -21,7 +21,7 @@
 
 ## Changes
 
-- 沿用 `2026-12-01-oauth-independent-release-gate` 的做法：门禁策略与候选分开检出，候选保持不可变。手动触发只接受分支 `codex/marketclaw-handoff-gate`、完整候选 SHA、登记的来源仓库 `yfccccc/qiweimarket`；候选还必须是登记来源分支 `codex/marketclaw-oom-livefix` 的顶端。
+- 沿用 `2026-12-01-oauth-independent-release-gate` 的做法：门禁策略与候选分开检出，候选保持不可变。手动触发只接受分支 `codex/marketclaw-handoff-gate`、完整候选 SHA。（初版把“谁能运行”和“候选从哪来”都写成 fork，已在下方收尾中拆开。）
 - `scripts/marketclaw-handoff-gate-scope.json` 是评审过的固定名单，不由门禁在运行时生成：生产基线、交接基线、候选、6 个提交的单亲链、47 个精确文件及状态、两段内容摘要（交接基线 43 个文件、候选 47 个文件，按“状态+对象号+路径”计算）、生产根目录除 `docs` 外全部条目的对象号（应用、镜像、依赖、部署、门禁输入）、修复脚本与分片的 SHA-256、回归数 102。
 - `scripts/marketclaw-handoff-gate-scope.js`：校验上述全部内容与工作区洁净；`--regression` 运行候选自带的修复回归并要求恰好 102 项、无跳过；另有两个只作用于门禁工作区的类型检查步骤（见下）。
 - `rc8-shared-host-gate.js` 与 `security-patch-contract.test.js`：新增 `--handoff-candidate-root`。先核对登记版本和精确范围，通过后才替换三处历史文件集比较；其余检查不变。依赖契约要求候选的 `package.json` 与锁文件等于生产。
@@ -35,7 +35,29 @@
 - 采用的最小方案：门禁在类型检查前，把与 `1f5153d` 完全相同的一行排除（对象号 `342a1c13…`）写入**门禁工作区**的 `tsconfig.json`，在镜像构建前恢复为生产字节；恢复只接受“原文件 + 这一行排除（可再加 Next 的 auth-mode 生成项）”，其他任何改动都拒绝且不写入。`docs` 已在 `.dockerignore` 中，镜像构建输入与生产相同。RC8 在写入之前运行，最终检查要求工作区完全洁净。
 - 这只是让门禁能对固定生产应用做类型检查与构建，不是新的应用事实。
 
+## 三方评审收尾（在 `4b7216e` 上的增量提交）
+
+初版的问题：只登记 fork，上游仓库运行反而被拒；CI 除 shared-host 外八个作业检出的是策略提交而不是候选；加了排除后的类型检查与构建容易被当成原生结果；两处空 SHA 负例在 bash 3.2 上不退出；干净的候选检出里没有 `1f5153d` 对象。
+
+- **拆开两件事。** `policyRun`（谁能运行策略）只列两个仓库：`yfccccc/qiweimarket` 标为 `FORK_REHEARSAL`，`yinuocheng123-cloud/qiweimarket` 标为 `UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA`；还要求手动触发、门禁分支、且策略检出就是工作流提交本身、已跟踪文件无改动。`candidateSource`（候选从哪来）对所有运行都相同：固定仓库 `https://github.com/yinuocheng123-cloud/qiweimarket.git`、固定引用 `refs/pull/121/head`、固定 SHA `96a23c5…`。上游维护者无需先复制任何私人分支。
+- **显式拉取。** 新增 `scripts/marketclaw-handoff-gate-fetch.sh`：不带凭证，从固定地址拉固定引用到本地专用引用 `refs/handoff-gate/candidate`，核对 SHA、检出、再核对 HEAD 与洁净。PR 有新推送、引用消失、指向旧提交都拒绝。登记脚本只认这个专用引用，同名分支不算数。常量与登记文件由测试逐项对齐。
+- **九个作业都验证候选。** `v1-ci.yml` 在门禁分支手动触发时：八个作业在自身检出之后立刻原地换成候选（策略脚本先复制到临时目录再执行），之后的命令一条不改；shared-host 作业保留策略检出，把候选拉到旁边。安全扫描保持 `fetch-depth: 0`，在候选就位之后运行，扫描动作、版本固定与设置不变。构建身份改用候选 SHA 与本次版本标识。原生类型检查与构建用候选自己的 `tsconfig.json`，预期失败并如实显示，没有排除、没有容错；独立修复已作为上游 PR 122 提出。
+- **附加验证不冒称原生。** Release Gate 里加排除后的类型检查与构建，步骤名与运行摘要都写明是“使用 PR 122 `tsconfig.json` 字节的附加验证，不是候选的原生结果”。排除前先从固定引用 `refs/pull/122/head` 拉取并核对：提交为 `1f5153d…`、直接位于交接基线之上、只改 `tsconfig.json`、文件对象号等于登记值。恢复生产字节后的镜像构建单独记录（工作区为未改动的候选、镜像号写入运行摘要）。
+- **bash 3.2。** 守卫里两处 `[[ … ]]` 补上显式 `|| exit 1`；新增的命令行与拉取脚本全部自带失败退出，不依赖 `set -e`，拉取脚本不使用 `[[ ]]`。原有 OAuth 正例保持通过。
+- 其他分支与 PR：八个作业去掉新增的那一步后与 `45d3cd7` 逐字节相同；Release Gate 原有步骤不减不乱序。
+
 ## Experiments, Tests, and Performance Results
+
+收尾提交（本机 Linux、bash 5.2、Node 24；无 Docker、无 PostgreSQL、无 bash 3.2）：
+
+- `node --test scripts/marketclaw-handoff-gate-scope.test.js`：27 组全部通过。新增覆盖：两仓策略身份的正反向（仓库、事件、分支、SHA、检出不符、文件被改）；候选来源登记的 26 种越界；PR 122 来源的四类不符；拉取脚本对真实 Git 仓库的并排、原地（含浅克隆）、PR 122 三种模式及其拒绝；九个作业逐项结构对比；守卫在关闭 errexit 时仍拒绝空 SHA。
+- 先例 `oauth-diagnostics-release-scope.test.js`：在 `5ed1512` 的临时克隆上 14 组全部通过（该测试本来就要求以先例候选为候选目录）。
+- 真实上游只读实测：并排拉取得到 `96a23c5…`，该干净检出里确实没有 `1f5153d` 对象；在其中以上游身份跑 27 组测试全部通过（PR 122 由固定引用现场拉取）、102 项回归通过、候选自带 `wecom-p0-release-scope.test.js` 41 项通过；加排除与恢复后工作区洁净。用工作流里的原样命令对策略的浅克隆做原地切换，HEAD 为候选、历史完整、登记校验通过。
+- RC8 维修模式在该候选上通过范围校验后停在 `docker compose config`（本机无 Docker）；依赖契约因未安装依赖未重跑。两者本次只经由登记校验函数受影响。
+- 未执行：两个工作流在 GitHub 上的实际运行、bash 3.2 上的实跑、gitleaks。
+
+以下为初版 `4b7216e` 的结果：
+
 
 本机（无 Docker、无 PostgreSQL）：
 
@@ -58,8 +80,10 @@
 ## Known Risks and Open Items
 
 - CI 的 security scan 作业未改。该作业扫描历史；先例分支上已有的报警对象（如 `d8526ba` 的登记文件）仍在本分支历史中，是否处理由所有者决定。本次登记文件避免把摘要紧挨含敏感关键词的路径，但没有用 gitleaks 实测。
-- 上游要运行本门禁，需维护者在评审中登记自己的仓库并让候选分支存在于该仓库；当前只登记 fork。
-- 来源分支 `codex/marketclaw-oom-livefix` 一旦前移，门禁即拒绝，需要重新登记。
+- 上游仓库已列入可运行名单，但这不是批准：正式使用前仍需维护者对策略提交的 SHA 做独立审核。
+- PR 121 或 PR 122 一旦有新推送，对应引用即不再是登记的提交，门禁拒绝，需要重新登记。固定来源须可匿名读取。
+- CI 的 typecheck 与 build 作业在候选上预期失败（五个归档副本），在 PR 122 合入并重新登记之前会一直显示为失败。
+- 安全扫描在候选就位后运行，扫描范围仍包含运行仓库已拉取的全部分支历史，既有报警不受本次影响。
 - 生产新容器的 OomKillDisable 实际值仍未观测；三方放行未完成。
 
 ## Rollback Conditions and Procedure

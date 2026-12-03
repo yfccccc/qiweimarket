@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const { createRequire } = require('node:module');
 const { spawnSync, execFileSync } = require('node:child_process');
 const scope = require('./marketclaw-handoff-gate-scope');
-const { profile, verifyRegistration, verifyWithGit, manifestDigest, assertSourceRepository, assertRegressionOutput, typeOverlay, restoredTsconfig, blobId } = scope;
+const { profile, verifyRegistration, verifyWithGit, manifestDigest, assertPolicyRun, assertRegressionOutput, typeOverlay, restoredTsconfig, verifyOverlaySource, blobId } = scope;
 
 const root = path.resolve(__dirname, '..');
 const candidateRoot = path.resolve(process.env.HANDOFF_SCOPE_TEST_CANDIDATE_ROOT || process.cwd());
@@ -22,7 +22,14 @@ const bash = process.platform === 'win32' ? path.join(process.env.ProgramFiles |
 const PRODUCTION = '5e21061809d6fa3991da13aae4f3cab24c148a9f';
 const HANDOFF = '9b866e785aa7dc347ec6de4dc974166c8bd024d2';
 const CANDIDATE = '96a23c50d3012b5282e0179e82ccd636c7bc7a9b';
-const SOURCE_REF = 'refs/remotes/origin/codex/marketclaw-oom-livefix^{commit}';
+const SOURCE_REF = 'refs/handoff-gate/candidate^{commit}';
+const LOCAL_CANDIDATE_REF = 'refs/handoff-gate/candidate';
+const SOURCE_URL = 'https://github.com/yinuocheng123-cloud/qiweimarket.git';
+const FORK = 'yfccccc/qiweimarket';
+const UPSTREAM = 'yinuocheng123-cloud/qiweimarket';
+const OVERLAY_COMMIT = '1f5153d4df3cfb6aaa1fa4139bd176b7c8ed7022';
+const OVERLAY_LOCAL_REF = 'refs/handoff-gate/type-overlay-source';
+const POLICY_REF = 'refs/heads/codex/marketclaw-handoff-gate';
 const SUPERSEDED = ['16404f5bd5ba2d19f61ce29a46464f3d07bf13dd', 'b57b1e181341c4cca490dbd0602a2862d1dc214b',
   '61c09bf8258b772c47358d82e9e4f83bf8904c0b', 'fff26624f055c93c6c27384823d8c178e0006c85'];
 const fakeBlob = (revision, file) => require('node:crypto').createHash('sha1').update(`${revision}:${file}`).digest('hex');
@@ -64,7 +71,15 @@ test('registration pins production, handoff baseline, candidate, lineage, repair
   assert.deepEqual(profile.lineage, [HANDOFF, ...SUPERSEDED, CANDIDATE]);
   assert.equal(profile.workflowBase, '45d3cd7dc0e59e42dc6fcaf2b072e8d36fc8fb4f');
   assert.equal(profile.workflowBranch, 'codex/marketclaw-handoff-gate');
-  assert.deepEqual(profile.candidateSource, { repositories: ['yfccccc/qiweimarket'], ref: 'refs/heads/codex/marketclaw-oom-livefix' });
+  // Policy run identity and candidate origin are two separate registrations.
+  assert.deepEqual(profile.policyRun.repositories, [{ repository: FORK, role: 'FORK_REHEARSAL' },
+    { repository: UPSTREAM, role: 'UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA' }]);
+  assert.deepEqual([profile.policyRun.event, profile.policyRun.ref], ['workflow_dispatch', POLICY_REF]);
+  const { note, ...source } = profile.candidateSource;
+  assert.deepEqual(source, { repository: UPSTREAM, url: SOURCE_URL, ref: 'refs/pull/121/head', localRef: LOCAL_CANDIDATE_REF });
+  assert.deepEqual(profile.typeCheck.overlaySource, { repository: UPSTREAM, ref: 'refs/pull/122/head', localRef: OVERLAY_LOCAL_REF, commit: OVERLAY_COMMIT, parent: HANDOFF });
+  assert.match(profile.typeCheck.label, /^ADDITIONAL_VALIDATION_WITH_PR122_TSCONFIG_BYTES_NOT_THE_NATIVE/);
+  for (const entry of profile.policyRun.repositories) assert.doesNotMatch(entry.role, /APPROVED|PASS/i);
   assert.equal(profile.files.length, 47);
   assert.equal(profile.handoffFiles.length, 43);
   assert.equal(profile.repairDelta.length, 8);
@@ -93,9 +108,32 @@ test('registration itself rejects wildcards, application paths, deletions, extra
     p => { p.files.reverse(); },
     p => { p.files[0][0] = 'D'; },
     p => { p.files[0][0] = 'M'; },
-    p => { p.candidateSource.repositories.push('someone/else'); },
-    p => { p.candidateSource.repositories = ['yinuocheng123-cloud/qiweimarket']; },
+    p => { p.policyRun.repositories.push({ repository: 'someone/else', role: 'FORK_REHEARSAL' }); },
+    p => { p.policyRun.repositories.pop(); },
+    p => { p.policyRun.repositories.shift(); },
+    p => { p.policyRun.repositories[0].repository = 'someone/qiweimarket'; },
+    p => { p.policyRun.repositories[0].role = 'APPROVED'; },
+    p => { p.policyRun.repositories[1].role = 'FORK_REHEARSAL'; },
+    p => { p.policyRun.event = 'pull_request'; },
+    p => { p.policyRun.ref = 'refs/heads/main'; },
+    p => { p.workflowBranch = 'main'; },
+    p => { p.candidateSource.repository = FORK; },
+    p => { p.candidateSource.url = `https://github.com/${FORK}.git`; },
+    p => { p.candidateSource.url = SOURCE_URL.replace('https:', 'http:'); },
+    p => { p.candidateSource.url = SOURCE_URL.replace('https://', 'git@'); },
     p => { p.candidateSource.ref = 'refs/heads/*'; },
+    p => { p.candidateSource.ref = 'refs/heads/codex/marketclaw-oom-livefix'; },
+    p => { p.candidateSource.ref = 'refs/pull/122/head'; },
+    p => { p.candidateSource.ref = 'refs/pull/121/merge'; },
+    p => { p.candidateSource.localRef = 'refs/remotes/origin/main'; },
+    p => { p.candidateSource.repositories = [FORK]; },
+    p => { p.typeCheck.label = 'NATIVE_TYPECHECK'; },
+    p => { delete p.typeCheck.label; },
+    p => { p.typeCheck.overlaySource = OVERLAY_COMMIT; },
+    p => { p.typeCheck.overlaySource.commit = CANDIDATE; },
+    p => { p.typeCheck.overlaySource.ref = 'refs/pull/121/head'; },
+    p => { p.typeCheck.overlaySource.repository = FORK; },
+    p => { p.typeCheck.overlaySource.parent = PRODUCTION; },
     p => { p.application = CANDIDATE.slice(0, 12); },
     p => { p.lineage.pop(); },
     p => { p.lineage.splice(2, 1); p.lineage.push(p.lineage[1]); },
@@ -193,12 +231,56 @@ test('dirty index, worktree or untracked files are rejected; the type-check over
   });
 });
 
-test('only the registered source repository may run the gate on GitHub', () => {
-  assert.equal(assertSourceRepository({}), 'LOCAL_NOT_CHECKED');
-  assert.equal(assertSourceRepository({ GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'yfccccc/qiweimarket' }), 'yfccccc/qiweimarket');
-  for (const repository of ['yinuocheng123-cloud/qiweimarket', 'yfccccc/other', 'YFCCCCC/qiweimarket', '', undefined]) {
-    assert.throws(() => assertSourceRepository({ GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: repository }), /not registered/);
+test('policy run identity: only the two listed repositories, manual dispatch of the gate branch, and the checked-out workflow commit', () => {
+  const POLICY_SHA = 'a'.repeat(40);
+  const policyGit = (head = POLICY_SHA, status = '') => args => {
+    const key = args.join(' ');
+    if (key === 'rev-parse HEAD') return head;
+    if (key === 'status --porcelain=v1 --untracked-files=no') return status;
+    assert.fail(`unexpected policy Git operation: ${key}`);
+  };
+  const env = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: FORK, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: POLICY_REF, GITHUB_SHA: POLICY_SHA, GITHUB_WORKFLOW_SHA: POLICY_SHA };
+  assert.deepEqual(assertPolicyRun({}, policyGit('never-read')), { repository: 'LOCAL_NOT_CHECKED', role: 'LOCAL_NOT_CHECKED' });
+  assert.deepEqual(assertPolicyRun(env, policyGit()), { repository: FORK, role: 'FORK_REHEARSAL', policySha: POLICY_SHA });
+  assert.deepEqual(assertPolicyRun({ ...env, GITHUB_REPOSITORY: UPSTREAM }, policyGit()),
+    { repository: UPSTREAM, role: 'UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA', policySha: POLICY_SHA });
+  const { GITHUB_WORKFLOW_SHA, ...withoutWorkflowSha } = env;
+  assert.equal(assertPolicyRun(withoutWorkflowSha, policyGit()).role, 'FORK_REHEARSAL');
+  for (const repository of ['yfccccc/other', 'YFCCCCC/qiweimarket', 'someone/qiweimarket', `${UPSTREAM}.git`, `${FORK} `, '', undefined]) {
+    assert.throws(() => assertPolicyRun({ ...env, GITHUB_REPOSITORY: repository }, policyGit()), /not registered/);
   }
+  for (const event of ['pull_request', 'push', 'pull_request_target', 'schedule', '', undefined]) {
+    assert.throws(() => assertPolicyRun({ ...env, GITHUB_EVENT_NAME: event }, policyGit()), /manual dispatch/);
+  }
+  for (const ref of ['refs/heads/main', 'refs/heads/codex/marketclaw-oom-livefix', 'refs/tags/codex/marketclaw-handoff-gate', `${POLICY_REF}-2`, 'refs/pull/121/merge', '', undefined]) {
+    assert.throws(() => assertPolicyRun({ ...env, GITHUB_REF: ref }, policyGit()), /gate branch/);
+  }
+  for (const sha of ['', undefined, POLICY_SHA.slice(0, 12), POLICY_SHA.toUpperCase()]) {
+    assert.throws(() => assertPolicyRun({ ...env, GITHUB_SHA: sha, GITHUB_WORKFLOW_SHA: sha }, policyGit()), /full SHA/);
+  }
+  assert.throws(() => assertPolicyRun(env, policyGit('b'.repeat(40))), /must be the workflow commit/);
+  assert.throws(() => assertPolicyRun(env, policyGit(CANDIDATE)), /must be the workflow commit/);
+  assert.throws(() => assertPolicyRun({ ...env, GITHUB_WORKFLOW_SHA: 'b'.repeat(40) }, policyGit()), /differs from the policy commit/);
+  assert.throws(() => assertPolicyRun(env, policyGit(POLICY_SHA, ' M scripts/marketclaw-handoff-gate-scope.json')), /modified tracked files/);
+});
+
+test('type-check overlay source must be the explicitly fetched fixed ref with exactly the registered one-file change', () => {
+  const sourceGit = (overrides = {}) => args => {
+    const values = { [`rev-parse --verify ${OVERLAY_LOCAL_REF}^{commit}`]: OVERLAY_COMMIT, [`show -s --format=%P ${OVERLAY_COMMIT}`]: HANDOFF,
+      [`diff --name-status --no-renames ${HANDOFF} ${OVERLAY_COMMIT}`]: 'M\ttsconfig.json', [`rev-parse ${OVERLAY_COMMIT}:tsconfig.json`]: profile.typeCheck.overlayBlob, ...overrides };
+    const key = args.join(' ');
+    assert.ok(Object.hasOwn(values, key), `unexpected Git operation: ${key}`);
+    return values[key];
+  };
+  const verified = verifyOverlaySource(sourceGit());
+  assert.equal(verified.typeCheckMode, profile.typeCheck.label);
+  assert.equal(verified.typeOverlaySource, `${UPSTREAM} refs/pull/122/head ${OVERLAY_COMMIT}`);
+  for (const [key, values, pattern] of [
+    [`rev-parse --verify ${OVERLAY_LOCAL_REF}^{commit}`, [CANDIDATE, HANDOFF, '0'.repeat(40), ''], /explicitly fetched fixed ref/],
+    [`show -s --format=%P ${OVERLAY_COMMIT}`, [PRODUCTION, CANDIDATE, `${HANDOFF} ${PRODUCTION}`, ''], /directly on the handoff baseline/],
+    [`diff --name-status --no-renames ${HANDOFF} ${OVERLAY_COMMIT}`, ['', 'M\ttsconfig.json\nM\tpackage.json', 'M\ttsconfig.json\nA\tapp/x.ts', 'A\ttsconfig.json', 'M\tapp/page.tsx'], /only tsconfig\.json/],
+    [`rev-parse ${OVERLAY_COMMIT}:tsconfig.json`, [profile.typeCheck.originalBlob, '0'.repeat(40)], /bytes mismatch/]
+  ]) for (const value of values) assert.throws(() => verifyOverlaySource(sourceGit({ [key]: value })), pattern);
 });
 
 test('the repair regression must pass with exactly 102 tests and no skips', () => {
@@ -218,7 +300,7 @@ test('type-check overlay is exactly the tested one-line exclusion and only it ca
   assert.equal(blobId(original), profile.typeCheck.originalBlob);
   const overlay = typeOverlay(original);
   assert.equal(blobId(overlay), '342a1c1341912cbdc8fdee7b01fe9219f47f19a6', 'overlay bytes equal the tsconfig blob of the separately tested build-fix commit');
-  assert.equal(profile.typeCheck.overlaySource, '1f5153d4df3cfb6aaa1fa4139bd176b7c8ed7022');
+  assert.equal(profile.typeCheck.overlaySource.commit, OVERLAY_COMMIT);
   assert.deepEqual(overlay.split('\n').filter(line => !original.split('\n').includes(line)),
     ['    "node_modules",', '    "docs/acceptance/marketclaw-handoff-20261203/workspaces"']);
   assert.deepEqual(JSON.parse(overlay).compilerOptions, JSON.parse(original).compilerOptions);
@@ -261,9 +343,18 @@ function scratchCandidate(t) {
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const clone = path.join(directory, 'candidate');
   git(directory, 'clone', '--quiet', '--no-checkout', candidateRoot, clone);
-  git(clone, 'update-ref', 'refs/remotes/origin/codex/marketclaw-oom-livefix', CANDIDATE);
+  git(clone, 'update-ref', LOCAL_CANDIDATE_REF, CANDIDATE);
   git(clone, 'checkout', '--quiet', '--detach', CANDIDATE);
   return clone;
+}
+const hasCommit = (repository, sha) => spawnSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: repository }).status === 0;
+const fetchScript = path.join(__dirname, 'marketclaw-handoff-gate-fetch.sh');
+// A clean candidate-only checkout does not contain the PR 122 commit. It is then fetched from its fixed ref,
+// exactly as the gate does; nothing depends on the object happening to be there.
+function ensureOverlaySource(clone) {
+  if (hasCommit(clone, OVERLAY_COMMIT)) return git(clone, 'update-ref', OVERLAY_LOCAL_REF, OVERLAY_COMMIT);
+  const fetched = spawnSync(bash, [fetchScript, 'type-overlay-source', clone], { encoding: 'utf8' });
+  assert.equal(fetched.status, 0, `PR 122 must be fetched from its fixed ref: ${fetched.stderr}`);
 }
 const cli = (args, env = {}) => spawnSync(process.execPath, [path.join(__dirname, 'marketclaw-handoff-gate-scope.js'), ...args],
   { encoding: 'utf8', env: { ...process.env, GITHUB_ACTIONS: '', ...env } });
@@ -280,10 +371,22 @@ test('real registered candidate: exact scope, repair bytes and 102 regressions p
   assert.equal(git(clone, 'diff', '--name-only', PRODUCTION, CANDIDATE, '--', ...scope.FIXED_INPUTS), '', 'no production input differs');
   assert.equal(git(clone, 'rev-parse', `${CANDIDATE}:app`), profile.rootEntries.app.split(' ')[2]);
   assert.equal(git(clone, 'rev-parse', `${PRODUCTION}^{tree}:Dockerfile`), profile.rootEntries.Dockerfile.split(' ')[2]);
-  for (const env of [{ GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'someone/else' }, { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: '' }]) {
-    assert.match(cli([clone, CANDIDATE], env).stderr, /not registered/);
+  const policySha = git(root, 'rev-parse', 'HEAD');
+  const run = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: FORK, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: POLICY_REF, GITHUB_SHA: policySha, GITHUB_WORKFLOW_SHA: policySha };
+  for (const [change, pattern] of [[{ GITHUB_REPOSITORY: 'someone/else' }, /not registered/], [{ GITHUB_REPOSITORY: '' }, /not registered/],
+    [{ GITHUB_EVENT_NAME: 'pull_request' }, /manual dispatch/], [{ GITHUB_REF: 'refs/heads/main' }, /gate branch/],
+    [{ GITHUB_SHA: CANDIDATE, GITHUB_WORKFLOW_SHA: CANDIDATE }, /must be the workflow commit/], [{ GITHUB_SHA: '' }, /full SHA/]]) {
+    const refused = cli([clone, CANDIDATE], { ...run, ...change });
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, pattern);
   }
-  assert.equal(cli([clone, CANDIDATE], { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'yfccccc/qiweimarket' }).status, 0);
+  // With the real policy checkout: both listed repositories pass when the policy files are the committed ones, and only then.
+  const policyClean = git(root, 'status', '--porcelain=v1', '--untracked-files=no') === '';
+  for (const [repository, role] of [[FORK, 'FORK_REHEARSAL'], [UPSTREAM, 'UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA']]) {
+    const result = cli([clone, CANDIDATE], { ...run, GITHUB_REPOSITORY: repository });
+    if (policyClean) assert.deepEqual(JSON.parse(result.stdout).policyRun, { repository, role, policySha }, result.stderr);
+    else assert.match(result.stderr, /modified tracked files/);
+  }
 });
 
 test('real checkout negatives: edits, new commits, moved source ref and unrelated changes are all refused', t => {
@@ -305,11 +408,16 @@ test('real checkout negatives: edits, new commits, moved source ref and unrelate
   assert.match(cli([clone, CANDIDATE]).stderr, /HEAD mismatch/);
   git(clone, 'checkout', '--quiet', '--detach', CANDIDATE);
 
-  git(clone, 'update-ref', 'refs/remotes/origin/codex/marketclaw-oom-livefix', child);
+  git(clone, 'update-ref', LOCAL_CANDIDATE_REF, child);
   assert.match(cli([clone, CANDIDATE]).stderr, /registered source ref/);
-  git(clone, 'update-ref', '-d', 'refs/remotes/origin/codex/marketclaw-oom-livefix');
-  assert.notEqual(cli([clone, CANDIDATE]).status, 0, 'a candidate that is not on the registered ref is refused');
+  git(clone, 'update-ref', '-d', LOCAL_CANDIDATE_REF);
+  assert.notEqual(cli([clone, CANDIDATE]).status, 0, 'a candidate that was not fetched explicitly from the fixed ref is refused');
+  // A branch of the same name, or any other ref at the candidate, is not the registered source.
   git(clone, 'update-ref', 'refs/remotes/origin/codex/marketclaw-oom-livefix', CANDIDATE);
+  git(clone, 'update-ref', 'refs/heads/codex/marketclaw-oom-livefix', CANDIDATE);
+  assert.notEqual(cli([clone, CANDIDATE]).status, 0, 'a branch name alone never satisfies the source check');
+  git(clone, 'update-ref', LOCAL_CANDIDATE_REF, CANDIDATE);
+  assert.equal(cli([clone, CANDIDATE]).status, 0);
 
   for (const earlier of [HANDOFF, ...SUPERSEDED]) {
     git(clone, 'checkout', '--quiet', '--detach', earlier);
@@ -322,9 +430,23 @@ test('real checkout: overlay is written once, verified, and restored to the prod
   const clone = scratchCandidate(t);
   const tsconfig = path.join(clone, 'tsconfig.json');
   const original = fs.readFileSync(tsconfig, 'utf8');
+  const native = cli(['--native-build-input', clone, CANDIDATE]);
+  assert.equal(JSON.parse(native.stdout).imageBuildInput, 'NATIVE_CANDIDATE_TSCONFIG_PRODUCTION_BYTES', native.stderr);
+  // Without the explicitly fetched PR 122 ref, or with that ref anywhere else, nothing is written.
+  assert.match(cli(['--exclude-archived-types', clone, CANDIDATE]).stderr, /Needed a single revision|explicitly fetched fixed ref|unknown revision/);
+  git(clone, 'update-ref', OVERLAY_LOCAL_REF, HANDOFF);
+  assert.match(cli(['--exclude-archived-types', clone, CANDIDATE]).stderr, /explicitly fetched fixed ref/);
+  git(clone, 'update-ref', '-d', OVERLAY_LOCAL_REF);
+  assert.equal(fs.readFileSync(tsconfig, 'utf8'), original);
+  ensureOverlaySource(clone);
+  assert.equal(git(clone, 'rev-parse', `${OVERLAY_COMMIT}:tsconfig.json`), profile.typeCheck.overlayBlob, 'the registered overlay bytes are the PR 122 file itself');
   const applied = cli(['--exclude-archived-types', clone, CANDIDATE]);
   assert.equal(applied.status, 0, applied.stderr);
-  assert.equal(JSON.parse(applied.stdout).typeCheckExcluded, 5);
+  const appliedResult = JSON.parse(applied.stdout);
+  assert.equal(appliedResult.typeCheckExcluded, 5);
+  assert.equal(appliedResult.typeCheckMode, 'ADDITIONAL_VALIDATION_WITH_PR122_TSCONFIG_BYTES_NOT_THE_NATIVE_CANDIDATE_TYPECHECK_OR_BUILD');
+  assert.equal(appliedResult.nativeTypecheckAndBuild, 'NOT_RUN_IN_THIS_JOB');
+  assert.match(cli(['--native-build-input', clone, CANDIDATE]).stderr, /remain clean/, 'the image-build record never accepts the overlay');
   assert.equal(git(clone, 'hash-object', 'tsconfig.json'), profile.typeCheck.overlayBlob);
   assert.equal(git(clone, 'status', '--porcelain=v1', '--untracked-files=all'), 'M tsconfig.json');
   assert.match(cli([clone, CANDIDATE]).stderr, /remain clean/, 'the strict final check never accepts the overlay');
@@ -344,6 +466,8 @@ test('real checkout: overlay is written once, verified, and restored to the prod
   git(clone, 'checkout', '--quiet', '--', 'next-env.d.ts');
   const restored = cli(['--restore-types', clone, CANDIDATE]);
   assert.equal(restored.status, 0, restored.stderr);
+  assert.deepEqual([JSON.parse(restored.stdout).imageBuildInput, JSON.parse(restored.stdout).tsconfigBlob],
+    ['NATIVE_CANDIDATE_TSCONFIG_PRODUCTION_BYTES', profile.typeCheck.originalBlob]);
   assert.equal(fs.readFileSync(tsconfig, 'utf8'), original);
   assert.equal(git(clone, 'status', '--porcelain=v1', '--untracked-files=all'), '');
   assert.equal(cli(['--restore-types', clone, CANDIDATE]).status, 0, 'restore is a no-op on a clean checkout');
@@ -400,7 +524,7 @@ const HANDOFF_REF = 'refs/heads/codex/marketclaw-handoff-gate';
 const OAUTH_REF = 'refs/heads/codex/oauth-diagnostics-gate-5ed1512';
 const OAUTH_SHAS = ['5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2', 'd0b58ec66a2d091de3b056bdc177f387fef621b6'];
 
-test('dispatch guard: only the gate branch, the exact candidate and the registered repository pass; OAuth dispatch is unchanged', () => {
+test('dispatch guard: only the gate branch, the exact candidate and the two listed policy repositories pass; OAuth dispatch is unchanged', () => {
   const guard = gate.split('      - name: Validate explicit candidate binding before checkout\n')[1].split('      - name: Checkout independent gate policy\n')[0]
     .split('        run: |\n')[1].split('\n').map(line => line.slice(10)).join('\n');
   assert.ok(gate.indexOf('Validate explicit candidate binding') < gate.indexOf('uses: actions/checkout'));
@@ -422,7 +546,7 @@ test('dispatch guard: only the gate branch, the exact candidate and the register
           GATE_INDEPENDENT: String(independentFlag), GATE_HANDOFF: String(handoffFlag), DISPATCH_EVENT: 'workflow_dispatch', DISPATCH_REF: ref,
           DISPATCH_REPOSITORY: repository, SELF_HOSTED_REQUESTED: 'false' } });
         assert.ifError(result.error);
-        const expected = (ref === HANDOFF_REF && sha === CANDIDATE && repository === 'yfccccc/qiweimarket') || (ref === OAUTH_REF && OAUTH_SHAS.includes(sha));
+        const expected = (ref === HANDOFF_REF && sha === CANDIDATE && [FORK, UPSTREAM].includes(repository)) || (ref === OAUTH_REF && OAUTH_SHAS.includes(sha));
         assert.equal(result.status === 0, expected, `${ref} / ${sha || 'EMPTY'} / ${repository}`);
       }
     }
@@ -430,9 +554,25 @@ test('dispatch guard: only the gate branch, the exact candidate and the register
   const env = { ...process.env, GATE_CANDIDATE_SHA: CANDIDATE, GATE_WORKFLOW_SHA: profile.workflowBase, GATE_INDEPENDENT: 'false', GATE_HANDOFF: 'true',
     DISPATCH_EVENT: 'workflow_dispatch', DISPATCH_REF: HANDOFF_REF, DISPATCH_REPOSITORY: 'yfccccc/qiweimarket', SELF_HOSTED_REQUESTED: 'false' };
   assert.equal(spawnSync(bash, ['-c', guard], { env }).status, 0);
-  for (const change of [{ GATE_WORKFLOW_SHA: '' }, { SELF_HOSTED_REQUESTED: 'true' }, { GATE_HANDOFF: 'false' }, { GATE_HANDOFF: '' }, { GATE_INDEPENDENT: 'true' },
-    { DISPATCH_REPOSITORY: '' }, { GATE_CANDIDATE_SHA: `${CANDIDATE} ` }, { GATE_CANDIDATE_SHA: CANDIDATE.toUpperCase() }]) {
+  assert.equal(spawnSync(bash, ['-c', guard], { env: { ...env, DISPATCH_REPOSITORY: UPSTREAM } }).status, 0);
+  for (const change of [{ GATE_WORKFLOW_SHA: '' }, { GATE_CANDIDATE_SHA: '' }, { GATE_WORKFLOW_SHA: 'main' }, { SELF_HOSTED_REQUESTED: 'true' }, { GATE_HANDOFF: 'false' }, { GATE_HANDOFF: '' },
+    { GATE_INDEPENDENT: 'true' }, { DISPATCH_REPOSITORY: '' }, { DISPATCH_REPOSITORY: `${UPSTREAM}-fork` }, { DISPATCH_REPOSITORY: 'yfccccc/other' },
+    { GATE_CANDIDATE_SHA: `${CANDIDATE} ` }, { GATE_CANDIDATE_SHA: CANDIDATE.toUpperCase() }]) {
     assert.notEqual(spawnSync(bash, ['-c', guard], { env: { ...env, ...change } }).status, 0, JSON.stringify(change));
+  }
+  // Fail closed without relying on "set -e": bash 3.2 does not stop on a failing [[ ]], so every check carries its own exit.
+  const unchecked = guard.split('\n').map(line => line.trim()).filter(line => /^(?:\[\[|test |\{ test )/.test(line) && !/\|\| (?:exit 1|\{ echo '::error::[^']+'; exit 1; \})$/.test(line));
+  assert.deepEqual(unchecked, ['test "$GATE_INDEPENDENT" = true', 'test "${GATE_HANDOFF:-}" != true', 'test "$SELF_HOSTED_REQUESTED" != true'],
+    'only the three earlier plain test lines (which do stop under set -e on every bash) are left as they were');
+  const emptyWorkflowSha = { ...env, GATE_INDEPENDENT: 'true', GATE_HANDOFF: 'false', DISPATCH_REF: OAUTH_REF, GATE_CANDIDATE_SHA: OAUTH_SHAS[0], GATE_WORKFLOW_SHA: '' };
+  assert.notEqual(spawnSync(bash, ['-c', guard], { env: emptyWorkflowSha }).status, 0, 'the OAuth dispatch also refuses an empty workflow SHA');
+  assert.equal(spawnSync(bash, ['-c', guard], { env: { ...emptyWorkflowSha, GATE_WORKFLOW_SHA: profile.workflowBase } }).status, 0, 'the earlier OAuth positive case still passes');
+  // The same guard with errexit switched off behaves like bash 3.2 for [[ ]]: the explicit exits alone must refuse.
+  const withoutErrexit = guard.replace('set -euo pipefail', 'set -uo pipefail');
+  assert.notEqual(withoutErrexit, guard);
+  for (const change of [{ GATE_WORKFLOW_SHA: '' }, { GATE_CANDIDATE_SHA: '' }, { GATE_CANDIDATE_SHA: CANDIDATE.slice(0, 12) }]) {
+    assert.notEqual(spawnSync(bash, ['-c', withoutErrexit], { env: { ...env, ...change } }).status, 0, `explicit exit: ${JSON.stringify(change)}`);
+    assert.notEqual(spawnSync(bash, ['-c', withoutErrexit], { env: { ...emptyWorkflowSha, GATE_WORKFLOW_SHA: profile.workflowBase, ...change } }).status, 0, `explicit exit (OAuth): ${JSON.stringify(change)}`);
   }
   const withoutNewVariables = { ...env, GATE_INDEPENDENT: 'true', DISPATCH_REF: OAUTH_REF, GATE_CANDIDATE_SHA: OAUTH_SHAS[1] };
   delete withoutNewVariables.GATE_HANDOFF; delete withoutNewVariables.DISPATCH_REPOSITORY;
@@ -495,6 +635,12 @@ test('release gate keeps every earlier step in order; the handoff path only adds
     assert.ok(normalised.includes(is) && !before.includes(is), is);
     normalised = normalised.replace(is, was);
   }
+  for (const variable of ['GATE_CANDIDATE_SHA', 'GATE_WORKFLOW_SHA']) {
+    const was = `          [[ "$${variable}" =~ ^[0-9a-f]{40}$ ]]\n`;
+    const is = was.replace(']]\n', ']] || exit 1\n');
+    assert.ok(before.includes(was) && gate.includes(is) && !gate.includes(was), `explicit exit for ${variable}`);
+    normalised = normalised.replace(is, was);
+  }
   const guardWas = before.split('          if [ "$DISPATCH_EVENT" = workflow_dispatch ]; then\n')[1].split('          fi\n')[0];
   const guardNow = normalised.split('            else\n')[1].split('            fi\n')[0];
   assert.deepEqual(lines(guardNow).filter(Boolean).map(line => line.slice(2)).filter(line => !line.includes('SELF_HOSTED') && !line.includes('GATE_HANDOFF')),
@@ -513,29 +659,136 @@ test('release gate keeps every earlier step in order; the handoff path only adds
   assert.equal((gate.match(/uses: actions\/checkout@v6/g) || []).length, (before.match(/uses: actions\/checkout@v6/g) || []).length);
   assert.doesNotMatch(gate, /contents: write|packages: write|docker push|gh workflow run|continue-on-error/);
   assert.match(gate, /permissions:\n  contents: read\n/);
-  const order = ['Checkout exact candidate without injecting gate policy', 'Verify handoff policy identity, the exact same-image candidate and its repair regressions',
-    '- run: npm ci', 'RC8 checks with policy-owned exact handoff scope', 'Keep only the registered archived workspace copies out of the application type check',
+  const order = ['name: Checkout independent gate policy', 'Fetch the immutable handoff candidate explicitly from its fixed repository, ref and SHA',
+    'Checkout exact candidate without injecting gate policy', 'Verify handoff policy identity, the exact same-image candidate and its repair regressions',
+    '- run: npm ci', 'RC8 checks with policy-owned exact handoff scope',
+    'BEGIN additional validation with the PR 122 tsconfig bytes (type check and build below are not the native candidate ones)',
     '- run: npx next typegen', '- run: npx tsc --noEmit', '- run: npm run test:auth-mode', '- run: npm run build', 'name: Verify built candidate ID',
-    'Restore the production tsconfig bytes before the image build', '- run: docker build', 'Verify RC11 shared Compose auth and existing-database integration',
+    'END additional validation; restore the production tsconfig bytes before the image build', '- run: docker build',
+    'Record the image build separately (untouched candidate with the production tsconfig bytes)', 'Verify RC11 shared Compose auth and existing-database integration',
     'Confirm the fixed handoff candidate and production inputs remain unchanged'];
   order.reduce((position, marker) => { const next = gate.indexOf(marker, position); assert.ok(next > position, `out of order: ${marker}`); return next; }, 0);
-  assert.ok(gate.indexOf('RC8 checks with policy-owned exact handoff scope') < gate.indexOf('Keep only the registered archived'), 'RC8 sees the untouched candidate');
+  assert.ok(gate.indexOf('RC8 checks with policy-owned exact handoff scope') < gate.indexOf('BEGIN additional validation'), 'RC8 sees the untouched candidate');
+  const stepNamed = name => { const found = gate.split('\n      - ').filter(step => step.startsWith(`name: ${name}`)); assert.equal(found.length, 1, name); return found[0]; };
+  const commandsOf = step => step.split('        run: |\n')[1].split('\n').map(line => line.slice(10)).filter(Boolean);
+  // The candidate is never taken from the running repository in handoff mode: the shared checkout is skipped and the fixed source is fetched.
+  assert.match(stepNamed('Checkout exact candidate without injecting gate policy'), /^[^\n]+\n        if: env\.GATE_HANDOFF != 'true'\n        uses: actions\/checkout@v6\n        with:\n          ref: \$\{\{ env\.GATE_CANDIDATE_SHA \}\}\n          path: candidate\n          fetch-depth: 0\n          persist-credentials: false$/);
+  const fetchStep = stepNamed('Fetch the immutable handoff candidate explicitly');
+  assert.match(fetchStep, /\n        if: env\.GATE_HANDOFF == 'true'\n        working-directory: \$\{\{ github\.workspace \}\}\n        shell: bash\n/);
+  assert.deepEqual(commandsOf(fetchStep), ['set -euo pipefail', 'bash gate-policy/scripts/marketclaw-handoff-gate-fetch.sh beside "$PWD/gate-policy" "$PWD/candidate" || exit 1']);
+  // The overlay type check and build are labelled as additional; the image build is recorded on its own.
+  const begin = stepNamed('BEGIN additional validation');
+  assert.deepEqual(commandsOf(begin).slice(0, 3), ['set -euo pipefail', 'bash ../gate-policy/scripts/marketclaw-handoff-gate-fetch.sh type-overlay-source "$PWD" || exit 1',
+    'node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js --exclude-archived-types "$PWD" "$GATE_CANDIDATE_SHA" || exit 1']);
+  assert.match(begin, /ADDITIONAL validation only[\s\S]+NOT the native type check or build of the candidate[\s\S]+expected to fail[\s\S]+>> "\$GITHUB_STEP_SUMMARY"/);
+  const record = stepNamed('Record the image build separately');
+  assert.deepEqual(commandsOf(record).slice(0, 4), ['set -euo pipefail', 'node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js --native-build-input "$PWD" "$GATE_CANDIDATE_SHA" || exit 1',
+    "image_id=$(docker image inspect \"marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }}\" --format '{{.Id}}') || exit 1", 'test -n "$image_id" || exit 1']);
+  assert.match(record, /restored to the production bytes[\s\S]+nothing is pushed or deployed/);
+  for (const step of [fetchStep, begin, record, stepNamed('END additional validation')]) assert.match(step, /\n        if: env\.GATE_HANDOFF == 'true'\n/);
+  assert.doesNotMatch(gate.split('BEGIN additional validation')[1].split('END additional validation')[0], /docker build/, 'no image is built under the overlay');
+  assert.doesNotMatch(gate, /native (?:type ?check|build) (?:passed|ok)/i);
   for (const line of lines(gate).filter(l => /MARKETCLAW_BUILD_COMMIT:|--build-arg MARKETCLAW_BUILD_COMMIT|MARKETCLAW_IMAGE=marketclaw-v1:|image_id=/.test(l))) {
     assert.ok(line.includes('env.GATE_CANDIDATE_SHA') && !line.includes('GATE_WORKFLOW_SHA'), line);
   }
   assert.match(gate, /git -C \.\.\/gate-policy merge-base --is-ancestor 45d3cd7dc0e59e42dc6fcaf2b072e8d36fc8fb4f "\$GATE_WORKFLOW_SHA"/);
 });
 
+const SWITCH = `      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
+`;
+const expression = value => value.startsWith('${{') ? value.slice(3, -2).trim() : value;
+const ciBefore = () => previous('.github/workflows/v1-ci.yml');
+const ciJobs = source => [...source.matchAll(/^  ([\w-]+):\n    name: /gm)].map(match => match[1]);
+const ciCases = () => [context('workflow_dispatch', HANDOFF_REF, ''), context('workflow_dispatch', HANDOFF_REF, '', { repository: UPSTREAM }),
+  context('workflow_dispatch', OAUTH_REF, ''), context('workflow_dispatch', 'refs/heads/main', ''),
+  context('workflow_dispatch', 'refs/heads/codex/customer-operations-export-v1', ''), context('workflow_dispatch', 'refs/heads/codex/marketclaw-oom-livefix', ''),
+  context('workflow_dispatch', 'refs/heads/codex/yuanpei-v4-gate-846565f', ''), context('workflow_dispatch', 'refs/tags/codex/marketclaw-handoff-gate', ''),
+  context('pull_request', 'refs/pull/123/merge', '', { head: 'codex/marketclaw-handoff-gate' }), context('pull_request', 'refs/pull/123/merge', '', { head: 'codex/customer-operations-export-v1' }),
+  context('pull_request', 'refs/pull/121/merge', '', { head: 'codex/marketclaw-oom-livefix', number: 121 }),
+  context('pull_request', 'refs/pull/115/merge', '', { head: 'codex/customer-operations-loop-20261122', number: 115 })];
+const isHandoffDispatch = ctx => ctx.github.event_name === 'workflow_dispatch' && ctx.github.ref === HANDOFF_REF;
+
+test('CI: on the gate dispatch all nine jobs validate the exact candidate; every earlier ref keeps every job as it was', () => {
+  const before = ciBefore();
+  const names = ciJobs(before);
+  assert.equal(names.length, 9);
+  assert.deepEqual(ciJobs(ci), names);
+  // Workflow header: only the two handoff variables (and their comment) are added.
+  const header = ci.split('jobs:\n')[0];
+  const addedHeader = addedLines(header, before.split('jobs:\n')[0]);
+  assert.deepEqual(addedHeader.missing, []);
+  assert.deepEqual(addedHeader.added.map(line => line.trim()), [
+    '# Manual dispatch of the handoff gate branch only: every job below then validates the fixed candidate, not the policy commit.',
+    "HANDOFF_GATE: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-handoff-gate' }}",
+    `HANDOFF_CANDIDATE_SHA: ${CANDIDATE}`]);
+  const flag = expression(header.split('\n').find(line => line.startsWith('  HANDOFF_GATE: ')).slice('  HANDOFF_GATE: '.length));
+  for (const ctx of ciCases()) assert.equal(evaluate(flag, ctx), isHandoffDispatch(ctx));
+
+  const buildCommit = "          MARKETCLAW_BUILD_COMMIT: ${{ env.HANDOFF_GATE == 'true' && env.HANDOFF_CANDIDATE_SHA || github.event.pull_request.head.sha || github.sha }}\n";
+  const buildTag = "          MARKETCLAW_RELEASE_TAG: ${{ env.HANDOFF_GATE == 'true' && 'v1.4.40-marketclaw-handoff-maintenance' || ((github";
+  for (const job of names.filter(name => name !== 'shared-host-release-chain')) {
+    const now = jobSection(ci, job);
+    const was = jobSection(before, job);
+    assert.equal(now.split(SWITCH).length, 2, `${job}: exactly one switch to the candidate`);
+    // Directly after the job's own checkout and before anything else runs.
+    const checkoutEnd = now.indexOf('          persist-credentials: false\n') + '          persist-credentials: false\n'.length;
+    assert.equal(now.indexOf(SWITCH), checkoutEnd, `${job}: the candidate replaces the policy checkout before any other step`);
+    assert.ok(now.indexOf('uses: actions/checkout@v6') < checkoutEnd && now.indexOf('uses: ', checkoutEnd) > checkoutEnd);
+    let reverted = now.replace(SWITCH, '');
+    if (job === 'build') {
+      assert.ok(reverted.includes(buildCommit) && reverted.includes(buildTag));
+      reverted = reverted.replace(buildCommit, '          MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}\n').replace(buildTag, '          MARKETCLAW_RELEASE_TAG: ${{ ((github');
+    }
+    assert.equal(reverted, was, `${job}: nothing else changed, so every earlier ref runs exactly the earlier steps`);
+  }
+  assert.equal(ci.split(SWITCH).length - 1, 8);
+  // The switch itself: policy script copied out first (the work tree it lives in is replaced), explicit exits, no input-derived value.
+  const block = SWITCH.split('        run: |\n')[1].split('\n').map(line => line.slice(10)).filter(Boolean);
+  assert.equal(spawnSync(bash, ['-n', '-c', block.join('\n')]).status, 0);
+  for (const command of block.slice(1)) assert.match(command, / \|\| exit 1$/);
+  assert.doesNotMatch(SWITCH, /inputs\.|github\.event|\$\{\{/);
+
+  // Full-history jobs keep their full history; the secret scan runs after the candidate is in place and is otherwise untouched.
+  for (const job of ['typecheck', 'security-scan']) assert.match(jobSection(ci, job).split(SWITCH)[0], /\n          fetch-depth: 0\n          persist-credentials: false\n$/);
+  const scan = jobSection(ci, 'security-scan');
+  assert.ok(scan.indexOf(SWITCH) < scan.indexOf('      - name: Scan repository history for secrets\n'));
+  assert.equal(scan.split('      - name: Scan repository history for secrets\n')[1], jobSection(before, 'security-scan').split('      - name: Scan repository history for secrets\n')[1]);
+
+  // Build identity follows the object that is built; earlier refs get exactly the earlier values.
+  const build = jobSection(ci, 'build');
+  const buildWas = jobSection(before, 'build');
+  const envValue = (section, key) => expression(section.split('\n').find(line => line.trimStart().startsWith(`${key}: `)).trim().slice(key.length + 2));
+  for (const ctx of ciCases()) {
+    const env = { HANDOFF_GATE: String(isHandoffDispatch(ctx)), HANDOFF_CANDIDATE_SHA: CANDIDATE };
+    for (const key of ['MARKETCLAW_BUILD_COMMIT', 'MARKETCLAW_RELEASE_TAG']) {
+      const value = evaluate(envValue(build, key), { ...ctx, env });
+      if (isHandoffDispatch(ctx)) assert.equal(value, key === 'MARKETCLAW_BUILD_COMMIT' ? CANDIDATE : profile.version);
+      else assert.equal(value, evaluate(envValue(buildWas, key), ctx), `${key} / ${ctx.github.ref} / ${ctx.github.head_ref}`);
+    }
+    for (const job of names) assert.equal(evaluate(jobExpression(ci, job, 'runs-on'), ctx), 'ubuntu-latest');
+  }
+  // Native type check and build use the candidate's own tsconfig and are shown as they are: no overlay, nothing tolerated.
+  assert.doesNotMatch(ci, /continue-on-error|\|\| true|exclude-archived-types|restore-types|type-overlay-source|tsconfig|contents: write/);
+  for (const [job, command] of [['typecheck', '        run: npx tsc --noEmit\n'], ['build', '        run: npm run build\n']]) {
+    const step = jobSection(ci, job).split('\n      - name: ').find(part => part.includes(command));
+    assert.doesNotMatch(step, /\n        if: /, `${job}: the native command is unconditional`);
+  }
+});
+
 test('CI shared-host chain: earlier refs run every earlier command unchanged; the gate branch runs them all against the exact candidate', () => {
-  const before = previous('.github/workflows/v1-ci.yml');
-  const names = [...before.matchAll(/^  ([\w-]+):\n    name: /gm)].map(match => match[1]);
-  assert.deepEqual([...ci.matchAll(/^  ([\w-]+):\n    name: /gm)].map(match => match[1]), names);
-  for (const job of names.filter(name => name !== 'shared-host-release-chain')) assert.equal(jobSection(ci, job), jobSection(before, job), `${job} is untouched`);
-  assert.equal(ci.split('jobs:\n')[0], before.split('jobs:\n')[0], 'triggers, permissions and concurrency are untouched');
+  const before = ciBefore();
   const now = jobSection(ci, 'shared-host-release-chain');
   const was = jobSection(before, 'shared-host-release-chain');
+  assert.doesNotMatch(now, /Replace the policy checkout/, 'this job keeps the policy checkout: it needs the policy scripts beside the candidate');
   const directory = "        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}";
-  const legacyIf = lines(was).find(line => line.includes('customer-operations-export-v1')) && lines(was).filter(line => line.trimStart().startsWith('if: ${{ !(('))[0];
+  const legacyIf = lines(was).filter(line => line.trimStart().startsWith('if: ${{ !(('))[0];
   const reverted = now.replace(legacyIf.replace(/\)\) \}\}$/, ")) && env.HANDOFF_GATE != 'true' }}"), legacyIf);
   assert.notEqual(reverted, now);
   const { added, missing } = addedLines(reverted, was);
@@ -543,38 +796,184 @@ test('CI shared-host chain: earlier refs run every earlier command unchanged; th
   assert.equal(added.filter(line => line === directory).length, 6, 'install and the five remaining checks follow the candidate on the gate branch only');
   const commands = text => lines(text).filter(line => /^        run: /.test(line)).map(line => line.trim());
   assert.deepEqual(commands(reverted).filter(command => commands(was).includes(command)), commands(was));
-  assert.deepEqual(commands(reverted).filter(command => !commands(was).includes(command)), ['run: |']);
+  assert.deepEqual(commands(reverted).filter(command => !commands(was).includes(command)), ['run: |', 'run: |']);
+  assert.equal((now.match(/uses: actions\/checkout@v6/g) || []).length, 1, 'the candidate is not taken from the running repository');
 
-  const flag = now.split('\n').find(line => line.trimStart().startsWith('HANDOFF_GATE: ')).trim().slice('HANDOFF_GATE: '.length).slice(3, -2).trim();
-  assert.match(now, new RegExp(`HANDOFF_CANDIDATE_SHA: ${CANDIDATE}\\n`));
   const stepIf = name => now.split('\n      - name: ').find(step => step.startsWith(name)).split('\n').find(line => line.trimStart().startsWith('if: ')).trim().slice(4);
-  const expression = value => value.startsWith('${{') ? value.slice(3, -2).trim() : value;
   const legacy = 'Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze';
-  const cases = [context('workflow_dispatch', HANDOFF_REF, ''), context('workflow_dispatch', OAUTH_REF, ''), context('workflow_dispatch', 'refs/heads/main', ''),
-    context('workflow_dispatch', 'refs/heads/codex/customer-operations-export-v1', ''), context('workflow_dispatch', 'refs/heads/codex/marketclaw-oom-livefix', ''),
-    context('pull_request', 'refs/pull/123/merge', '', { head: 'codex/marketclaw-handoff-gate' }), context('pull_request', 'refs/pull/123/merge', '', { head: 'codex/customer-operations-export-v1' }),
-    context('pull_request', 'refs/pull/115/merge', '', { head: 'codex/customer-operations-loop-20261122', number: 115 })];
-  for (const ctx of cases) {
-    const handoff = evaluate(flag, ctx);
-    assert.equal(handoff, ctx.github.event_name === 'workflow_dispatch' && ctx.github.ref === HANDOFF_REF);
+  for (const ctx of ciCases()) {
+    const handoff = isHandoffDispatch(ctx);
     const env = { HANDOFF_GATE: String(handoff) };
     assert.equal(evaluate(expression(directory.trim().slice('working-directory: '.length)), { env }), handoff ? 'handoff-candidate' : '.');
-    assert.equal(evaluate(expression(stepIf('Checkout the exact same-image handoff candidate')), { env }), handoff);
+    assert.equal(evaluate(expression(stepIf('Fetch the exact handoff candidate beside the gate policy')), { env }), handoff);
     assert.equal(evaluate(expression(stepIf('Validate the exact same-image handoff candidate')), { env }), handoff);
     const legacyBefore = evaluate(expression(was.split('\n      - name: ').find(step => step.startsWith(legacy)).split('\n').find(line => line.trimStart().startsWith('if: ')).trim().slice(4)), ctx);
     assert.equal(evaluate(expression(stepIf(legacy)), { ...ctx, env }), handoff ? false : legacyBefore, 'the registered legacy scope still runs wherever it ran before');
   }
+  const scriptOf = name => now.split(`      - name: ${name}`)[1].split('      - name: ')[0].split('        run: |\n')[1].split('\n').map(line => line.slice(10)).filter(Boolean);
+  const fetch = scriptOf('Fetch the exact handoff candidate beside the gate policy');
+  assert.deepEqual(fetch, ['set -euo pipefail', 'bash scripts/marketclaw-handoff-gate-fetch.sh beside "$PWD" "$PWD/handoff-candidate" || exit 1',
+    'test "$(git -C handoff-candidate rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1']);
+  assert.ok(now.indexOf('Fetch the exact handoff candidate beside') < now.indexOf('      - name: Set up Node.js'));
   const block = now.split('      - name: Validate the exact same-image handoff candidate')[1].split('      - name: ')[0];
   assert.match(block, /\n        working-directory: handoff-candidate\n/);
-  const script = block.split('        run: |\n')[1].split('\n').map(line => line.slice(10)).join('\n');
-  assert.equal(spawnSync(bash, ['-n', '-c', script]).status, 0);
-  assert.deepEqual(script.split('\n').filter(Boolean), ['set -euo pipefail', 'test "$GITHUB_REPOSITORY" = yfccccc/qiweimarket',
-    'node --test ../scripts/marketclaw-handoff-gate-scope.test.js', 'node ../scripts/marketclaw-handoff-gate-scope.js --regression "$PWD" "$HANDOFF_CANDIDATE_SHA"',
-    'node ../scripts/rc8-shared-host-gate.js --handoff-candidate-root "$PWD"', 'node ../scripts/marketclaw-handoff-gate-scope.js "$PWD" "$HANDOFF_CANDIDATE_SHA"']);
-  const checkout = now.split('      - name: Checkout the exact same-image handoff candidate')[1].split('      - name: ')[0];
-  assert.match(checkout, /ref: \$\{\{ env\.HANDOFF_CANDIDATE_SHA \}\}\n\s+path: handoff-candidate\n\s+fetch-depth: 0\n\s+persist-credentials: false\n/);
-  assert.doesNotMatch(checkout, /repository:|token:|ssh-key:|sparse-checkout|filter:/);
-  assert.doesNotMatch(ci, /continue-on-error|contents: write/);
+  const script = scriptOf('Validate the exact same-image handoff candidate');
+  assert.equal(spawnSync(bash, ['-n', '-c', script.join('\n')]).status, 0);
+  assert.deepEqual(script, ['set -euo pipefail', 'node --test ../scripts/marketclaw-handoff-gate-scope.test.js || exit 1',
+    'node ../scripts/marketclaw-handoff-gate-scope.js --regression "$PWD" "$HANDOFF_CANDIDATE_SHA" || exit 1',
+    'node ../scripts/rc8-shared-host-gate.js --handoff-candidate-root "$PWD" || exit 1', 'node ../scripts/marketclaw-handoff-gate-scope.js "$PWD" "$HANDOFF_CANDIDATE_SHA" || exit 1']);
+});
+
+// ---- explicit fetch of the fixed source (real Git, local stand-in for the fixed HTTPS URL) --------------
+function sourceFixture(t, refs) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-fetch-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const source = path.join(directory, 'source.git');
+  git(directory, 'clone', '--quiet', '--bare', candidateRoot, source);
+  for (const [ref, sha] of Object.entries(refs)) git(source, 'update-ref', ref, sha);
+  const policy = path.join(directory, 'policy');
+  fs.mkdirSync(policy);
+  git(policy, 'init', '--quiet');
+  fs.writeFileSync(path.join(policy, 'policy.txt'), 'policy\n');
+  git(policy, 'add', 'policy.txt');
+  git(policy, '-c', 'user.name=gate-test', '-c', 'user.email=gate-test@example.invalid', 'commit', '--quiet', '-m', 'policy');
+  const policySha = git(policy, 'rev-parse', 'HEAD');
+  // Only the transport is replaced: the script still asks for the fixed HTTPS URL and the fixed refs.
+  const env = { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: `url.file://${source}.insteadOf`, GIT_CONFIG_VALUE_0: SOURCE_URL,
+    GITHUB_REPOSITORY: FORK, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: POLICY_REF, GITHUB_SHA: policySha, GITHUB_WORKFLOW_SHA: policySha };
+  const run = (args, change = {}) => spawnSync(bash, [fetchScript, ...args], { encoding: 'utf8', env: { ...env, ...change } });
+  return { directory, source, policy, policySha, run };
+}
+
+test('fetch script: constants equal the registration, and it fails closed without relying on set -e', () => {
+  const text = fs.readFileSync(fetchScript, 'utf8');
+  const constant = name => new RegExp(`^${name}='([^']+)'$`, 'm').exec(text)[1];
+  assert.deepEqual([constant('SOURCE_URL'), constant('CANDIDATE_REF'), constant('CANDIDATE_SHA'), constant('CANDIDATE_LOCAL_REF')],
+    [profile.candidateSource.url, profile.candidateSource.ref, profile.application, profile.candidateSource.localRef]);
+  assert.deepEqual([constant('OVERLAY_REF'), constant('OVERLAY_SHA'), constant('OVERLAY_LOCAL_REF')],
+    [profile.typeCheck.overlaySource.ref, profile.typeCheck.overlaySource.commit, profile.typeCheck.overlaySource.localRef]);
+  assert.deepEqual([constant('POLICY_REF'), constant('FORK_REPOSITORY'), constant('UPSTREAM_REPOSITORY')], [profile.policyRun.ref, FORK, UPSTREAM]);
+  assert.deepEqual([constant('SOURCE_URL'), constant('CANDIDATE_REF'), constant('OVERLAY_REF')], [SOURCE_URL, 'refs/pull/121/head', 'refs/pull/122/head']);
+  assert.equal(spawnSync(bash, ['-n', fetchScript]).status, 0);
+  const code = text.split('\n').filter(line => !line.trimStart().startsWith('#'));
+  assert.ok(!code.some(line => line.includes('[[')), 'no [[ ]]: it does not stop bash 3.2 under set -e');
+  assert.ok(!code.some(line => /set -[a-z]*e/.test(line)), 'errexit is not what makes this script stop');
+  // Every check and every Git call carries its own failure exit (continuation lines are joined first).
+  const statements = code.join('\n').replace(/\\\n\s*/g, ' ').split('\n').map(line => line.trim());
+  for (const statement of statements.filter(line => /^(?:test |git |printf '%s\\n' "\$\{GITHUB_SHA|[a-z_]+=\$\(git )/.test(line))) {
+    assert.match(statement, /\|\| fail '[^']+'$|\|\| fail "[^"]+"$/, statement);
+  }
+  assert.match(text, /\nmain "\$@"; exit \$\?\n$/, 'parsed completely before the work tree it lives in is replaced');
+  assert.doesNotMatch(text, /GITHUB_TOKEN|x-access-token|Authorization|ssh:|git@/i, 'no credentials');
+  assert.equal(fs.statSync(fetchScript).mode & 0o111 ? true : process.platform === 'win32', true);
+});
+
+test('fetch script beside the policy: fixed source only; wrong policy identity, a moved or missing ref and reuse are refused', t => {
+  const { directory, source, policy, policySha, run } = sourceFixture(t, { 'refs/pull/121/head': CANDIDATE });
+  let count = 0;
+  const target = () => path.join(directory, `candidate-${count++}`);
+  for (const [repository, role] of [[FORK, 'FORK_REHEARSAL'], [UPSTREAM, 'UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA']]) {
+    const checkout = target();
+    const result = run(['beside', policy, checkout], { GITHUB_REPOSITORY: repository });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, new RegExp(`POLICY_RUN_REPOSITORY=${repository}\\nPOLICY_RUN_ROLE=${role}\\nPOLICY_SHA=${policySha}\\n`));
+    assert.match(result.stdout, new RegExp(`CANDIDATE_SOURCE=${SOURCE_URL.replace(/\./g, '\\.')} refs/pull/121/head\\nCANDIDATE_SHA=${CANDIDATE}\\n`));
+    assert.equal(git(checkout, 'rev-parse', 'HEAD'), CANDIDATE);
+    assert.equal(git(checkout, 'rev-parse', LOCAL_CANDIDATE_REF), CANDIDATE);
+    assert.equal(git(checkout, 'config', 'remote.origin.url'), SOURCE_URL, 'the same fixed source for every policy repository');
+    assert.equal(git(checkout, 'status', '--porcelain=v1', '--untracked-files=all', '--ignored'), '');
+    assert.equal(git(checkout, 'rev-parse', '--is-shallow-repository'), 'false', 'full history');
+    const verified = cli([checkout, CANDIDATE]);
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.equal(cli(['--regression', checkout, CANDIDATE]).status, 0);
+  }
+  const refused = (change, pattern, args) => {
+    const checkout = target();
+    const result = run(args || ['beside', policy, checkout], change);
+    assert.notEqual(result.status, 0, JSON.stringify(change));
+    assert.match(result.stderr, pattern);
+    assert.ok(!fs.existsSync(path.join(checkout, '.git', 'HEAD')) || spawnSync('git', ['rev-parse', '--verify', 'HEAD^{commit}'], { cwd: checkout }).status !== 0, 'nothing is checked out after a refusal');
+  };
+  for (const repository of ['someone/qiweimarket', 'yfccccc/other', `${UPSTREAM}.git`, 'YFCCCCC/qiweimarket', '']) refused({ GITHUB_REPOSITORY: repository }, /two listed repositories/);
+  for (const event of ['pull_request', 'pull_request_target', 'push', '']) refused({ GITHUB_EVENT_NAME: event }, /manual dispatch/);
+  for (const ref of ['refs/heads/main', 'refs/heads/codex/marketclaw-oom-livefix', `${POLICY_REF}-2`, 'refs/tags/codex/marketclaw-handoff-gate', '']) refused({ GITHUB_REF: ref }, /gate branch/);
+  for (const sha of ['', policySha.slice(0, 12), 'main']) refused({ GITHUB_SHA: sha, GITHUB_WORKFLOW_SHA: sha }, /full SHA/);
+  refused({ GITHUB_SHA: CANDIDATE, GITHUB_WORKFLOW_SHA: CANDIDATE }, /not the workflow commit/);
+  refused({ GITHUB_WORKFLOW_SHA: CANDIDATE }, /differs from the policy commit/);
+  refused({}, /usage/, ['beside', policy]);
+  refused({}, /usage/, ['anywhere', policy, target()]);
+  refused({}, /usage/, []);
+  fs.appendFileSync(path.join(policy, 'policy.txt'), 'edited\n');
+  refused({}, /modified tracked files/);
+  git(policy, 'checkout', '--quiet', '--', 'policy.txt');
+  const existing = target();
+  fs.mkdirSync(existing);
+  assert.match(run(['beside', policy, existing]).stderr, /already exists/);
+
+  // The source ref moved (a new push to the pull request), points at an earlier commit, or is gone.
+  for (const moved of [HANDOFF, SUPERSEDED[3], PRODUCTION]) {
+    git(source, 'update-ref', 'refs/pull/121/head', moved);
+    refused({}, /moved: it is no longer the reviewed commit/);
+  }
+  git(source, 'update-ref', '-d', 'refs/pull/121/head');
+  git(source, 'update-ref', 'refs/heads/codex/marketclaw-oom-livefix', CANDIDATE);
+  git(source, 'update-ref', 'refs/pull/122/head', CANDIDATE);
+  refused({}, /cannot fetch refs\/pull\/121\/head/);
+});
+
+test('fetch script in place: the job checkout becomes the exact candidate, also when it was shallow; refusals leave it as it was', t => {
+  const { directory, source, run } = sourceFixture(t, { 'refs/pull/121/head': CANDIDATE });
+  git(source, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+  const full = path.join(directory, 'job-full');
+  git(directory, 'clone', '--quiet', '--no-checkout', candidateRoot, full);
+  git(full, 'checkout', '--quiet', '--detach', HANDOFF);
+  const shallow = path.join(directory, 'job-shallow');
+  fs.mkdirSync(shallow);
+  git(shallow, 'init', '--quiet');
+  git(shallow, 'fetch', '--quiet', '--depth', '1', `file://${source}`, PRODUCTION);
+  git(shallow, 'checkout', '--quiet', '--detach', PRODUCTION);
+  assert.equal(git(shallow, 'rev-parse', '--is-shallow-repository'), 'true');
+  for (const [checkout, start] of [[full, HANDOFF], [shallow, PRODUCTION]]) {
+    const identity = { GITHUB_SHA: start, GITHUB_WORKFLOW_SHA: start };
+    git(source, 'update-ref', 'refs/pull/121/head', SUPERSEDED[3]);
+    assert.match(run(['in-place', checkout], identity).stderr, /moved: it is no longer the reviewed commit/);
+    assert.equal(git(checkout, 'rev-parse', 'HEAD'), start, 'a refusal leaves the checkout where it was');
+    git(source, 'update-ref', 'refs/pull/121/head', CANDIDATE);
+    assert.match(run(['in-place', checkout], { ...identity, GITHUB_REPOSITORY: 'someone/qiweimarket' }).stderr, /two listed repositories/);
+    assert.match(run(['in-place', checkout], { GITHUB_SHA: CANDIDATE, GITHUB_WORKFLOW_SHA: CANDIDATE }).stderr, /not the workflow commit/);
+    assert.equal(git(checkout, 'rev-parse', 'HEAD'), start);
+    const result = run(['in-place', checkout], { ...identity, GITHUB_REPOSITORY: UPSTREAM });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(git(checkout, 'rev-parse', 'HEAD'), CANDIDATE);
+    assert.equal(git(checkout, 'status', '--porcelain=v1', '--untracked-files=all'), '');
+    const verified = cli([checkout, CANDIDATE]);
+    assert.equal(verified.status, 0, verified.stderr);
+    assert.match(run(['in-place', checkout], identity).stderr, /not the workflow commit/, 'it cannot be run a second time on the candidate');
+  }
+});
+
+test('fetch script type-overlay source: only the fixed PR 122 ref at its reviewed commit, and only onto the candidate', t => {
+  const { directory, source, policy, run } = sourceFixture(t, { 'refs/pull/121/head': CANDIDATE });
+  const checkout = path.join(directory, 'candidate');
+  assert.equal(run(['beside', policy, checkout]).status, 0);
+  git(source, 'update-ref', 'refs/pull/122/head', HANDOFF);
+  assert.match(run(['type-overlay-source', checkout]).stderr, /refs\/pull\/122\/head moved/);
+  assert.match(cli(['--exclude-archived-types', checkout, CANDIDATE]).stderr, /explicitly fetched fixed ref/);
+  git(source, 'update-ref', '-d', 'refs/pull/122/head');
+  assert.match(run(['type-overlay-source', checkout]).stderr, /cannot fetch refs\/pull\/122\/head/);
+  assert.match(run(['type-overlay-source', policy]).stderr, /candidate HEAD is not the reviewed commit/);
+  // Positive: from the local stand-in when it has the commit, otherwise from the real fixed ref.
+  const available = hasCommit(source, OVERLAY_COMMIT);
+  if (available) git(source, 'update-ref', 'refs/pull/122/head', OVERLAY_COMMIT);
+  const fetched = available ? run(['type-overlay-source', checkout]) : spawnSync(bash, [fetchScript, 'type-overlay-source', checkout], { encoding: 'utf8' });
+  assert.equal(fetched.status, 0, fetched.stderr);
+  assert.match(fetched.stdout, new RegExp(`TYPE_OVERLAY_SOURCE_SHA=${OVERLAY_COMMIT}\\n`));
+  assert.equal(git(checkout, 'rev-parse', OVERLAY_LOCAL_REF), OVERLAY_COMMIT);
+  assert.equal(git(checkout, 'rev-parse', 'HEAD'), CANDIDATE);
+  assert.equal(git(checkout, 'status', '--porcelain=v1', '--untracked-files=all'), '', 'only objects and one private ref are added');
+  const applied = cli(['--exclude-archived-types', checkout, CANDIDATE]);
+  assert.equal(applied.status, 0, applied.stderr);
+  assert.equal(cli(['--restore-types', checkout, CANDIDATE]).status, 0);
 });
 
 test('secret-scan configuration and earlier registered scopes are not part of this change', () => {
@@ -584,5 +983,6 @@ test('secret-scan configuration and earlier registered scopes are not part of th
     assert.doesNotMatch(file, /gitleaks|^\.gitleaksignore$|^app\/|^components\/|^lib\/|^prisma\/|^deployment\/|^Dockerfile$|^package(?:-lock)?\.json$|^tsconfig\.json$|^next\.config|^proxy\.ts$|^instrumentation\.ts$/, file);
     assert.doesNotMatch(file, /oauth-diagnostics-release-scope\.(?:js|json)$|wecom-p0-release-scope\.js$|-release-scope\.json$/, `earlier registration must stay as reviewed: ${file}`);
   }
-  assert.equal(jobSection(ci, 'security-scan'), jobSection(previous('.github/workflows/v1-ci.yml'), 'security-scan'));
+  const scanStep = source => jobSection(source, 'security-scan').split('      - name: Scan repository history for secrets\n')[1].split('      - name: ')[0];
+  assert.equal(scanStep(ci), scanStep(ciBefore()), 'the scan action, its pin and its settings are untouched');
 });

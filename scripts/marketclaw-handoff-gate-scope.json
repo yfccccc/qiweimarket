@@ -14,9 +14,21 @@
   ],
   "workflowBranch": "codex/marketclaw-handoff-gate",
   "workflowBase": "45d3cd7dc0e59e42dc6fcaf2b072e8d36fc8fb4f",
+  "policyRun": {
+    "note": "Who may run this policy. Separate from where the candidate comes from. Neither entry is an approval.",
+    "repositories": [
+      { "repository": "yfccccc/qiweimarket", "role": "FORK_REHEARSAL" },
+      { "repository": "yinuocheng123-cloud/qiweimarket", "role": "UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA" }
+    ],
+    "event": "workflow_dispatch",
+    "ref": "refs/heads/codex/marketclaw-handoff-gate"
+  },
   "candidateSource": {
-    "repositories": ["yfccccc/qiweimarket"],
-    "ref": "refs/heads/codex/marketclaw-oom-livefix"
+    "note": "The one immutable origin of the candidate, fetched explicitly; identical for every policy run.",
+    "repository": "yinuocheng123-cloud/qiweimarket",
+    "url": "https://github.com/yinuocheng123-cloud/qiweimarket.git",
+    "ref": "refs/pull/121/head",
+    "localRef": "refs/handoff-gate/candidate"
   },
   "rootEntries": {
     ".dockerignore": "100644 blob 537d17a0fee6d65734c476075d4fc7b09469abe3",
@@ -177,6 +189,13 @@
     "archived": ["docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/app/api/auth/login/route.ts", "docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/app/login/page.tsx", "docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/lib/sales/current-conversation-reply.ts", "docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/lib/wecom/datazone-knowledge.ts", "docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/lib/wecom/read-checkpoint.ts"],
     "originalBlob": "c4c5bbda2118ca201fe1aa8e27b1672c6a00bf60",
     "overlayBlob": "342a1c1341912cbdc8fdee7b01fe9219f47f19a6",
-    "overlaySource": "1f5153d4df3cfb6aaa1fa4139bd176b7c8ed7022"
+    "label": "ADDITIONAL_VALIDATION_WITH_PR122_TSCONFIG_BYTES_NOT_THE_NATIVE_CANDIDATE_TYPECHECK_OR_BUILD",
+    "overlaySource": {
+      "repository": "yinuocheng123-cloud/qiweimarket",
+      "ref": "refs/pull/122/head",
+      "localRef": "refs/handoff-gate/type-overlay-source",
+      "commit": "1f5153d4df3cfb6aaa1fa4139bd176b7c8ed7022",
+      "parent": "9b866e785aa7dc347ec6de4dc974166c8bd024d2"
+    }
   }
 }

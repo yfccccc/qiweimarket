@@ -15,6 +15,13 @@ const AUTH_MODE_INCLUDE = '.next-auth-mode-acceptance/dev/types/**/*.ts';
 // Nothing that reaches the application image, the deployment assets or the gates themselves may be in scope.
 const FIXED_INPUTS = ['.dockerignore', '.github', 'Dockerfile', 'app', 'components', 'deployment', 'instrumentation.ts',
   'lib', 'next.config.mjs', 'package-lock.json', 'package.json', 'prisma', 'proxy.ts', 'public', 'scripts', 'tsconfig.json'];
+const SOURCE_REPOSITORY = 'yinuocheng123-cloud/qiweimarket';
+const POLICY_REPOSITORIES = [{ repository: 'yfccccc/qiweimarket', role: 'FORK_REHEARSAL' },
+  { repository: SOURCE_REPOSITORY, role: 'UPSTREAM_REQUIRES_INDEPENDENT_MAINTAINER_REVIEW_OF_POLICY_SHA' }];
+const CANDIDATE_SOURCE = { repository: SOURCE_REPOSITORY, url: `https://github.com/${SOURCE_REPOSITORY}.git`, ref: 'refs/pull/121/head', localRef: 'refs/handoff-gate/candidate' };
+const OVERLAY_SOURCE = { repository: SOURCE_REPOSITORY, ref: 'refs/pull/122/head', localRef: 'refs/handoff-gate/type-overlay-source',
+  commit: '1f5153d4df3cfb6aaa1fa4139bd176b7c8ed7022' };
+const TYPE_CHECK_LABEL = 'ADDITIONAL_VALIDATION_WITH_PR122_TSCONFIG_BYTES_NOT_THE_NATIVE_CANDIDATE_TYPECHECK_OR_BUILD';
 const byPath = (left, right) => (left[1] < right[1] ? -1 : left[1] > right[1] ? 1 : 0);
 const parseRows = text => text.split('\n').filter(Boolean).map(line => line.split('\t')).sort(byPath);
 const blobId = text => crypto.createHash('sha1').update(`blob ${Buffer.byteLength(text)}\0`).update(text).digest('hex');
@@ -26,8 +33,15 @@ function verifyRegistration(selected = profile) {
   assert.equal(selected.lineage[0], selected.handoffBaseline, 'lineage must start at the handoff baseline');
   assert.equal(selected.lineage.at(-1), selected.application, 'lineage must end at the candidate');
   assert.ok(!selected.lineage.includes(selected.baseline), 'production baseline is the parent of the lineage, not a member');
-  assert.deepEqual(selected.candidateSource.repositories, ['yfccccc/qiweimarket'], 'only the reviewed source repository is registered');
-  assert.match(selected.candidateSource.ref, /^refs\/heads\/[A-Za-z0-9._/-]+$/);
+  // Who may run the policy and where the candidate comes from are registered separately.
+  assert.deepEqual(selected.policyRun.repositories, POLICY_REPOSITORIES, 'only the two listed repositories may run the policy');
+  assert.equal(selected.policyRun.event, 'workflow_dispatch');
+  assert.equal(selected.policyRun.ref, `refs/heads/${selected.workflowBranch}`);
+  const { note: sourceNote, ...source } = selected.candidateSource;
+  assert.deepEqual(source, CANDIDATE_SOURCE, 'the candidate has exactly one fixed source repository and ref');
+  const { label, overlaySource } = selected.typeCheck;
+  assert.equal(label, TYPE_CHECK_LABEL, 'the overlay type check and build are never presented as native');
+  assert.deepEqual(overlaySource, { ...OVERLAY_SOURCE, parent: selected.handoffBaseline }, 'the type-check overlay has exactly one fixed source');
   const paths = selected.files.map(row => row[1]);
   assert.equal(new Set(paths).size, paths.length, 'duplicate scope path');
   assert.deepEqual(selected.files, [...selected.files].sort(byPath), 'scope rows must be sorted');
@@ -63,8 +77,9 @@ function verifyWithGit(git, candidateSha, { typeOverlay = false } = {}) {
   verifyRegistration();
   assert.equal(candidateSha, profile.application, 'candidate must be the exact approved SHA');
   assert.equal(git(['rev-parse', 'HEAD']), candidateSha, 'candidate checkout HEAD mismatch');
-  const branch = profile.candidateSource.ref.replace(/^refs\/heads\//, 'refs/remotes/origin/');
-  assert.equal(git(['rev-parse', '--verify', `${branch}^{commit}`]), candidateSha, 'candidate must be the tip of the registered source ref');
+  // Written only by the explicit fetch of the fixed repository and ref (marketclaw-handoff-gate-fetch.sh).
+  assert.equal(git(['rev-parse', '--verify', `${profile.candidateSource.localRef}^{commit}`]), candidateSha,
+    'candidate must be the explicitly fetched tip of the registered source ref');
   let parent = profile.baseline;
   for (const commit of profile.lineage) {
     assert.equal(git(['show', '-s', '--format=%P', commit]), parent, `lineage commit ${commit.slice(0, 8)} must have exactly its registered parent`);
@@ -88,18 +103,27 @@ function verifyWithGit(git, candidateSha, { typeOverlay = false } = {}) {
     files: profile.files.length, applicationChanged: false, status: 'PASS_SCOPE_ONLY' };
 }
 
-function assertSourceRepository(env = process.env) {
-  if (env.GITHUB_ACTIONS !== 'true') return 'LOCAL_NOT_CHECKED';
-  assert.ok(profile.candidateSource.repositories.includes(env.GITHUB_REPOSITORY), 'candidate source repository is not registered');
-  return env.GITHUB_REPOSITORY;
-}
-
 const gitFor = root => args => execFileSync('git', args, { cwd: path.resolve(root), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const sha256File = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
+// Policy run identity: one of the two listed repositories, manual dispatch of the gate branch, and the
+// policy files in use are the checked-out workflow commit itself. Says nothing about approval.
+function assertPolicyRun(env = process.env, git = gitFor(path.resolve(__dirname, '..'))) {
+  if (env.GITHUB_ACTIONS !== 'true') return { repository: 'LOCAL_NOT_CHECKED', role: 'LOCAL_NOT_CHECKED' };
+  const entry = profile.policyRun.repositories.find(item => item.repository === env.GITHUB_REPOSITORY);
+  assert.ok(entry, 'policy run repository is not registered');
+  assert.equal(env.GITHUB_EVENT_NAME, profile.policyRun.event, 'the policy runs only by manual dispatch');
+  assert.equal(env.GITHUB_REF, profile.policyRun.ref, 'the policy runs only from the gate branch');
+  assert.match(env.GITHUB_SHA || '', FULL_SHA, 'workflow commit is not a full SHA');
+  assert.equal(git(['rev-parse', 'HEAD']), env.GITHUB_SHA, 'policy checkout must be the workflow commit');
+  if (env.GITHUB_WORKFLOW_SHA) assert.equal(env.GITHUB_WORKFLOW_SHA, env.GITHUB_SHA, 'workflow file commit differs from the policy commit');
+  assert.equal(git(['status', '--porcelain=v1', '--untracked-files=no']), '', 'policy checkout has modified tracked files');
+  return { repository: entry.repository, role: entry.role, policySha: env.GITHUB_SHA };
+}
+
 function verifyCandidate(root, candidateSha = profile.application, options) {
-  assertSourceRepository();
-  const result = verifyWithGit(gitFor(root), candidateSha, options);
+  const policyRun = assertPolicyRun();
+  const result = { ...verifyWithGit(gitFor(root), candidateSha, options), policyRun };
   assert.equal(sha256File(path.join(path.resolve(root), profile.repair.script)), profile.repairDigests.scriptSha256, 'repair script bytes mismatch');
   assert.equal(sha256File(path.join(path.resolve(root), profile.repair.transfer)), profile.repairDigests.transferSha256, 'repair transfer blocks mismatch');
   return result;
@@ -122,9 +146,11 @@ function assertRegressionOutput(status, stderr) {
 }
 
 // The five archived workspace copies are not application sources. The production tsconfig includes every
-// *.ts file, so they are kept out of the type check by the exact one-line exclusion tested as 1f5153d.
-// It is applied to the gate workspace only and removed again before the image build; it is never committed
-// to the candidate and never reaches the Docker context (docs is already excluded there).
+// *.ts file, so the candidate's native type check and build fail on them; that is shown as it is by the CI
+// typecheck and build jobs. Here the exact one-line exclusion proposed separately as upstream PR 122 (1f5153d)
+// is applied to the gate workspace only, and what runs under it is an additional validation with those bytes,
+// not the native type check or build. It is removed again before the image build; it is never committed to
+// the candidate and never reaches the Docker context (docs is already excluded there).
 function typeOverlay(original) {
   assert.equal(blobId(original), profile.typeCheck.originalBlob, 'candidate tsconfig must be the production file');
   const anchor = '    "node_modules"\n  ]';
@@ -149,12 +175,34 @@ function restoredTsconfig(original, current) {
   return original;
 }
 
+// The overlay bytes are checked against the separately proposed fix itself (upstream PR 122), which must have
+// been fetched explicitly from its fixed ref. Nothing relies on the object happening to be present.
+function verifyOverlaySource(git) {
+  const source = profile.typeCheck.overlaySource;
+  assert.equal(git(['rev-parse', '--verify', `${source.localRef}^{commit}`]), source.commit, 'type-check overlay source must be the explicitly fetched fixed ref');
+  assert.equal(git(['show', '-s', '--format=%P', source.commit]), source.parent, 'type-check overlay source must sit directly on the handoff baseline');
+  assert.equal(git(['diff', '--name-status', '--no-renames', source.parent, source.commit]), 'M\ttsconfig.json', 'type-check overlay source may change only tsconfig.json');
+  assert.equal(git(['rev-parse', `${source.commit}:tsconfig.json`]), profile.typeCheck.overlayBlob, 'type-check overlay source bytes mismatch');
+  return { typeCheckMode: profile.typeCheck.label, typeOverlaySource: `${source.repository} ${source.ref} ${source.commit}` };
+}
+
 const rawTsconfig = (root, candidateSha) => execFileSync('git', ['show', `${candidateSha}:tsconfig.json`], { cwd: path.resolve(root), encoding: 'utf8' });
 
 function applyTypeOverlay(root, candidateSha) {
   verifyCandidate(root, candidateSha);
+  const source = verifyOverlaySource(gitFor(root));
   fs.writeFileSync(path.join(path.resolve(root), 'tsconfig.json'), typeOverlay(rawTsconfig(root, candidateSha)));
-  return { ...verifyCandidate(root, candidateSha, { typeOverlay: true }), typeCheckExcluded: profile.typeCheck.archived.length };
+  return { ...verifyCandidate(root, candidateSha, { typeOverlay: true }), ...source, typeCheckExcluded: profile.typeCheck.archived.length,
+    nativeTypecheckAndBuild: 'NOT_RUN_IN_THIS_JOB' };
+}
+
+// Strict check that the work tree is the untouched candidate, tsconfig.json included. Used to record that the
+// image build ran on the production tsconfig bytes, separately from the overlay type check and build.
+function nativeBuildInput(root, candidateSha) {
+  const result = verifyCandidate(root, candidateSha);
+  const tsconfigBlob = blobId(fs.readFileSync(path.join(path.resolve(root), 'tsconfig.json'), 'utf8'));
+  assert.equal(tsconfigBlob, profile.typeCheck.originalBlob, 'tsconfig.json must be the production bytes');
+  return { ...result, imageBuildInput: 'NATIVE_CANDIDATE_TSCONFIG_PRODUCTION_BYTES', tsconfigBlob, separateFrom: profile.typeCheck.label };
 }
 
 function restoreTypes(root, candidateSha) {
@@ -162,15 +210,16 @@ function restoreTypes(root, candidateSha) {
   const file = path.join(path.resolve(root), 'tsconfig.json');
   const original = rawTsconfig(root, candidateSha);
   if (fs.readFileSync(file, 'utf8') !== original) fs.writeFileSync(file, restoredTsconfig(original, fs.readFileSync(file, 'utf8')));
-  return verifyCandidate(root, candidateSha);
+  return nativeBuildInput(root, candidateSha);
 }
 
-module.exports = { profile, FIXED_INPUTS, blobId, verifyRegistration, manifestDigest, verifyWithGit, assertSourceRepository, verifyCandidate,
-  assertRegressionOutput, runRegression, typeOverlay, restoredTsconfig, applyTypeOverlay, restoreTypes };
+module.exports = { profile, FIXED_INPUTS, blobId, verifyRegistration, manifestDigest, verifyWithGit, assertPolicyRun, verifyCandidate,
+  assertRegressionOutput, runRegression, typeOverlay, restoredTsconfig, verifyOverlaySource, applyTypeOverlay, restoreTypes, nativeBuildInput };
 if (require.main === module) {
-  const modes = { '--regression': runRegression, '--exclude-archived-types': applyTypeOverlay, '--restore-types': restoreTypes };
+  const modes = { '--regression': runRegression, '--exclude-archived-types': applyTypeOverlay, '--restore-types': restoreTypes,
+    '--native-build-input': nativeBuildInput };
   const mode = Object.hasOwn(modes, process.argv[2]) ? process.argv[2] : null;
   assert.equal(process.argv.length, mode ? 5 : 4,
-    'usage: node marketclaw-handoff-gate-scope.js [--regression|--exclude-archived-types|--restore-types] <candidate-root> <candidate-sha>');
+    'usage: node marketclaw-handoff-gate-scope.js [--regression|--exclude-archived-types|--restore-types|--native-build-input] <candidate-root> <candidate-sha>');
   console.log(JSON.stringify(mode ? modes[mode](process.argv[3], process.argv[4]) : verifyCandidate(process.argv[2], process.argv[3])));
 }
