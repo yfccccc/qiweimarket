@@ -1,0 +1,93 @@
+# One-off, non-deployable evidence run for the reviewed local candidate 16404f5.
+# It is a standalone offline script regression. It is NOT the production
+# Release Gate, does not replace "MarketClaw V1 Release Gate" or "MarketClaw V1 CI",
+# and a green run here approves nothing for production.
+# No secrets, no cloud credentials, no self-hosted runner, no services, no
+# uploads, no image build or publish, no access to production or business data.
+name: Standalone script regression 16404f5 (NOT a production Release Gate)
+
+on:
+  push:
+    branches:
+      - codex/verify-marketclaw-16404f5
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-marketclaw-16404f5
+  cancel-in-progress: false
+
+env:
+  PINNED_SHA: 16404f5bd5ba2d19f61ce29a46464f3d07bf13dd
+  PINNED_PARENT: 9b866e785aa7dc347ec6de4dc974166c8bd024d2
+  SCRIPT_SHA256: 7268a1d196e59b792e65963b48d4daeae842c00c46fb77c785d38066209da2d6
+  REPAIR_DIR: docs/acceptance/marketclaw-handoff-20261203/current-repair
+  EXPECTED_TESTS: "43"
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+jobs:
+  standalone-script-regression:
+    name: standalone script regression, not a production Release Gate
+    if: ${{ github.event_name == 'push' && github.repository == 'yfccccc/qiweimarket' && github.ref == 'refs/heads/codex/verify-marketclaw-16404f5' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the pinned reviewed commit
+        uses: actions/checkout@v6
+        with:
+          ref: 16404f5bd5ba2d19f61ce29a46464f3d07bf13dd
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Assert pinned commit and parent
+        run: |
+          set +x
+          test "$(git rev-parse HEAD)" = "$PINNED_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$PINNED_SHA $PINNED_PARENT"
+          test -z "$(git status --porcelain)"
+          echo "PINNED_COMMIT=PASS"
+
+      - name: Assert script SHA256
+        run: |
+          set +x
+          printf '%s  %s\n' "$SCRIPT_SHA256" "$REPAIR_DIR/fix-suite-secret.py" | sha256sum -c -
+          echo "SCRIPT_SHA256=PASS"
+
+      - name: Assert the exact seven changed files
+        run: |
+          set +x
+          expected="$(cat <<'EOF'
+          M	docs/acceptance/marketclaw-handoff-20261203/README.md
+          M	docs/acceptance/marketclaw-handoff-20261203/SOURCE-MANIFEST.json
+          M	docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret-commands.md
+          M	docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret.py
+          A	docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py
+          A	docs/version-history/2026-12-03-suite-secret-repair-candidate.md
+          M	docs/version-history/INDEX.md
+          EOF
+          )"
+          actual="$(LC_ALL=C git -c core.quotePath=false diff --no-renames --name-status "$PINNED_PARENT" "$PINNED_SHA")"
+          if [ "$actual" != "$expected" ]; then
+            echo "Changed file list differs from the reviewed list:"
+            echo "$actual"
+            exit 1
+          fi
+          echo "CHANGED_FILES=PASS (7)"
+
+      - name: Run the 43 offline Python tests unmodified
+        run: |
+          set +x
+          python3 --version
+          status=0
+          python3 -I -B "$REPAIR_DIR/test_fix_suite_secret.py" >"$RUNNER_TEMP/unittest.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/unittest.log"
+          test "$status" -eq 0
+          grep -Eq "^Ran ${EXPECTED_TESTS} tests in " "$RUNNER_TEMP/unittest.log"
+          test "$(tail -n 1 "$RUNNER_TEMP/unittest.log")" = "OK"
+          test -z "$(git status --porcelain)"
+          echo "OFFLINE_TESTS=PASS (${EXPECTED_TESTS}/${EXPECTED_TESTS}, none skipped)"
+          echo "Evidence only: standalone script regression, not a production Release Gate."
