@@ -192,3 +192,42 @@ jobs:
             cat "$scratch/evidence.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  recovery-script-regression:
+    if: ${{ github.repository == 'yfccccc/qiweimarket' && github.ref == 'refs/heads/codex/verify-marketclaw-oom-engine' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      CANDIDATE: "96a23c50d3012b5282e0179e82ccd636c7bc7a9b"
+      BASELINE: "16404f5bd5ba2d19f61ce29a46464f3d07bf13dd"
+      SCRIPT_SHA256: "a1ba0400212631b36c216ede07292e22dd6b3f886eaf9a878be7087ae3574d10"
+      TEST_COUNT: "102"
+      REPAIR_DIR: docs/acceptance/marketclaw-handoff-20261203/current-repair
+    steps:
+      - name: Verify the pinned candidate and run its offline regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git fetch --quiet --no-tags --depth=16 https://github.com/yfccccc/qiweimarket.git "$CANDIDATE"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          git merge-base --is-ancestor "$BASELINE" "$CANDIDATE"
+          printf '%s  %s\n' "$SCRIPT_SHA256" "$REPAIR_DIR/fix-suite-secret.py" | sha256sum --check
+          git diff --check "$BASELINE" "$CANDIDATE"
+          git diff --name-only "$BASELINE" "$CANDIDATE" > "$RUNNER_TEMP/actual-files"
+          cat > "$RUNNER_TEMP/expected-files" <<'PATHS'
+          docs/acceptance/marketclaw-handoff-20261203/README.md
+          docs/acceptance/marketclaw-handoff-20261203/SOURCE-MANIFEST.json
+          docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret-commands.md
+          docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret.py
+          docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py
+          docs/version-history/2026-12-03-suite-secret-oom-livefix.md
+          docs/version-history/2026-12-03-suite-secret-repair-candidate.md
+          docs/version-history/INDEX.md
+          PATHS
+          diff -u "$RUNNER_TEMP/expected-files" "$RUNNER_TEMP/actual-files"
+          python3 -I -B "$REPAIR_DIR/test_fix_suite_secret.py" 2>&1 | tee "$RUNNER_TEMP/script-tests.log"
+          grep -Eq "^Ran ${TEST_COUNT} tests in " "$RUNNER_TEMP/script-tests.log"
+          test "$(tail -1 "$RUNNER_TEMP/script-tests.log")" = "OK"
+          test -z "$(git status --porcelain)"
