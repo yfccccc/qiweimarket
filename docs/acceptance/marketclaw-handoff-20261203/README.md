@@ -48,7 +48,7 @@
 
 8. 回滚改为先恢复业务、后清理：先确认原容器在、新容器 ID 属于本次、要用的临时名没被别人占用，再还原配置、停掉新容器；新容器占着原名时先把它改回本次的临时名，然后把原容器改回原名、启动并验证健康和入口，最后才尝试删除新容器。删除失败时原应用已在线，输出 `ROLLBACK=INCOMPLETE; ORIGINAL_STATE=RESTORED; CLEANUP_PENDING=<临时名>; CANDIDATE_ID=<完整 ID>; RUNNING=false`，不输出 `ROLLBACK=PASS`。临时名被别的容器占用时不做任何改动，输出 `ROLLBACK=FAILED`，新应用和新配置保持原样在线。原逻辑在删除失败时不会恢复原容器。
 
-离线测试：`python3 -I -B docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py`，共 80 项（比较规则 49、完整流程 28、语法 1、分片与说明一致性 2），在当前候选上全部通过。同一套测试换成上一版候选 `16404f5` 的脚本时，原 null→新 false 的行为测试不通过（另有哈希对不上）。详见版本记录 `docs/version-history/2026-12-03-suite-secret-repair-candidate.md` 与 `docs/version-history/2026-12-03-suite-secret-oom-livefix.md`。
+离线测试：`python3 -I -B docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py`，共 83 项（比较规则 49、完整流程 31、语法 1、分片与说明一致性 2），在当前候选上全部通过。同一套测试换成上一版候选 `16404f5` 的脚本时，原 null→新 false 的行为测试不通过（另有哈希对不上）。详见版本记录 `docs/version-history/2026-12-03-suite-secret-repair-candidate.md` 与 `docs/version-history/2026-12-03-suite-secret-oom-livefix.md`。
 
 ## 现场取证后的更正（2026-12-03，本地候选，未推送、未部署、未在服务器执行）
 
@@ -58,7 +58,7 @@
 
 - 本地真实引擎（Docker Desktop 29.4.3，`/info` 为 false）：创建请求里该字段传 false、传 null、不传，新容器读回来都是显式 false。
 - Moby 源码（`daemon/daemon_unix.go`，2026-12-03 经联网读取 master 与 `docker-v29.7.2` 标签，未逐行本地复核）：创建时字段为空会补成 false；宿主不支持时会把非空值改成空。两段的先后顺序没有核实。三方评审给出的固定位置：`docker-v29.7.2` 标签指向 `6a43e3d5afddf4111da0f864bbc7cae5d7e95001`，同文件第 366-369 行与第 448-454 行。
-- 本机没有 Docker，无法用 29.7.2 引擎实测，这一项没有做。
+- 编写修复时本机没有 Docker，当时没有 29.7.2 实测。现状：精确版本的非生产实验（[Actions 运行 47084296048](https://github.com/yfccccc/qiweimarket/actions/runs/47084296048)，由另一份隔离工程完成，本记录按其报告转述，编写者未重跑）：Docker 29.7.2 / API 1.55 / `6a43e3d`，cgroup v2，`/info.OomKillDisable` 为 false；两轮，创建请求分别传 null、传 false、不传，三种写法结果相同：创建后读回显式 false，启动后读回显式 null。与现场的差别：实验环境 cgroup 驱动是 cgroupfs，现场是 systemd，所以这不是生产观察，生产新容器的值仍然未知。
 
 脚本只改了 `verified()` 里 6 行（原 4 行）：两边一个 null 一个 false 时，两个方向都要求 /info 键存在且严格为 false 才放行，原 null→新 false 再加 CgroupVersion 必须是字符串 "2"（三方评审后追加，只收窄新增方向，不改变原方向的行为）；其余代码（创建请求、预检、回滚）一行未动。
 

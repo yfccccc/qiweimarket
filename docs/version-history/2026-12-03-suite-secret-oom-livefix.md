@@ -29,9 +29,10 @@
 
 ## Experiments, Tests, and Performance Results
 
-- `python3 -I -B docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py`：80 项全部通过（比较规则 49、完整流程 28、语法 1、分片与说明一致性 2）。
+- `python3 -I -B docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py`：83 项全部通过（比较规则 49、完整流程 31、语法 1、分片与说明一致性 2）。
 - 加 CgroupVersion 条件前的 64 项版本换用上一版脚本时 5 项不通过（3 项原 null→新 false 行为、2 项哈希）；80 项版本未再对上一版重跑。
-- 本机没有 Docker，没有做 29.7.2 引擎实测。
+- 编写本修复时（提交 `b57b1e1`、`61c09bf`）本机没有 Docker，当时没有 29.7.2 的实测结果。现状：精确版本的非生产实验（[Actions 运行 47084296048](https://github.com/yfccccc/qiweimarket/actions/runs/47084296048)，由另一份隔离工程完成，本记录按其报告转述，编写者未重跑）：Docker 29.7.2 / API 1.55 / `6a43e3d`，cgroup v2，`/info.OomKillDisable` 为 false；两轮，创建请求分别传 null、传 false、不传，三种写法结果相同：创建后读回显式 false，启动后读回显式 null。与现场的差别：实验环境 cgroup 驱动是 cgroupfs，现场是 systemd，所以这不是生产观察，生产新容器的值仍然未知。
+- 按上述生命周期补了入口回归（脚本字节未改）：原 null → 创建后 false → 启动后 null → 健康验证 → 登录确认，断言创建后检查时原容器仍在运行、例外只在创建后用了一次、原容器按原逻辑改名保留且其字段未被改写；另有登录未确认时回滚、启动后读回 true 时回滚两条。
 
 ## Success or Failure Analysis
 
@@ -40,11 +41,11 @@
 ## Current Conclusion
 
 - 本地候选可供评审，不是生产结论。
-- 评估过用不同的创建请求让新容器读回 null 以取消等价规则：脚本已是原样传回 null；本地真实引擎（Docker Desktop 29.4.3）上传 null、传 false、不传读回都是 false，无法做到，故保留等价规则。
+- 评估过用不同的创建请求让新容器读回 null 以取消等价规则：脚本已是原样传回 null；本地真实引擎（Docker Desktop 29.4.3）上传 null、传 false、不传读回都是 false，无法做到，故保留等价规则。精确版本实验也显示三种写法创建后都是 false。
 
 ## Known Risks and Open Items
 
-- 生产新容器读回值未知。读回 null 直接通过；读回 false 且 /info 为 false 通过；其他情况停止并回滚，原容器不会被停。
+- 生产新容器读回值未知（非生产精确版本实验为创建后 false、启动后 null，驱动与现场不同）。创建后读回 null 直接通过；读回 false 且 /info.OomKillDisable 为 false、CgroupVersion 为 "2" 通过；其他情况在停旧容器之前停止。启动后再比较一次，不符则回滚。
 - Moby 源码依据为联网读取所得（master 与 `docker-v29.7.2` 标签的 `daemon/daemon_unix.go`），未逐行本地复核，两段处理的先后顺序未核实。
 - 发布评审、门禁登记与三方放行均未完成。
 
@@ -68,7 +69,7 @@
 
 - `docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret.py` — SHA-256 `e7f80cdff3d02f7cd631f4e85c7874dcae4e1ee56ae3c25925e0e4b926d6715f`
 - `docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret-commands.md` — SHA-256 `0ba5a86355fbdf2945cbca06e19fba68d111ff31f5ee31185045e00bcfe1f8e3`
-- `docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py` — 80 项离线测试
+- `docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py` — 83 项离线测试
 
 ## Index Update
 

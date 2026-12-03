@@ -116,7 +116,7 @@ class Redirect(ast.NodeTransformer):
 class World:
     """Temporary host layout plus an in-memory Docker engine."""
 
-    def __init__(self, tmp, *, info_oom=False, info_cgroup="2", engine=None, secret=NEW_SECRET,
+    def __init__(self, tmp, *, info_oom=False, info_cgroup="2", engine=None, started=None, secret=NEW_SECRET,
                  tty="NEW_OAUTH_PASS\n", validation=None, new_start="healthy"):
         self.root = pathlib.Path(os.path.realpath(tmp)) / "opt-marketclaw"
         self.out = self.root / "release-runner" / "secret-fix.TEST00"
@@ -153,6 +153,7 @@ class World:
         if info_cgroup != "missing":
             self.info["CgroupVersion"] = info_cgroup
         self.engine = engine or self.moby
+        self.started, self.seen = started, []
         self.explicit = {"MARKETCLAW_PRISMA_CONNECTION_LIMIT": "2"}
         self.image_env = ["PATH=/usr/local/bin:/usr/bin", "NODE_ENV=production"]
         self.calls, self.deleted, self.commands, self.output = [], [], [], []
@@ -246,6 +247,11 @@ class World:
         if container is None:
             return 404, None
         if method == "GET" and parts[2:] == ["json"]:
+            if container["Id"] == NEW_ID:
+                # what the script was shown, in which phase, and whether the original was still running then
+                self.seen.append((self.ns.get("phase"), container["State"]["Status"],
+                                  container["HostConfig"].get("OomKillDisable", "missing"),
+                                  self.containers[ORIGINAL_ID]["State"]["Running"]))
             return 200, copy.deepcopy(container)
         if method == "DELETE":
             if container["State"]["Running"]:
@@ -266,6 +272,8 @@ class World:
             if container["Id"] == NEW_ID and self.new_start == "crash":
                 container["State"].update(Status="exited", Running=False, Health={"Status": "unhealthy"})
             else:
+                if container["Id"] == NEW_ID and self.started:
+                    container["HostConfig"] = self.started(container["HostConfig"])
                 container["State"].update(Status="running", Running=True, Health={"Status": "healthy"})
             return 204, None
         raise AssertionError(f"unexpected Docker request {method} {url}")
@@ -607,6 +615,54 @@ class FlowTests(Base):
         self.assertNotIn("UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE", world.text())
         self.assertIn("OLD_CONTAINER_RETAINED=true", world.text())
         self.assertNoSecretInOutput(world)
+
+    # Lifecycle recorded on a non-production Docker 29.7.2 engine (cgroup v2, capability false):
+    # the created container reports explicit false, the started container reports explicit null.
+    LIFECYCLE = dict(oom_old=None, engine=STORES_FALSE, started=lambda host: {**host, "OomKillDisable": None})
+
+    def test_observed_lifecycle_null_created_false_started_null_succeeds(self):
+        world = self.world(**self.LIFECYCLE).run_main()
+        self.assertEqual(world.exit, 0, world.text())
+        created = [row for row in world.seen if row[0] == "VERIFY_CREATED_APP"]
+        self.assertEqual(created, [("VERIFY_CREATED_APP", "created", False, True)],
+                         "the created candidate reports false while the original is still running")
+        running = [row for row in world.seen if row[1] == "running"]
+        self.assertTrue(running)
+        self.assertEqual({row[2:] for row in running}, {(None, False)}, "after start the candidate reports null and the original is stopped")
+        self.assertIn("VERIFY_APP", [row[0] for row in running], "health verification after start was reached")
+        self.assertIn("OWNER_OAUTH_ACCEPTANCE", [row[0] for row in running], "the final check after the login confirmation was reached")
+        self.assertEqual(world.ns["phase"], "COMPLETE")
+        # the original is only stopped after the created candidate was verified
+        check = world.calls.index(("GET", "/v1.47/info"), world.calls.index(("POST", [u for u in world.requests("POST", "/containers/create")][0])))
+        self.assertLess(check, world.calls.index(("POST", f"/v1.47/containers/{ORIGINAL_ID}/stop?t=20")))
+        self.assertEqual([line for line in world.output if "OOM_GUARD" in line], ["OOM_GUARD=ENABLED; UNSET_NULL_STORED_AS_FALSE"],
+                         "the exception is used once, for the created state only")
+        original, replacement = world.containers[ORIGINAL_ID], world.containers[NEW_ID]
+        self.assertIsNone(original["HostConfig"]["OomKillDisable"], "the original container is never rewritten")
+        self.assertIsNone(replacement["HostConfig"]["OomKillDisable"])
+        self.assertEqual((original["Name"], original["State"]["Running"]), (f"/{NAME}-rollback-{world.out.name}", False))
+        self.assertEqual((replacement["Name"], replacement["State"]["Running"]), ("/" + NAME, True))
+        self.assertEqual(world.deleted, [])
+        self.assertEqual(world.requests("DELETE", "/containers/"), [])
+        self.assertIn("OLD_CONTAINER_RETAINED=true", world.text())
+        self.assertTrue((world.out / "complete.json").exists())
+        self.assertTrue(world.healthy())
+        self.assertNoSecretInOutput(world)
+
+    def test_observed_lifecycle_then_login_declined_rolls_back(self):
+        world = self.world(**self.LIFECYCLE, tty="\n").run_main()
+        self.assertIn("FIX_STOPPED_PHASE=OWNER_OAUTH_ACCEPTANCE", world.text())
+        self.assertIn(("VERIFY_APP", "running", None, False), world.seen)
+        self.assertRolledBack(world)
+        self.assertIsNone(world.containers[ORIGINAL_ID]["HostConfig"]["OomKillDisable"])
+        self.assertEqual(world.deleted, [NEW_ID])
+        self.assertNoSecretInOutput(world)
+
+    def test_created_false_but_started_true_rolls_back_after_the_swap(self):
+        world = self.world(oom_old=None, engine=STORES_FALSE, started=lambda host: {**host, "OomKillDisable": True}).run_main()
+        self.assertIn("FIX_STOPPED_PHASE=VERIFY_APP", world.text())
+        self.assertRolledBack(world)
+        self.assertEqual(world.deleted, [NEW_ID])
 
     def test_original_null_stored_back_as_null_succeeds_without_exception(self):
         world = self.world(oom_old=None).run_main()

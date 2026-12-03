@@ -1,4 +1,4 @@
-- [SUITE_SECRET_OOM_LIVEFIX_20261203](2026-12-03-suite-secret-oom-livefix.md) SuiteSecret 修复脚本按现场只读结果更正：原 null→新 false 在 /info.OomKillDisable 严格为 false 且 CgroupVersion 为字符串 "2" 时放行，其余仍严格；离线测试 80 项通过，未推送、未部署、未在服务器执行。
+- [SUITE_SECRET_OOM_LIVEFIX_20261203](2026-12-03-suite-secret-oom-livefix.md) SuiteSecret 修复脚本按现场只读结果更正：原 null→新 false 在 /info.OomKillDisable 严格为 false 且 CgroupVersion 为字符串 "2" 时放行，其余仍严格；离线测试 83 项通过，含按非生产 29.7.2 实验记录的“创建后 false、启动后 null”完整流程，未推送、未部署、未在服务器执行。
 - [SUITE_SECRET_REPAIR_CANDIDATE_20261203](2026-12-03-suite-secret-repair-candidate.md) SuiteSecret 修复脚本本地候选：比较规则收紧、成功后保留旧容器、回滚加固；离线测试 43 项通过，本地评审候选，未推送、未部署、未在服务器执行。
 - [YUANPEI_CURRENT_REPLY_GATE_20261124](2026-11-24-yuanpei-current-reply-gate.md) 原配精材当前会话候选的独立正式门禁登记，应用源码固定。
 - [YUANPEI_RSA_REGISTRATION_GUARD_20261124](2026-11-24-yuanpei-rsa-registration-guard.md) 原配精材 RSA 登记指纹校验，本机隔离复验通过，正式登记与手机验收待核实。
