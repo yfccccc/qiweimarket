@@ -16,6 +16,7 @@ import styles from "./wecom-sales-workspace.module.css";
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string; owner?: { id: string; name: string } | null };
 type Draft = { id: string; fields: FollowupFields; actualAction?: string; actualResult?: string; customerResponse?: string; followUpAt?: string; planMode?: FollowupPlanMode };
 type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; usedWeapons: Array<{ id: string; title: string }> }> };
+type HistoryResult = History & { customer: Customer | null };
 type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
   applicableStage?: string; applicableStageCode?: string; audience?: string; useScenario?: string; nextAction?: string; knowledgeReference?: string;
@@ -102,6 +103,17 @@ async function api(path: string, body?: unknown, signal?: AbortSignal) {
   if (!response.ok || !result) throw new Error(result?.code || (response.status === 401 ? "AUTH_INVALID" : response.status === 403 ? "MEMBER_FORBIDDEN" : "NETWORK_ERROR"));
   return result;
 }
+async function probeApi(path: string, body: unknown, controller: AbortController) {
+  const timeout = window.setTimeout(() => controller.abort(new Error("NETWORK_ERROR")), 35000);
+  try { return await api(path, body, controller.signal); }
+  finally { window.clearTimeout(timeout); }
+}
+// One history request for manual refreshes and native probes. It only reads;
+// the caller decides when the result may be shown.
+function fetchHistory(id: string, controller?: AbortController): Promise<HistoryResult> {
+  const url = `/api/sales/followups?customerId=${encodeURIComponent(id)}`;
+  return controller ? probeApi(url, undefined, controller) : api(url);
+}
 export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, initialCustomer, initialManual = false }: { initialTab: SalesTab; enterpriseName: string; memberId: string; initialCustomer?: Customer; initialManual?: boolean }) {
   const [tab, setTab] = useState(initialTab);
   const [context, setContext] = useState<Context>({ ...emptyContext, status: "LOADING" });
@@ -109,7 +121,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
   const activeContext = useRef(context);
   const revisions = useRef(new ContextRevision());
   const currentRevision = useRef(0);
-  const probing = useRef<Promise<boolean> | null>(null);
+  const probing = useRef<{ promise: Promise<boolean>; controller: AbortController } | null>(null);
   const mounted = useRef(true);
   const sidebarVisible = useRef(true);
   const activeAnalysisSession = useRef("");
@@ -163,22 +175,28 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
   }, []);
   const valid = useCallback((revision: number) => mounted.current && revisions.current.current(revision), []);
   const refreshHistory = useCallback(async (id: string, revision: number) => {
-    const result = await api(`/api/sales/followups?customerId=${encodeURIComponent(id)}`);
+    const result = await fetchHistory(id);
     if (valid(revision)) { setHistory(result); setCustomer(result.customer); }
   }, [valid]);
+  const cancelProbe = useCallback(() => {
+    probing.current?.controller.abort();
+    probing.current = null;
+  }, []);
   const probe = useCallback((): Promise<boolean> => {
     if (!sidebarVisible.current || document.visibilityState !== "visible") return Promise.resolve(false);
     // An explicitly selected local customer is an offline record context. Native
     // SDK probes must not replace it or import another chat's communication.
     if (activeContext.current.status === "MATCHED" && !activeContext.current.externalUserId) return Promise.resolve(true);
-    if (probing.current) return probing.current;
+    if (probing.current) return probing.current.promise;
+    const controller = new AbortController();
+    const current = (revision: number) => valid(revision) && !controller.signal.aborted;
     const original = activeContext.current;
     const before = currentRevision.current;
     let requestRevision = before;
     const operation = (async () => {
       try {
         const external = await readCurrentExternalContact();
-        if (!valid(before)) return false;
+        if (!current(before)) return false;
         if (!external) {
           if (original.status === "LOADING" && !original.externalUserId && initialCustomer && !/wxwork/i.test(navigator.userAgent)) {
             const revision = updateContext({ ...emptyContext, status: "MATCHED", customerId: initialCustomer.id, customerName: initialCustomer.name });
@@ -189,24 +207,34 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
         if (original.externalUserId === external && original.status !== "LOADING") return true;
         const revision = updateContext({ ...emptyContext, externalUserId: external, status: "LOADING" });
         requestRevision = revision;
-        const result = await api("/api/sales/context", { externalUserId: external, action: "resolve" });
-        if (!valid(revision)) return false;
+        const result = await probeApi("/api/sales/context", { externalUserId: external, action: "resolve" }, controller);
+        if (!current(revision)) return false;
         // The native conversation can change while the server is resolving the first ID.
         if (await readCurrentExternalContact() !== external) throw new Error("CONTEXT_CHANGED");
-        if (!valid(revision)) return false;
+        if (!current(revision)) return false;
+        // Keep the history in a local until the visible chat is verified again:
+        // it can switch to another customer while this request is in flight.
+        let loaded: HistoryResult | null = null;
+        if (result.customerId) {
+          loaded = await fetchHistory(result.customerId, controller);
+          if (!current(revision)) return false;
+          if (await readCurrentExternalContact() !== external) throw new Error("CONTEXT_CHANGED");
+          if (!current(revision)) return false;
+        }
+        // No await below: context, history and customer are shown together.
         activeContext.current = result; setContext(result); setManual(false);
-        if (result.customerId) await refreshHistory(result.customerId, revision);
+        if (loaded) { setHistory(loaded); setCustomer(loaded.customer); }
         return false;
       } catch (caught) {
-        if (valid(requestRevision)) {
+        if (valid(requestRevision) && probing.current?.controller === controller) {
           if (activeContext.current.externalUserId || activeContext.current.status === "LOADING") updateContext({ ...emptyContext });
           setError(caught instanceof Error ? caught.message : "CUSTOMER_CONTEXT_FAILED");
         }
         return !original.externalUserId && original.status === "MATCHED";
       }
     })();
-    probing.current = operation;
-    void operation.finally(() => { if (probing.current === operation) probing.current = null; });
+    probing.current = { promise: operation, controller };
+    void operation.finally(() => { if (probing.current?.controller === controller) probing.current = null; });
     return operation;
   }, [refreshHistory, updateContext, valid, initialCustomer]);
   // One bounded request per check; the effect owns the next check and its lifecycle.
@@ -384,15 +412,22 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
       }
       void probe().finally(() => { if (mounted.current && currentCheck === check) setContextChecking(false); });
     };
-    const hide = () => { sidebarVisible.current = false; window.clearInterval(contextTimer); replyFlight.current?.abort(); replyRequestVersion.current += 1; };
+    const hide = () => {
+      sidebarVisible.current = false;
+      check += 1;
+      cancelProbe();
+      window.clearInterval(contextTimer);
+      replyFlight.current?.abort();
+      replyRequestVersion.current += 1;
+    };
     const visibility = () => { if (document.visibilityState === "visible") { sidebarVisible.current = true; startContextChecks(); focus(); } else hide(); };
     const restore = () => { sidebarVisible.current = document.visibilityState === "visible"; startContextChecks(); if (nativeContext()) focus(); };
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", restore);
     window.addEventListener("focus", focus); document.addEventListener("visibilitychange", visibility);
     startContextChecks();
-    return () => { mounted.current = false; sidebarVisible.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(contextTimer); window.removeEventListener("pagehide", hide); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
-  }, [probe, updateContext, initialCustomer, initialManual, refreshHistory, valid]);
+    return () => { mounted.current = false; hide(); currentRevision.current = revisions.current.advance(); window.removeEventListener("pagehide", hide); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
+  }, [probe, cancelProbe, updateContext, initialCustomer, initialManual, refreshHistory, valid]);
   useEffect(() => {
     if (tab !== "reply" || context.status !== "MATCHED" || !context.externalUserId) return;
     let active = true, suspended = false, running = false, pending = false, regenerateNext = false;
@@ -519,7 +554,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
     <header className={styles.header}><h1>{enterpriseName}</h1><a href={matched && !context.externalUserId ? `/?customerId=${encodeURIComponent(context.customerId)}` : "/"}>工作台</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
       <div className={styles.contextIdentity}><small>当前客户</small><strong>{context.status === "LOADING" ? "正在识别…" : matched || context.status === "NEW_CUSTOMER" ? context.customerName || "已识别客户" : "暂未识别"}</strong>{matched && customer ? <span>{currentStageName}</span> : null}</div>
-      {matched && !context.externalUserId && <><small>手动选客模式 · 记录仅关联上方客户，不自动读取企微会话</small><div className={styles.actions}><button className={styles.secondary} onClick={() => void openManualCustomers()}>更换客户</button><button className={styles.secondary} onClick={() => { updateContext({ ...emptyContext }); probing.current = null; setManual(false); void probe(); }}>识别当前企微会话</button></div></>}
+      {matched && !context.externalUserId && <><small>手动选客模式 · 记录仅关联上方客户，不自动读取企微会话</small><div className={styles.actions}><button className={styles.secondary} onClick={() => void openManualCustomers()}>更换客户</button><button className={styles.secondary} onClick={() => { updateContext({ ...emptyContext }); cancelProbe(); setManual(false); void probe(); }}>识别当前企微会话</button></div></>}
       {context.status === "NEW_CUSTOMER" && <><p>状态：尚未建档</p><p>已识别当前企业微信客户，建立档案后即可开始持续跟进。</p>{!deferred ? <div className={styles.actions}><button disabled={busy} onClick={async () => {
         const revision = currentRevision.current; const external = context.externalUserId; setBusy(true);
         try { if (!await probe() || !valid(revision)) return; const result = await api("/api/sales/context", { externalUserId: external, action: "create" }); if (!valid(revision)) return; const latestExternal = await readCurrentExternalContact(); if (!valid(revision)) return; if (latestExternal !== external) { updateContext({ ...emptyContext }); setError("CONTEXT_CHANGED"); return; } activeContext.current = result; setContext(result); await refreshHistory(result.customerId, revision); }
