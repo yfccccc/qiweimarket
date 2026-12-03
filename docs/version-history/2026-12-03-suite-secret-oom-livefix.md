@@ -21,15 +21,16 @@
 
 ## Changes
 
-- `fix-suite-secret.py` 的 `verified()`：两边键都在、值都只能是 null/false 的前提不变；两边不同（一个 null 一个 false，任一方向）时，要求 `/info` 是对象、`OomKillDisable` 键存在且严格为 false，才把该字段按原值对齐后继续严格比较。输出按方向区分：`UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE`（原 false→新 null）、`UNSET_NULL_STORED_AS_FALSE`（原 null→新 false）。5 行替换原 4 行，其余代码未动。
-- 测试：比较规则 21→35 项，完整流程 19→26 项。新增原 null→新 false 在 /info 为 true、缺键、null、0、字符串时停止，新值缺键、true、0、字符串时停止，原缺键新 false 停止，其他字段有差异时停止；完整流程新增成功保留旧容器、登录未确认时回滚、/info 不满足或引擎丢键/返回 true 时原容器不被停止。
+- `fix-suite-secret.py` 的 `verified()`：两边键都在、值都只能是 null/false 的前提不变；两边不同（一个 null 一个 false，任一方向）时，要求 `/info` 是对象、`OomKillDisable` 键存在且严格为 false，才把该字段按原值对齐后继续严格比较。输出按方向区分：`UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE`（原 false→新 null）、`UNSET_NULL_STORED_AS_FALSE`（原 null→新 false）。其余代码未动。
+- 三方交叉评审后追加：仅新增方向（原 null→新 false）再要求 `/info.CgroupVersion` 严格等于字符串 "2"；原 false→新 null 保持原条件，不看 CgroupVersion；两边相等不查 /info。依据是现场 `/info.CgroupVersion` 为 "2"、驱动 systemd、`/version.GitCommit` 为 `6a43e3d`，与 `docker-v29.7.2` 标签（`6a43e3d5afddf4111da0f864bbc7cae5d7e95001`）一致。最终相对 `16404f5` 为 6 行替换原 4 行。
+- 测试：比较规则 21→49 项，完整流程 19→28 项（含 CgroupVersion 缺键、数字 2、"1"、null、true、"2 "、"v2"、列表均停止，以及原方向在这些情况下仍通过）。新增原 null→新 false 在 /info 为 true、缺键、null、0、字符串时停止，新值缺键、true、0、字符串时停止，原缺键新 false 停止，其他字段有差异时停止；完整流程新增成功保留旧容器、登录未确认时回滚、/info 不满足或引擎丢键/返回 true 时原容器不被停止。
 - 传输分片按原方法重新生成（先验证同一方法能逐字节重建上一版分片），由 8 块变为 9 块，各块小于 2000 字符。
 - 说明第 5 条改为双向规则并注明上一版限制已更正；清单哈希更新。
 
 ## Experiments, Tests, and Performance Results
 
-- `python3 -I -B docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py`：64 项全部通过（比较规则 35、完整流程 26、语法 1、分片与说明一致性 2）。
-- 同一套测试换用上一版脚本：5 项不通过，其中 3 项是原 null→新 false 的行为（1 项比较、2 项完整流程），2 项是哈希对不上。
+- `python3 -I -B docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py`：80 项全部通过（比较规则 49、完整流程 28、语法 1、分片与说明一致性 2）。
+- 加 CgroupVersion 条件前的 64 项版本换用上一版脚本时 5 项不通过（3 项原 null→新 false 行为、2 项哈希）；80 项版本未再对上一版重跑。
 - 本机没有 Docker，没有做 29.7.2 引擎实测。
 
 ## Success or Failure Analysis
@@ -65,9 +66,9 @@
 
 ## Evidence
 
-- `docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret.py` — SHA-256 `07fd57e1c654821ffddbb3601242bbf16bd364e82d28cf67439eb6e4bbe8c37d`
-- `docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret-commands.md` — SHA-256 `29169c301f3603af76e18106546cc04a4278bd0405bc1aba77a17a1d24655f50`
-- `docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py` — 64 项离线测试
+- `docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret.py` — SHA-256 `e7f80cdff3d02f7cd631f4e85c7874dcae4e1ee56ae3c25925e0e4b926d6715f`
+- `docs/acceptance/marketclaw-handoff-20261203/current-repair/fix-suite-secret-commands.md` — SHA-256 `0ba5a86355fbdf2945cbca06e19fba68d111ff31f5ee31185045e00bcfe1f8e3`
+- `docs/acceptance/marketclaw-handoff-20261203/current-repair/test_fix_suite_secret.py` — 80 项离线测试
 
 ## Index Update
 

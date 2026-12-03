@@ -116,7 +116,7 @@ class Redirect(ast.NodeTransformer):
 class World:
     """Temporary host layout plus an in-memory Docker engine."""
 
-    def __init__(self, tmp, *, info_oom=False, engine=None, secret=NEW_SECRET,
+    def __init__(self, tmp, *, info_oom=False, info_cgroup="2", engine=None, secret=NEW_SECRET,
                  tty="NEW_OAUTH_PASS\n", validation=None, new_start="healthy"):
         self.root = pathlib.Path(os.path.realpath(tmp)) / "opt-marketclaw"
         self.out = self.root / "release-runner" / "secret-fix.TEST00"
@@ -150,6 +150,8 @@ class World:
         self.info = {"DockerRootDir": str(self.root / "docker-root")}
         if info_oom != "missing":
             self.info["OomKillDisable"] = info_oom
+        if info_cgroup != "missing":
+            self.info["CgroupVersion"] = info_cgroup
         self.engine = engine or self.moby
         self.explicit = {"MARKETCLAW_PRISMA_CONNECTION_LIMIT": "2"}
         self.image_env = ["PATH=/usr/local/bin:/usr/bin", "NODE_ENV=production"]
@@ -503,6 +505,22 @@ GATE_CASES = [
     ("null_to_false_other_host_field_bool_as_int_is_rejected", None, False, False, ("HostConfig", "Privileged", 0), False),
     ("null_to_false_config_field_bool_as_int_is_rejected", None, False, False, ("Config", "Tty", 0), False),
     ("null_to_false_mount_flag_bool_as_int_is_rejected", None, False, False, ("Mounts", "RW", 1), False),
+    # the new direction additionally needs /info CgroupVersion to be exactly the string "2"
+    ("null_to_false_cgroup_version_missing_is_rejected", None, False, False, None, False, MISSING),
+    ("null_to_false_cgroup_version_integer_two_is_rejected", None, False, False, None, False, 2),
+    ("null_to_false_cgroup_version_one_is_rejected", None, False, False, None, False, "1"),
+    ("null_to_false_cgroup_version_null_is_rejected", None, False, False, None, False, None),
+    ("null_to_false_cgroup_version_true_is_rejected", None, False, False, None, False, True),
+    ("null_to_false_cgroup_version_padded_two_is_rejected", None, False, False, None, False, "2 "),
+    ("null_to_false_cgroup_version_v2_is_rejected", None, False, False, None, False, "v2"),
+    ("null_to_false_cgroup_version_list_is_rejected", None, False, False, None, False, ["2"]),
+    ("null_to_false_cgroup_two_but_host_reports_support_is_rejected", None, False, True, None, False, "2"),
+    # the earlier direction keeps its original condition and does not look at the cgroup version
+    ("false_to_null_cgroup_version_missing_is_still_accepted", False, None, False, None, True, MISSING),
+    ("false_to_null_cgroup_version_one_is_still_accepted", False, None, False, None, True, "1"),
+    ("false_to_null_cgroup_version_integer_two_is_still_accepted", False, None, False, None, True, 2),
+    ("identical_null_cgroup_version_missing_needs_no_exception", None, None, False, None, True, MISSING),
+    ("identical_false_cgroup_version_one_needs_no_exception", False, False, False, None, True, "1"),
 ]
 
 
@@ -514,8 +532,8 @@ def STORES_FALSE(host):
 class GateTests(Base):
     """Calls the script's real verified() with synthetic inspect documents."""
 
-    def check(self, old, new, info, edit, accepted):
-        world = self.world(oom_old=old, info_oom=info)
+    def check(self, old, new, info, edit, accepted, cgroup="2"):
+        world = self.world(oom_old=old, info_oom=info, info_cgroup=cgroup)
         ns, original = world.ns, world.containers[ORIGINAL_ID]
         created = copy.deepcopy(original)
         created["Id"] = NEW_ID
@@ -616,6 +634,20 @@ class FlowTests(Base):
         self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
         self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
         self.assertRolledBack(world)
+
+    def test_original_null_stored_as_false_without_cgroup_v2_never_stops_the_original(self):
+        for cgroup in ("1", 2, MISSING):
+            with self.subTest(cgroup=cgroup):
+                world = self.world(oom_old=None, info_cgroup=cgroup, engine=STORES_FALSE).run_main()
+                self.assertIn("FIX_STOPPED_PHASE=VERIFY_CREATED_APP", world.text())
+                self.assertNotIn("OOM_GUARD", world.text())
+                self.assertEqual(world.requests("POST", "/stop") + world.requests("POST", "/rename"), [])
+                self.assertRolledBack(world)
+
+    def test_original_false_stored_as_null_without_cgroup_v2_still_succeeds(self):
+        world = self.world(info_cgroup="1").run_main()
+        self.assertEqual(world.exit, 0, world.text())
+        self.assertIn("OOM_GUARD=ENABLED; UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE", world.text())
 
     def test_original_null_but_engine_drops_the_key_never_stops_the_original(self):
         world = self.world(oom_old=None, engine=lambda host: {k: v for k, v in host.items() if k != "OomKillDisable"}).run_main()
