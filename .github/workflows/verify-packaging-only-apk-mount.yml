@@ -1,0 +1,162 @@
+name: Packaging-only experiment - mounted signed Alpine packages
+# Packaging-only experiment. It changes only how the two pinned packages reach the build
+# (verified signed files from a read-only build context instead of the Alpine index).
+# It does not produce a production replacement image, pushes nothing, and does not replace
+# or weaken the original native build gate, which still fails for the unmodified Dockerfile.
+on:
+  push:
+    branches: [codex/verify-marketclaw-alpine-pins]
+permissions: {}
+jobs:
+  packaging-only-build-and-smoke:
+    name: packaging-only build and isolated startup (not a release)
+    if: ${{ github.repository == 'yfccccc/qiweimarket' && github.ref == 'refs/heads/codex/verify-marketclaw-alpine-pins' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      CANDIDATE_COMMIT: 96a23c50d3012b5282e0179e82ccd636c7bc7a9b
+      DOCKERFILE_BLOB: 55ec6ef1e8d058fa097be94677138d320e100db9
+      EXPERIMENT_TAG: v0.0.0-packaging-only-apk-mount-test
+      IMAGE: marketclaw-packaging-only-experiment:96a23c50d301-run${{ github.run_id }}-${{ github.run_attempt }}
+      APP_CONTAINER: marketclaw-packaging-only-${{ github.run_id }}-${{ github.run_attempt }}
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: release_verify
+          POSTGRES_USER: release_verify
+          POSTGRES_PASSWORD: synthetic_release_verify
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U release_verify -d release_verify"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - name: Check out the pinned candidate without credentials
+        uses: actions/checkout@v6
+        with:
+          repository: yfccccc/qiweimarket
+          ref: 96a23c50d3012b5282e0179e82ccd636c7bc7a9b
+          persist-credentials: false
+      - name: Assert candidate, original Dockerfile, platform and the four original pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_COMMIT"
+          test "$(git rev-parse HEAD:Dockerfile)" = "$DOCKERFILE_BLOB"
+          test "$(git hash-object Dockerfile)" = "$DOCKERFILE_BLOB"
+          test -z "$(git status --porcelain)"
+          test "$(uname -s)/$(uname -m)" = "Linux/x86_64"
+          test "$(docker version --format '{{.Server.Os}}/{{.Server.Arch}}')" = "linux/amd64"
+          test "$(grep -c '^      libcrypto3=3\.5\.9-r1 \\$' Dockerfile)" = 4
+          test "$(grep -c '^      libssl3=3\.5\.9-r1 \\$' Dockerfile)" = 4
+      - name: Download the two official packages and verify their SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages="$RUNNER_TEMP/verified-apks"
+          mkdir "$packages"
+          for name in libcrypto3 libssl3; do
+            file="$name-3.5.9-r1.apk"
+            curl --proto '=https' -fsSL --retry 2 --max-time 30 "https://dl-cdn.alpinelinux.org/alpine/v3.23/main/x86_64/$file" -o "$packages/$file"
+          done
+          cd "$packages"
+          sha256sum --strict --check <<'DIGESTS'
+          d155b548ac35f48823acc704184baa463bd86c4f59ea93aca5e8120f98902c9f  libcrypto3-3.5.9-r1.apk
+          4048fc08e315f235f3c7cf8b89532cfcb167edbb343299b158761966ad101b17  libssl3-3.5.9-r1.apk
+          DIGESTS
+          test "$(ls -A | wc -l)" = 2
+      - name: Write the temporary Dockerfile (only the four package lines differ)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - Dockerfile "$RUNNER_TEMP/Dockerfile.packaging-only" <<'PY'
+          import sys
+          original = open(sys.argv[1], "rb").read()
+          old = (b"RUN apk add --no-cache --upgrade \\\n"
+                 b"      libcrypto3=3.5.9-r1 \\\n"
+                 b"      libssl3=3.5.9-r1 \\\n")
+          new = (b"RUN --mount=type=bind,from=verified-apks,target=/mnt,readonly \\\n"
+                 b"    apk verify /mnt/libcrypto3-3.5.9-r1.apk /mnt/libssl3-3.5.9-r1.apk \\\n"
+                 b"    && apk add --no-cache --upgrade \\\n"
+                 b"      /mnt/libcrypto3-3.5.9-r1.apk \\\n"
+                 b"      /mnt/libssl3-3.5.9-r1.apk \\\n")
+          assert original.count(old) == 4, "expected exactly four original pinned installs"
+          changed = original.replace(old, new)
+          assert changed.count(new) == 4 and changed.replace(new, old) == original
+          assert b"libcrypto3=" not in changed and b"libssl3=" not in changed
+          for banned in (b"allow-untrusted", b"/etc/apk/keys", b"--keys-dir", b"apk fetch"):
+              assert banned not in changed, banned
+          open(sys.argv[2], "wb").write(changed)
+          PY
+          test "$(git hash-object Dockerfile)" = "$DOCKERFILE_BLOB"
+          test -z "$(git status --porcelain)"
+          diff -u Dockerfile "$RUNNER_TEMP/Dockerfile.packaging-only" || true
+      - name: Build the experiment image locally (no push)
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker buildx build --load --platform linux/amd64 --provenance=false --sbom=false \
+            --file "$RUNNER_TEMP/Dockerfile.packaging-only" \
+            --build-context "verified-apks=$RUNNER_TEMP/verified-apks" \
+            --build-arg "MARKETCLAW_BUILD_COMMIT=$CANDIDATE_COMMIT" \
+            --build-arg "MARKETCLAW_RELEASE_TAG=$EXPERIMENT_TAG" \
+            --build-arg "SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$CANDIDATE_COMMIT")" \
+            --label "org.opencontainers.image.revision=$CANDIDATE_COMMIT" \
+            --label "org.opencontainers.image.version=$EXPERIMENT_TAG" \
+            --label "marketclaw.experiment=packaging-only-not-a-release" \
+            --tag "$IMAGE" .
+      - name: Verify experiment identity, installed versions and that no package file is in the image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker image inspect "$IMAGE" | jq -e --arg sha "$CANDIDATE_COMMIT" --arg version "$EXPERIMENT_TAG" '
+            .[0] | .Os == "linux" and .Architecture == "amd64" and
+            .Config.Labels["org.opencontainers.image.revision"] == $sha and
+            .Config.Labels["org.opencontainers.image.version"] == $version and
+            .Config.Labels["marketclaw.experiment"] == "packaging-only-not-a-release"'
+          test "$(docker run --rm --network none --entrypoint cat "$IMAGE" .next/BUILD_ID)" = "${CANDIDATE_COMMIT:0:12}"
+          docker run --rm --network none "$IMAGE" node scripts/start.js --print-runtime-contract | jq -e '.model == "doubao-seed-2-0-lite-260428"'
+          docker run --rm --network none --user 0 --entrypoint sh -i "$IMAGE" -eu <<'INSIDE'
+          for name in libcrypto3 libssl3; do
+            apk list --installed "$name" | grep -F "$name-3.5.9-r1 " >/dev/null
+            echo "installed $name 3.5.9-r1"
+          done
+          test -z "$(ls -A /mnt)"
+          test -z "$(find / -xdev \( -name 'libcrypto3-*.apk' -o -name 'libssl3-*.apk' \) -print -quit)"
+          INSIDE
+      - name: Apply isolated migrations and start the experiment image on loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          database='postgresql://release_verify:synthetic_release_verify@127.0.0.1:5432/release_verify'
+          docker run --rm --network host -e DATABASE_URL="$database" "$IMAGE" npx prisma migrate deploy
+          docker run --rm --network host -e DATABASE_URL="$database" "$IMAGE" node -e 'const {PrismaClient}=require("@prisma/client"); const p=new PrismaClient(); p.wecomAuthorizationNotification.count().then(n=>{if(n!==0)throw Error("nonempty isolated notification table");console.log("notificationTable=PASS")}).finally(()=>p.$disconnect())'
+          docker run -d --name "$APP_CONTAINER" --network host \
+            -e DATABASE_URL="$database" -e AUTH_MODE=required \
+            -e MARKETCLAW_LLM_PROVIDER=volcengine-ark \
+            -e MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260428 \
+            -e MARKETCLAW_REASONING_ARCHITECTURE=v3 -e MARKETCLAW_V3_CANDIDATE_VALIDATED=true \
+            "$IMAGE" npm run start -- -H 127.0.0.1
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health | jq -e '.status == "ok"'; then ready=true; break; fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then docker logs --tail 80 "$APP_CONTAINER" || true; exit 1; fi
+          {
+            echo '### Packaging-only experiment: PASS'
+            echo "Candidate \`$CANDIDATE_COMMIT\`, local experiment image \`$IMAGE\`, experiment tag \`$EXPERIMENT_TAG\`."
+            echo 'Only the four pinned package installs were switched to SHA-verified, apk-verified signed files mounted read-only; the image was never pushed.'
+            echo 'This is not a production replacement and does not replace the original native build gate, which still fails for the unmodified Dockerfile.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove this run's container, image and package files
+        if: always()
+        shell: bash
+        run: |
+          docker rm -f "$APP_CONTAINER" >/dev/null 2>&1 || true
+          docker image rm -f "$IMAGE" >/dev/null 2>&1 || true
+          docker buildx prune --all --force >/dev/null 2>&1 || true
+          rm -rf "$RUNNER_TEMP/verified-apks" "$RUNNER_TEMP/Dockerfile.packaging-only"
