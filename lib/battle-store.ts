@@ -1522,47 +1522,55 @@ function selectRuleCitations(citations: KnowledgeCitation[], communication: stri
   }).slice(0, 1);
 }
 
-function applyYuanpeiKnowledgeReplies(analysis: AdvisorAnalysis, communication: string, citations: KnowledgeCitation[], businessPackId: string) {
-  if (businessPackId !== "yuanpei-manual-acceptance-pack") return analysis;
+// These sources matched the topic used to select a fixed process template.
+function applyYuanpeiKnowledgeReplies(analysis: AdvisorAnalysis, communication: string, citations: KnowledgeCitation[], businessPackId: string): { analysis: AdvisorAnalysis; templateCitations: KnowledgeCitation[] } {
+  const unchanged = { analysis, templateCitations: [] as KnowledgeCitation[] };
+  if (businessPackId !== "yuanpei-manual-acceptance-pack") return unchanged;
   const compact = communication.replace(/\s+/g, "");
-  const hasCitation = (pattern: RegExp) => citations.some(item => pattern.test(citationText(item)));
-  const withReplies = (replies: Record<ReplyMode, string>, realNeed: string, possibility: string, action: string): AdvisorAnalysis => ({
-    ...analysis,
-    realNeed,
-    possibility,
-    recommendedAction: action,
-    recommendedReply: replies.standard,
-    replies
+  const matchingCitations = (pattern: RegExp) => citations.filter(item => pattern.test(citationText(item)));
+  const withReplies = (templateCitations: KnowledgeCitation[], replies: Record<ReplyMode, string>, realNeed: string, possibility: string, action: string) => ({
+    analysis: {
+      ...analysis,
+      realNeed,
+      possibility,
+      recommendedAction: action,
+      recommendedReply: replies.standard,
+      replies
+    },
+    templateCitations
   });
-  if (/二次烘干/.test(compact) && hasCitation(/二次烘干/)) {
+  const drying = /二次烘干/.test(compact) ? matchingCitations(/二次烘干/) : [];
+  if (drying.length) {
     if (/温度|多少度|几度|多久|时长|小时|曲线|参数/.test(compact)) {
-      return withReplies({
+      return withReplies(drying, {
         short: "二次烘干的温度和时长要按具体产品及正式工艺文件确认，现在不能直接报一个通用参数。",
         standard: "二次烘干没有可以直接套用到所有产品的温度和时长。需要先确认产品、木种和规格，再按正式工艺文件核对；资料未确认前我不随意报参数。",
         detailed: "二次烘干的温度、时长和工艺曲线会受产品、木种、规格、厚度及当前材料状态影响，不能把某一批次的参数当成所有产品的通用标准。您把具体产品、木种、规格和目前的材料状态发我，我会按对应的正式工艺文件核对适用条件，再回复可执行的参数；没有文件依据的数字不会随意提供。"
       }, "确认二次烘干参数的正式适用条件", "二次烘干的目的和价值已有依据，具体温度、时长与曲线仍需按正式工艺文件核对。", "确认产品、木种和规格后，查询正式工艺文件中的适用参数");
     }
-    return withReplies({
+    return withReplies(drying, {
       short: "二次烘干主要是再次调整木料的含水状态，让材料更稳定，降低后续变形和开裂的风险。",
       standard: "二次烘干是在原有干燥基础上，再调整木料的含水状态。主要作用是提高材料稳定性，降低后续加工、运输和使用中变形、开裂的风险。",
       detailed: "二次烘干是在原有干燥基础上，根据产品和生产要求再次调整木料的含水状态。这样做主要是让材料内部状态更均匀、稳定，降低后续加工、运输和使用中因含水不均或应力释放带来的变形、开裂风险。它不是对任何产品都套用同一参数；如果您想确认某批产品是否需要做，请把木种、规格和使用场景发我，我再按正式工艺资料核对。"
     }, "说明二次烘干的用途和价值", "现有正式知识可以说明二次烘干的目的，但不支持补造温度、时长或绝对效果。", "如客户继续询问某批产品，再确认产品与规格并核对正式工艺文件");
   }
-  if (/含水率/.test(compact) && hasCitation(/所有产品.{0,12}(?:≤|不高于)?12%|ALL_PRODUCTS/)) {
-    return withReplies({
+  const moisture = /含水率/.test(compact) ? matchingCitations(/所有产品.{0,12}(?:≤|不高于)?12%|ALL_PRODUCTS/) : [];
+  if (moisture.length) {
+    return withReplies(moisture, {
       short: "原配精材所有产品的含水率标准都是≤12%。",
       standard: "原配精材所有产品统一执行含水率≤12%，这是当前正式品质口径。具体复测工具、取样位置和复测频次需要按正式质检要求另行核对。",
       detailed: "原配精材所有产品统一执行含水率≤12%，这个标准适用于全部产品。含水率会影响木材后续加工和使用时的稳定性，因此需要按正式品质要求控制。如果现场复测结果不同，也不能只看一个数字直接判断责任；请记录产品批次、复测工具、取样位置、环境和时间，我们会交由品质人员按对应记录复核后再给出结论。"
     }, "确认所有产品适用的正式含水率标准", "已有正式企业知识确认≤12%适用于全部产品，现场复测细节仍需按正式质检要求核对。", "如涉及现场复测，记录使用工具、取样位置、环境和时间并交由品质人员复核");
   }
-  if (/无水压贴|恒心无水压贴/.test(compact) && hasCitation(/无水压贴/)) {
-    return withReplies({
+  const pressing = /无水压贴|恒心无水压贴/.test(compact) ? matchingCitations(/无水压贴/) : [];
+  if (pressing.length) {
+    return withReplies(pressing, {
       short: "无水压贴是在压贴时尽量减少额外水分影响，让结合、平整度和后续使用更稳定。",
       standard: "无水压贴是正式名称。它是在压贴过程中尽量减少额外水分因素，并通过受控压贴提高结合稳定性、平整性和后续使用稳定性；不等于零含水或完全防水。",
       detailed: "无水压贴是原配精材的正式工艺名称，历史名称只作为检索别名。它是在压贴过程中尽量减少额外水分因素，并通过受控压贴提升结合稳定性、平整性和后续使用稳定性；这样可以降低额外水分对木材状态的影响，但不代表零含水、完全防水或永久稳定。如果您想确认某款产品是否适用，还需要结合产品、材料和正式工艺要求再核对。"
     }, "解释无水压贴的正式定义和价值", "正式名称、定义和价值已有依据，具体材料、压力与时间仍需正式SOP。", "如客户询问具体参数，再按产品和正式SOP核对");
   }
-  return analysis;
+  return unchanged;
 }
 
 function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
@@ -2145,7 +2153,8 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       : SALES_REPLY_PRIORITY[scenario];
   const scopedPhrases = phrasePriority.map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
   let localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
-  localAnalysis = applyYuanpeiKnowledgeReplies(localAnalysis, input.communication, knowledgeCitations, businessPackId);
+  const knowledgeReplies = applyYuanpeiKnowledgeReplies(localAnalysis, input.communication, knowledgeCitations, businessPackId);
+  localAnalysis = knowledgeReplies.analysis;
   localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(currentTurnArsenal.filter(item => recommendedArsenalIds.includes(item.id)), retrievalSignals, domain);
   localAnalysis.grounding = {
     enterpriseId: input.enterpriseId,
@@ -2218,13 +2227,15 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     allowedMaterialIds: arsenal.map(item => item.id)
   });
   const v2SelectedAnalysis = sanitizeAdvisorVisibleOutput(localAnalysis);
-  const selectedAnalysis = sanitizeAdvisorVisibleOutput(selectVisibleAdvisorAnalysis({
+  const selectedAnalysis = selectVisibleAdvisorAnalysis({
     v2: v2SelectedAnalysis,
     shadow: v3Shadow,
     mode: architectureMode,
     candidateValidated
-  }));
-  const groundedAnalysis = groundAnalysisWithKnowledge(selectedAnalysis, knowledgeCitations);
+  });
+  // A different set of reply drafts must not inherit the fixed template's citations.
+  const visibleCitations = selectedAnalysis.replies === v2SelectedAnalysis.replies ? knowledgeReplies.templateCitations : [];
+  const groundedAnalysis = groundAnalysisWithKnowledge(sanitizeAdvisorVisibleOutput(selectedAnalysis), visibleCitations);
   assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
   return groundedAnalysis;
 }

@@ -1,3 +1,4 @@
+- [MARKETCLAW_15_KNOWLEDGE_GROUNDING_20261203](2026-12-03-marketclaw-15-knowledge-grounding.md) 本地核对销售分析采用的企业资料、引用段落和证据不足标记。
 - [MARKETCLAW_15_SANDBOX_OAUTH_20261203](2026-12-03-marketclaw-15-sandbox-oauth.md) 客户沙盘登录入口、授权返回和手动选客的第二个本地修复包。
 - [MARKETCLAW_15_FIRST_LOCAL_PACKAGE_20261203](2026-12-03-marketclaw-15-first-local-package.md) 核对 1.5 四入口、侧边栏换客与关闭时序、本地数据库验收及知识检索缺口。
 - [CURRENT_REPLY_ABORT_20261202](2026-12-02-current-reply-abort.md) 修复原生取消错误传递，关闭后重开回归通过；开发候选，真实验收与生产访问仍受阻。
