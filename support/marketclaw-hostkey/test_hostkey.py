@@ -57,6 +57,10 @@ def static_checks():
     check("normal double-click selects the result in Explorer", 'explorer.exe" /select,"%OUT%"' in text)
     check("call only receives the three whitelisted tokens", re.findall(r"call :(\w+) (.*?)[)\r]", text) ==
           [("mark", '"%%g"'), ("key", '"%%b" "%%c"'), ("pick", "%%i")])
+    ext = [l for l in text.split("\r\n") if re.search(r"\\(find|findstr|fc)\.exe\"", l)]
+    bad = [l for l in ext if re.search(r"%(W|HERE|OUT|KH|TEMP|USERPROFILE)%", l.split("<")[0])]
+    check("find, findstr and fc never get a user path as an argument", len(ext) == 8 and not bad
+          and '"%SYS%\\fc.exe" /b "%WN%.txt" "%WN%.old" >nul 2>&1' in ext, ascii(bad))
     coded = [l for l in text.split("\r\n") if "[code " in l]
     check("the failure code line shows numbers only", coded == ['if not "%RC%"=="0" echo  [code %RC%: lines %TOTAL%, accepted %GOOD%, keys %N%, skipped %SKIP%]'])
     loop = [l for l in text.split("\r\n") if l.startswith("for /f") and "%W%.ok" in l]
@@ -121,28 +125,35 @@ def diagnose(raw, kh, tmp):
     pats = [p.replace("%H1%", r"123\.60\.14\.103").replace("%H2%", r"\[123\.60\.14\.103\]:22") for p in re.findall(r'/c:"([^"]*)"', line)]
     out = b"".join(subprocess.run([keygen_path(), "-l", "-F", q, "-f", kh], capture_output=True, timeout=60).stdout
                    for q in (HOST, "[%s]:22" % HOST))
-    f_out, f_raw, f_all = (os.path.join(tmp, "diag." + x) for x in ("out", "raw", "all"))
+    files = f_out, f_raw, f_all = tuple(os.path.join(tmp, "diag." + x) for x in ("out", "raw", "all"))
+    try:
+        _replay(sys32, pats, out, f_out, f_raw, f_all)
+    finally:  # never leave files where the leftover check looks
+        for f in files:
+            if os.path.exists(f):
+                os.remove(f)
+
+
+def _replay(sys32, pats, out, f_out, f_raw, f_all):
     open(f_out, "wb").write(out)
     with open(f_out, "rb") as i, open(f_raw, "wb") as o:
         r1 = subprocess.run([os.path.join(sys32, "find.exe"), "/v", ""], stdin=i, stdout=o, timeout=60).returncode
-    with open(f_all, "wb") as o:
-        r2 = subprocess.run([os.path.join(sys32, "findstr.exe"), "/r", "/c:.", f_raw], stdout=o, timeout=60).returncode
+    with open(f_raw, "rb") as i, open(f_all, "wb") as o:
+        r2 = subprocess.run([os.path.join(sys32, "findstr.exe"), "/r", "/c:."], stdin=i, stdout=o, timeout=60).returncode
     ends = lambda b: "crlf=%d lf_only=%d" % (b.count(b"\r\n"), len(re.findall(rb"(?<!\r)\n", b)))
     d_raw, d_all = open(f_raw, "rb").read(), open(f_all, "rb").read()
     print("diag stage1 ssh-keygen bytes", len(out), ends(out))
     print("diag stage2 find /v rc", r1, "bytes", len(d_raw), ends(d_raw))
     print("diag stage3 non-empty rc", r2, "lines", len(d_all.splitlines()))
     fs = os.path.join(sys32, "findstr.exe")
-    union = subprocess.run([fs, "/r"] + ["/c:" + p for p in pats] + [f_all], capture_output=True, timeout=60)
+    union = subprocess.run([fs, "/r"] + ["/c:" + p for p in pats], input=d_all, capture_output=True, timeout=60)
     accepted = union.stdout.splitlines()
     print("diag stage4 whitelist rc", union.returncode, "accepted", len(accepted), "of", len(d_all.splitlines()))
     for n, p in enumerate(pats):
-        one = subprocess.run([fs, "/r", "/c:" + p, f_all], capture_output=True, timeout=60)
+        one = subprocess.run([fs, "/r", "/c:" + p], input=d_all, capture_output=True, timeout=60)
         print("diag pattern %d matches %d rc %d :: %s" % (n, len(one.stdout.splitlines()), one.returncode, ascii(p)))
     for l in d_all.splitlines():
         print("diag line", "accepted" if l in accepted else "REJECTED", shape(l))
-    for f in (f_out, f_raw, f_all):
-        os.remove(f)
 
 
 def result_files(d):
@@ -244,7 +255,8 @@ def windows_checks(raw):
         extra = sorted({f for b, _, fs in os.walk(root) for f in fs} - {"known_hosts", "MarketClaw-HostKey.cmd",
                         "MarketClaw-SSH.txt", "MarketClaw-SSH-2.txt"} - {f for f in os.listdir(keys_dir)})
         check("the tool created no file other than its result files", not extra, str(extra))
-        check("no temporary files left behind", not [f for f in os.listdir(tmp) if f.startswith("mc-hostkey-")], str(os.listdir(tmp)))
+        left = [f for f in os.listdir(tmp) if f.startswith(("mc-hostkey-", "diag."))]
+        check("no temporary files left behind by the tool or the diagnostics", not left, ascii(left))
         check("no known_hosts was modified by the tool", all(not f.endswith(".old") for b, _, fs in os.walk(root) for f in fs))
     finally:
         shutil.rmtree(root, ignore_errors=True)

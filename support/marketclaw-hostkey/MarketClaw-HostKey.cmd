@@ -19,7 +19,9 @@ set "HERE=%~dp0"
 set "KH=%USERPROFILE%\.ssh\known_hosts"
 set "KG=%SYS%\OpenSSH\ssh-keygen.exe"
 if not exist "%KG%" set "KG=%SystemRoot%\Sysnative\OpenSSH\ssh-keygen.exe"
-set "W=%TEMP%\mc-hostkey-%RANDOM%%RANDOM%"
+set "WN=mc-hostkey-%RANDOM%%RANDOM%"
+set "W=%TEMP%\%WN%"
+set "SAME="
 set "FLAG="
 set "SKIP=0"
 set "N=0"
@@ -37,9 +39,11 @@ if not exist "%KH%" goto :nofile
 "%KG%" -l -F "[%HOST%]:22" -f "%KH%" >> "%W%.out" 2>nul
 rem Normalise line ends, then keep only lines of the exact shapes ssh-keygen
 rem prints for our two queries. Anything else is never parsed or executed.
+rem find, findstr and fc cannot open paths outside the ANSI code page, so they
+rem only read standard input or plain ASCII names relative to the TEMP folder.
 "%SYS%\find.exe" /v "" < "%W%.out" > "%W%.raw"
-"%SYS%\findstr.exe" /r /c:"." "%W%.raw" > "%W%.all"
-"%SYS%\findstr.exe" /r /c:"^# Host %H1% found: line [0-9][0-9]* *$" /c:"^# Host %H1% found: line [0-9][0-9]* REVOKED *$" /c:"^# Host %H1% found: line [0-9][0-9]* CA *$" /c:"^# Host %H2% found: line [0-9][0-9]* *$" /c:"^# Host %H2% found: line [0-9][0-9]* REVOKED *$" /c:"^# Host %H2% found: line [0-9][0-9]* CA *$" /c:"^%H1% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]*$" /c:"^%H1% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]* " /c:"^%H2% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]*$" /c:"^%H2% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]* " "%W%.all" > "%W%.ok"
+"%SYS%\findstr.exe" /r /c:"." < "%W%.raw" > "%W%.all"
+"%SYS%\findstr.exe" /r /c:"^# Host %H1% found: line [0-9][0-9]* *$" /c:"^# Host %H1% found: line [0-9][0-9]* REVOKED *$" /c:"^# Host %H1% found: line [0-9][0-9]* CA *$" /c:"^# Host %H2% found: line [0-9][0-9]* *$" /c:"^# Host %H2% found: line [0-9][0-9]* REVOKED *$" /c:"^# Host %H2% found: line [0-9][0-9]* CA *$" /c:"^%H1% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]*$" /c:"^%H1% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]* " /c:"^%H2% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]*$" /c:"^%H2% [-A-Z0-9][-A-Z0-9]* SHA256:[A-Za-z0-9+/][A-Za-z0-9+/]* " < "%W%.all" > "%W%.ok"
 "%SYS%\find.exe" /c /v "" < "%W%.all" > "%W%.n1"
 "%SYS%\find.exe" /c /v "" < "%W%.ok" > "%W%.n2"
 set /p TOTAL=<"%W%.n1"
@@ -60,8 +64,12 @@ if "%N%"=="0" goto :nomatch
 type "%W%.lst" >> "%W%.txt"
 set "OUT=%HERE%MarketClaw-SSH.txt"
 if not exist "%OUT%" goto :write
-"%SYS%\fc.exe" /b "%W%.txt" "%OUT%" >nul 2>&1
-if not errorlevel 1 goto :same
+copy /b "%OUT%" "%W%.old" >nul 2>&1
+pushd "%TEMP%"
+"%SYS%\fc.exe" /b "%WN%.txt" "%WN%.old" >nul 2>&1
+if not errorlevel 1 set "SAME=1"
+popd
+if defined SAME goto :same
 for %%i in (2 3 4 5 6 7 8 9) do call :pick %%i
 if not defined PICKED goto :cantwrite
 :write
@@ -90,7 +98,7 @@ for /f "delims=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-" 
 for /f "delims=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" %%x in ("%FP:~7%") do goto :eof
 if defined FLAG set /a SKIP+=1
 if defined FLAG goto :eof
-"%SYS%\findstr.exe" /x /l /c:"%ALG% %FP%" "%W%.lst" >nul 2>&1
+"%SYS%\findstr.exe" /x /l /c:"%ALG% %FP%" < "%W%.lst" >nul 2>&1
 if not errorlevel 1 goto :eof
 >> "%W%.lst" echo %ALG% %FP%
 goto :eof
@@ -134,7 +142,7 @@ echo  没有生成任何文件。 No file was created. Use the original Windows 
 echo  or the cloud provider's official console. A live network scan is NOT accepted.
 :end
 if not "%RC%"=="0" echo  [code %RC%: lines %TOTAL%, accepted %GOOD%, keys %N%, skipped %SKIP%]
-del "%W%.out" "%W%.raw" "%W%.all" "%W%.ok" "%W%.n1" "%W%.n2" "%W%.n3" "%W%.lst" "%W%.txt" >nul 2>&1
+del "%W%.out" "%W%.raw" "%W%.all" "%W%.ok" "%W%.n1" "%W%.n2" "%W%.n3" "%W%.lst" "%W%.txt" "%W%.old" >nul 2>&1
 echo.
 if not defined MARKETCLAW_HOSTKEY_TEST echo  按任意键关闭窗口 / Press any key to close.
 if not defined MARKETCLAW_HOSTKEY_TEST pause >nul
