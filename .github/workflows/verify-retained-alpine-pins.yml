@@ -1,0 +1,40 @@
+name: Verify retained Alpine packages for the v1.4.40 build
+on:
+  push:
+    branches: [codex/verify-marketclaw-alpine-pins]
+permissions: {}
+jobs:
+  verify-pinned-packages:
+    if: ${{ github.repository == 'yfccccc/qiweimarket' && github.ref == 'refs/heads/codex/verify-marketclaw-alpine-pins' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Verify signed packages and install the exact versions in the original base
+        shell: bash
+        env:
+          BASE: node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6
+        run: |
+          set -euo pipefail
+          packages=$(mktemp -d "$RUNNER_TEMP/verified-apks.XXXXXX")
+          for name in libcrypto3 libssl3; do
+            file="$name-3.5.9-r1.apk"
+            curl --proto '=https' -fsSL --retry 2 --max-time 30 "https://dl-cdn.alpinelinux.org/alpine/v3.23/main/x86_64/$file" -o "$packages/$file"
+          done
+          (
+            cd "$packages"
+            sha256sum --strict --check <<'DIGESTS'
+          d155b548ac35f48823acc704184baa463bd86c4f59ea93aca5e8120f98902c9f  libcrypto3-3.5.9-r1.apk
+          4048fc08e315f235f3c7cf8b89532cfcb167edbb343299b158761966ad101b17  libssl3-3.5.9-r1.apk
+          DIGESTS
+          )
+          docker pull --platform linux/amd64 "$BASE"
+          docker run --rm --platform linux/amd64 --mount "type=bind,source=$packages,target=/pkgs,readonly" -i "$BASE" sh -eu <<'INSIDE'
+          apk --version
+          apk verify /pkgs/libcrypto3-3.5.9-r1.apk /pkgs/libssl3-3.5.9-r1.apk
+          apk add --no-cache --upgrade /pkgs/libcrypto3-3.5.9-r1.apk /pkgs/libssl3-3.5.9-r1.apk
+          for name in libcrypto3 libssl3; do
+            apk list --installed "$name" | grep -F "$name-3.5.9-r1 " >/dev/null
+            echo "installed $name 3.5.9-r1"
+          done
+          INSIDE
+          echo "Signed package test passed in a disposable base container. No production image was built or published." >> "$GITHUB_STEP_SUMMARY"
