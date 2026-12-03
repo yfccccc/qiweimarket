@@ -1,0 +1,33 @@
+name: Verify MarketClaw Windows host key helper
+
+# Support check only: runs the delivered .cmd bytes under real Windows cmd.exe
+# with synthetic keys. It runs only in yfccccc/qiweimarket on this branch, deploys
+# nothing, uses no secrets and makes no network connection of its own.
+on:
+  push:
+    branches:
+      - codex/marketclaw-windows-hostkey
+    paths:
+      - support/marketclaw-hostkey/**
+      - .github/workflows/verify-marketclaw-windows-hostkey.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-marketclaw-windows-hostkey
+  cancel-in-progress: true
+
+jobs:
+  windows-cmd:
+    name: Delivered .cmd under Windows cmd.exe
+    if: ${{ github.repository == 'yfccccc/qiweimarket' && github.ref == 'refs/heads/codex/marketclaw-windows-hostkey' }}
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run the delivered bytes with synthetic known_hosts
+        shell: cmd
+        run: python -I -B support\marketclaw-hostkey\test_hostkey.py

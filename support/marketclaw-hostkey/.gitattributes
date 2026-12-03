@@ -1,0 +1,4 @@
+# Deliverable bytes must not be converted on any platform.
+*.cmd -text
+*.zip binary
+*.py text eol=lf
