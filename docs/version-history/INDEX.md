@@ -1,3 +1,4 @@
+- [FINAL_RECOVERY_LOCAL_20261204](2026-12-04-final-recovery-local.md) PR124门禁断言和选档/复制停读的本地修复；生产容量与真实企微验收仍阻断。
 - [MARKETCLAW_15_RELEASE_GATE_20261204](2026-12-04-marketclaw-15-release-gate.md) 固定当前候选的发布范围和镜像打包输入，正式发布仍待权限和门禁。
 - [MARKETCLAW_15_GROUNDED_REPLY_20261204](2026-12-04-marketclaw-15-grounded-reply.md) 三档销售草稿采用能回答当前问题的资料，修复原配工艺模板误引，本地闭环通过。
 - [MARKETCLAW_15_KNOWLEDGE_GROUNDING_20261203](2026-12-03-marketclaw-15-knowledge-grounding.md) 本地核对销售分析采用的企业资料、引用段落和证据不足标记。
