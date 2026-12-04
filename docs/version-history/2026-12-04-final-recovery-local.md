@@ -39,4 +39,10 @@ OOM补丁仅离线比较函数：拒绝true、缺字段、非布尔值；Docker�
 - 2026-12-03-marketclaw-15-first-local-package、2026-12-02-current-reply-abort、2026-11-30-on-demand-conversation-engine：保留换客、关闭停止、取消及人工草稿保护；此次只补选档和复制后的持续性。
 - 2026-11-24-yuanpei-current-reply-gate、2026-11-24-yuanpei-rsa-registration-guard、2026-11-23-yuanpei-v4-on-v1438：保留精确版本登记、RSA与企业边界；未核实的实际专区程序不能当作已接通。
 
-完整当前状态见 ../../docs/acceptance/final-recovery-20261204/status.json；逐文件审查见 ../acceptance/final-recovery-20261204/pr124-review.md。
+完整当前状态见 ../acceptance/final-recovery-20261204/status.json；逐文件审查见 ../acceptance/final-recovery-20261204/pr124-review.md。
+
+## 开发候选固定范围
+
+应用输入固定为 `49110b8aed999de1f5e3d130e92d76a3700a4a50`，来自 PR124 头10ffc58的普通后继提交。门禁登记精确64个路径；原生产锚点5e210618、精确文件比对、祖先关系、运行时冻结、依赖锁及35GiB/70%容量限制均保留。两个门禁测试中的应用身份同步到这一固定提交；工作流对照仍固定原c82003a，工作流文件未修改。此登记仅供 PR124 开发CI，不代表owner接受或生产批准。
+
+门禁登记补充验证：范围回归43/43通过；固定应用及package/lock契约通过（未执行本地原生图片编解码）。Windows工作树CRLF使原工作流逐字比较失败，测试只归一化CRLF为LF后仍完整比较内容，没有修改工作流或删除断言。范围登记另涉及 scripts/marketclaw-lifecycle-release-scope.json、scripts/wecom-p0-release-scope.test.js、scripts/security-patch-contract.test.js。

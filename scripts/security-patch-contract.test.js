@@ -69,7 +69,7 @@ for (const name of Object.keys(previousLock.packages)) {
 function verify(pkg, lock) {
   if (isMarketclawLifecycle) {
     assert.equal(selectedScope.baseline, '5e21061809d6fa3991da13aae4f3cab24c148a9f');
-    assert.equal(selectedScope.application, 'c82003a79d247e2bdf5bdafa3591206ed958cca1');
+    assert.equal(selectedScope.application, '49110b8aed999de1f5e3d130e92d76a3700a4a50');
     const expected = clone(previousPackage);
     expected.scripts.test = `${previousPackage.scripts.test} scripts/on-demand-conversation.test.js`;
     expected.scripts['test:on-demand-conversation:browser'] = 'node scripts/continuous-current-reply-browser.test.cjs';
